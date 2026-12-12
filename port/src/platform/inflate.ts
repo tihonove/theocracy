@@ -108,64 +108,74 @@ export function inflateRawSync(input: Uint8Array, opts: InflateOptions = {}): In
     out = o;
   };
 
-  let last = 0;
-  do {
-    last = bits(1);
-    const type = bits(2);
-    if (type === 0) {
-      buf >>>= cnt & 7; cnt -= cnt & 7; // до границы байта; дальше в буфере — целые байты (0 или 2 после LEN/NLEN)
-      const n = bits(16), nn = bits(16);
-      if ((n ^ 0xffff) !== nn) throw new InflateError('битый поток deflate: длина stored-блока не сходится');
-      if (pos + n > len) throw new InflateError('поток deflate оборван: вход кончился', true);
-      room(n);
-      out.set(input.subarray(pos, pos + n), op);
-      op += n; pos += n;
-      continue;
-    }
-    let lit: Huff, dist: Huff;
-    if (type === 1) [lit, dist] = fixed();
-    else if (type === 2) {
-      const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
-      if (hlit > 286 || hdist > 30) throw new InflateError('битый поток deflate: слишком много кодов');
-      const cl = new Uint8Array(19);
-      for (let i = 0; i < hclen; i++) cl[CL_ORDER[i]] = bits(3);
-      const clh = buildHuff(cl, 19, 'длин');
-      const lens = new Uint8Array(hlit + hdist);
-      for (let i = 0; i < lens.length;) {
-        const s = sym(clh);
-        if (s < 16) { lens[i++] = s; continue; }
-        let v = 0, r: number;
-        if (s === 16) {
-          if (!i) throw new InflateError('битый поток deflate: повтор длины без предыдущей');
-          v = lens[i - 1]; r = 3 + bits(2);
-        } else r = s === 17 ? 3 + bits(3) : 11 + bits(7);
-        if (i + r > lens.length) throw new InflateError('битый поток deflate: длины кодов за пределом');
-        lens.fill(v, i, i + r); i += r;
+  try {
+    return run();
+  } catch (e) {
+    // дочитали за конец входа («нули» добивки) — значит, поток оборван, а не испорчен
+    if (e instanceof InflateError && !e.truncated && pos > len) throw new InflateError('поток deflate оборван: вход кончился', true);
+    throw e;
+  }
+
+  function run(): InflateResult {
+    let last = 0;
+    do {
+      last = bits(1);
+      const type = bits(2);
+      if (type === 0) {
+        buf >>>= cnt & 7; cnt -= cnt & 7; // до границы байта; дальше в буфере — целые байты (0 или 2 после LEN/NLEN)
+        const n = bits(16), nn = bits(16);
+        if ((n ^ 0xffff) !== nn) throw new InflateError('битый поток deflate: длина stored-блока не сходится');
+        if (pos + n > len) throw new InflateError('поток deflate оборван: вход кончился', true);
+        room(n);
+        out.set(input.subarray(pos, pos + n), op);
+        op += n; pos += n;
+        continue;
       }
-      if (!lens[256]) throw new InflateError('битый поток deflate: нет кода конца блока');
-      lit = buildHuff(lens, hlit, 'литералов');
-      dist = buildHuff(lens.subarray(hlit), hdist, 'расстояний');
-    } else throw new InflateError('битый поток deflate: неизвестный тип блока 3');
+      let lit: Huff, dist: Huff;
+      if (type === 1) [lit, dist] = fixed();
+      else if (type === 2) {
+        const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+        if (hlit > 286 || hdist > 30) throw new InflateError('битый поток deflate: слишком много кодов');
+        const cl = new Uint8Array(19);
+        for (let i = 0; i < hclen; i++) cl[CL_ORDER[i]] = bits(3);
+        const clh = buildHuff(cl, 19, 'длин');
+        const lens = new Uint8Array(hlit + hdist);
+        for (let i = 0; i < lens.length;) {
+          const s = sym(clh);
+          if (s < 16) { lens[i++] = s; continue; }
+          let v = 0, r: number;
+          if (s === 16) {
+            if (!i) throw new InflateError('битый поток deflate: повтор длины без предыдущей');
+            v = lens[i - 1]; r = 3 + bits(2);
+          } else r = s === 17 ? 3 + bits(3) : 11 + bits(7);
+          if (i + r > lens.length) throw new InflateError('битый поток deflate: длины кодов за пределом');
+          lens.fill(v, i, i + r); i += r;
+        }
+        if (!lens[256]) throw new InflateError('битый поток deflate: нет кода конца блока');
+        lit = buildHuff(lens, hlit, 'литералов');
+        dist = buildHuff(lens.subarray(hlit), hdist, 'расстояний');
+      } else throw new InflateError('битый поток deflate: неизвестный тип блока 3');
 
-    for (;;) {
-      const s = sym(lit);
-      if (s < 256) { if (op >= out.length) room(1); out[op++] = s; continue; }
-      if (s === 256) break;
-      const li = s - 257;
-      if (li >= 29) throw new InflateError('битый поток deflate: неверный код длины');
-      const n = LEN_BASE[li] + bits(LEN_EXTRA[li]);
-      const di = sym(dist);
-      if (di >= 30) throw new InflateError('битый поток deflate: неверный код расстояния');
-      const d = DIST_BASE[di] + bits(DIST_EXTRA[di]);
-      if (d > op) throw new InflateError('битый поток deflate: расстояние за началом данных');
-      room(n);
-      if (d >= n) { out.copyWithin(op, op - d, op - d + n); op += n; }
-      else for (let k = 0; k < n; k++, op++) out[op] = out[op - d];
-    }
-  } while (!last);
+      for (;;) {
+        const s = sym(lit);
+        if (s < 256) { if (op >= out.length) room(1); out[op++] = s; continue; }
+        if (s === 256) break;
+        const li = s - 257;
+        if (li >= 29) throw new InflateError('битый поток deflate: неверный код длины');
+        const n = LEN_BASE[li] + bits(LEN_EXTRA[li]);
+        const di = sym(dist);
+        if (di >= 30) throw new InflateError('битый поток deflate: неверный код расстояния');
+        const d = DIST_BASE[di] + bits(DIST_EXTRA[di]);
+        if (d > op) throw new InflateError('битый поток deflate: расстояние за началом данных');
+        room(n);
+        if (d >= n) { out.copyWithin(op, op - d, op - d + n); op += n; }
+        else for (let k = 0; k < n; k++, op++) out[op] = out[op - d];
+      }
+    } while (!last);
 
-  const used = pos - (cnt >> 3);
-  if (used > len) throw new InflateError('поток deflate оборван: вход кончился', true);
-  if (exact !== undefined && op !== exact) throw new InflateError(`поток deflate короче ожидаемого: ${op} из ${exact} байт`);
-  return { out: op === out.length ? out : out.subarray(0, op), used };
+    const used = pos - (cnt >> 3);
+    if (used > len) throw new InflateError('поток deflate оборван: вход кончился', true);
+    if (exact !== undefined && op !== exact) throw new InflateError(`поток deflate короче ожидаемого: ${op} из ${exact} байт`);
+    return { out: op === out.length ? out : out.subarray(0, op), used };
+  }
 }
