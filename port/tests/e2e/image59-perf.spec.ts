@@ -122,6 +122,17 @@ async function run(name: 'mdf' | 'iso', files: string[], baseURL: string) {
       await expect.poll(async () => (await music(page)).player.status, { timeout: 30_000 }).toBe('playing');
       expect([2, 5]).toContain((await music(page)).player.track);
     } else expect(m.tracks).toEqual([]);
+    // игра действительно идёт (как economy-game.spec): Realm, пуск времени — дни растут, пауза
+    await page.keyboard.press('Escape');
+    await expect(screen(page)).toHaveAttribute('data-screen', 'realm');
+    const day = () => page.evaluate(() => (window as never as { __theo: { day(): number | null } }).__theo.day());
+    const d0 = (await day())!;
+    expect(typeof d0).toBe('number');
+    await page.keyboard.press('Backspace'); // пуск
+    await page.waitForFunction(d => ((window as never as { __theo: { day(): number | null } }).__theo.day() ?? 0) >= d + 3, d0, { timeout: 60_000 });
+    await page.keyboard.press('Backspace'); // пауза
+    const days = (await day())! - d0;
+    if (name === 'mdf') await expect.poll(async () => (await music(page)).player.track, { timeout: 30_000 }).toBe(8); // Realm — дорожка 8
 
     // повторный старт: перезагрузка → меню без импорта
     const t1 = Date.now();
@@ -133,7 +144,7 @@ async function run(name: 'mdf' | 'iso', files: string[], baseURL: string) {
     expect(crashed).toBe(false);
     expect(errors).toEqual([]);
     const fileSize = files.map(f => statSync(f).size);
-    const res = { name, files: files.map(f => f.split('/').pop()), fileSize, importMs, inPageMs, restartMs,
+    const res = { name, daysPlayed: days, files: files.map(f => f.split('/').pop()), fileSize, importMs, inPageMs, restartMs,
       longTasks: { count: long.length, longestMs: longest, totalMs: Math.round(long.reduce((a, b) => a + b, 0)) },
       before: { heapUsed: before.heapUsed, renderer: before.renderer, tree: before.tree },
       peak: { heapUsed: peak.heapUsed, heapTotal: peak.heapTotal, renderer: peak.renderer, tree: peak.tree, samples: peak.samples },
@@ -141,7 +152,7 @@ async function run(name: 'mdf' | 'iso', files: string[], baseURL: string) {
     console.log(`[image59-perf] ${name}: импорт ${(importMs / 1000).toFixed(1)} с (в странице ${(inPageMs / 1000).toFixed(1)} с), ` +
       `пик кучи JS ${fmt(peak.heapUsed)} (выделено ${fmt(peak.heapTotal)}), пик RSS рендерера ${fmt(peak.renderer)} (до импорта ${fmt(before.renderer)}), ` +
       `всего браузера ${fmt(peak.tree)} (до ${fmt(before.tree)}), замеров ${peak.samples}; длинных задач ${long.length}, самая длинная ${longest} мс; ` +
-      `повторный старт ${(restartMs / 1000).toFixed(1)} с; ${storage}; ${setsAfter}`);
+      `дней сыграно ${days}; повторный старт ${(restartMs / 1000).toFixed(1)} с; ${storage}; ${setsAfter}`);
     mkdirSync(OUT, { recursive: true });
     writeFileSync(join(OUT, `perf-${name}.json`), JSON.stringify(res, null, 2) + '\n');
   } finally {

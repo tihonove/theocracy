@@ -317,3 +317,68 @@ describe('readAhead (source.ts): упреждающее чтение .iso', () =
     expect(r.size).toBe(10_000);
   });
 });
+
+describe('правки по рецензии (этап 59, часть Б)', () => {
+  it('хороший набор → битый диск (setup.EXE — мусор, рядом Addon/data): набор, мета и запись реестра не изменились; сообщение — чего не хватает', async () => {
+    const d = await deps();
+    const good = await importAny(files({ 'THEO.iso': iso() }), d);
+    expect(good.game?.exact).toBe(true);
+    const meta0 = await d.store.getMeta(), rec0 = await d.sets.get(GAME_SET_ID);
+    const broken = makeIso([{ path: 'setup.EXE', data: cat(peStub(), rnd(5000, 9)) }, { path: 'Addon/data/selap.txt', data: enc('другая версия') }], { joliet: true });
+    const r = await importAny(files({ 'BROKEN.iso': broken }), d);
+    expect(r.expand.found).toBe(false);
+    expect(r.expand.partial?.chain.map(s => s.kind)).toEqual(['iso9660']);
+    expect(r.game).toBeNull();
+    expect(r.gameError).toMatch(/Не удалось открыть: Wise \(setup\.EXE\)/);
+    expect(r.gameError).toMatch(/Нашлась только часть файлов игры \(iso9660 \(BROKEN\.iso\), «Addon»\): обязательных 1 из 3; не хватает, например: data\/campaign\/init\.dat, data\/8\/Map\.raw\. Ничего не записано/);
+    expect(await d.store.getMeta()).toEqual(meta0);
+    expect(await d.store.get('data/selap.txt')).toEqual(GAME['data/selap.txt']);
+    expect(await d.sets.get(GAME_SET_ID)).toEqual(rec0);
+  });
+
+  it('частичная папка/zip пользователя (верхний уровень) по-прежнему пишется и докладывается второй загрузкой', async () => {
+    const d = await deps();
+    const z1 = makeZip([{ path: 'g/data/selap.txt', data: GAME['data/selap.txt'] }]);
+    const r1 = await importAny(files({ 'a.zip': z1 }), d);
+    expect(r1.game).toMatchObject({ complete: false, root: 'g' });
+    const rest = Object.fromEntries(['data/campaign/init.dat', 'data/8/Map.raw'].map(p => [`g/${p}`, GAME[p]]));
+    const r2 = await importAny(files(rest), d); // папка: 2 из 3 обязательных — найдена
+    expect(r2.game?.complete).toBe(true);
+    expect((await d.sets.get(GAME_SET_ID))?.complete).toBe(true);
+  });
+
+  it('.iso + отдельные дорожки WAV одним действием — музыка из дорожек', async () => {
+    const d = await deps();
+    const r = await importAny(sourceEntriesFromFiles([{ name: 'THEO.iso', blob: blobOf(iso()) }, { name: 'music/track02.wav', blob: wav(2).blob }, { name: 'music/03.wav', blob: wav(3).blob }]), d);
+    expect(r.game?.complete).toBe(true);
+    expect(r.music?.ok).toEqual([2, 3]);
+    expect(r.musicNote).toMatch(/принято дорожек 2/);
+    expect((await d.sets.list()).map(x => x.kind)).toEqual(['game', 'music']);
+  });
+
+  it('образ внутри zip: файлы игры в хранилище — свои буферы, не виды на весь образ', async () => {
+    const big: Record<string, Uint8Array> = { ...GAME, 'data/extra/a.raw': rnd(1_500_000, 11) }; // ≥ 1 МБ — мимо упреждения
+    const m = await (async () => {
+      const fs: GameManifestJson['files'] = [];
+      for (const [p, b] of Object.entries(big)) fs.push([p, await sha256Hex(b), REQUIRED.includes(p) ? 1 : 0]);
+      return parseGameManifest(JSON.stringify({ format: 1, source: 'т', files: fs } satisfies GameManifestJson));
+    })();
+    const isoBytes = makeIso([{ path: 'game/data/extra/a.raw', data: big['data/extra/a.raw'] },
+      ...REQUIRED.map(p => ({ path: `game/${p}`, data: big[p] }))]);
+    const store = memoryStore();
+    const r = await importAny(files({ 'd.zip': makeZip([{ path: 'THEO.iso', data: isoBytes, method: 0 }]) }), { manifest: m, store });
+    expect(r.game?.complete).toBe(true);
+    for (const p of [...REQUIRED, 'data/extra/a.raw']) {
+      const b = (await store.get(p))!;
+      expect(b.buffer.byteLength, p).toBe(b.byteLength);
+    }
+  });
+
+  it('ISO 9660: предел суммарного объёма каталогов — понятная ошибка', async () => {
+    const { readIso } = await import('../../src/platform/iso9660.ts');
+    const { bytesSource } = await import('../../src/platform/zip.ts');
+    const img = makeIso(['a', 'b', 'c', 'd'].map(x => ({ path: `${x}/f.txt`, data: enc(x) })));
+    expect((await readIso(bytesSource(img))).files.length).toBe(4);
+    await expect(readIso(bytesSource(img), { maxTotalDirBytes: 3 * 2048 })).rejects.toThrow(/каталоги вместе больше 6144 байт — битый образ/);
+  });
+});

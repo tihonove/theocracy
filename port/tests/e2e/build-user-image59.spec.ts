@@ -50,11 +50,17 @@ test.describe('этап 59: образ диска на стартовой стр
       const w = window as unknown as { __seen: string[] }, el = document.getElementById('progress')!;
       w.__seen = [];
       new MutationObserver(() => w.__seen.push(el.textContent ?? '')).observe(el, { childList: true, characterData: true, subtree: true });
+      // на время импорта «забыть», «продолжить» и поля выбора выключены
+      const fg = document.getElementById('forget') as HTMLButtonElement, pick = document.getElementById('pick-any') as HTMLInputElement;
+      new MutationObserver(() => { if (fg.disabled) w.__seen.push(`заперто: забыть ${fg.disabled}, выбор ${pick.disabled}`); }).observe(fg, { attributes: true });
     });
     const { mdf, mds } = mdfDisc();
     await page.locator('#pick-any').setInputFiles([file('DISC.mdf', mdf), file('DISC.mds', mds)]);
     await expect(page.locator('#progress')).toContainText('готово: сверено 5 из 5 (mdf+mds (DISC.mdf) → iso9660', { timeout: 60_000 });
     const seen = await page.evaluate(() => (window as unknown as { __seen: string[] }).__seen);
+    expect(seen).toContain('заперто: забыть true, выбор true');
+    await expect(page.locator('#forget')).toBeEnabled();
+    await expect(page.locator('#pick-any')).toBeEnabled();
     for (const re of [/^раскрываю: Wise: открываю/, /^файлы игры: \d из 5/, /^музыка: \d из 3/]) expect(seen.some(t => re.test(t)), seen.join(' | ')).toBe(true);
     await expect(page.locator('#report-required')).toHaveText('обязательные для Prophecy: 3 из 3 совпали');
     await expect(page.locator('#report-origin')).toHaveText('mdf+mds (DISC.mdf) → iso9660 (DISC (дорожка данных).iso) → Wise (setup.EXE)');
@@ -91,6 +97,14 @@ test.describe('этап 59: образ диска на стартовой стр
     await expect(page.locator('#mismatched-required')).toContainText('data/selap.txt');
     await expect(page.locator('#continue')).toBeEnabled();
     await expect(page.locator('#music-summary')).toContainText('есть 0 из 3');
+    // затем битый диск (setup.EXE — мусор, рядом Addon/data): набор не тронут
+    const sets = await page.locator('#sets-line').textContent();
+    const broken = makeIso([{ path: 'setup.EXE', data: cat(peStub(), rnd(5000, 9)) }, { path: 'Addon/data/selap.txt', data: enc('другая версия') }], { joliet: true });
+    await page.locator('#pick-any').setInputFiles([file('BROKEN.iso', broken)]);
+    await expect(page.locator('#progress .err')).toContainText('Ничего не записано', { timeout: 30_000 });
+    await expect(page.locator('#report-required')).toHaveText('обязательные для Prophecy: 2 из 3 совпали, отличаются 1');
+    await expect(page.locator('#sets-line')).toHaveText(sets!);
+    await expect(page.locator('#continue')).toBeEnabled();
     expect(errors).toEqual([]);
   });
 
@@ -112,6 +126,10 @@ test.describe('этап 59: образ диска на стартовой стр
     await expect(page.locator('#progress .err')).toContainText('В выбранном не нашлось файлов игры Theocracy', { timeout: 30_000 });
     await expect(page.locator('#progress .err')).toContainText('обрезан');
     const foreign = makeIso([{ path: 'photos/cat.jpg', data: rnd(5000, 1) }, { path: 'tool.exe', data: peStub() }]);
+    await page.locator('#pick-any').setInputFiles([file('other.iso', foreign)]);
+    await expect(page.locator('#progress .err')).toContainText('Wise (TOOL.EXE)', { timeout: 30_000 });
+    // тот же файл ещё раз — снова импорт (поле сбрасывается после выбора)
+    await page.evaluate(() => { document.getElementById('progress')!.textContent = ''; });
     await page.locator('#pick-any').setInputFiles([file('other.iso', foreign)]);
     await expect(page.locator('#progress .err')).toContainText('Wise (TOOL.EXE)', { timeout: 30_000 });
     await page.locator('#pick-any').setInputFiles([file('setup.exe', cat(peStub(), rnd(5000, 9)))]);

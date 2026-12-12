@@ -107,9 +107,19 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: User
     show(first);
     void storageLines(el, d);
     let busy = false;
+    let last: UploadReport = first;
+    // на время импорта — ни «забыть» (мета со статусами файлов, которых нет), ни «продолжить» (старая мета, пока идёт
+    // запись), ни новый выбор
+    const controls = () => [...el.querySelectorAll<HTMLInputElement | HTMLButtonElement>('#uploader input, #uploader button')];
+    const lock = (on: boolean) => {
+      for (const c of controls()) c.disabled = on;
+      $('drop').classList.toggle('busy', on);
+      if (!on) show(last);
+    };
     const take = async (get: () => Promise<SourceEntry[]> | SourceEntry[]) => {
       if (busy) return;
       busy = true;
+      lock(true);
       const prog = $('progress');
       try {
         prog.textContent = 'читаю…';
@@ -126,16 +136,20 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: User
         else if (g) prog.textContent = `готово: сверено ${g.matched} из ${g.uploaded}${res.expand.chain.length ? ` (${res.expand.origin})` : ''}`;
         if (res.musicNote) $('import-music').textContent = res.musicNote;
         if (res.music) d.onMusic?.();
-        show(g ?? await user.report());
+        last = g ?? await user.report();
       } catch (e) {
         prog.innerHTML = `<span class="err">${esc(e instanceof Error ? e.message : String(e))}</span>`;
+        last = await user.report().catch(() => last);
       } finally {
         busy = false;
+        lock(false);
         void storageLines(el, d);
       }
     };
     for (const id of ['pick-any', 'pick-dir', 'pick-zip']) $<HTMLInputElement>(id).addEventListener('change', ev => {
-      const files = Array.from((ev.target as HTMLInputElement).files ?? []);
+      const input = ev.target as HTMLInputElement;
+      const files = Array.from(input.files ?? []);
+      input.value = ''; // тот же выбор ещё раз (после ошибки) снова даст change
       void take(() => sourceEntriesFromFiles(files));
     });
     el.querySelector('#pick-fsa')?.addEventListener('click', () => void take(sourceEntriesFromDirectoryPicker));
@@ -144,15 +158,17 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: User
     drop.addEventListener('dragleave', () => drop.classList.remove('over'));
     drop.addEventListener('drop', e => {
       e.preventDefault();
+      if (busy) return;
       drop.classList.remove('over');
       if (e.dataTransfer) { const dt = e.dataTransfer; void take(() => sourceEntriesFromDrop(dt)); }
     });
-    const go = (force: boolean) => user.open(force).then(f => { el.innerHTML = ''; resolve(f); }, reject);
+    const go = (force: boolean) => busy ? undefined : user.open(force).then(f => { el.innerHTML = ''; resolve(f); }, reject);
     $('continue').addEventListener('click', () => void go(false));
     el.querySelector('#continue-anyway')?.addEventListener('click', () => void go(true));
     $('forget').addEventListener('click', async () => {
+      if (busy) return;
       await forgetGame(user, d.sets);
-      show(await user.report());
+      show(last = await user.report());
       $('progress').textContent = 'файлы забыты';
       void storageLines(el, d);
     });

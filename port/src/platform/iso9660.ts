@@ -36,8 +36,9 @@ export interface IsoVolume {
   files: IsoFile[];
 }
 
-export interface IsoLimits { maxDepth?: number; maxEntries?: number; maxDirBytes?: number }
-const DEFAULTS: Required<IsoLimits> = { maxDepth: 64, maxEntries: 500_000, maxDirBytes: 16 << 20 };
+/** maxTotalDirBytes — сколько всего байт каталогов прочитать (этап 59: битый образ с тысячами «каталогов» по 16 МБ). */
+export interface IsoLimits { maxDepth?: number; maxEntries?: number; maxDirBytes?: number; maxTotalDirBytes?: number }
+const DEFAULTS: Required<IsoLimits> = { maxDepth: 64, maxEntries: 500_000, maxDirBytes: 16 << 20, maxTotalDirBytes: 64 << 20 };
 
 const dv = (b: Uint8Array) => new DataView(b.buffer, b.byteOffset, b.byteLength);
 const ascii = (b: Uint8Array) => String.fromCharCode(...b);
@@ -78,7 +79,7 @@ export async function readIso(src: RandomAccess, limits: IsoLimits = {}): Promis
   const root = dv(vd.subarray(156, 190));
   const files: IsoFile[] = [];
   const seen = new Set<number>();
-  let entries = 0;
+  let entries = 0, dirBytes = 0;
 
   const extentEnd = (lba: number, size: number) => lba * LOGICAL + size;
   const mkFile = (path: string, ext: { lba: number; size: number }[]): IsoFile => {
@@ -105,6 +106,7 @@ export async function readIso(src: RandomAccess, limits: IsoLimits = {}): Promis
     seen.add(lba);
     if (size > lim.maxDirBytes) throw new IsoError(`ISO 9660: каталог «${dir || '/'}» больше ${lim.maxDirBytes} байт — битый образ`);
     if (extentEnd(lba, size) > src.size) throw new IsoError(`ISO 9660: каталог «${dir || '/'}» за концом образа — образ обрезан`);
+    if ((dirBytes += size) > lim.maxTotalDirBytes) throw new IsoError(`ISO 9660: каталоги вместе больше ${lim.maxTotalDirBytes} байт — битый образ`);
     const d = await src.read(lba * LOGICAL, size);
     const v = dv(d);
     const subdirs: [number, number, string][] = [];

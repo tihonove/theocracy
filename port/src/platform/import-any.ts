@@ -6,7 +6,7 @@
 import { expandSource, type ExpandResult, type SourceEntry, type Unpacker } from './source.ts';
 import { importUpload, type GameManifest, type UploadReport } from './upload.ts';
 import type { FileStore } from './store.ts';
-import { isMusicFile, type MusicFile, type MusicImportReport } from './music-import.ts';
+import { isMusicFile, isTrackFile, type MusicFile, type MusicImportReport } from './music-import.ts';
 import type { UserMusic } from './music-open.ts';
 import { ensureSpace, isQuotaError, type StorageProbe } from './quota.ts';
 import { gameSetRecord, musicSetRecord, type SetRecord, type SetRegistry } from './sets.ts';
@@ -52,6 +52,17 @@ export function notFoundMessage(r: ExpandResult): string {
     'образ диска (.iso, .mdf + .mds, .bin + .cue) или setup.exe с диска.' + (why.length ? ` Не удалось открыть: ${why.join('; ')}.` : '');
 }
 
+/** Частичная находка, которую не пишем: где, сколько обязательных, каких нет (первые). */
+function partialNote(p: NonNullable<ExpandResult['partial']>, m: GameManifest): string {
+  const pre = p.root ? p.root.toLowerCase() + '/' : '';
+  const have = new Set(p.entries.map(e => e.path.toLowerCase()).filter(l => l.startsWith(pre)).map(l => m.byLower.get(l.slice(pre.length))));
+  const missing = [...m.required].filter(x => !have.has(x));
+  const SHOW = 5; // число: путей в сообщении
+  return `Нашлась только часть файлов игры (${p.origin === 'файлы как есть' ? 'среди выбранного' : p.origin}${p.root ? `, «${p.root}»` : ''}): ` +
+    `обязательных ${m.required.size - missing.length} из ${m.required.size}; не хватает, например: ${missing.slice(0, SHOW).join(', ')}` +
+    `${missing.length > SHOW ? ` и ещё ${missing.length - SHOW}` : ''}. Ничего не записано — загруженное раньше не тронуто.`;
+}
+
 const SECTOR = 2352; // число: байт в секторе CD-DA
 
 /** Сколько места займёт музыка: дорожки образа (секторы) или сами файлы дорожек. */
@@ -76,7 +87,12 @@ function musicLine(rep: MusicImportReport): string {
 export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDeps): Promise<ImportAnyResult> {
   const say = (p: ImportAnyProgress) => d.onProgress?.(p);
   const r = await expandSource(entries, d.manifest, { unpackers: d.unpackers, onProgress: p => say({ stage: 'expand', message: p.message }) });
-  const level = r.found ? { entries: r.entries, origin: r.origin } : r.partial;
+  // Писать в хранилище — только найденный каталог игры или частичный каталог верхнего уровня (папка / zip пользователя:
+  // неполную папку можно докладывать второй загрузкой). Частичная находка внутри образа или инсталлятора, который не
+  // раскрылся (битый диск, Addon/data), в хранилище и реестр не пишется — только сообщение, чего не хватает.
+  const p = r.partial;
+  const level = r.found ? { entries: r.entries, origin: r.origin }
+    : p && p.chain.every(s => s.kind === 'zip') ? p : null;
   let game: UploadReport | null = null, gameError: string | null = null;
   if (level) {
     const origin = level.origin === 'файлы как есть' ? 'файлы' : level.origin;
@@ -84,7 +100,7 @@ export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDep
       game = await importUpload(level.entries, d.manifest, d.store,
         p => say({ stage: 'game', message: p.path ? `файлы игры: ${p.done} из ${p.total} — ${p.path}` : `файлы игры: ${p.done} из ${p.total}`, done: p.done, total: p.total }),
         { storage: d.storage, origin });
-      // часть игры (zip с частью файлов, Addon/data диска): отчёт скажет, чего нет; что не открылось — сюда
+      // часть игры (zip с частью файлов): отчёт скажет, чего нет; что не открылось — сюда
       if (!r.found && r.failures.length) gameError = notFoundMessage(r);
     } catch (e) {
       if (!isQuotaError(e)) throw e;
@@ -93,14 +109,16 @@ export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDep
     const meta = await d.store.getMeta();
     if (d.sets && meta && meta.manifestId === d.manifest.id && Object.keys(meta.status).length)
       await d.sets.record(gameSetRecord(d.manifest, meta, { kind: origin, name: KIND_OF_TOP(entries) }));
-  } else gameError = notFoundMessage(r);
+  } else gameError = notFoundMessage(r) + (p ? ' ' + partialNote(p, d.manifest) : '');
 
   // музыка: файлы образа из цепочки; игра нашлась на верхнем уровне (папка + образ рядом) — сами файлы пользователя
   let music: MusicImportReport | null = null, musicNote = '';
-  // (или только музыка); образ, который не открылся (испорчен), музыкой не считается
+  // (или только музыка); образ, который не открылся (испорчен), музыкой не считается. Отдельные дорожки (WAV/FLAC/OGG),
+  // выбранные вместе с образом, — берутся всегда.
   const loose = r.chain.length === 0 && r.failures.length === 0;
-  const files: MusicFile[] = r.music.length ? r.music
-    : loose ? entries.filter(e => e.blob && isMusicFile(e.path)).map(e => ({ name: e.path, blob: e.blob! })) : [];
+  const files: MusicFile[] = [...r.music];
+  const taken = new Set(files.map(f => f.blob));
+  for (const e of entries) if (e.blob && !taken.has(e.blob) && (loose ? isMusicFile(e.path) : isTrackFile(e.path))) { files.push({ name: e.path, blob: e.blob }); taken.add(e.blob); }
   if (!d.music) musicNote = files.length ? 'музыка: манифеста музыки нет в сборке — не импортируется' : '';
   else if (!files.length) {
     const iso = r.chain.some(s => s.kind === 'iso9660') && !r.tracks.some(t => t.audio);
