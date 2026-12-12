@@ -297,3 +297,23 @@ describe('реестр наборов (sets.ts, память)', () => {
     expect(setsLine([{ ...g!, match: { same: 1, other: 2, missing: 0, approx: 1 } }], formatBytes)).toMatch(/по длине 1, другая версия 2/);
   });
 });
+
+describe('readAhead (source.ts): упреждающее чтение .iso', () => {
+  it('мелкие чтения подряд — из куска; крупные — напрямую; копии, а не виды на кусок; конец файла', async () => {
+    const { readAhead } = await import('../../src/platform/source.ts');
+    const data = rnd(10_000, 7);
+    const calls: [number, number][] = [];
+    const src = { size: data.length, read: async (o: number, n: number) => { calls.push([o, n]); return data.slice(o, Math.min(o + n, data.length)); } };
+    const r = readAhead(src, 4096);
+    expect(await r.read(0, 100)).toEqual(data.slice(0, 100));
+    expect(await r.read(100, 200)).toEqual(data.slice(100, 300));
+    const v = await r.read(300, 10);
+    expect(v.buffer.byteLength).toBe(10); // копия
+    expect(calls).toEqual([[0, 4096]]);
+    expect(await r.read(4000, 200)).toEqual(data.slice(4000, 4200)); // за куском — новый кусок
+    expect(await r.read(0, 5000)).toEqual(data.slice(0, 5000)); // крупное — напрямую
+    expect(await r.read(9990, 100)).toEqual(data.slice(9990)); // конец файла
+    expect(calls).toEqual([[0, 4096], [4000, 4096], [0, 5000], [9990, 4096]]);
+    expect(r.size).toBe(10_000);
+  });
+});

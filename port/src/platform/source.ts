@@ -86,11 +86,32 @@ export const zipUnpacker: Unpacker = {
   },
 };
 
+/**
+ * Чтение с упреждением: мелкие чтения подряд (каталоги ISO, файлы инсталлятора) берутся из последнего прочитанного куска.
+ * Этап 59, замер: .iso пользователя — Blob, каждое чтение Blob в браузере — отдельный запрос (у .mdf упреждение даёт
+ * logicalSource). Отдаётся копия (slice): вид на общий кусок, попав в IndexedDB, сохранил бы весь кусок.
+ */
+export function readAhead(src: RandomAccess, chunk = READ_AHEAD): RandomAccess {
+  let at = -1, buf: Uint8Array = new Uint8Array(0);
+  return {
+    size: src.size,
+    async read(o, n) {
+      const end = Math.min(src.size, o + n);
+      if (o >= at && end <= at + buf.length) return buf.slice(o - at, end - at);
+      if (n >= chunk) return src.read(o, n);
+      buf = await src.read(o, chunk);
+      at = o;
+      return buf.slice(0, Math.min(n, buf.length));
+    },
+  };
+}
+const READ_AHEAD = 1 << 20; // число: 1 МБ — как пачка секторов logicalSource
+
 export const isoUnpacker: Unpacker = {
   kind: 'iso9660', order: 30,
   claim: es => es.filter(e => ext(e.path) === 'iso').map(e => ({ name: e.path, entries: [e] })),
   async open(c, ctx) {
-    const v = await readIso(await entryAccess(c.entries[0]));
+    const v = await readIso(readAhead(await entryAccess(c.entries[0])));
     ctx.progress(`${c.name}: ISO 9660${v.joliet ? ' (Joliet)' : ''}, «${v.label}», файлов ${v.files.length}${v.truncated ? ', образ обрезан' : ''}`);
     return { entries: v.files.map(f => ({ path: f.path, size: f.size, access: () => f.access(), read: () => f.read() })) };
   },

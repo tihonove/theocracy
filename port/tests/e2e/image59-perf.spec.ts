@@ -83,12 +83,19 @@ async function run(name: 'mdf' | 'iso', files: string[], baseURL: string) {
     const base = sampler(ctx, page, profile);
     await page.waitForTimeout(3 * SAMPLE_MS);
     const before = await base.done(); // до импорта: страница с экраном загрузки
+    await page.evaluate(() => { // длинные задачи основного потока (> 50 мс) во время импорта — «страница не замирает»
+      const w = window as unknown as { __long: number[] };
+      w.__long = [];
+      new PerformanceObserver(l => { for (const e of l.getEntries()) w.__long.push(e.duration); }).observe({ type: 'longtask', buffered: false });
+    });
     const s = sampler(ctx, page, profile);
     const t0 = Date.now();
     await page.locator('#pick-any').setInputFiles(files); // пути: Playwright отдаёт файлы браузеру по пути, не через память теста
     await expect(page.locator('#progress')).toContainText(/готово|не нашлось|Не хватает/, { timeout: 900_000 });
     const importMs = Date.now() - t0;
     const peak = await s.done();
+    const long = await page.evaluate(() => (window as unknown as { __long: number[] }).__long);
+    const longest = Math.round(Math.max(0, ...long));
     expect(crashed).toBe(false);
     const progress = (await page.locator('#progress').textContent())!;
     const inPageMs = Number(await page.locator('#progress').getAttribute('data-ms'));
@@ -127,12 +134,13 @@ async function run(name: 'mdf' | 'iso', files: string[], baseURL: string) {
     expect(errors).toEqual([]);
     const fileSize = files.map(f => statSync(f).size);
     const res = { name, files: files.map(f => f.split('/').pop()), fileSize, importMs, inPageMs, restartMs,
+      longTasks: { count: long.length, longestMs: longest, totalMs: Math.round(long.reduce((a, b) => a + b, 0)) },
       before: { heapUsed: before.heapUsed, renderer: before.renderer, tree: before.tree },
       peak: { heapUsed: peak.heapUsed, heapTotal: peak.heapTotal, renderer: peak.renderer, tree: peak.tree, samples: peak.samples },
       progress, required, musicLine, storage, sets, setsAfter, persisted, date: new Date().toISOString() };
     console.log(`[image59-perf] ${name}: импорт ${(importMs / 1000).toFixed(1)} с (в странице ${(inPageMs / 1000).toFixed(1)} с), ` +
       `пик кучи JS ${fmt(peak.heapUsed)} (выделено ${fmt(peak.heapTotal)}), пик RSS рендерера ${fmt(peak.renderer)} (до импорта ${fmt(before.renderer)}), ` +
-      `всего браузера ${fmt(peak.tree)} (до ${fmt(before.tree)}), замеров ${peak.samples}; ` +
+      `всего браузера ${fmt(peak.tree)} (до ${fmt(before.tree)}), замеров ${peak.samples}; длинных задач ${long.length}, самая длинная ${longest} мс; ` +
       `повторный старт ${(restartMs / 1000).toFixed(1)} с; ${storage}; ${setsAfter}`);
     mkdirSync(OUT, { recursive: true });
     writeFileSync(join(OUT, `perf-${name}.json`), JSON.stringify(res, null, 2) + '\n');
