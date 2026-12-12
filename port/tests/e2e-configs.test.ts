@@ -38,7 +38,8 @@ const EVIL = [
 const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright.k50.config.ts', 'playwright.c39.config.ts',
   'playwright.timing.config.ts', 'playwright.anim-timing.config.ts', 'playwright.scroll52.config.ts',
   'playwright.wide53.config.ts', 'playwright.perf53.config.ts', // этапа 53
-  'playwright.scale55.config.ts', 'playwright.perf55.config.ts']; // этапа 55
+  'playwright.scale55.config.ts', 'playwright.perf55.config.ts', // этапа 55
+  'playwright.image59.config.ts']; // этапа 59
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -68,7 +69,7 @@ describe('конфиги e2e: состав не зависит от пути wor
     expect(none).toEqual(expect.arrayContaining(['anim-water-timing.spec.ts', 'feedback-timing.spec.ts', 'scroll52-timing.spec.ts', ...FUTURE53]));
     for (const s of ALL) expect(Object.values(m).filter(l => l.includes(s)).length, s).toBeLessThanOrEqual(1);
     expect(m['build-server']).toEqual(['build-server.spec.ts']);
-    expect(m['build-user']).toEqual(['build-user.spec.ts', 'music-user.spec.ts']);
+    expect(m['build-user']).toEqual(['build-user-image59.spec.ts', 'build-user.spec.ts', 'music-user.spec.ts']);
     expect(m.dev).toEqual(ALL.filter(s => !OWN_CONFIG(s) && !BUILD(s)));
   });
 
@@ -84,6 +85,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.anim-timing.config.ts', ['anim-water-timing.spec.ts']],
       ['playwright.scroll52.config.ts', ['scroll52-timing.spec.ts']],
       ['playwright.perf55.config.ts', ['scale55-perf.spec.ts']],
+      ['playwright.image59.config.ts', ['build-user-image59.spec.ts', 'image59-perf.spec.ts']],
       ['playwright.k50.config.ts', ['feedback-50-game.spec.ts', 'feedback-50-n-game.spec.ts', 'feedback-50-t-game.spec.ts']],
     ];
     for (const [f, want] of one) expect(members(await load(f), ROOT)[''], f).toEqual(want);

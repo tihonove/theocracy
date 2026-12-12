@@ -146,8 +146,16 @@ describe('importAny: образ → файлы игры + музыка одни�
     const nothing = await importAny(files({ 'readme.txt': enc('x') }), d);
     expect(nothing.gameError).toBe(notFoundMessage(nothing.expand));
     expect(nothing.gameError).not.toMatch(/Не удалось/);
+    const { mdf, mds } = mdfDisc();
+    const cut = await importAny(files({ 'DISC.mdf': mdf.subarray(0, 20 * 2352), 'DISC.mds': mds }), d);
+    expect(cut.gameError).toMatch(/обрезан/);
+    expect(cut.music).toBeNull(); // испорченный образ — и музыка из него не берётся
     expect(await d.sets.list()).toEqual([]);
     expect(await d.store.getMeta()).toBeUndefined();
+    // только музыка (WAV), игры нет: файлы игры — понятное сообщение, музыка принимается
+    const onlyMusic = await importAny(sourceEntriesFromFiles([{ name: 'track02.wav', blob: wav(2).blob }]), d);
+    expect(onlyMusic.gameError).toMatch(/не нашлось файлов игры/);
+    expect(onlyMusic.music?.ok).toEqual([2]);
   });
 
   it('квота: estimate мал — отказ заранее с «нужно … свободно …», ничего не записано; музыка не влезла — игра записана', async () => {

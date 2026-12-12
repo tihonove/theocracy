@@ -45,7 +45,12 @@ export async function bootMusic(o: { mode: GameFilesMode; base: string; block: H
   if (!opened.source.tracks().length) notice.say(o.mode === 'user' ? `${opened.source.origin}; принести — блок «Музыка» под игрой` : opened.source.origin);
   if (!o.mute) for (const ev of ['mousedown', 'keydown', 'touchstart']) window.addEventListener(ev, () => web.unlock(), { capture: true });
   const refresh = musicBlock(o.block, opened, web);
-  return { player: cdPlayerOf(web), web, opened, notice, reload: refresh };
+  const reload = async () => {
+    await refresh();
+    if (opened.user) opened.source = await opened.user.source();
+    if (opened.source.tracks().length) o.note.hidden = true; // «Музыки нет» сказано до импорта — музыка появилась
+  };
+  return { player: cdPlayerOf(web), web, opened, notice, reload };
 }
 
 /** Блок «Музыка»: откуда музыка и какие дорожки; в режиме user — загрузка своих дорожек и «забыть» (этап 59 — через реестр

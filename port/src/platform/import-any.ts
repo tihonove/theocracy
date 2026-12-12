@@ -97,8 +97,10 @@ export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDep
 
   // музыка: файлы образа из цепочки; игра нашлась на верхнем уровне (папка + образ рядом) — сами файлы пользователя
   let music: MusicImportReport | null = null, musicNote = '';
+  // (или только музыка); образ, который не открылся (испорчен), музыкой не считается
+  const loose = r.chain.length === 0 && r.failures.length === 0;
   const files: MusicFile[] = r.music.length ? r.music
-    : entries.filter(e => e.blob && isMusicFile(e.path)).map(e => ({ name: e.path, blob: e.blob! }));
+    : loose ? entries.filter(e => e.blob && isMusicFile(e.path)).map(e => ({ name: e.path, blob: e.blob! })) : [];
   if (!d.music) musicNote = files.length ? 'музыка: манифеста музыки нет в сборке — не импортируется' : '';
   else if (!files.length) {
     const iso = r.chain.some(s => s.kind === 'iso9660') && !r.tracks.some(t => t.audio);

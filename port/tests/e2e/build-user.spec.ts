@@ -61,7 +61,8 @@ test.describe('сборка «принеси свои»', () => {
     await expect(page.locator('#report-required')).toContainText(`0 из ${N} совпали`);
   });
 
-  test('zip с подмножеством: отчёт честно говорит, чего не хватает; продолжить с неполным набором → старт; повторный заход', async ({ page }) => {
+  // этап 59: «отличаются» больше не блокирует (мягкая сверка), блокирует «не хватает»; «продолжить с неполным набором» — только лаборатория
+  test('zip с подмножеством: отчёт честно говорит, чего не хватает; продолжить с неполным набором (лаборатория) → старт; повторный заход', async ({ page }) => {
     const subset = ['data/campaign/init.dat', 'data/selap.txt', 'data/8/pointer.raw'];
     const zip = makeZip([
       ...subset.map((p, i) => ({ path: 'theocracy_base/' + (i === 1 ? p.toUpperCase() : p), data: new Uint8Array(readFileSync(join(gameDir(), p))), method: (i % 2 ? 0 : 8) as 0 | 8 })),
@@ -75,7 +76,7 @@ test.describe('сборка «принеси свои»', () => {
     await expect(page.locator('#mismatched-required')).toContainText('data/8/bird1.sp1');
     await page.locator('#missing-required summary').click();
     await expect(page.locator('#missing-required')).toContainText('data/8/bird2.sp1');
-    await expect(page.locator('#report')).toContainText('корень игры: «Theocracy.zip/theocracy_base»');
+    await expect(page.locator('#report')).toContainText('корень игры: «theocracy_base»; источник: zip (Theocracy.zip)'); // этап 59: zip раскрывает цепочка источников
     await expect(page.locator('#continue')).toBeDisabled();
     await page.locator('#continue-anyway').click();
     await startState(page);
@@ -97,7 +98,7 @@ test.describe('сборка «принеси свои»', () => {
     await page.locator('#drop').dispatchEvent('drop', { dataTransfer: dt });
     await expect(page.locator('#progress')).toContainText('готово', { timeout: 30_000 });
     await expect(page.locator('#report-required')).toContainText(`1 из ${N} совпали`);
-    await expect(page.locator('#report')).toContainText('корень игры: «g.zip/g»');
+    await expect(page.locator('#report')).toContainText('корень игры: «g»; источник: zip (g.zip)');
   });
 
   test('битый zip — понятная ошибка, загрузчик остаётся', async ({ page }) => {
