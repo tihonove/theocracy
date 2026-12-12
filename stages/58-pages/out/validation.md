@@ -153,3 +153,72 @@ W 1066 на всю высоту», «без вертикальной полос�
    и упасть до меню; на сайте это увидит чужой человек — стоит завести исправление.
 3. CI-набор — ручной список: новые тесты без файлов игры в CI сами не попадают (признано в `assumptions.md` п. 5).
 4. Node 26 в CI против «Node 25» в корневом `CLAUDE.md` (объяснено в `assumptions.md` п. 4) — стоит обновить правило.
+
+---
+
+# Заход 2 — живой сайт (2026-12-12)
+Валидатор в свежем контексте. Worktree HEAD `1da86b18` (ветка `stage/58-pages`, `main` влит; `port/` и `.github/` совпадают с
+`main` — `git diff 1da86b18 1a99cfb3 -- port .github` пуст). Слияние этапа — `b3e3607e`, прогон `48975208038`. Пока шла
+проверка, в `main` пришёл `1a99cfb3` (только `sprints/sprint-6.md`) и прогон `48975257396` — он и выложен сейчас; проверял оба.
+Критерии 1–4, 7 — заход 1 (блок выше), не перепроверялись.
+
+## Критерий 5 — живой сайт: ✅
+**Workflow и выкладка.**
+- `gh run view 48975208038`: push в `main`, headSha `b3e3607e`; check ✓ 27 с, build ✓ 15 с, deploy ✓ 14 с.
+- `gh run view 48975257396`: headSha `1a99cfb3` (= `origin/main`), success; check, build, deploy — success.
+- `gh api repos/tihonove/theocracy/pages`: `build_type: workflow`, `html_url https://tihonove.github.io/theocracy/`,
+  `public: true`, `https_enforced: true`. Выкладки (`/deployments`, среда `github-pages`): `8495417658` — sha `b3e3607e`,
+  `8495426623` — sha `1a99cfb3`, статус `success`, `environment_url https://tihonove.github.io/theocracy/`.
+- **Что на сайте — та самая сборка.** Артефакт `github-pages` прогона `48975257396` (`gh run download`, `artifact.tar`):
+  4 файла — `index.html`, `assets/play-Bosn9572.js`, `game-manifest.json`, `music-manifest.json`. Те же 4 файла скачаны `curl`
+  с живого адреса: sha256 совпали все 4 (`ec53384c…`, `e68cdd30…`, `7f01c480…`, `067095f4…`); корень `/theocracy/` = `index.html`
+  побайтно. Собственная сборка `npm run build:pages` дерева `main` (worktree) — те же 4 хеша: сборка воспроизводима.
+  (Первая моя сборка дала другой js — из-за моей ошибки: я передал лишнюю переменную `VITE_OUT=x`, Vite вшивает `VITE_*` в
+  `import.meta.env`; без неё — побайтно то же.)
+
+**Открывается, Playwright против живого адреса.**
+- Спек этапа: `PAGES_URL=https://tihonove.github.io/theocracy/ npx playwright test -c playwright.pages58.config.ts` —
+  **4 прошли, 5 пропущены** (по замыслу: «корень хоста» ×3 — только локально; полный путь в firefox/webkit — только Chromium),
+  20,2 с. Полный путь chromium (папка → 601 из 601 → меню → Prophecy → провинция → перезагрузка из IndexedDB) — 10,4 с.
+- Свой скрипт (`/tmp/claude-1000/s/827781943539/scratchpad/live.mjs`, свой код, не спек этапа), Chromium 158 headless,
+  окно 1280×900, **веб-режим по умолчанию** (спек этапа идёт в `?classic`):
+  - `GET /theocracy/` → 200 за 2,2 с, title «Theocracy»; видны `#intro`, `#pick-dir`, `#pick-zip`, `#drop`;
+    «обязательные для Prophecy: 0 из 601 совпали»;
+  - `#pick-dir` ← `~/workspace/theocracy/raw/installed/` (только чтение) → «готово», «601 из 601 совпали» → «продолжить» →
+    `#state data-screen=menu` (скриншот: главное меню Theocracy на всё окно, веб-режим);
+  - переход на `?classic` — меню сразу, `#uploader` нет (файлы из IndexedDB, «7193 шт.») → Prophecy (60,261) → Ok (464,537) →
+    `data-screen=game data-mode=classic data-frame-w=800`; скриншот прочитан глазами: провинция 25, храм, армии, дата
+    1419/07/04, панель вверху и внизу — Prophecy стартовала;
+  - за весь прогон: ошибок консоли/страницы **0**, ответов ≥ 400 и сбоев запросов **0**, предупреждений консоли 0;
+    всего 8 запросов, **все GET**, единственный хост `https://tihonove.github.io`, пути только `/theocracy/`,
+    `/theocracy/assets/play-Bosn9572.js`, `/theocracy/game-manifest.json`, `/theocracy/music-manifest.json` — файлы игры
+    из папки никуда не уходили (ни одного POST/PUT, ни одного чужого хоста).
+
+**Файлов игры на сайте нет.** `curl` под `https://tihonove.github.io/theocracy/` — **404** у всех 24 проб: файлы из
+`game-manifest.json` (`data/8/agyus.sp0`, `data/8/apointer.sp1`), `data/init.dat`, `data/hero.cfg`, `data/mitem.cfg`,
+`data/help/bitmaps/units/villagers/miner.raw`, `data/mission/text/english/misi002f_.txt`, корень установки (`mvos.cfg`,
+`splsh16.bmp`, `Setup.exe`, `server.exe`), варианты префиксов (`game/…`, `files/…`), дорожки музыки по именам из
+`music-manifest.json` (`track02..04.opus`, `music/track02.opus`, `music/track03.opus`, `music/track02.ogg`,
+`audio/track02.ogg`), а также `play.html`, `lab.html`, `index-lab.html`, `assets/`. Сайт = 4 файла артефакта (страница,
+два манифеста, один js; css встроен).
+
+## Критерий 6 — браузеры: ✅
+- **Chromium** — полный путь (крит. 5, спек этапа и свой скрипт).
+- **Firefox 159** (Playwright, headless) и **WebKit** (Playwright, Version/27.2) против живого адреса — спек этапа: тест
+  страницы прошёл в обоих (2,8 с / 1,2 с). Свой скрипт: 200, title «Theocracy», `#intro`, `#pick-dir`, `#pick-zip`, `#drop`
+  видны, «0 из 601», ошибок консоли/страницы 0, ответов ≥ 400 0, 4 запроса — все GET, только `/theocracy/…`.
+  Скриншоты прочитаны: вводный блок и экран «Принесите свои файлы игры» целы; Firefox — «Browse… No directory selected»,
+  WebKit — «Choose Files».
+- Отличие между браузерами одно, и оно по замыслу: кнопки «выбрать папку…» (File System Access, `canPickDirectory()` в
+  `port/src/lab/boot.ts`) нет в Firefox и WebKit; папка, zip и перетаскивание там есть. Отмечено в заходе 1. Полный путь
+  в Firefox/WebKit не проверялся — критерий его не требует, это записано в `out/assumptions.md` п. 7.
+  Новых находок в других браузерах нет — дописывать в assumptions нечего.
+
+## Замечания захода 2 (без обязательных правок)
+1. Сайт обновляется любым push в `main` (теперь — каждым коммитом журнала спринта). Это по замыслу, но
+   значит, что «выложенная сборка этапа» — уже не `b3e3607e`, а последний коммит `main`; js у них побайтно одинаковый.
+2. Пустой холст ~600 px под загрузчиком (замечание 1 захода 1) виден и на живом сайте во всех трёх браузерах.
+
+## Итог этапа
+Заход 1: критерии 1, 2, 3, 4, 6, 7 — ✅. Заход 2: критерий 5 — ✅, критерий 6 против живого адреса — ✅ (подтверждён).
+**7 из 7.**
