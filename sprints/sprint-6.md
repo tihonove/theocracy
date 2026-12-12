@@ -29,11 +29,11 @@
 | Этап | Статус | Тег |
 |---|---|---|
 | 58-pages | **принят** 2026-12-12, 7 из 7 | `s6-58-pages` |
-| 59-image-import | в работе | — |
+| 59-image-import | **принят** 2026-12-12, 8 из 8 | `s6-59-image-import` |
 
 ## Что можно запустить сейчас
-- **Сайт: https://tihonove.github.io/theocracy/** — сборка «принеси свои файлы»; отдать папку установленной игры или zip
-  (образ диска — после этапа 59) → меню → Prophecy. Обновляется сам по push в `main` (`.github/workflows/pages.yml`).
+- **Сайт: https://tihonove.github.io/theocracy/** — сборка «принеси свои файлы»; отдать образ диска (`.mdf`+`.mds`, `.iso`, `.bin`+`.cue`), `setup.exe`, папку установленной игры или zip
+  → меню → Prophecy. Обновляется сам по push в `main` (`.github/workflows/pages.yml`).
   Подробно, откат — `stages/58-pages/out/how-to-run.md`.
 - Локально, как в конце спринта 5: `cd port && npm ci && PORT=5180 npm run dev`, http://localhost:5180/play.html.
 - То же, что на сайте, локально: `cd port && npm run build:pages` и превью (`stages/58-pages/out/how-to-run.md`).
@@ -73,3 +73,7 @@
 - 2026-12-12. **Этап 58-pages принят:** заход 2 — критерий 5 на живом сайте ✅ (workflow зелёный, 4 файла сайта побайтно
   равны артефакту сборки, Chromium — полный путь до Prophecy, Firefox и WebKit открываются, файлов игры на сайте нет),
   итог 7 из 7. Тег `s6-58-pages`. `sprints/bugs.md` прочитан: новых замечаний нет.
+- 2026-12-12. **Этап 59-image-import принят:** вердикт 8 из 8 (заход 1), влит в `main`, `check:ci` на слитом дереве зелёный
+  (728 прошли). Тег `s6-59-image-import`. Наблюдения валидатора (не блокируют): у `.bin+.cue` нет своего e2e со стартовой
+  страницы; порог «каталог игры на носителе» и вариант Wise — допущения (`stages/59-image-import/out/assumptions.md`).
+  `sprints/bugs.md` прочитан: новых замечаний нет.
