@@ -81,10 +81,10 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: User
   return new Promise((resolve, reject) => {
     el.innerHTML = `<div id="uploader">
 <h2>Принесите свои файлы игры</h2>
-<p>Подойдёт <b>образ диска</b> Theocracy — <code>.iso</code>, <code>.mdf</code> + <code>.mds</code> или <code>.bin</code> + <code>.cue</code>
-(порт сам распакует <code>setup.exe</code> с диска и возьмёт музыку из звуковых дорожек), папка установленной игры (в ней
-<code>data/</code>), zip с ней или <code>setup.exe</code>. Файлы сверяются с манифестом (sha256) и хранятся только в этом браузере
-(IndexedDB); на сервер ничего не уходит.</p>
+<p>Нужна своя копия Theocracy — подойдёт:</p>
+<ul id="upload-sources"><li><b>образ диска</b> — <code>.iso</code>, <code>.mdf</code> + <code>.mds</code> или <code>.bin</code> + <code>.cue</code>
+(порт сам распакует <code>setup.exe</code> с диска и возьмёт музыку из звуковых дорожек);</li><li>папка установленной игры (в ней <code>data/</code>);</li><li>zip-архив с ней;</li><li><code>setup.exe</code> с диска.</li></ul>
+<p>Файлы сверяются с манифестом (sha256) и хранятся только в этом браузере (IndexedDB); на сервер ничего не уходит.</p>
 <p><label>образ диска или файлы: <input type="file" id="pick-any" multiple></label>
  <label>папка игры: <input type="file" id="pick-dir" webkitdirectory multiple></label>
  <label>zip: <input type="file" id="pick-zip" accept=".zip,application/zip"></label>
