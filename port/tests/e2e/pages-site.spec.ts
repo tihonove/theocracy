@@ -1,0 +1,100 @@
+// Этап 58: сайт на GitHub Pages (playwright.pages58.config.ts) — локальное превью под /theocracy/ или живой адрес (PAGES_URL).
+// Критерии 3, 4, 6 (и 5 — против живого адреса): корень /theocracy/ — страница игры: вводный блок для чужого человека и выбор
+// файлов; ошибок консоли нет, ответов ≥ 400 нет; все запросы — под подпутём, манифесты — из-под него. Во всех трёх браузерах.
+// Полный путь (только Chromium, критерий 6): папка установленной игры целиком (PAGES_GAME_FOLDER; по умолчанию
+// ~/workspace/theocracy/raw/installed — распакованная установка Windows, как у человека; не в git) → отчёт
+// «всё совпало» → продолжить → главное меню → Prophecy → провинция; перезагрузка — без повторной загрузки (IndexedDB).
+import { expect, test, type Page } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { requiredPaths } from '../../src/platform/node/game-manifest.ts';
+import { REPO_URL } from '../../src/platform/site.ts';
+
+const N = requiredPaths().size;
+/** Папка установленной игры (в ней data/). Только обязательные файлы — мало: порт читает и другие файлы data/ (см. журнал этапа 58). */
+const FOLDER = process.env.PAGES_GAME_FOLDER ?? join(homedir(), 'workspace/theocracy/raw/installed');
+
+/** Ошибки страницы, консоли и ответы ≥ 400; все адреса запросов. */
+function watch(page: Page) {
+  const errors: string[] = [], bad: string[] = [], urls: string[] = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('request', r => urls.push(r.url()));
+  page.on('response', r => { if (r.status() >= 400) bad.push(`${r.status()} ${r.url()}`); });
+  page.on('requestfailed', r => bad.push(`failed ${r.url()} ${r.failure()?.errorText}`));
+  return { errors, bad, urls };
+}
+
+async function clickAt(page: Page, x: number, y: number) {
+  const b = (await page.locator('#screen').boundingBox())!;
+  await page.mouse.move(b.x + (x + 0.5) * b.width / 800, b.y + (y + 0.5) * b.height / 600); // число: кадр 800×600
+  await page.waitForTimeout(150);
+  await page.mouse.down(); await page.waitForTimeout(100);
+  await page.mouse.up(); await page.waitForTimeout(250);
+}
+
+test('корень сайта — страница игры: вводный блок, выбор файлов; без ошибок и 404; манифесты из-под подпути', async ({ page, baseURL }) => {
+  const w = watch(page);
+  const base = new URL(baseURL!);
+  const manifests = ['game-manifest.json', 'music-manifest.json'].map(f => page.waitForResponse(r => r.url().split('?')[0] === new URL(f, base).href));
+  await page.goto('./');
+  for (const r of await Promise.all(manifests)) expect(r.status(), r.url()).toBe(200);
+  // вводный блок: что это, какие файлы, что файлы остаются у человека, ссылка на репозиторий
+  const intro = page.locator('#intro');
+  await expect(intro).toBeVisible({ timeout: 30_000 });
+  await expect(intro).toContainText('unofficial web port');
+  await expect(intro).toContainText('Prophecy');
+  await expect(intro.locator('#intro-sources li')).toHaveCount(2);
+  await expect(intro).toContainText('Nothing is uploaded');
+  await expect(intro.locator(`a[href="${REPO_URL}"]`)).toBeVisible();
+  // выбор файлов
+  await expect(page.locator('#uploader')).toBeVisible();
+  await expect(page.locator('#pick-dir')).toBeVisible();
+  await expect(page.locator('#pick-zip')).toBeVisible();
+  await expect(page.locator('#drop')).toBeVisible();
+  await expect(page.locator('#report-required')).toContainText(`0 из ${N} совпали`);
+  // ссылки «лаборатория» нет — вместо неё репозиторий
+  await expect(page.locator('#lab-link')).toHaveCount(0);
+  await expect(page.locator('#repo-link')).toHaveAttribute('href', REPO_URL);
+  await page.waitForTimeout(500); // число: дать дойти поздним запросам (музыка, IndexedDB)
+  expect(w.errors).toEqual([]);
+  expect(w.bad).toEqual([]);
+  const own = w.urls.filter(u => new URL(u).origin === base.origin);
+  expect(own.length).toBeGreaterThan(2);
+  expect(own.filter(u => !new URL(u).pathname.startsWith(base.pathname))).toEqual([]);
+});
+
+test('корень хоста (вне подпути) — 404, как на Pages (только локальное превью)', async ({ request, baseURL }) => {
+  test.skip(!!process.env.PAGES_URL, 'живой сайт: корень хоста — чужой (сайт пользователя GitHub), не проверяем');
+  expect((await request.get(new URL('/', baseURL).href)).status()).toBe(404);
+  expect((await request.get(new URL('/game-manifest.json', baseURL).href)).status()).toBe(404);
+  expect((await request.get(new URL('game-manifest.json', baseURL).href)).status()).toBe(200);
+});
+
+test.describe('с папкой установленной игры', () => {
+  test('папка → «всё совпало» → меню → Prophecy → провинция; перезагрузка — из IndexedDB', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'полный путь — Chromium; Firefox и WebKit — открытие и выбор файлов (критерий 6)');
+    test.setTimeout(300_000);
+    expect(existsSync(join(FOLDER, 'data')), `нет папки игры ${FOLDER}/data (PAGES_GAME_FOLDER)`).toBe(true);
+    const w = watch(page);
+    await page.goto('./?classic'); // классический кадр 800×600 — щелчки по меню в координатах оригинала
+    await expect(page.locator('#uploader')).toBeVisible({ timeout: 30_000 });
+    await page.locator('#pick-dir').setInputFiles(FOLDER);
+    await expect(page.locator('#progress')).toContainText('готово', { timeout: 120_000 });
+    await expect(page.locator('#report-required')).toHaveText(`обязательные для Prophecy: ${N} из ${N} совпали`);
+    await page.locator('#continue').click();
+    await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
+    await expect(page.locator('#intro')).toBeHidden();
+    await expect(page.locator('#uploader')).toHaveCount(0);
+    await clickAt(page, 60, 261); // Prophecy
+    await clickAt(page, 464, 537); // Ok → провинция 25
+    await expect(page.locator('#state')).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
+    await page.reload();
+    await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
+    await expect(page.locator('#uploader')).toHaveCount(0);
+    await expect(page.locator('#files-bar')).toContainText('загруженные пользователем (IndexedDB');
+    expect(w.errors).toEqual([]);
+    expect(w.bad).toEqual([]);
+  });
+});

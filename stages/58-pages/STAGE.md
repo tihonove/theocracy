@@ -53,6 +53,25 @@
   адрес `https://tihonove.github.io/theocracy/`. Откат: `gh api -X DELETE repos/tihonove/theocracy/pages`.
   Манифесты сборки (`manifest-install.sha256`, `prophecy-files.txt`, `c-files.tsv`, `music-manifest.json`) — все в git.
   Запущен реализатор (один: workflow, подпуть, корень → игра, стартовая страница, тесты, документы).
+- 2026-12-12. Реализатор. Временный workflow на ветке: все тесты vitest на чистом checkout без файлов игры (Actions, 4 ядра,
+  49 с): 83 файла целиком зелёные, 326 падают («Нет файлов игры», work/, живой эталон), ~75 смешанные. CI-набор — явный список
+  этих 83 + новых (`port/tests/ci-set.ts`, `npm run check:ci`); `npm run check` не тронут. Временный workflow удалён.
+- 2026-12-12. Сборка для Pages: `npm run build:pages` (VITE_PAGES=1, VITE_BASE=/theocracy/) — вход только play.html, выдаётся
+  как index.html, ссылка «лаборатория» → репозиторий (`src/platform/node/pages-plugin.ts`); обычные сборки и дев — без
+  изменений (база `/`). Адреса страницы игры уже шли от `BASE_URL` (файлы, манифесты, музыка); воркеров нет; единственная
+  строка «/music/» от корня в коде — признак ключа кэша режима server, не адрес (pages-build.test.ts).
+- 2026-12-12. Workflow `.github/workflows/pages.yml`: check ‖ build → deploy (только main). Триггер push — `main` и `stage/**`
+  (проверка веток этапов без выкладки) — **решено без человека**: ветки этапов получают ту же проверку бесплатно.
+  Зелёный прогон на ветке, deploy пропущен: https://github.com/tihonove/theocracy/actions/runs/48965104224.
+- 2026-12-12. Вводный блок — по-английски с русским дублем (**решено без человека**: сайт читают не только по-русски; экран
+  загрузки не переписываем — его меняет этап 59). Список «какие файлы» — `<ul>` и в блоке, и на экране загрузки.
+- 2026-12-12. Тупик e2e: папка ровно из «обязательных» → «всё совпало», но страница игры падает до меню (нет
+  `data/realm/caravanbabu/nepesegp.raw`) — ошибка входа, записана во «Входящие» этапа 5. Полный путь e2e берёт целую папку
+  установленной игры (`raw/installed`), как у человека.
+- 2026-12-12. **Изменено в системе:** `npx playwright install firefox webkit` (в ~/.cache/ms-playwright: firefox-1572,
+  webkit-2388) и `sudo npx playwright install-deps firefox webkit` (apt: 260 новых пакетов, 19 обновлено — gtk3/4, gstreamer,
+  libxslt, …). Откат: `rm -rf ~/.cache/ms-playwright/{firefox,webkit}-*`; пакеты — `apt-get autoremove` после удаления
+  (список — в выводе install-deps, не хранится).
 
 ## Входящие
 —

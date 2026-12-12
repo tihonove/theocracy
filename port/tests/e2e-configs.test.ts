@@ -21,7 +21,7 @@ const FUTURE53 = ['wide-province.spec.ts', 'wide-layout.spec.ts', 'wide-matrix.s
 const ALL = [...new Set([...SPECS, ...FUTURE53])].sort();
 /** Осознанно ни в одном проекте общего конфига и не в s54: замеры (*-timing, *-perf), широкие спеки этапа 53 и вывод этапа 55
  *  (scale-*; свои конфиги). */
-const OWN_CONFIG = (s: string) => /^(wide|scale-)|-(timing|perf)\.spec\.ts$/.test(s);
+const OWN_CONFIG = (s: string) => /^(wide|scale-|pages-)|-(timing|perf)\.spec\.ts$/.test(s); // этап 58: pages-* — playwright.pages58.config.ts
 const BUILD = (s: string) => /^(build-|music-user)/.test(s);
 
 /** Корни, под которыми может лежать port/: обычный и «злые» (имя каталога похоже на имя спека или на шаблон). */
@@ -38,7 +38,8 @@ const EVIL = [
 const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright.k50.config.ts', 'playwright.c39.config.ts',
   'playwright.timing.config.ts', 'playwright.anim-timing.config.ts', 'playwright.scroll52.config.ts',
   'playwright.wide53.config.ts', 'playwright.perf53.config.ts', // этапа 53
-  'playwright.scale55.config.ts', 'playwright.perf55.config.ts']; // этапа 55
+  'playwright.scale55.config.ts', 'playwright.perf55.config.ts', // этапа 55
+  'playwright.pages58.config.ts']; // этапа 58
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -84,9 +85,10 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.anim-timing.config.ts', ['anim-water-timing.spec.ts']],
       ['playwright.scroll52.config.ts', ['scroll52-timing.spec.ts']],
       ['playwright.perf55.config.ts', ['scale55-perf.spec.ts']],
+      ['playwright.pages58.config.ts', ['pages-site.spec.ts']], // этап 58: три проекта (браузеры) — один спек
       ['playwright.k50.config.ts', ['feedback-50-game.spec.ts', 'feedback-50-n-game.spec.ts', 'feedback-50-t-game.spec.ts']],
     ];
-    for (const [f, want] of one) expect(members(await load(f), ROOT)[''], f).toEqual(want);
+    for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     const k50 = await load('playwright.k50.config.ts');
     expect((Array.isArray(k50.webServer) ? k50.webServer : [k50.webServer])[0]?.env?.VITE_PLAY_MODE).toBe('classic');
   });
