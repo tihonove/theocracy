@@ -94,7 +94,7 @@ describe('конфиги e2e: состав не зависит от пути wor
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк
-    expect(members(await load('playwright.video61.config.ts'), ROOT)).toEqual({ chromium: ['build-user-video61.spec.ts', 'video61-import-perf.spec.ts'], 'chromium-spike': ['video61-perf.spec.ts'] });
+    expect(members(await load('playwright.video61.config.ts'), ROOT)).toEqual({ chromium: ['build-user-video61.spec.ts', 'video61-import-perf.spec.ts', 'video61-path-perf.spec.ts'], 'chromium-spike': ['video61-perf.spec.ts'] });
     const k50 = await load('playwright.k50.config.ts');
     expect((Array.isArray(k50.webServer) ? k50.webServer : [k50.webServer])[0]?.env?.VITE_PLAY_MODE).toBe('classic');
   });

@@ -4,6 +4,8 @@
 //                                                                            роликами → импорт → очередь → <video> (Chromium)
 //   npx playwright test -c playwright.video61.config.ts video61-import-perf  — замер на настоящих образах (IMAGES_DIR, по
 //                                                                            умолчанию ~/workspace/theocracy/raw/images; нет — пропуск)
+//   npx playwright test -c playwright.video61.config.ts video61-path-perf    — полный путь на настоящем образе CD2 (.mdf+.mds):
+//                                                                            импорт → заставки → josda → заставка → Load → scroll
 //   npx playwright test -c playwright.video61.config.ts video61-perf         — спайк: один ролик .mpg → WebM → <video>
 //   VIDEO61_ALL=1 …                                                          — плюс Firefox и WebKit (итог: играет или пропуск)
 // Ролики спайка — из VIDEO_DIR (по умолчанию ~/workspace/theocracy/raw/video); нет — пропуск. В сборку ролики не входят.
@@ -20,7 +22,7 @@ const browsers = [
   ] : []),
 ];
 const SPIKE = /[\\/]tests[\\/]e2e[\\/]video61-perf\.spec\.ts$/; // имя *-perf: в общий конфиг не входит (tests/e2e-configs.test.ts)
-const USER = /[\\/]tests[\\/]e2e[\\/](build-user-video61|video61-import-perf)\.spec\.ts$/;
+const USER = /[\\/]tests[\\/]e2e[\\/](build-user-video61|video61-import-perf|video61-path-perf)\.spec\.ts$/;
 export default defineConfig({
   testDir: 'tests/e2e',
   testMatch: [SPIKE, USER],

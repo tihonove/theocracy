@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { enc, makeIso, makeWise, peStub, rnd } from '../lib/disc-write.ts';
 import { manifestJson as musicManifestJson } from '../platform/music-lib.ts';
 import type { GameManifestJson } from '../../src/platform/upload.ts';
+import { builtTsg, loadTsg, passClip, prophecyAt, clickAt, screenAttr, vinfo, windowText } from '../lib/video61-path.ts';
 import { buildGameManifest } from '../../src/platform/node/game-manifest.ts';
 import { gameDir } from '../../src/platform/node/gamedir.ts';
 
@@ -131,45 +132,6 @@ test('ролики из образа: фоном, переживают пере�
 
 // ---------------------------------------------------------------- полный путь (критерий 5)
 
-type Rect = { x: number; y: number; w: number; h: number };
-type Outcome = { name: string; outcome: string; why?: string };
-type VInfo = { now: string | null; t: number; name: string | null; phase: string; muted: boolean; known: string[]; size: { w: number; h: number } | null; outcomes: Outcome[] } | null;
-const vinfo = (page: Page): Promise<VInfo> => page.evaluate(() => (window as never as { __theo?: { video(): VInfo } }).__theo?.video() ?? null);
-const screenAttr = (page: Page) => page.locator('#state');
-async function clickAt(page: Page, x: number, y: number): Promise<void> {
-  const b = (await page.locator('#screen').boundingBox())!;
-  await page.mouse.move(b.x + (x + 0.5) * b.width / 800, b.y + (y + 0.5) * b.height / 600);
-  await page.waitForTimeout(100);
-  await page.mouse.down(); await page.waitForTimeout(80);
-  await page.mouse.up(); await page.waitForTimeout(150);
-}
-const prophecyAt = (page: Page) => page.evaluate(() => {
-  const r = (window as never as { theo: { lay: { menu: { buttons: { id: string; rect: Rect }[] } } } }).theo.lay.menu.buttons.find(b => b.id === 'single')!.rect;
-  return { x: r.x + (r.w >> 1), y: r.y + (r.h >> 1) };
-});
-/** Провести ролик `name`: дождаться, что он идёт (время > 0,1 с) или уже кончился (сторож / ошибка); `escape` — пропустить
- *  отпусканием Escape, `end` — дать доиграть. Итог — исход ролика (по журналу проигрывателя). */
-async function passClip(page: Page, name: string, how: 'escape' | 'end', log: string[]): Promise<Outcome> {
-  const seen = (v: VInfo) => v?.outcomes.filter(o => o.name === name).length ?? 0;
-  const before = seen(await vinfo(page));
-  let state = '';
-  await expect.poll(async () => {
-    const v = await vinfo(page);
-    state = v?.phase === 'playing' && v.name === name && v.t > 0.1 ? 'playing' : seen(v) > before ? 'done' : JSON.stringify(v);
-    return state === 'playing' || state === 'done';
-  }, { timeout: 30_000 }).toBe(true);
-  let size = '';
-  if (state === 'playing') {
-    const v = (await vinfo(page))!;
-    size = v.size ? ` ${v.size.w}×${v.size.h}` : '';
-    if (how === 'escape') await page.keyboard.press('Escape');
-  }
-  await expect.poll(async () => seen(await vinfo(page)), { timeout: 30_000 }).toBeGreaterThan(before);
-  const o = (await vinfo(page))!.outcomes.filter(x => x.name === name).at(-1)!;
-  log.push(`${name}: ${state === 'playing' ? 'играл' : 'не показан'}${size} → ${o.outcome}${o.why ? ` (${o.why})` : ''}`);
-  return o;
-}
-
 test('полный путь: образ → импорт → меню → Prophecy → josda → заставка → провинция; перезагрузка → заставки старта → Load → scroll → окно М3', async ({ page, context, browserName }, info) => {
   test.skip(browserName !== 'chromium' && !process.env.VIDEO61_ALL, 'быстрый e2e — Chromium; Firefox и WebKit — VIDEO61_ALL=1');
   const root = gameDir();
@@ -217,30 +179,16 @@ test('полный путь: образ → импорт → меню → Prophe
   await page.keyboard.press('Enter');
   await expect(screenAttr(page)).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
   // 5. состояние рядом с триггером ролика миссии: built/m3-eve из лаборатории (те же файлы из IndexedDB) → .tsg
-  const lab = await context.newPage();
-  lab.on('pageerror', e => errors.push(`лаборатория: ${String(e)}`));
-  await lab.goto('./?view=play&state=built/m3-eve&modules=economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original');
-  await expect(lab.locator('#status')).toContainText('открыто: built/m3-eve', { timeout: 120_000 });
-  const [dl] = await Promise.all([lab.waitForEvent('download'), lab.locator('#save').click()]);
   const tsg = info.outputPath('m3.tsg');
-  await dl.saveAs(tsg);
-  await lab.close();
+  await builtTsg(context, 'built/m3-eve', tsg, errors);
   // 6. перезагрузка: заставки старта готовы — ubi_logo (доигрывает сам) → logo → intro (Escape) → меню
   await page.reload();
   const start = [await passClip(page, 'ubi_logo', 'end', log), await passClip(page, 'logo', 'escape', log), await passClip(page, 'intro', 'escape', log)];
   await expect(screenAttr(page)).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
   // 7. Load слот 1 → Realm → пуск времени → сутки → scroll (до окна брифинга) → Escape → окно М3
-  await page.locator('#open-slot').selectOption('0');
-  await page.locator('#open-tsg').setInputFiles(tsg);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
-  await clickAt(page, 43, 291); // Load
-  await page.evaluate(() => (window as never as { theo: { settled(): Promise<void> } }).theo.settled());
-  await clickAt(page, 400, 156); // слот 1
-  await expect(screenAttr(page)).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
-  await page.keyboard.press('Backspace'); // пуск времени
-  const windowText = () => page.evaluate(() => (window as never as { theo: { missionWins: { info: { text: string } | null } } }).theo.missionWins.info?.text ?? null);
+  await loadTsg(page, tsg);
   const scroll = await passClip(page, 'scroll', 'escape', log);
-  await expect.poll(windowText, { timeout: 30_000 }).toBe('mission03_text_s0');
+  await expect.poll(() => windowText(page), { timeout: 30_000 }).toBe('mission03_text_s0');
   v = await vinfo(page);
   console.log(`[video61-path] ${browserName}:\n  ${log.join('\n  ')}`);
   await info.attach('video61-path.txt', { body: log.join('\n'), contentType: 'text/plain' });
