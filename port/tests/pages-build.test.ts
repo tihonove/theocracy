@@ -20,6 +20,7 @@ import { LAB_LINK, pagesPlugin, REPO_LINK } from '../src/platform/node/pages-plu
 import { REPO_URL } from '../src/platform/site.ts';
 import { GAME_MANIFEST_FILE } from '../src/platform/upload.ts';
 import { MUSIC_MANIFEST_FILE, type MusicManifestJson } from '../src/platform/music.ts';
+import { VIDEO_CLIPS } from '../src/platform/video/manifest.ts';
 
 const BASE = '/theocracy/';
 /** Манифесты файлов игры этапа 0 (manifest-rootfs — Debian эталона, frames/refs — хеши пикселей кадров, не файлов). */
@@ -51,6 +52,8 @@ function knownGameFiles() {
   const music = JSON.parse(readFileSync(musicManifestPath(), 'utf8')) as MusicManifestJson & { image?: { name: string; size: number } };
   for (const t of music.tracks) { sums.set(t.sha256, `музыка: ${t.file}`); sizes.set(t.size, `музыка: ${t.file}`); names.add(t.file.toLowerCase()); }
   if (music.image) sizes.set(music.image.size, `образ: ${music.image.name}`);
+  // этап 61: ролики Prophecy (movie/*.mpg с CD2)
+  for (const c of VIDEO_CLIPS) { sums.set(c.sha256, `ролик: ${c.name}`); sizes.set(c.size, `ролик: ${c.name}`); names.add(`${c.name}.mpg`); }
   const rows = readFileSync(extraFilesPath(), 'utf8').split('\n').map(r => r.split('\t'));
   const cPath = rows[0].indexOf('путь'), cSize = rows[0].indexOf('размер');
   expect(cPath >= 0 && cSize >= 0, 'c-files.tsv: колонки путь, размер').toBe(true);
@@ -93,6 +96,7 @@ describe('сборка для GitHub Pages (build:pages)', () => {
       try { new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { leaked.push(`${r}: не UTF-8`); }
       const head = String.fromCharCode(...b.subarray(0, 8));
       if (/^(MZ|RIFF|OggS|PK\x03\x04|\x7fELF|CD001|ID3)/.test(head)) leaked.push(`${r}: сигнатура бинарника`);
+      if (/^(\x00\x00\x01\xba|\x1aE\xdf\xa3)/.test(head) || /\.(mpg|webm)$/i.test(r)) leaked.push(`${r}: ролик (MPEG PS / WebM)`); // этап 61
       if (statSync(f).size > 4 << 20) leaked.push(`${r}: больше 4 МБ`); // число: свои файлы сборки — сотни КБ… 1 МБ
     }
     expect(leaked).toEqual([]);
@@ -108,7 +112,7 @@ describe('сборка для GitHub Pages (build:pages)', () => {
     expect(js).toContain('VITE_GAME_FILES:`user`');
     // строки «/game/», «/music/», «/lab-work/» от корня сайта (вне подпути): только musicDir локальной копии (platform/cache.ts —
     // признак ключа дорожки в кэше режима server, не адрес запроса); адреса запросов строятся от BASE_URL
-    expect([...js.matchAll(/\w*:?["'`]\/(?:game|music|lab-work)\//g)].map(m => m[0])).toEqual(['musicDir:`/music/']);
+    expect([...js.matchAll(/\w*:?["'`]\/(?:game|music|lab-work|video)\//g)].map(m => m[0])).toEqual(['musicDir:`/music/']); // этап 61: и /video/
   });
 });
 

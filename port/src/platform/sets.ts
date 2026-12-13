@@ -8,6 +8,7 @@ import type { FileStore, StoreMeta } from './store.ts';
 import type { MusicStore } from './music-import.ts';
 import type { GameManifest } from './upload.ts';
 import type { MusicManifest } from './music.ts';
+import { storedBytes, type ClipRecord } from './video/store.ts';
 
 export type SetKind = 'game' | 'music' | 'video';
 
@@ -33,8 +34,10 @@ export interface SetRecord {
   /** Байт в хранилище; null — не знаем (запись достроена по старому хранилищу). */
   bytes: number | null;
   match: SetMatch;
-  /** Все обязательные на месте (игра стартует). */
+  /** Все обязательные на месте (игра стартует); у роликов — все перекодированы. */
   complete: boolean;
+  /** Ролики (этап 61): сколько готово к показу (перекодировано). */
+  ready?: number;
   /** ISO-время записи. */
   date: string;
 }
@@ -86,7 +89,7 @@ export function setRegistry(index: SetIndex, owners: Partial<Record<SetKind, Set
 
 // ---------------------------------------------------------------- записи по хранилищам
 
-export const GAME_SET_ID = 'game', MUSIC_SET_ID = 'music';
+export const GAME_SET_ID = 'game', MUSIC_SET_ID = 'music', VIDEO_SET_ID = 'video';
 
 const now = () => new Date().toISOString();
 
@@ -119,6 +122,18 @@ export async function musicSetRecord(m: MusicManifest, store: MusicStore, source
     complete: missing === 0 && other === 0, date };
 }
 
+/**
+ * Запись набора «ролики» (этап 61) по записям хранилища роликов: файлов — роликов в хранилище (кроме ошибочных), байт —
+ * исходники ждущих + WebM готовых, сверка — по sha256 исходника, готово — перекодированные. Роликов нет — null.
+ */
+export function videoSetRecord(manifestId: string, total: number, recs: readonly ClipRecord[], source: SetRecord['source'], date = now()): SetRecord | null {
+  const ok = recs.filter(r => r.state !== 'error');
+  if (!recs.length) return null;
+  const same = ok.filter(r => r.match === 'same').length, ready = ok.filter(r => r.state === 'ready').length;
+  return { id: VIDEO_SET_ID, kind: 'video', source, manifestId, files: ok.length, bytes: storedBytes(recs),
+    match: { same, other: ok.length - same, missing: Math.max(0, total - ok.length) }, complete: ready === total, ready, date };
+}
+
 /** Прежнее хранилище (до этапа 59) без записи в реестре — достроить запись («прежняя загрузка», байты неизвестны). */
 export async function backfillGame(reg: SetRegistry, m: GameManifest, store: FileStore): Promise<SetRecord | null> {
   const have = await reg.get(GAME_SET_ID);
@@ -148,7 +163,8 @@ export function setsLine(rs: readonly SetRecord[], fmt: (n: number) => string): 
     const parts = [`как эталон ${m.same}`];
     if (m.approx) parts.push(`по длине ${m.approx}`);
     if (m.other) parts.push(`другая версия ${m.other}`);
-    if (r.kind === 'music' && m.missing) parts.push(`нет ${m.missing}`);
+    if (r.kind !== 'game' && m.missing) parts.push(`нет ${m.missing}`);
+    if (r.kind === 'video' && r.ready !== undefined) parts.push(`готово ${r.ready} из ${r.files}`);
     return `${KIND_RU[r.kind]} — файлов ${r.files}, ${r.bytes === null ? 'размер неизвестен' : fmt(r.bytes)} (${parts.join(', ')}; ${r.source.kind})`;
   }).join('; ');
 }

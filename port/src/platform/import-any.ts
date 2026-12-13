@@ -1,15 +1,18 @@
 // «Принеси что угодно» одним действием (этап 59): файлы пользователя (папка, zip, образ .iso / .mdf+.mds / .bin+.cue,
 // setup.exe) → цепочка источников (source.ts, expandSource) → файлы игры (importUpload, мягкая сверка) → музыка из того
-// же образа (importMusic) → записи реестра наборов (sets.ts). Место — заранее (estimate) и при записи (QuotaError).
+// же образа (importMusic) → записи реестра наборов (sets.ts). Этап 61: ролики `movie/*.mpg` с любого уровня цепочки — фоном
+// (video/import.ts: копирование исходников, затем очередь перекодирования); импорт игры их не ждёт. Место — заранее (estimate) и при записи (QuotaError).
 // Чистый код: в node — с хранилищами в памяти (тесты), в браузере — IndexedDB (lab/boot.ts).
 
-import { expandSource, type ExpandResult, type SourceEntry, type Unpacker } from './source.ts';
+import { describeChain, expandSource, type ExpandResult, type SourceEntry, type Unpacker } from './source.ts';
 import { importUpload, type GameManifest, type UploadReport } from './upload.ts';
 import type { FileStore } from './store.ts';
 import { isMusicFile, isTrackFile, type MusicFile, type MusicImportReport } from './music-import.ts';
 import type { UserMusic } from './music-open.ts';
 import { ensureSpace, isQuotaError, type StorageProbe } from './quota.ts';
 import { gameSetRecord, musicSetRecord, type SetRecord, type SetRegistry } from './sets.ts';
+import { findVideoSources, type VideoCopyReport, type VideoSource } from './video/import.ts';
+import { VIDEO_CLIPS } from './video/manifest.ts';
 
 export interface ImportAnyProgress {
   stage: 'expand' | 'game' | 'music';
@@ -27,6 +30,14 @@ export interface ImportAnyDeps {
   storage?: StorageProbe;
   unpackers?: readonly Unpacker[];
   onProgress?: (p: ImportAnyProgress) => void;
+  /** Этап 61: библиотека роликов (копирование исходников + очередь); нет — ролики не импортируются. */
+  videos?: VideoImportTarget | null;
+}
+
+/** Куда класть ролики (video/library-core.ts, VideoLibraryHandle). */
+export interface VideoImportTarget {
+  readonly canEncode: boolean;
+  importSources(files: readonly VideoSource[], opts?: { storage?: StorageProbe }): Promise<VideoCopyReport>;
 }
 
 export interface ImportAnyResult {
@@ -38,6 +49,12 @@ export interface ImportAnyResult {
   music: MusicImportReport | null;
   /** Строка о музыке: что подхватилось, «музыки в образе нет» и т. п. */
   musicNote: string;
+  /** Этап 61: найденные ролики. */
+  videoSources: VideoSource[];
+  /** Копирование роликов идёт фоном (импорт его не ждёт); null — не копируются. Не отклоняется. */
+  videos: Promise<VideoCopyReport> | null;
+  /** Строка о роликах сразу после импорта («найдено …, копирую фоном», «роликов нет», «браузер не умеет кодировать»). */
+  videoNote: string;
 }
 
 const KIND_OF_TOP = (es: readonly SourceEntry[]): string => {
@@ -86,7 +103,9 @@ function musicLine(rep: MusicImportReport): string {
 
 export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDeps): Promise<ImportAnyResult> {
   const say = (p: ImportAnyProgress) => d.onProgress?.(p);
-  const r = await expandSource(entries, d.manifest, { unpackers: d.unpackers, onProgress: p => say({ stage: 'expand', message: p.message }) });
+  const levels: { entries: readonly SourceEntry[]; origin: string }[] = [];
+  const r = await expandSource(entries, d.manifest, { unpackers: d.unpackers, onProgress: p => say({ stage: 'expand', message: p.message }),
+    onLevel: (es, chain) => levels.push({ entries: es, origin: chain.length ? describeChain(chain) : 'файлы' }) });
   // Писать в хранилище — только найденный каталог игры или частичный каталог верхнего уровня (папка / zip пользователя:
   // неполную папку можно докладывать второй загрузкой). Частичная находка внутри образа или инсталлятора, который не
   // раскрылся (битый диск, Addon/data), в хранилище и реестр не пишется — только сообщение, чего не хватает.
@@ -138,5 +157,16 @@ export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDep
       if (rec && rec.files) await d.sets.record(rec);
     }
   }
-  return { expand: r, game, gameError, music, musicNote };
+  // ролики: фоном, после игры и музыки (чтение образа не делится с импортом игры)
+  const videoSources = findVideoSources(levels);
+  let videos: Promise<VideoCopyReport> | null = null, videoNote = '';
+  if (!videoSources.length) videoNote = game || r.chain.length ? 'роликов в выбранном нет (нет movie/) — игра идёт без них' : '';
+  else if (!d.videos) videoNote = '';
+  else if (!d.videos.canEncode) videoNote = 'ролики: браузер не умеет кодировать — игра идёт без них';
+  else {
+    videoNote = `ролики: найдено ${videoSources.length} из ${VIDEO_CLIPS.length} — копирую в хранилище фоном, игра их не ждёт`;
+    videos = d.videos.importSources(videoSources, { storage: d.storage })
+      .catch(e => ({ copied: [], kept: [], same: [], errors: [e instanceof Error ? e.message : String(e)] }));
+  }
+  return { expand: r, game, gameError, music, musicNote, videoSources, videos, videoNote };
 }

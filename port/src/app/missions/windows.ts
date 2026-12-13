@@ -12,7 +12,9 @@
 //   • после Ok время Realm идёт дальше ✅ (С3: после брифинга М11 1419/07/20 сутки дошли до брифинга М9 08/01); MissionInfo_Show
 //     таймер запирает, а отпирает ли — по коду ❓ (formulas.md §7.1) — порт не запирает (окно и так останавливает кадры).
 //   • конец партии (gameEnd/outcome) — окно view/gameover.ts в AppSession (этап 8); Ok → главное меню ✅ (С16, С17); у YOU WIN
-//     перед меню — титры (этап 30: app/credits.ts), ролик end.mpg не играем.
+//     перед меню — титры (этап 30: app/credits.ts); ролик end.mpg — AppSession (этап 61).
+//   • этап 61: ролики миссий (scroll, dragon, armory, tworings, spain — app/video-cues.ts) стоят в той же очереди, что окна, в
+//     порядке оригинала; ролик в голове очереди — партия стоит, окно за ним ждёт (играет страница: AppSession.videoNow).
 
 import type { GameEvent, GameState, ModuleSet } from '../../core/index.ts';
 import { buttonsFrame, buttonsIdle, buttonsInput, pressedOf, type ButtonsState, type InputEvent, type Region } from '../../input/index.ts';
@@ -23,6 +25,7 @@ import {
 } from '../../view/missions/index.ts';
 import { scrollPause, scrollReplay, scrollStart, scrollTick } from '../../view/index.ts';
 import { objectives, objectivesButton } from '../../missions/index.ts';
+import { insertVideo, isVideoRequest, videoCueOf, type VideoRequest } from '../video-cues.ts';
 
 /** Окно миссии из события (до загрузки файлов). */
 export interface InfoRequest { mission: number; text: string; images: readonly [string, string] }
@@ -52,7 +55,9 @@ const objCtx = (res: Resources, b: ButtonsState): PanelCtx =>
 
 /** Окна миссий партии: очередь окон-свитков, открытое окно, окно целей. */
 export class MissionWindows {
-  queue: InfoRequest[] = [];
+  queue: (InfoRequest | VideoRequest)[] = [];
+  /** Этап 61: ставить ролики миссий в очередь — только те, что есть (страница с роликами; тесты и лаборатория — null). */
+  videos: ((name: string) => boolean) | null = null;
   info: MissionInfoWin | null = null;
   objectives: ObjectivesData | null = null;
   private buttons: ButtonsState = buttonsIdle();
@@ -72,18 +77,28 @@ export class MissionWindows {
     for (; this.seen < log.length; this.seen++) {
       const r = infoRequestOf(log[this.seen] as GameEvent);
       if (r) this.queue.push(r);
+      const v = this.videos ? videoCueOf(log[this.seen] as GameEvent) : null;
+      if (v && this.videos?.(v.name)) insertVideo(this.queue, v, this.info || this.busy ? 1 : 0); // открытое/грузящееся окно — голова очереди
     }
   }
+
+  /** Этап 61: ролик в голове очереди (окно не открыто и не грузится) — его играет страница; null — нет. */
+  get video(): string | null {
+    const q = this.queue[0];
+    return !this.info && !this.busy && isVideoRequest(q) ? q.video : null;
+  }
+  /** Этап 61: ролик доигран / пропущен / не найден — дальше по очереди. */
+  videoDone(): void { if (this.video !== null) this.queue.shift(); }
 
   /** Сбросить (новая партия, выход в меню). `seen` — с какой записи журнала смотреть дальше. */
   reset(seen: number): void { this.queue = []; this.info = null; this.objectives = null; this.buttons = buttonsIdle(); this.seen = seen; }
 
   /** Окно не открыто, а в очереди есть — загрузить файлы и открыть (асинхронно; до загрузки партия стоит). */
   async openNext(res: Resources): Promise<void> {
-    if (this.info || this.busy || !this.queue.length) return;
+    if (this.info || this.busy || !this.queue.length || isVideoRequest(this.queue[0])) return;
     this.busy = true;
     try {
-      const r = this.queue[0];
+      const r = this.queue[0] as InfoRequest;
       await res.load([LOCALE_SDB]);
       await res.load(missionInfoFiles(res, r.text, r.images));
       this.info = { ...r, layout: missionInfoLayout(res, r.text), scroll: scrollStart(), pressed: null };
@@ -120,7 +135,7 @@ export class MissionWindows {
     let closed: InfoRequest | null = null;
     for (const id of r.fired) {
       if (this.info) {
-        if (id === 'ok') { closed = this.queue.shift() ?? null; this.info = null; this.buttons = buttonsIdle(); }
+        if (id === 'ok') { closed = (this.queue.shift() as InfoRequest | undefined) ?? null; this.info = null; this.buttons = buttonsIdle(); }
         else if (id === 'pause') this.info = { ...this.info, scroll: scrollPause(this.info.scroll) };
         else if (id === 'replay') this.info = { ...this.info, scroll: scrollReplay(this.info.scroll) };
       } else if (this.objectives && id === 'mobj-close') { this.objectives = null; this.buttons = buttonsIdle(); }

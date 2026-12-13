@@ -37,6 +37,7 @@ import { selRect } from './province-input.ts';
 import { menOnMap, VIEW_FAR } from '../view/province/index.ts';
 
 import { MissionWindows, missionsReal, objectivesEnabled } from './missions/windows.ts';
+import { PROPHECY_VIDEO, VideoCues, WIN_VIDEO } from './video-cues.ts';
 import { creditsInput, creditsStart, type Credits } from './credits.ts';
 import { CREDITS_FILES, paintCredits } from '../view/index.ts';
 
@@ -64,7 +65,7 @@ import { gameTextFrom, MAN_CFG_FILES } from './missions/world.ts';
 import { realmClickSound, soundActions, soundInput, soundListenerOf, viewButtonSound, viewMessage } from './sound.ts';
 import { slideViewMessage } from './side-slide.ts';
 import type { Sound } from '../sound/index.ts';
-import { CdMusic, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicScreen } from '../sound/index.ts';
+import { CdMusic, musicInit, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicScreen } from '../sound/index.ts';
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
 import { sidePlaced, type SettingsUi } from '../view/panels/index.ts';
 import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, msgBarVisible, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
@@ -106,6 +107,9 @@ class CountedResources extends Resources {
  *  шаги кадров (us/count — таймер 33 мс), свиток — строка (accUs — накопитель), автоповтор зажатых кнопок (этап 38: buttons.rep
  *  k / acc, buttons.box d / w — счётчики задержки; видно только то, что они меняют в состоянии). Лишнее поле в ключе — лишняя
  *  перерисовка, пропущенное — застывший экран. */
+/** Этап 61: режим 4 cCDPlayer — стоп (начальный режим конструктора, sound/music.ts musicInit). */
+const MUSIC_STOP_MODE = musicInit().mode;
+
 const shellKey = (s: ShellState): string => JSON.stringify(s, (k, v: unknown) => {
   if (k === 'cursor') return (v as ShellState['cursor']).frame;
   if (k === 'ptrAnim') return (v as NonNullable<ShellState['ptrAnim']>).steps;
@@ -534,6 +538,7 @@ export class AppSession {
    *  кадр); слой center — сдвиг на центр: движение прижато к краю картинки (как вне canvas), нажатие в заполнителе отброшено
    *  (и его отпускание), отпускание — прижато (начатое на картинке перетаскивание завершается). */
   input(e: InputEvent): void {
+    if (this.videoNow() !== null && e.kind !== 'keyup' && e.kind !== 'up') return; // этап 61: ввод во время ролика теряется (отпускания — дальше)
     if (e.kind === 'key' || e.kind === 'keyup') { this.deliver(e); this.relayer(); return; }
     this.raw = { x: e.x, y: e.y };
     if (e.kind === 'up' && this.dropped.delete(e.button)) return;
@@ -592,6 +597,7 @@ export class AppSession {
     this.log.push(a);
     switch (a.type) {
       case 'startProphecy':
+        this.videos.cue(PROPHECY_VIDEO); // этап 61: josda — между щелчком Prophecy и заставкой
         this.pending = this.pending.then(async () => {
           // старт кампании как у оригинала (FUN_081457e0(2) и далее — core/newgame.ts): init.dat + playerTribe 0 и др.
           const state = newGame(await this.files.read(INIT_DAT), (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
@@ -765,6 +771,7 @@ export class AppSession {
   /** Кадр: dt мкс настоящего времени — оболочке (курсор, свиток) и партии (такт ядра); затем музыка (этап 22): каждый кадр
    *  цикла экрана зовёт FUN_081a3a70(режим экрана) после EndRefresh, поток опроса cCDPlayer идёт по времени 📖 §2, §5. */
   tick(dtUs: number): void {
+    if (this.videoNow() !== null) { this.videoTick(dtUs); return; } // этап 61: ролик — партия и экран стоят
     this.relayer(); // этап 53: слой сменился без ввода (вход в провинцию догрузил файлы, окно итогов)
     this.tickFrame(dtUs);
     this.music.frame(this.musicScreen());
@@ -1061,7 +1068,7 @@ export class AppSession {
     else if (fired === 'ok') { // ✅ С16, С17: Ok → (YOU WIN: ролик end.mpg не играем, титры FUN_08145920) → главное меню
       const win = g.code === GAME_WIN;
       this.gameOver = null;
-      if (win) this.openCredits();
+      if (win) { this.videos.cue(WIN_VIDEO); this.openCredits(); } // этап 61: end — между Ok и титрами
       else this.toMenu();
     }
   }
@@ -1087,6 +1094,28 @@ export class AppSession {
 
   // ---------------------------------------------------------------- этап 12: окна миссий (src/app/missions/windows.ts)
   readonly missionWins = new MissionWindows();
+
+  // ---------------------------------------------------------------- этап 61: ролики (app/video-cues.ts, video-player.ts)
+  /** Ролики оболочки (старт, josda, end); ролики миссий — в очереди окон. Включает страница с роликами (enableVideos):
+   *  `has` — есть ли готовый ролик (нет — его и не ставят: ни кадра задержки). */
+  readonly videos = new VideoCues();
+  enableVideos(has: (name: string) => boolean = () => true): void { this.videos.has = has; this.missionWins.videos = has; }
+  /** Ролик, который должен идти сейчас (null — нет): партия стоит, ввод теряется, страница его играет. */
+  videoNow(): string | null { return this.videos.queue[0] ?? this.missionWins.video; }
+  /** Страница: ролик найден и пошёл (true) — музыка CD стоп (cCDPlayer::Stop, research.md §1.1 п. 10 ✅). */
+  videoStarted(): void { this.videos.playing = true; this.music.setMode(MUSIC_STOP_MODE); }
+  /** Страница: ролик кончился, пропущен или не найден — дальше по очереди. */
+  videoDone(): void {
+    this.videos.playing = false;
+    if (this.videos.queue.length) this.videos.queue.shift(); else this.missionWins.videoDone();
+    this.inputs++; // кадр под роликом мог измениться (заставка, окно)
+  }
+  /** Кадр во время ролика: партия и экран стоят (цикл ролика блокирует главный, §1.1 п. 8 📖); часы звука и поток опроса CD
+   *  идут (микшер и cCDPlayer — свои потоки); FUN_081a3a70 не зовётся (режим 4 держится до следующего экрана). */
+  private videoTick(dtUs: number): void {
+    this.sound?.tick(dtUs);
+    this.music.tick(dtUs);
+  }
 
   /** Новые события → очередь окон; открыто или ждёт — свиток идёт, партия стоит (true). */
   private missionTick(dtUs: number): boolean {

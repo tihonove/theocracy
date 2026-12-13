@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theocracy — лаборатория: ролик</title>
+<style>
+  html, body { background: #111; color: #ddd; margin: 0; font: 13px/1.4 monospace; }
+  #bar { padding: 8px; } #bar select, #bar button, #bar input { font: inherit; }
+  #game { position: relative; margin: 8px; display: inline-block; }
+  #screen { width: 800px; height: 600px; display: block; background: #234; image-rendering: pixelated; }
+  pre { white-space: pre-wrap; padding: 0 8px; } a { color: #8cf; }
+</style></head>
+<body>
+<div id="bar">Ролик: <select id="name"></select>
+  источник: <select id="src"><option value="lib">библиотека страницы</option><option value="fixture">синтетика (tests/e2e/fixtures/video61)</option><option value="file">файл WebM…</option></select>
+  <input type="file" id="file" accept=".webm,video/*" hidden>
+  режим: <select id="mode"><option value="classic">классический (кадр 800×600)</option><option value="web">веб (всё окно)</option></select>
+  <button id="play">играть</button> <button id="queue">очередь старта (ubi_logo → logo → intro)</button> <button id="fs">полный экран</button>
+  · Esc (отпускание) — пропуск · <a href="./">лаборатория</a> · <a href="play.html">игра</a></div>
+<div id="game"><canvas id="screen" width="800" height="600"></canvas></div>
+<pre id="info"></pre>
+<script type="module" src="/src/app/video-lab.ts"></script>
+</body></html>

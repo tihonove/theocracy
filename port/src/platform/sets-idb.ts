@@ -1,10 +1,13 @@
 // Только браузер (этап 59): записи реестра наборов в IndexedDB (интерфейс SetIndex — sets.ts) — отдельная база
 // `theocracy-sets`; прежние базы файлов (theocracy-game-files, theocracy-music) не трогаются. Покрывается Playwright.
-// pageSets() — реестр страницы с владельцами «игра» (idbStore) и «музыка» (idbMusicStore).
+// pageSets() — реестр страницы с владельцами «игра» (idbStore), «музыка» (idbMusicStore) и «ролики» (этап 61: библиотека
+// страницы — остановить очередь и стереть; не открыта — сама база theocracy-video).
 
 import { setRegistry, type SetIndex, type SetRecord, type SetRegistry } from './sets.ts';
 import { idbStore } from './idb.ts';
 import { idbMusicStore } from './music-idb.ts';
+import { idbVideoStore } from './video/idb.ts';
+import { pageSlot } from './video/page-slot.ts';
 
 const SETS = 'sets';
 
@@ -35,7 +38,11 @@ export function pageSets(): Promise<SetRegistry | null> {
   return (page ??= (async () => {
     try {
       const [index, game, music] = await Promise.all([idbSetIndex(), idbStore(), idbMusicStore()]);
-      return setRegistry(index, { game, music });
+      const video = { async clear() {
+        const lib = await pageSlot();
+        if (lib) await lib.forget(); else await (await idbVideoStore()).clear();
+      } };
+      return setRegistry(index, { game, music, video });
     } catch { return null; }
   })());
 }
