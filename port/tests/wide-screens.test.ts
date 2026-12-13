@@ -51,6 +51,7 @@ class Pair {
     const c = await AppSession.open(files, modules, reg);
     const w = await AppSession.open(files, modules, reg, undefined, undefined, { mode: 'web' });
     w.resize(W);
+    w.lay.menu = { ...w.lay.menu, disabled: undefined }; // этап 60: серые пункты меню веб-режима — tests/feedback-60-28.test.ts; здесь — только раскладка слоя center
     return new Pair(c, w, W);
   }
   async settle(): Promise<void> { await this.c.settled(); await this.w.settled(); this.c.tick(0); this.w.tick(0); }

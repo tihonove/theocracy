@@ -14,7 +14,7 @@ import { paintButton, type TextButton } from './button.ts';
 import type { Frame } from './frame.ts';
 import { blit } from './frame.ts';
 import type { Resources } from './resources.ts';
-import { textLength } from './text.ts';
+import { textLength, type Font } from './text.ts';
 import { gameLines } from '@loaders/formats/rsa4096.ts';
 
 export const MENU_BG = 'data/menu/menubg.raw';
@@ -56,7 +56,22 @@ export function menuCfgPoint(data: Uint8Array, name: string): { x: number; y: nu
   return p;
 }
 
-export interface MenuLayout { bg: string; buttons: TextButton[] }
+export interface MenuLayout {
+  bg: string; buttons: TextButton[];
+  /** Этап 60 (веб-режим, замечание 28): неактивные пункты — рисуются шрифтом font (серым), ввода у них нет (shell.ts regionsOf).
+   *  У оригинала такого вида нет: пункты меню — кнопки-надписи без картинки, PaintText флаг Disable не читает 📖. */
+  disabled?: { ids: ReadonlySet<string>; font: Font };
+}
+
+/** Этап 60: серый вариант шрифта — каждый цвет палитры заменён серым той же яркости (Rec. 601), умноженной на k. */
+export function grayFont(font: Font, k: number): Font {
+  const gray = (p: number): number => {
+    const r = (p >> 11) * 255 / 31, g = ((p >> 5) & 63) * 255 / 63, b = (p & 31) * 255 / 31; // число: каналы 565
+    const y = Math.min(255, (0.299 * r + 0.587 * g + 0.114 * b) * k); // число: веса яркости Rec. 601; предел канала
+    return (Math.round(y * 31 / 255) << 11) | (Math.round(y * 63 / 255) << 5) | Math.round(y * 31 / 255); // число: 565
+  };
+  return { mft: font.mft, pal: font.pal.map(pal => pal.map(gray)) };
+}
 
 export function menuLayout(res: Resources): MenuLayout {
   const font = res.font(MENU_FONT), cfg = res.text(MENU_CFG);
@@ -71,7 +86,8 @@ export function menuLayout(res: Resources): MenuLayout {
 export function paintMenu(f: Frame, res: Resources, layout: MenuLayout, pressed: string | null): void {
   const bg = res.image(layout.bg);
   blit(f, bg, 0, 0, bg.pal, 'copy');
-  for (const b of layout.buttons) paintButton(f, b, b.id === pressed);
+  const off = layout.disabled;
+  for (const b of layout.buttons) paintButton(f, off?.ids.has(b.id) ? { ...b, font: off.font } : b, b.id === pressed);
 }
 
 /** Номер сообщения пункта меню (для журнала и автомата экранов). */
