@@ -109,7 +109,7 @@ describe('звук страницы: связка с оболочкой (app/sou
     const g: ShellState = { ...sh, screen: 'game', prov: { view: { x: 10, y: 20 }, viewId: 1, panel: true, selectedMen: [], selectedBuilding: null } };
     expect(soundListenerOf(g)).toEqual({ view: 1, x: 10, y: 20, w: 640, h: 546 });
   });
-  it('звуки интерфейса: нажатие кнопки (взведена в фокусе), ползунок тянут/отпустили, выделение людей', () => {
+  it('звуки интерфейса: нажатие кнопки (взведена в фокусе), ползунок времени — без звука, выделение людей', () => {
     const a = createShell(1);
     const b: ShellState = { ...a, buttons: { focus: 'x', armed: 'x' } };
     expect(soundInput(a, b)).toEqual([{ kind: 'button', id: 'x' }]); // id — свой AO у каждой кнопки
@@ -118,8 +118,8 @@ describe('звук страницы: связка с оболочкой (app/sou
     const ra: ShellState = { ...a, screen: 'realm' }, rb: ShellState = { ...ra, buttons: { focus: 'pause', armed: 'pause' } };
     expect(soundInput(ra, rb)).toEqual([{ kind: 'timeButton', act: 'click' }]);
     const c: ShellState = { ...a, sliderDrag: 50 };
-    expect(soundInput(a, c)).toEqual([{ kind: 'slider', on: true }]);
-    expect(soundInput(c, a)).toEqual([{ kind: 'slider', on: false }]);
+    expect(soundInput(a, c)).toEqual([]); // ползунок времени Realm — без звука ✅ (этап 60, замечание 26)
+    expect(soundInput(c, a)).toEqual([]);
     const prov = { view: { x: 0, y: 0 }, viewId: 0 as const, panel: false, selectedMen: [] as number[], selectedBuilding: null };
     const d: ShellState = { ...a, screen: 'game', prov }, e: ShellState = { ...d, prov: { ...prov, selectedMen: [3, 4] } };
     expect(soundInput(d, e)).toEqual([{ kind: 'select' }]);

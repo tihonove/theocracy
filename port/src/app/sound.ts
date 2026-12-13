@@ -36,10 +36,11 @@ export function soundListenerOf(s: ShellState): SoundListener | null {
   return { view: c.viewId, x: c.view.x, y: c.view.y, w: w.w, h: w.h };
 }
 
-/** Тянут ли ползунок со звуком: cVOSlider::vslot2 0x82ceee0 играет, только если ползунку задан сервер и AO (+0x94/+0x98).
- *  Ползунки окна Settings (Realm и провинции, FUN_08166950) — без звука ✅ settings-1 этапа 21 (Soundfx протащен до края —
- *  ни одной строки slider3); шкала времени Realm (cVOTime) — ❓ не сверено, звук оставлен. */
-const sliding = (s: ShellState): boolean => s.sliderDrag !== undefined && s.sliderDrag !== null;
+/* Ползунков со звуком в порте нет (этап 60, замечание 26): единственный ползунок, который тянут через оболочку (sliderDrag), —
+ * шкала времени Realm (cVOTime, FUN_081ae4d0). По коду ей задан сервер DAT_084c9304 и cAO slider3 (+0x200/+0x204 cVOTime =
+ * +0x94/+0x98 cVOSlider) 📖, но у эталона перетаскивание бегунка не даёт ни одной строки slider3 ✅ (f60-26-slider-1/-2,
+ * stages/60-feedback-11/out/research.md, раздел 26); ползунки окна Settings — тоже без звука ✅ settings-1 этапа 21.
+ * Событие `slider` модуля звука остаётся (cVOSlider::vslot2 0x82ceee0), оболочка его не шлёт. */
 
 /** Кнопка вида провинции по номеру вида (cVOProvince: ближний +0x128bc, дальний +0x129ac, карта +0x12a9c — FUN_080befe0). */
 export const VIEW_BUTTONS = ['prov-near', 'prov-far', 'prov-provmap'] as const;
@@ -53,8 +54,7 @@ const REALM_PAUSE = 'pause'; // id кнопки Pause cVOTime на экране 
 const KEY_F1 = 0x26, KEY_F3 = 0x28, SHIFT = 1; // число: eKeyCode F1…F3 (FUN_081e2330 case 0x26…0x28), бит Shift
 
 /** Звуки интерфейса по переходу оболочки `a` → `b` 📖: кнопка нажата (взведена в фокусе — cVOAButton::Press, libmvos+0x46570:
- *  звук, если кнопка ещё не нажата; AO свой у каждой кнопки — `id`; горячая клавиша — только у переключателей, этап 40), ползунок начали /
- *  перестали тянуть (cVOSlider::vslot2 0x82ceee0), в провинции сменилось выделение людей на непустое (FUN_081de5d0 команды
+ *  звук, если кнопка ещё не нажата; AO свой у каждой кнопки — `id`; горячая клавиша — только у переключателей, этап 40), в провинции сменилось выделение людей на непустое (FUN_081de5d0 команды
  *  выбора 0xa…0x10 → button1 таблицы), смена вида (кнопкой, щелчком выбора точки, F1–F3 — функции вида шлют 0x2d всегда,
  *  даже если вид тот же 📖), открытие сетки построек (FUN_080fd5d0) — нажатие кнопки текущего вида (viewButtonSound). */
 export function soundInput(a: ShellState, b: ShellState, e?: InputEvent): UiSound[] {
@@ -66,8 +66,7 @@ export function soundInput(a: ShellState, b: ShellState, e?: InputEvent): UiSoun
   // этап 40: горячая клавиша (cVOAButton::Process, событие 8): у обычной кнопки — только сообщение (без звука), у переключателя —
   // Press (звук, если не нажат) или Release, затем сообщение ✅ c0 pf 108 (клавиша l: button1 ch 0 — кнопка лагеря)
   if (e?.kind === 'key') for (const id of TOGGLE_IDS) if (!toggledOn(a, id) && toggledOn(b, id)) out.push({ kind: 'button', id });
-  const sa = sliding(a), sb = sliding(b);
-  if (sa !== sb) out.push({ kind: 'slider', on: sb });
+  // ползунок времени Realm (sliderDrag) — без звука ✅ (этап 60, замечание 26)
   const ma = a.prov?.selectedMen ?? [], mb = b.prov?.selectedMen ?? [];
   // этап 40: щелчок и рамка мыши — команды «трубы» со звуком выбора, по их числу (province-input.ts provMouseUpHit); прочие
   // пути выделения (клавиши, панели) — по смене выделения на непустое, как у этапа 21 ❓
