@@ -120,6 +120,29 @@ export function webVideoRect(box: Rect, vw: number, vh: number): Rect {
 /** Громкость ролика 0…1: канал 100/256 под мастер-усилением микшера порта (Soundfx, уже с ½ ConvertSW и «без звука»). */
 export const movieVolume = (masterGain: number): number => Math.max(0, Math.min(1, masterGain * MOVIE_CHANNEL.volume / MOVIE_CHANNEL.max));
 
+// ---------------------------------------------------------------- сторож
+
+/** Сторож проигрывателя (свой, у оригинала нет — платформа): время ролика не двигалось столько мс реального времени (после
+ *  play() или посреди ролика) — ролик пропускается как ошибка, игра идёт. Случай: WebKit Playwright под Linux — ролик без
+ *  звука (muted) после перекодирования в той же странице «играет», но время стоит (stages/61-video/out/research.md §6). */
+export const VIDEO_WATCH = {
+  stallMs: 6000, // число: мс — своё; ролик из хранилища стартует за доли секунды, 6 с — с запасом на слабую машину
+  pollMs: 250, // число: мс — как часто сторож смотрит время ролика
+} as const;
+
+/** Сторож без DOM: `check(now, t, paused)` — true, если время ролика `t` не менялось `limitMs` (часы не идут, пока
+ *  `paused` — страница скрыта: браузер мог остановить ролик сам). */
+export class StallWatch {
+  private last = Number.NaN;
+  private since = 0;
+  readonly limitMs: number;
+  constructor(limitMs: number = VIDEO_WATCH.stallMs) { this.limitMs = limitMs; }
+  check(now: number, t: number, paused = false): boolean {
+    if (paused || t !== this.last) { this.last = t; this.since = now; return false; }
+    return now - this.since >= this.limitMs;
+  }
+}
+
 /** Параметр адреса: `?novideo` — без роликов. */
 export const NO_VIDEO_PARAM = 'novideo';
 export const videosOff = (search: string): boolean => new URLSearchParams(search).has(NO_VIDEO_PARAM);

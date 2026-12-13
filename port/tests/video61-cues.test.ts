@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../src/core/index.ts';
 import { MissionWindows } from '../src/app/missions/windows.ts';
 import {
-  classicVideoRect, insertVideo, movieVolume, MOVIE_CHANNEL, MOVIE_SCREEN, PROPHECY_VIDEO, skipKey, START_VIDEOS, synthSkipAllowed,
+  classicVideoRect, insertVideo, StallWatch, VIDEO_WATCH, movieVolume, MOVIE_CHANNEL, MOVIE_SCREEN, PROPHECY_VIDEO, skipKey, START_VIDEOS, synthSkipAllowed,
   VideoCues, videoCueOf, videosOff, webVideoRect, WIN_VIDEO,
 } from '../src/app/video-cues.ts';
 
@@ -140,5 +140,33 @@ describe('громкость и параметр адреса', () => {
     expect(videosOff('?novideo')).toBe(true);
     expect(videosOff('?classic&novideo=1')).toBe(true);
     expect(videosOff('?classic')).toBe(false);
+  });
+});
+
+describe('сторож проигрывателя (StallWatch, VIDEO_WATCH)', () => {
+  it('время не идёт stallMs после старта — застрял; идёт — нет', () => {
+    const w = new StallWatch(1000);
+    expect(w.check(0, 0)).toBe(false); // первый взгляд — отсчёт с него
+    expect(w.check(999, 0)).toBe(false);
+    expect(w.check(1000, 0)).toBe(true);
+    const g = new StallWatch(1000);
+    for (let t = 0; t <= 5000; t += 250) expect(g.check(t, t / 1000)).toBe(false); // ролик идёт — сторож молчит
+  });
+  it('застрял посреди ролика: отсчёт — от последнего движения', () => {
+    const w = new StallWatch(1000);
+    w.check(0, 0); w.check(500, 0.4); w.check(1000, 0.9);
+    expect(w.check(1999, 0.9)).toBe(false);
+    expect(w.check(2000, 0.9)).toBe(true);
+  });
+  it('страница скрыта (paused) — часы сторожа стоят; после показа отсчёт заново', () => {
+    const w = new StallWatch(1000);
+    w.check(0, 1);
+    expect(w.check(5000, 1, true)).toBe(false);
+    expect(w.check(5999, 1)).toBe(false);
+    expect(w.check(6000, 1)).toBe(true);
+  });
+  it('настройки по умолчанию', () => {
+    expect(VIDEO_WATCH).toEqual({ stallMs: 6000, pollMs: 250 });
+    expect(new StallWatch().limitMs).toBe(VIDEO_WATCH.stallMs);
   });
 });

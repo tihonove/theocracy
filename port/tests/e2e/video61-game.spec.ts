@@ -18,7 +18,7 @@ const MODS = 'modules=economy=original,combat=original,magic=original,realm=orig
 
 type Rect = { x: number; y: number; w: number; h: number };
 type VInfo = { now: string | null; t: number; name: string | null; phase: string; muted: boolean; volume: number; layer: Rect | null; video: Rect | null;
-  size: { w: number; h: number } | null; outcomes: { name: string; outcome: string }[] } | null;
+  size: { w: number; h: number } | null; outcomes: { name: string; outcome: string; why?: string }[] } | null;
 const vinfo = (page: Page): Promise<VInfo> => page.evaluate(() => (window as never as { __theo?: { video(): VInfo } }).__theo?.video() ?? null);
 const screen = (page: Page) => page.locator('#state');
 
@@ -189,7 +189,7 @@ test('битый ролик — пропуск (error) без ошибок ст�
   await withVideos(page, { ubi_logo: 'broken', logo: 'ok' });
   await page.goto('/play.html?classic&mute');
   const v = await playing(page, 'logo');
-  expect(v!.outcomes).toEqual([{ name: 'ubi_logo', outcome: 'error' }]);
+  expect(v!.outcomes.map(o => `${o.name}:${o.outcome}`)).toEqual(['ubi_logo:error']);
   await page.keyboard.press('Escape');
   await expect.poll(async () => (await vinfo(page))!.phase).toBe('idle');
   expect(await screen(page).getAttribute('data-screen')).toBe('menu');
@@ -248,6 +248,32 @@ test('Escape, отпущенный пока ролик ищется, — про�
   await page.keyboard.press('Escape');
   await expect.poll(async () => (await vinfo(page))!.phase).toBe('idle');
   expect((await vinfo(page))!.outcomes.map(o => `${o.name}:${o.outcome}`)).toEqual(['logo:skipped', 'intro:skipped']);
+  expect(errors).toEqual([]);
+});
+
+test('сторож: ролик «играет», но время стоит — через VIDEO_WATCH.stallMs пропуск (error, stalled), игра идёт', async ({ page }) => {
+  const errors = watchErrors(page);
+  await withVideos(page, { logo: 'ok', intro: 'ok' });
+  // как WebKit Playwright после перекодирования в странице: play() выполняется, а время ролика не идёт (у logo)
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if ((window as never as { __stuck?: number }).__stuck === undefined) { (window as never as { __stuck: number }).__stuck = 1; return Promise.resolve(); }
+      return play.call(this);
+    };
+  });
+  await page.goto('/play.html?classic&mute');
+  await expect.poll(async () => (await vinfo(page))?.name ?? null, { timeout: 30_000 }).toBe('logo');
+  const t0 = Date.now();
+  const v = await playing(page, 'intro');
+  const waited = Date.now() - t0;
+  expect(v!.outcomes).toEqual([{ name: 'logo', outcome: 'error', why: 'stalled' }]);
+  expect(waited).toBeGreaterThan(5000); // число: VIDEO_WATCH.stallMs (6 с) минус допуск
+  expect(waited).toBeLessThan(20_000);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await vinfo(page))!.phase).toBe('idle');
+  await expect(page.locator('#video-layer')).toHaveCount(0);
+  expect(await screen(page).getAttribute('data-screen')).toBe('menu');
   expect(errors).toEqual([]);
 });
 

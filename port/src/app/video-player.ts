@@ -4,7 +4,8 @@
 //
 //   play(имя) → 'ended' | 'skipped' | 'absent' | 'error':
 //     absent — ролика нет (get → undefined или бросил): сразу, слой не показывается (оригинал пропускает молча ✅);
-//     error  — <video> не смог (error, отказ play() не из-за автозапуска): слой снят, игра идёт;
+//     error  — <video> не смог (error, отказ play() не из-за автозапуска) или сторож: время ролика не двигалось
+//              VIDEO_WATCH.stallMs (video-cues.ts StallWatch) — слой снят, игра идёт; причина — в outcomes[].why;
 //     skipped — skip() (отпускание Escape, main.ts); ended — доиграл.
 //   Слой: чёрный, курсора нет (cursor: none); классический режим — ровно на элемент кадра (canvas 800×600, как его
 //   отмасштабировала страница), ролик — как на экране 640×480 оригинала, растянутом на кадр; веб-режим — на всё окно
@@ -12,7 +13,7 @@
 //   Автозапуск: браузер не даёт звука без жеста — ролик идёт без звука, первый жест (щелчок, клавиша) звук включает.
 //   Blob URL освобождается по окончании.
 import { noVideos, type VideoLibrary } from '../platform/video/library.ts';
-import { classicVideoRect, webVideoRect, type Rect } from './video-cues.ts';
+import { classicVideoRect, StallWatch, VIDEO_WATCH, webVideoRect, type Rect } from './video-cues.ts';
 
 export type VideoOutcome = 'ended' | 'skipped' | 'absent' | 'error';
 
@@ -30,7 +31,7 @@ export interface VideoHost {
 /** Состояние для тестов (window.__theo.video). */
 export interface VideoInfo {
   name: string | null; phase: 'idle' | 'loading' | 'playing'; muted: boolean; volume: number;
-  layer: Rect | null; video: Rect | null; size: { w: number; h: number } | null; outcomes: { name: string; outcome: VideoOutcome }[];
+  layer: Rect | null; video: Rect | null; size: { w: number; h: number } | null; outcomes: { name: string; outcome: VideoOutcome; why?: string }[];
 }
 
 const px = (v: number) => `${Math.round(v * 100) / 100}px`; // число: сотые доли пикселя
@@ -83,20 +84,28 @@ export class VideoPlayer {
     document.addEventListener('fullscreenchange', onResize);
     for (const ev of ['mousedown', 'keydown', 'touchstart']) window.addEventListener(ev, unmute, { capture: true });
     try { onShow?.(); } catch { /* сбой вызывающего не должен оставить слой */ }
+    let why: string | undefined;
+    let watchTimer: ReturnType<typeof setInterval> | undefined;
     const outcome = await new Promise<VideoOutcome>(resolve => {
       this.finish = resolve;
       video.addEventListener('loadedmetadata', () => this.place());
       video.addEventListener('ended', () => resolve('ended'));
-      video.addEventListener('error', () => resolve('error'));
+      video.addEventListener('error', () => { why ??= `error ${video.error?.code ?? ''}`.trim(); resolve('error'); });
+      // сторож: время не идёт (ролик «играет», но стоит; застрял посреди) — пропуск как ошибка, игра не виснет
+      const watch = new StallWatch();
+      watchTimer = setInterval(() => {
+        if (watch.check(performance.now(), video.currentTime, document.hidden || video.ended)) { why ??= 'stalled'; resolve('error'); }
+      }, VIDEO_WATCH.pollMs);
       video.src = url;
       const start = () => video.play();
       start().catch((e: unknown) => {
-        if ((e as { name?: string } | null)?.name !== 'NotAllowedError') { if (!video.error) resolve('error'); return; } // error — придёт событием
+        if ((e as { name?: string } | null)?.name !== 'NotAllowedError') { if (!video.error) { why ??= `play: ${String((e as { name?: string } | null)?.name ?? e)}`; resolve('error'); } return; } // error — придёт событием
         video.muted = true; // автозапуск со звуком запрещён — без звука до первого жеста
-        start().catch(() => resolve('error'));
+        start().catch(() => { why ??= 'play muted'; resolve('error'); });
       });
     });
     this.finish = null;
+    clearInterval(watchTimer);
     window.removeEventListener('resize', onResize);
     document.removeEventListener('fullscreenchange', onResize);
     for (const ev of ['mousedown', 'keydown', 'touchstart']) window.removeEventListener(ev, unmute, { capture: true });
@@ -106,7 +115,7 @@ export class VideoPlayer {
     layer.remove();
     URL.revokeObjectURL(url);
     this.layer = null; this.video = null;
-    return this.done(name, outcome);
+    return this.done(name, outcome, outcome === 'error' ? why : undefined);
   }
 
   /** Пропустить ролик (отпускание Escape). true — пропущен (или будет, как только найдётся: ещё ищется); нет ролика — false. */
@@ -137,8 +146,8 @@ export class VideoPlayer {
 
   private vol(): number { const v = this.host.volume(); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0; }
 
-  private done(name: string, o: VideoOutcome): VideoOutcome {
-    this.outcomes.push({ name, outcome: o });
+  private done(name: string, o: VideoOutcome, why?: string): VideoOutcome {
+    this.outcomes.push(why === undefined ? { name, outcome: o } : { name, outcome: o, why });
     this.phase = 'idle'; this.name = null;
     return o;
   }
