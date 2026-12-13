@@ -9,6 +9,7 @@ export type VInfo = { now: string | null; t: number; name: string | null; phase:
 export const vinfo = (page: Page): Promise<VInfo> => page.evaluate(() => (window as never as { __theo?: { video(): VInfo } }).__theo?.video() ?? null);
 export const screenAttr = (page: Page) => page.locator('#state');
 export async function clickAt(page: Page, x: number, y: number): Promise<void> {
+  await page.locator('#screen').scrollIntoViewIfNeeded(); // после длинного экрана импорта страница может быть прокручена вниз
   const b = (await page.locator('#screen').boundingBox())!;
   await page.mouse.move(b.x + (x + 0.5) * b.width / 800, b.y + (y + 0.5) * b.height / 600);
   await page.waitForTimeout(100);
@@ -27,9 +28,10 @@ export async function passClip(page: Page, name: string, how: 'escape' | 'end', 
   let state = '';
   await expect.poll(async () => {
     const v = await vinfo(page);
-    state = v?.phase === 'playing' && v.name === name && v.t > 0.1 ? 'playing' : seen(v) > before ? 'done' : JSON.stringify(v);
-    return state === 'playing' || state === 'done';
-  }, { timeout: 30_000 }).toBe(true);
+    const scr = await page.locator('#state').getAttribute('data-screen');
+    state = v?.phase === 'playing' && v.name === name && v.t > 0.1 ? 'playing' : seen(v) > before ? 'done' : `экран ${scr}: ${JSON.stringify(v)}`;
+    return state === 'playing' || state === 'done' ? 'ok' : state;
+  }, { timeout: 30_000, message: `ролик ${name}: идёт или кончился` }).toBe('ok');
   let size = '';
   if (state === 'playing') {
     const v = (await vinfo(page))!;

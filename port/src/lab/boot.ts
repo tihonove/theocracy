@@ -118,7 +118,7 @@ function videoLine(el: HTMLElement, d: UserDeps): VideoProgress | null {
     line.dataset.errors = String(p.errors); line.dataset.encoder = p.encoder;
   }
   const hint = el.querySelector<HTMLElement>('#video-hint'); // экран импорта: заставки старта ещё не готовы
-  if (hint) hint.hidden = !(p.encoder === 'yes' && p.pending > 0 && p.ready + p.errors < Math.min(START_CLIPS, p.total));
+  if (hint) hint.hidden = !(p.encoder === 'yes' && (!!p.copying || p.pending > 0) && p.ready + p.errors < Math.min(START_CLIPS, p.total || START_CLIPS));
   return p;
 }
 

@@ -42,6 +42,7 @@ test('настоящий образ CD2: импорт → заставки → P
   expect(await page.locator('#progress').textContent()).toContain('готово');
   const importMs = Date.now() - t0;
   await expect(page.locator('#continue')).toBeEnabled();
+  await expect(page.locator('#video-hint')).toBeVisible(); // заставки ещё не готовы (копируются / кодируются)
   const hint = await page.locator('#video-hint').isVisible();
   const lineAtContinue = await page.locator('#video-line').textContent();
   // «продолжить» сразу: заставки старта ещё не перекодированы — пропуск (решение этапа: не готов — как файла нет)
