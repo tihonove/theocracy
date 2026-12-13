@@ -169,7 +169,9 @@ const REALM_WIDE = {
   },
 } as const;
 
-/** Выключатель широкого Realm: wide — широкий экран, black — прежний вид этапа 53 (картинка 800 по центру, чёрные поля). */
+/** Выключатель широкого Realm: wide — широкий экран, black — прежний вид этапа 53 (картинка 800 по центру, чёрные поля).
+ *  Этап 60 (stages/60-feedback-11/out/differences.md): тот же выключатель — фона на всех экранах 800×600 (wide — бока камнем
+ *  Realm, black — чёрные поля везде). */
 export const REALM_FILLS = ['wide', 'black'] as const;
 export type RealmFill = typeof REALM_FILLS[number];
 
@@ -183,10 +185,15 @@ export const REALM_FILL = {
   /** Ключ localStorage выбора в списке под кадром. */
   storageKey: 'theocracy.realmfill',
   labels: {
-    wide: 'Realm: во всю ширину',
-    black: 'Realm: картинка с чёрными полями',
+    wide: 'Фон во всё окно (Realm — во всю ширину)',
+    black: 'Чёрные поля (картинка 800×600)',
   } satisfies Record<RealmFill, string>,
   wide: REALM_WIDE,
+  /** Этап 60: фон экрана сохранения и загрузки data/save/bg.raw — тот же камень, что terkep.raw карты Realm, но ниже на 35
+   *  строк своей картинки (корреляция яркости 0,85 при сдвиге 35 и 0 по x; stages/60-feedback-11/out/research.md, «27»), а
+   *  карта стоит под верхней полосой (y 30) — у оригинала камень при переходе Realm ↔ Save прыгает на 5 строк. В веб-режиме
+   *  (с фоном во всё окно) bg.raw рисуется на столько выше: камень на месте. */
+  saveBgY: 30 - 35, // число: высота ff.raw − сдвиг bg.raw к terkep.raw (замер выше)
   /** Сборка камня боков (~0,5 с в браузере) — заранее и кусками между кадрами: кусок не дольше sliceMs (затем отдаём кадр). */
   build: { sliceMs: 4 }, // число: мс — четверть кадра 60 Гц
 } as const;

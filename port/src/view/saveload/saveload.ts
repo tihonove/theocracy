@@ -68,6 +68,8 @@ export interface SaveLoadView {
   name: string | null;
   /** Строка ввода cVOEditRow (этап 14: рамка, курсор, прокрутка — view/panels/windows/editrow.ts); нет — лента и текст. */
   paintName?: (f: Frame, row: Rect) => void;
+  /** Этап 60 (веб-режим): сдвиг фона bg.raw по y (оригинал — 0). Отрицательный — нижние строки дорисованы отражением. */
+  bgY?: number;
 }
 
 export interface SaveLoadLayout {
@@ -107,7 +109,12 @@ function textButton(f: Frame, res: Resources, r: Rect, img: string, down: string
 
 export function paintSaveLoad(f: Frame, res: Resources, lay: SaveLoadLayout, v: SaveLoadView): void {
   const bg = res.image(SAVE_BG), p = res.image(SAVE_PANEL), font = res.font(SAVE_FONT);
-  blit(f, bg, 0, 0, bg.pal, 'copy');
+  const by = v.bgY ?? 0;
+  blit(f, bg, 0, by, bg.pal, 'copy');
+  for (let y = bg.height + by; y < bg.height; y++) { // этап 60: строки под сдвинутым вверх фоном — отражение его края
+    const sy = 2 * bg.height - 1 - (y - by); // число: отражение у нижнего края
+    for (let x = 0; x < bg.width; x++) f.px[y * f.width + x] = bg.pal[bg.pixels[sy * bg.width + x]];
+  }
   blit(f, p, lay.panel.x, lay.panel.y, p.pal, 'key');
   const title = res.str(v.mode === 'save' ? 'Save' : 'Load');
   putText(f, font, title, lay.panel.x + TITLE_AT.x - (textLength(font, title) >> 1), lay.panel.y + TITLE_AT.y);

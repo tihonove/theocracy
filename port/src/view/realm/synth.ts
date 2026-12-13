@@ -198,7 +198,7 @@ export function* quiltSteps(sample: Planes, sites: Int32Array, canvas: Planes, k
         }
       }
       // горизонтальный шов в верхнем перекрытии [0, O): слева направо; выше пути — холст
-      if (y0 > 0 && bh > O) {
+      if (bh > O && (y0 > 0 || known[y0 * W + x0 + bw - 1])) { // этап 60: и над первой строкой лоскутов, если она известна (полосы над и под камнем, wide.ts)
         for (let i = 0; i < bw; i++) for (let j = 0; j < O; j++) {
           let m = 0;
           if (i > 0) { m = acc[j * B + i - 1]; if (j > 0) m = Math.min(m, acc[(j - 1) * B + i - 1]); if (j < O - 1) m = Math.min(m, acc[(j + 1) * B + i - 1]); }
