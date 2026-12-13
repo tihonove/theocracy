@@ -34,6 +34,8 @@ export interface VideoLibraryHandle extends VideoLibrary {
   readonly queue: VideoQueue;
   /** Браузер умеет кодировать. */
   readonly canEncode: boolean;
+  /** Готов ли ролик (без перестановки очереди, в отличие от get). */
+  ready(name: string): Promise<boolean>;
   progress(): VideoProgress;
   subscribe(f: () => void): () => void;
   /** Скопировать исходники (импорт) и поставить в очередь. Не бросает. */
@@ -121,6 +123,9 @@ export function createVideoLibrary(d: VideoLibraryDeps): VideoLibraryHandle {
         if (r?.state === 'source') queue.prefer(n);
       } catch { /* нет хранилища — нет роликов */ }
       return undefined;
+    },
+    async ready(name) {
+      try { return (await store.get(name.toLowerCase()))?.state === 'ready'; } catch { return false; }
     },
     progress: () => queue.progress(),
     subscribe: f => queue.subscribe(f),

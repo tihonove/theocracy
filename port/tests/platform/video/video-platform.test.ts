@@ -396,9 +396,27 @@ describe('библиотека роликов', () => {
     await lib.settled();
     expect(log).toEqual(['ubi_logo', 'end', 'logo']);
     expect(lib.canEncode).toBe(true);
+    expect(await lib.ready('END')).toBe(true);
+    expect(await lib.ready('josda')).toBe(false);
     const broken = createVideoLibrary({ store: { ...st, get: async () => { throw new Error('IDB'); } } });
     expect(await broken.get('end')).toBeUndefined();
+    expect(await broken.ready('end')).toBe(false);
     expect(broken.canEncode).toBe(false);
+  });
+
+  it('ready: готов ли — без перестановки очереди (опрос страницы при открытии не обгоняет заставки старта)', async () => {
+    const st = memoryVideoStore();
+    await seed(st, ['ubi_logo', 'logo', 'intro', 'end']);
+    let open!: () => void;
+    const gate = new Promise<void>(r => { open = r; });
+    const log: string[] = [];
+    const lib = createVideoLibrary({ store: st, transcoder: fakeTranscoder({ log, gate }) });
+    await new Promise(r => setTimeout(r, 10));
+    for (const n of ['ubi_logo', 'logo', 'intro', 'end']) expect(await lib.ready(n)).toBe(false);
+    open();
+    await lib.settled();
+    expect(log).toEqual(['ubi_logo', 'logo', 'intro', 'end']); // порядок показа, end не обогнал
+    for (const n of ['ubi_logo', 'logo', 'intro', 'end']) expect(await lib.ready(n)).toBe(true);
   });
 
   it('забыть ролики посреди перекодирования: очередь остановлена, хранилище пусто, прерванный ролик не воскресает', async () => {

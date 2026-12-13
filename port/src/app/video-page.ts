@@ -48,7 +48,9 @@ export async function bootVideoPage(app: AppSession, lib: VideoLibrary, host: Vi
   if (lib === noVideos) return null;
   const known = new Set<string>();
   const refresh = () => Promise.all(PROPHECY_VIDEOS.filter(n => !known.has(n)).map(async n => {
-    try { if (await lib.get(n)) known.add(n); } catch { /* нет — нет */ }
+    // ready — без побочных действий: get библиотеки платформы просит неготовый ролик следующим, и опрос всех 10 при открытии
+    // ставил бы последний опрошенный (end, 84 с) перед заставками старта
+    try { if (lib.ready ? await lib.ready(n) : await lib.get(n)) known.add(n); } catch { /* нет — нет */ }
   }));
   await refresh();
   const sub = (lib as { subscribe?(f: () => void): () => void }).subscribe; // библиотека платформы: «что-то готово»
