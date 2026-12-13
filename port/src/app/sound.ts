@@ -38,7 +38,8 @@ export function soundListenerOf(s: ShellState): SoundListener | null {
 
 /* Ползунков со звуком в порте нет (этап 60, замечание 26): единственный ползунок, который тянут через оболочку (sliderDrag), —
  * шкала времени Realm (cVOTime, FUN_081ae4d0). По коду ей задан сервер DAT_084c9304 и cAO slider3 (+0x200/+0x204 cVOTime =
- * +0x94/+0x98 cVOSlider) 📖, но у эталона перетаскивание бегунка не даёт ни одной строки slider3 ✅ (f60-26-slider-1/-2,
+ * +0x94/+0x98 cVOSlider), но маска событий ползунка 0x25 (без 0x40): cVObject::ProcessTree не зовёт его vslot2 на кадре —
+ * PlayLoop недостижим 📖; у эталона перетаскивание бегунка не даёт ни одной строки slider3 ✅ (f60-26-slider-1/-2,
  * stages/60-feedback-11/out/research.md, раздел 26); ползунки окна Settings — тоже без звука ✅ settings-1 этапа 21.
  * Событие `slider` модуля звука остаётся (cVOSlider::vslot2 0x82ceee0), оболочка его не шлёт. */
 
