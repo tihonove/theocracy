@@ -4,6 +4,7 @@
 // сменившихся пикселей и строк (dirty-rect) — в браузере не быстрее (perf.md), не оставлен; спек — страж любой такой правки.
 // Запуск: npx playwright test -c playwright.wide53.config.ts wide-present
 import { expect, test, type Page } from '@playwright/test';
+import { fillShown } from './helpers/wait.ts';
 
 async function clickAt(page: Page, x: number, y: number) {
   const b = (await page.locator('#screen').boundingBox())!, w = await page.locator('#screen').evaluate(c => (c as HTMLCanvasElement).width);
@@ -33,6 +34,7 @@ test('1920×1080 (W 1066): canvas = app.render() — после входа, по
   const st = page.locator('#state');
   await expect(st).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
   await expect(st).toHaveAttribute('data-frame-w', '1066'); // число: W
+  await fillShown(page); // этап 60: бока меню — камень, он собирается асинхронно; сверяем, когда страница его уже вывела
   expect(await mismatch(page)).toBe(0); // меню: картинка по центру и заполнитель
   const cx = (1066 - 800) / 2; // число: картинка 800 по центру
   // меню неподвижно: курсор в нижней половине картинки меняет только строки ниже середины кадра (вывод, сверяющий лишь начало

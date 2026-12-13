@@ -163,6 +163,19 @@ describe('сессия веб-режима: меню → заставка → Re
     expect(black.px[10 * W + cx + 3]).toBe(bg.pal[bg.pixels[10 * 800 + 3]]); // black — фон Save/Load как у оригинала
   }, 120_000); // число: мс
 
+  it('меню неподвижно: камень готов — версия кадра меняется (страница перерисует без ввода), новый кадр — с камнем', async () => {
+    const a = await AppSession.open(diskFiles(), {}, {}, undefined, undefined, { mode: 'web' });
+    a.resize(1066); // число: W
+    a.realmFill = 'wide';
+    await a.res.load(realmWideFiles());
+    expect(litOutside(copy(a.render()))).toBe(0); // камня нет — чёрные поля
+    const v0 = a.frameVersion();
+    expect(a.frameVersion()).toBe(v0); // без перемен — та же версия (страница не рисует)
+    await a.realmReady();
+    expect(a.frameVersion()).not.toBe(v0); // готовность камня — новая версия: цикл страницы (main.ts) выведет кадр
+    expect(litOutside(copy(a.render()))).toBeGreaterThan(0.99 * 2 * centerShift(1066) * H); // число: камень на всю высоту
+  });
+
   it('классический режим: кадр 800 оригинала, без заполнителя и сдвига фона Save', async () => {
     const c = await AppSession.open(diskFiles());
     c.realmFill = 'wide';
