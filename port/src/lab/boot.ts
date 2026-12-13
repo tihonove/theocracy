@@ -104,6 +104,10 @@ async function storageLines(el: HTMLElement, d: UserDeps): Promise<void> {
   }
 }
 
+/** Этап 61: ролики старта — первые в порядке показа манифеста (ubi_logo, logo, intro; app/video-cues.ts START_VIDEOS):
+ *  очередь кодирует их первыми; страница ставит их в очередь показа, только если они готовы к её открытию. */
+const START_CLIPS = 3; // число: ubi_logo, logo, intro (research.md §1.2: cApplication::Start)
+
 /** Этап 61: строка хода роликов (#video-line) по библиотеке; её нет — null. */
 function videoLine(el: HTMLElement, d: UserDeps): VideoProgress | null {
   if (!d.videos) return null;
@@ -113,6 +117,8 @@ function videoLine(el: HTMLElement, d: UserDeps): VideoProgress | null {
     line.dataset.ready = String(p.ready); line.dataset.total = String(p.total); line.dataset.pending = String(p.pending);
     line.dataset.errors = String(p.errors); line.dataset.encoder = p.encoder;
   }
+  const hint = el.querySelector<HTMLElement>('#video-hint'); // экран импорта: заставки старта ещё не готовы
+  if (hint) hint.hidden = !(p.encoder === 'yes' && p.pending > 0 && p.ready + p.errors < Math.min(START_CLIPS, p.total));
   return p;
 }
 
@@ -161,6 +167,8 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: User
 <p><button id="continue" disabled>продолжить</button>${allowPartial ? ' <button id="continue-anyway" hidden>продолжить с неполным набором</button>' : ''}
  <button id="forget">забыть файлы</button></p>
 <p id="video-line"></p>
+<p id="video-hint" hidden>заставки при старте (ubi_logo, logo, intro — первые в очереди) покажутся, если нажать «продолжить» после
+ того, как они перекодируются; не дождались — со следующего открытия страницы. Игра роликов не ждёт.</p>
 <p id="storage-line"></p><p id="sets-line"></p><p><button id="forget-video" hidden>забыть ролики</button></p></div>`;
     const $ = <T extends HTMLElement>(id: string) => el.querySelector<T>('#' + id)!;
     const show = (r: UploadReport) => {
