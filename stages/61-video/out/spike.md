@@ -1,5 +1,8 @@
 # Этап 61 — спайк: ролик от .mpg до `<video>` (критерий 2)
 
+> Рабочая записка реализатора (приложение). **Итог — `research.md`** (§4 способ, §5 замеры, §6 браузеры), отличия —
+> `differences.md`, допущения — `assumptions.md`, запуск — `how-to-run.md`. При расхождении верен `research.md`.
+
 **Итог: строим так.** Один ролик (intro.mpg, 49,75 с) проходит весь путь в Chromium: свой разборщик MPEG PS + свой декодер
 MPEG-1 видео + свой декодер MP2 (в Web Worker) → WebCodecs `VideoEncoder` (VP8) + `AudioEncoder` (Opus) → свой упаковщик
 WebM → `Blob` → `<video src=blob:>`. Ролик играет со звуком, `duration` = 49,75 с, `videoWidth×videoHeight` = 608×300,

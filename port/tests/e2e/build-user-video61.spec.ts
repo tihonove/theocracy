@@ -41,12 +41,23 @@ const disc = () => makeIso([{ path: 'setup.EXE', data: setup() }, { path: 'Autor
   { path: 'movie/tutorial/tutorial1.mpg', data: SYNTH }], { joliet: true, label: 'THEOCRACY_DISC2' });
 const file = (name: string, b: Uint8Array) => ({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(b) });
 
+/** VIDEO61_PAGES=1 (playwright.video61.config.ts) — сборка для GitHub Pages под /theocracy/: страница игры — корень. */
+const PAGES = !!process.env.VIDEO61_PAGES;
+/** Пути, по которым страница грузила воркер перекодирования (под Pages — должны быть под /theocracy/). */
+const workerPaths: string[] = [];
+
 async function open(page: Page, errors: string[]): Promise<void> {
   page.on('pageerror', e => errors.push(String(e)));
+  if (PAGES) { // под Pages: все запросы к своему хосту — под подпутём (воркер перекодирования тоже), ответов ≥ 400 нет
+    const base = new URL(test.info().project.use.baseURL!);
+    page.on('request', r => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && u.origin === base.origin && !u.pathname.startsWith(base.pathname)) errors.push(`вне подпути: ${r.url()}`); });
+    page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+    page.on('request', r => { if (/transcode-worker/.test(r.url())) workerPaths.push(new URL(r.url()).pathname); });
+  }
   await page.addInitScript(() => window.addEventListener('unhandledrejection', e => { (window as unknown as { __rej: string[] }).__rej ??= []; (window as unknown as { __rej: string[] }).__rej.push(String(e.reason)); }));
   await page.route('**/game-manifest.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(GAME_MANIFEST) }));
   await page.route('**/music-manifest.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(musicManifestJson()) }));
-  await page.goto('play.html?novideo'); // ?novideo — проигрыватель не показывает ролики при старте (оболочка, этап 61); библиотека — та же
+  await page.goto(PAGES ? './?classic&novideo' : 'play.html?novideo'); // ?novideo — проигрыватель не показывает ролики при старте (оболочка, этап 61); библиотека — та же
 }
 const rejections = (page: Page) => page.evaluate(() => (window as unknown as { __rej?: string[] }).__rej ?? []);
 const line = (page: Page) => page.locator('#video-line');
@@ -128,26 +139,67 @@ test('ролики из образа: фоном, переживают пере�
   // WebKit: задержанный маршрутом скрипт воркера, оборванный перезагрузкой, — ошибка загрузки старой страницы (артефакт
   // задержки в тесте; ролик при этом не помечается «ошибка» — TransientError)
   expect(errors.filter(e => !(browserName === 'webkit' && /transcode-worker.*access control/.test(e)))).toEqual([]);
+  if (PAGES) {
+    console.log('воркер перекодирования:', [...new Set(workerPaths)].join(', '));
+    expect(workerPaths.length).toBeGreaterThan(0);
+    for (const w of workerPaths) expect(w.startsWith('/theocracy/'), w).toBe(true);
+  }
 });
 
 // ---------------------------------------------------------------- полный путь (критерий 5)
 
+/** Все файлы data/ манифеста, которые есть на машине (одних обязательных мало: страница игры читает и другие — например,
+ *  realm/caravanbabu/*; stages/59-image-import/STAGE.md «Входящие»). */
+const gamePaths = () => buildGameManifest().files.map(f => f[0]).filter(p => existsSync(join(gameDir(), p)));
+/** Образ CD2: setup.EXE (Wise, файлы игры с машины) + `extra` (ролики) → файл `out` (≈ 190 МБ — файлом, не буфером:
+ *  предел передачи Playwright). */
+function gameIso(out: string, paths: string[], extra: { path: string; data: Uint8Array }[]): string {
+  const root = gameDir();
+  const setupExe = makeWise(paths.map(p => ({ target: '%MAINDIR%\\' + p.replace(/\//g, '\\'), data: new Uint8Array(readFileSync(join(root, p))) })), { level: 1 });
+  writeFileSync(out, makeIso([{ path: 'setup.EXE', data: setupExe }, { path: 'Autorun.exe', data: peStub() }, ...extra], { joliet: true, label: 'THEOCRACY_DISC2' }));
+  return out;
+}
+
+test('образ без movie/ — игра идёт без роликов: меню, Prophecy → заставка → провинция, слоя нет, ошибок нет', async ({ page, browserName }, info) => {
+  test.skip(browserName !== 'chromium' && !process.env.VIDEO61_ALL, 'быстрый e2e — Chromium; Firefox и WebKit — VIDEO61_ALL=1');
+  test.skip(PAGES, 'под Pages — только импорт роликов (первый тест)');
+  const req = gamePaths();
+  test.skip(req.length < 100, `нет файлов игры (${gameDir()})`); // число: заведомо меньше набора игры
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  const isoPath = gameIso(info.outputPath('THEO.iso'), req, []);
+  await page.goto('play.html');
+  await expect(page.locator('#uploader')).toBeVisible({ timeout: 30_000 });
+  await page.locator('#pick-any').setInputFiles(isoPath);
+  await expect(page.locator('#progress')).toContainText(`готово: сверено ${req.length} из`, { timeout: 300_000 });
+  await expect(page.locator('#import-video')).toHaveText('роликов в выбранном нет (нет movie/) — игра идёт без них');
+  await expect(page.locator('#video-hint')).toBeHidden();
+  await page.locator('#continue').click();
+  await expect(screenAttr(page)).toHaveAttribute('data-screen', 'menu', { timeout: 120_000 });
+  const pr = await prophecyAt(page);
+  await clickAt(page, pr.x, pr.y);
+  await expect(screenAttr(page)).toHaveAttribute('data-screen', 'intro');
+  await page.keyboard.press('Enter');
+  await expect(screenAttr(page)).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
+  const v = await vinfo(page);
+  expect(v === null || (v.outcomes.length === 0 && v.known.length === 0), JSON.stringify(v)).toBe(true);
+  await expect(page.locator('#video-layer')).toHaveCount(0);
+  await expect(page.locator('#sets-line')).not.toContainText('ролики');
+  expect(errors).toEqual([]);
+});
+
 test('полный путь: образ → импорт → меню → Prophecy → josda → заставка → провинция; перезагрузка → заставки старта → Load → scroll → окно М3', async ({ page, context, browserName }, info) => {
   test.skip(browserName !== 'chromium' && !process.env.VIDEO61_ALL, 'быстрый e2e — Chromium; Firefox и WebKit — VIDEO61_ALL=1');
-  const root = gameDir();
-  // все файлы data/ манифеста (одних обязательных мало: страница игры читает и другие — например, realm/caravanbabu/*)
-  const req = buildGameManifest().files.map(f => f[0]).filter(p => existsSync(join(root, p)));
-  test.skip(req.length < 100, `нет файлов игры (${root})`); // число: заведомо меньше набора игры
+  test.skip(PAGES, 'под Pages — только импорт роликов (первый тест): лаборатории для .tsg на сайте нет');
+  const req = gamePaths();
+  test.skip(req.length < 100, `нет файлов игры (${gameDir()})`); // число: заведомо меньше набора игры
   test.setTimeout(600_000);
   const errors: string[] = [], log: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.addInitScript(() => window.addEventListener('unhandledrejection', e => { (window as unknown as { __rej: string[] }).__rej ??= []; (window as unknown as { __rej: string[] }).__rej.push(String(e.reason)); }));
-  const setupExe = makeWise(req.map(p => ({ target: '%MAINDIR%\\' + p.replace(/\//g, '\\'), data: new Uint8Array(readFileSync(join(root, p))) })), { level: 1 });
-  const iso = makeIso([{ path: 'setup.EXE', data: setupExe }, { path: 'Autorun.exe', data: peStub() },
-    { path: 'movie/ubi_logo.mpg', data: SYNTH }, ...['logo', 'intro', 'josda', 'scroll'].map(n => ({ path: `movie/${n}.mpg`, data: SYNTH_LONG }))],
-  { joliet: true, label: 'THEOCRACY_DISC2' });
-  const isoPath = info.outputPath('THEO.iso'); // ≈ 190 МБ — файлом, не буфером (предел передачи Playwright)
-  writeFileSync(isoPath, iso);
+  const isoPath = gameIso(info.outputPath('THEO.iso'), req, [{ path: 'movie/ubi_logo.mpg', data: SYNTH },
+    ...['logo', 'intro', 'josda', 'scroll'].map(n => ({ path: `movie/${n}.mpg`, data: SYNTH_LONG }))]);
 
   // 1. импорт: воркер перекодирования задержан — «продолжить» сразу, как человек при первом импорте
   await page.goto('play.html');
