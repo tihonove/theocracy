@@ -47,10 +47,59 @@
   IndexedDB не кладётся, работает запасной путь байтами).
 - ❓ Поведение `persist()` в настоящих браузерах (Chrome даёт молча по эвристике, Firefox спрашивает) — экран не ждёт.
 
+## Замеры (критерий 4)
+
+`tests/e2e/video61-import-perf.spec.ts` (`playwright.video61.config.ts`, сборка «принеси свои», Chromium, постоянный профиль
+во временном каталоге, эта машина: 4 ядра, рядом шли чужие e2e). JSON — `~/workspace/theocracy/work/61-video/perf-video-{mdf,iso}.json`.
+
+| | `.mdf + .mds` (765 МБ) | `.iso` (465 МБ) |
+|---|---|---|
+| импорт игры (до «готово») | **10,8 с** (в странице 10,3 с; этап 59 — ≈ 10 с) | **7,8 с** (этап 59 — ≈ 8 с) |
+| копирование 10 исходников (фоном, после «готово») | 1,9 с | 1,4 с |
+| перекодирование 10 роликов (фоном, по одному) | **66,2 с** (сумма по роликам 67,8 с; 389 с видео → 0,17×) | не мерилось |
+| исходники / WebM | 99,6 МиБ / **57,4 МиБ** (60 141 274 байт) | 99,6 МиБ / — |
+| `storage.estimate().usage`: после копирования → после перекодирования | 425 → 405 МБ (вместе с игрой 162 МБ и музыкой 221 МБ; estimate отстаёт от удаления исходников) | 204 МБ |
+| пик: куча JS / RSS рендерера / всё дерево браузера | 12 МБ / 347 МБ / 710 МБ | 13 / 318 / 680 МБ |
+| сверка | как эталон 10 из 10 | как эталон 10 из 10 |
+
+`intro` из IndexedDB в `<video>`: 608×300, 49,75 с, время идёт, звук декодируется. После перезагрузки — «готово 10 из 10».
+
+По роликам (.mdf): ubi_logo 480×360 1,46 МБ 2,4 с; logo 3,13 МБ 3,2 с; intro 7,69 МБ 8,9 с; josda 6,01 МБ 7,2 с; scroll 4,82 МБ
+5,4 с; dragon 7,06 МБ 7,3 с; armory 6,06 МБ 6,3 с; tworings 4,58 МБ 5,4 с; spain 6,05 МБ 7,0 с; end 13,28 МБ 14,9 с.
+
+## Браузеры (быстрый e2e с `VIDEO61_ALL=1`)
+
+| | Chromium | Firefox | WebKit (Linux, Playwright) |
+|---|---|---|---|
+| импорт → копирование → перекодирование → перезагрузка → «забыть» | ✅ | ✅ | ✅ |
+| Blob в IndexedDB | да | да | **нет** (временный профиль) → запасной путь байтами |
+| WebM из базы в `<video>` | метаданные, играет до `ended` | так же | метаданные 64×48, 0,76 с; `play()` выполняется, но время не идёт (`currentTime` 0, `ended` нет) — на синтетическом 64×48 ролике; спайк на intro в WebKit играл ❓ |
+
 ## Тесты и прогоны
 
-(см. ниже — заполняется по итогам)
+- Юнит: `tests/platform/video/video-platform.test.ts` (24 теста: манифест + сверка с `out/video-manifest.json` и raw/video,
+  хранилище в памяти, очередь — порядок, приоритет, ошибка одного, временная ошибка, возобновление, нет кодировщика,
+  строки; набор `video`; импорт из собранного .iso / .mdf+.mds / папки / zip с `movie/` и без; место; библиотека — get,
+  «забыть» посреди перекодирования, локальный режим с подставным сервером; плагин дев-сервера). Покрытие
+  `src/platform/video/*` (без браузерных) — 98 % строк.
+- `tests/build.test.ts`, `tests/pages-build.test.ts` — в сборках нет `.mpg/.webm`, файлов с sha256/размером/именем роликов,
+  сигнатур MPEG PS/WebM, адресов `/video/` от корня.
+- e2e: `tests/e2e/build-user-video61.spec.ts` (быстрый; общий `npm run e2e`, проект build-user; `tests/e2e-configs.test.ts`
+  обновлён), `tests/e2e/video61-import-perf.spec.ts` (замер).
+- Прогнано: `tsc` чисто; `vitest run tests/platform tests/upload.test.ts tests/build.test.ts tests/pages-build.test.ts
+  tests/e2e-configs.test.ts tests/boundaries.test.ts tests/balance-constants.test.ts` — 254/254; e2e `build-user-video61`
+  Chromium/Firefox/WebKit — 3/3; `video61-import-perf` — 2/2; `playwright.image59.config.ts` (быстрый + замер этапа 59) —
+  6/6. Полные `npm run check` / `npm run e2e` не запускались (по заданию).
 
-## Замеры
+## Как запустить
 
-(см. ниже — заполняется по итогам)
+```sh
+cd port
+npx playwright test -c playwright.video61.config.ts build-user-video61            # быстрый (Chromium), порт 5192 (+5193 — спайк)
+VIDEO61_ALL=1 npx playwright test -c playwright.video61.config.ts build-user-video61   # и Firefox, WebKit
+npx playwright test -c playwright.video61.config.ts video61-import-perf           # замер на настоящих образах (~2 мин)
+node ../stages/61-video/src/gen-video-manifest.ts                                 # (из корня: node stages/…) пересчитать манифест
+```
+Руками: `npm run build:user && npx vite preview --outDir dist-user --port 5192` → `/play.html` → образ → под «готово»
+строка «ролики: найдено 10 из 10 …», ниже ход «ролики: i из 10 — имя, n %», в строке наборов «ролики — …», «забыть ролики».
+Локально (`npm run dev`): ролики с дев-сервера тянутся и перекодируются сами (под Playwright — с `?videos`).
