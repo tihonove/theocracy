@@ -16,7 +16,7 @@ import { createShell, ghostCell, manSelectOf, provinceLayer, shellBoxFrame, shel
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import { centerShift, fitWidth, MENU_WEB, MODES, REALM_FILL, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
-import { buildRealmWide, buildRealmWideSteps, buildSideFill, composeCenter, composeRealmWide, quiltStoneSteps, realmWideFiles, stoneRows, type QuiltStone, type RealmWide } from '../view/realm/wide.ts';
+import { buildRealmWide, buildRealmWideSteps, buildSaveBg, buildSideFill, composeCenter, composeRealmWide, quiltStoneSteps, realmWideFiles, stoneRows, type QuiltStone, type RealmWide } from '../view/realm/wide.ts';
 import { REALM_MAP } from '../view/realm/map.ts';
 import { REALM_TOPBAR } from '../view/realm/realm.ts';
 import { grayFont, MENU_FONT } from '../view/menu.ts';
@@ -42,6 +42,7 @@ import { MissionWindows, missionsReal, objectivesEnabled } from './missions/wind
 import { PROPHECY_VIDEO, VideoCues, WIN_VIDEO } from './video-cues.ts';
 import { creditsInput, creditsStart, type Credits } from './credits.ts';
 import { CREDITS_FILES, paintCredits } from '../view/index.ts';
+import { SAVE_BG } from '../view/index.ts';
 
 /** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
 export const GAMESETTINGS_PATH = '.gamesettings';
@@ -1313,8 +1314,25 @@ export class AppSession {
     if (this.layoutOf() === 'province') return this.paint(wf);
     const wide = this.wideRealm(wf.width);
     if (wide) return this.renderWide(wf, wide);
-    composeCenter(wf, this.paint(this.frame), this.sideFillOf(wf.width)); // этап 60: бока — камень Realm (нет — чёрные)
+    composeCenter(wf, this.paint(this.frame), this.stoneScreen() ? this.sideFillOf(wf.width) : null); // этап 60/62: бока — камень Realm (только Save/Load), иначе чёрные
     return wf;
+  }
+
+  /** Этап 62 (замечание 30; stages/62-feedback-12/out/research-30.md): камень по бокам слоя center — только у экранов с родным
+   *  камнем Realm, Save и Load (bg.raw — тот же камень, что карта Realm). Экраны со своим фоном (меню, заставка Prophecy,
+   *  брифинги и итоги миссий, Province Info, окно построений, итоги боя, конец партии, титры, заглушка игры) — чёрные поля, как
+   *  до этапа 60. Широкий Realm — своим путём (wideRealm). */
+  stoneScreen(): boolean {
+    return (this.shell.screen === 'save' || this.shell.screen === 'load') && !this.credits && !this.gameOver && !this.missionWins.info;
+  }
+
+  /** Этап 62: фон Save/Load веб-режима (buildSaveBg) — один на камень (от ширины окна не зависит). */
+  private saveBg: { stone: QuiltStone; f: Frame } | null = null;
+  private saveBgOf(): Frame | null {
+    const q = this.quiltStone;
+    if (!q || !this.res.has(SAVE_BG) || !this.res.has(REALM_MAP)) return null;
+    if (this.saveBg?.stone !== q) this.saveBg = { stone: q, f: buildSaveBg(this.res.image(SAVE_BG), this.res.image(REALM_MAP), q, REALM_FILL.wide, REALM_FILL.save) };
+    return this.saveBg.f;
   }
 
   /** Этап 60: бока экранов слоя center — камень широкого Realm на всю высоту (buildSideFill), один на ширину; null — чёрные
@@ -1493,7 +1511,8 @@ export class AppSession {
     const view = shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmScreenView() : null,
       ps ? { screen: ps, manaGradient: this.params.MANA_GRADIENT, full: full ?? undefined } : null);
     const sh = this.shell;
-    if (view.saveLoad && this.fw !== SCREEN_W && this.sideFillOf(this.fw)) view.saveLoad = { ...view.saveLoad, bgY: REALM_FILL.saveBgY }; // этап 60: камень на месте
+    const sbg = view.saveLoad && this.fw !== SCREEN_W && this.stoneScreen() && this.sideFillOf(this.fw) ? this.saveBgOf() : null;
+    if (view.saveLoad && sbg) view.saveLoad = { ...view.saveLoad, bg: sbg }; // этап 60/62: камень на месте, края сведены с камнем Realm
     if (view.saveLoad && sh.saveName !== null) { // строка ввода имени cVOEditRow (этап 14)
       const row = { text: sh.saveName, ...(sh.nameEdit ?? editRowOf(sh.saveName)) };
       view.saveLoad = { ...view.saveLoad, paintName: (f, r) => paintEditRow(f, this.res, r, row, sh.editPulse ?? 0) };

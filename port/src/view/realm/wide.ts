@@ -240,6 +240,59 @@ export function buildSideFill(stone: QuiltStone, w: number, h: number): Frame | 
   return f;
 }
 
+/** Этап 62 (замечание 30): фон Save/Load в веб-режиме с камнем по бокам. Родной bg.raw — тот же камень, что карта Realm, но
+ *  со своим светом: светлое пятно в середине и тёмная виньетка к краям (у левого края картинки вдвое темнее камня боков), фактура
+ *  мягче. Поэтому у стыка с боками была ступень яркости и смена фактуры (stages/62-feedback-12/out/research-30.md).
+ *  Здесь: bg.raw сдвинут на y (этап 60: камень на месте камня Realm; нижние строки — отражение края), а у левого и правого края
+ *  на полосе blend столбцов плавно (smoothstep) переходит в фон Realm на том же месте окна: у самого края — ровно пиксели широкого
+ *  Realm (overlap столбцов, перешитых синтезом, затем карта без виньетки, flatEdge), к blend — родной bg.raw. Так стык с боками —
+ *  тот же, что у Realm (не виден), бока те же (не сдвигаются при переходе Realm ↔ Save), середина экрана — родная.
+ *  Строки вне карты (над и под ней: у Realm там его полосы): у края — камень полос синтеза, за ним (overlap столбцов) — его
+ *  зеркальное отражение, плавно уходящее в отражение строк карты (без вертикального шва на overlap). */
+export function buildSaveBg(bg: Image, map: Image, stone: QuiltStone, s: RealmWideSpec, save: { y: number; blend: number }): Frame {
+  const f = createFrame(bg.width, bg.height), W = bg.width, H = bg.height, O = stone.overlap, mh = map.height;
+  const edge = flatEdge(map, s.stone.strip);
+  const ch = (p: number): [number, number, number] => [R(p), G(p), B(p)];
+  for (let y = 0; y < H; y++) {
+    let sy = y - save.y;
+    if (sy >= H) sy = 2 * H - 1 - sy; // число: отражение у нижнего края (этап 60)
+    if (sy < 0) sy = -1 - sy; // число: отражение у верхнего (сдвиг вниз)
+    const r = y - stone.above, mr = r < 0 ? -1 - r : r >= mh ? 2 * mh - 1 - r : r; // число: отражение строки карты у её краёв (вне карты)
+    for (let x = 0; x < W; x++) {
+      const own = bg.pal[bg.pixels[sy * W + x]], d = Math.min(x, W - 1 - x);
+      if (d >= save.blend) { f.px[y * W + x] = own; continue; }
+      const side = x === d ? stone.left : stone.right, outMap = r !== mr;
+      let a = ch(d < O ? side(-1 - d, r) : edge(x, mr));
+      if (outMap && d >= O && d < 2 * O) { // число: отражение полосы у края — overlap столбцов
+        const m = ch(side(d - 2 * O, r)), v = (d - O) / O, w = v * v * (3 - 2 * v); // число: отражение; smoothstep
+        a = [m[0] + (a[0] - m[0]) * w, m[1] + (a[1] - m[1]) * w, m[2] + (a[2] - m[2]) * w];
+      }
+      const u = d / save.blend, t = u * u * (3 - 2 * u); // число: smoothstep
+      const b = ch(own);
+      f.px[y * W + x] = toRgb565(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
+    }
+  }
+  return f;
+}
+
+/** Этап 62: мера стыка — по строкам [y0, y1) кадра f: |средняя яркость k столбцов левее x − k столбцов правее| (каналы 565 к
+ *  0…255, яркость BT.601), среднее по строкам; rgb — то же по каналам. Мера стыка картинки 800 с боками: x = cx и cx + 800. */
+export function seamStep(f: Frame, x: number, y0: number, y1: number, k: number): { lum: number; rgb: [number, number, number] } {
+  const c8 = (p: number): [number, number, number] => [R(p) * 255 / 31, G(p) * 255 / 63, B(p) * 255 / 31]; // число: каналы 565 → 0…255
+  let lum = 0; const rgb: [number, number, number] = [0, 0, 0];
+  for (let y = y0; y < y1; y++) {
+    const a = [0, 0, 0], b = [0, 0, 0];
+    for (let i = 0; i < k; i++) {
+      const p = c8(f.px[y * f.width + x - 1 - i]), q = c8(f.px[y * f.width + x + i]);
+      for (let c = 0; c < 3; c++) { a[c] += p[c] / k; b[c] += q[c] / k; } // число: каналы
+    }
+    for (let c = 0; c < 3; c++) rgb[c] += Math.abs(a[c] - b[c]); // число: каналы
+    lum += Math.abs(0.299 * (a[0] - b[0]) + 0.587 * (a[1] - b[1]) + 0.114 * (a[2] - b[2])); // число: яркость BT.601
+  }
+  const n = y1 - y0;
+  return { lum: lum / n, rgb: [rgb[0] / n, rgb[1] / n, rgb[2] / n] };
+}
+
 /** Широкий кадр слоя center: бока — из fill (buildSideFill; null — чёрные, как этап 53), середина — кадр 800 f. */
 export function composeCenter(wf: Frame, f: Frame, fill: Frame | null): void {
   const cx = (wf.width - f.width) / 2; // число: половина — по центру

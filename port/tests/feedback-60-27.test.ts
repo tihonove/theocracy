@@ -4,6 +4,9 @@
 // Камень на всю высоту: полосы над картой и под ней — продолжение того же синтеза, сам камень Realm не меняется.
 // Фон Save/Load (bg.raw) в веб-режиме — на 5 строк выше: камень на месте камня Realm. Выключатель black — чёрные поля везде;
 // классический режим — кадр 800 как был.
+// Этап 62 (замечание 30, stages/62-feedback-12/out/research-30.md) — тест обновлён: камень по бокам только у Realm, Save и Load;
+// меню и заставка — чёрные поля (как до этапа 60); фон Save/Load — buildSaveBg (сдвиг save.y и края, сведённые с камнем Realm)
+// вместо bgY; «меню неподвижно» — теперь на Load (у меню камня нет).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { AppSession } from '../src/app/session.ts';
 import { regionsOf, type ShellHit } from '../src/app/shell.ts';
@@ -13,7 +16,7 @@ import { createFrame, type Frame } from '../src/view/frame.ts';
 import { LOCALE_SDB, Resources } from '../src/view/resources.ts';
 import { MAP_FRAME, REALM_TOPBAR } from '../src/view/realm/realm.ts';
 import { REALM_MAP } from '../src/view/realm/map.ts';
-import { buildQuiltStone, buildRealmWide, buildSideFill, composeCenter, realmWideFiles, stoneRows, type QuiltStone } from '../src/view/realm/wide.ts';
+import { buildQuiltStone, buildRealmWide, buildSaveBg, buildSideFill, composeCenter, realmWideFiles, stoneRows, type QuiltStone } from '../src/view/realm/wide.ts';
 import { paintSaveLoad, saveLoadLayout, saveLoadResources, SAVE_BG } from '../src/view/saveload/saveload.ts';
 
 type Pt = { x: number; y: number };
@@ -87,13 +90,14 @@ describe('бока экранов слоя center', () => {
 });
 
 describe('фон Save/Load на месте камня Realm', () => {
-  it('bgY −5: строка y — строка y + 5 bg.raw, нижние 5 — отражение края; без bgY — как оригинал', () => {
-    const lay = saveLoadLayout(res), bg = res.image(SAVE_BG);
-    const at = (v: number | undefined): Frame => { const f = createFrame(); paintSaveLoad(f, res, lay, { mode: 'save', slots: Array(10).fill(null), pressed: null, name: null, ...(v === undefined ? {} : { bgY: v }) }); return f; }; // число: слотов
-    const o = at(undefined), s = at(REALM_FILL.saveBgY), src = (x: number, y: number): number => bg.pal[bg.pixels[y * bg.width + x]];
-    expect(REALM_FILL.saveBgY).toBe(-5); // число: 30 (ff.raw) − 35 (замер research.md)
-    for (const x of [3, 50, 790]) { // число: столбцы вне окна
-      expect(o.px[x]).toBe(src(x, 0));
+  it('save.y −5: вне полос сведения строка y — строка y + 5 bg.raw, нижние 5 — отражение края; без bg — как оригинал', () => {
+    const lay = saveLoadLayout(res), bg = res.image(SAVE_BG), B = REALM_FILL.save.blend;
+    const sb = buildSaveBg(bg, res.image(REALM_MAP), full, spec, REALM_FILL.save);
+    const at = (v: Frame | undefined): Frame => { const f = createFrame(); paintSaveLoad(f, res, lay, { mode: 'save', slots: Array(10).fill(null), pressed: null, name: null, ...(v === undefined ? {} : { bg: v }) }); return f; }; // число: слотов
+    const o = at(undefined), s = at(sb), src = (x: number, y: number): number => bg.pal[bg.pixels[y * bg.width + x]];
+    expect(REALM_FILL.save.y).toBe(-5); // число: 30 (ff.raw) − 35 (замер research.md)
+    for (const x of [3, 50, 790]) expect(o.px[x]).toBe(src(x, 0)); // число: столбцы вне окна
+    for (const x of [B, 150, 800 - 1 - B]) { // число: столбцы вне окна и вне полос сведения
       expect(s.px[x]).toBe(src(x, 5)); // число: сдвиг
       expect(s.px[200 * 800 + x]).toBe(src(x, 205)); // число: строка 200
       expect(s.px[599 * 800 + x]).toBe(src(x, 595)); // число: последняя строка — отражение (604 → 595)
@@ -117,7 +121,7 @@ const outside = (f: Frame, y0 = 0, y1 = H): string => { const cx = centerShift(f
 const litOutside = (f: Frame): number => outside(f).split(',').filter(v => v !== '0').length;
 
 describe('сессия веб-режима: меню → заставка → Realm → Save → Load → меню', () => {
-  it('W 1066: фон вне картинки одинаков на всех экранах (у Realm — между его полосами и углами рамки); Save — bgY; black — чёрные поля', async () => {
+  it('W 1066: камень вне картинки — у Realm, Save и Load, один и тот же (у Realm — между его полосами и углами рамки); меню и заставка — чёрные поля; black — чёрные поля', async () => {
     const W = 1066, cx = centerShift(W), pic = (p: Pt): Pt => ({ x: p.x + cx, y: p.y }); // число: W окна 1280×720
     const a = await AppSession.open(diskFiles(), {}, {}, undefined, undefined, { mode: 'web' });
     a.resize(W);
@@ -149,25 +153,30 @@ describe('сессия веб-режима: меню → заставка → Re
     expect(a.shell.screen).toBe('load');
     shots.load = copy(a.render());
 
-    const ref = outside(shots.menu);
-    expect(litOutside(shots.menu)).toBeGreaterThan(0.99 * 2 * cx * H); // число: камень на всю высоту
-    for (const [n, f] of Object.entries(shots)) expect(outside(f), n).toBe(ref);
-    expect(outside(realm, 120, 515), 'Realm — камень между полосами и углами рамки').toBe(outside(shots.menu, 120, 515)); // число: строки без углов f1 и d1
-    // Save в веб-режиме: bg.raw на 5 строк выше (камень на месте камня Realm)
+    // этап 62: меню и заставка — свой фон, чёрные поля; Save и Load — камень, тот же, что у Realm
+    expect(litOutside(shots.menu)).toBe(0);
+    expect(litOutside(shots.intro)).toBe(0);
+    const ref = outside(shots.save);
+    expect(litOutside(shots.save)).toBeGreaterThan(0.99 * 2 * cx * H); // число: камень на всю высоту
+    expect(outside(shots.load), 'load').toBe(ref);
+    expect(outside(realm, 120, 515), 'Realm — камень между полосами и углами рамки').toBe(outside(shots.save, 120, 515)); // число: строки без углов f1 и d1
+    // Save в веб-режиме: bg.raw на 5 строк выше (камень на месте камня Realm); вне полос сведения с краем — родной
     const bg = a.res.image(SAVE_BG);
-    expect(shots.save.px[10 * W + cx + 3]).toBe(bg.pal[bg.pixels[15 * 800 + 3]]); // число: строка 10 ← 15, столбец 3 картинки
+    expect(shots.save.px[10 * W + cx + 150]).toBe(bg.pal[bg.pixels[15 * 800 + 150]]); // число: строка 10 ← 15, столбец 150 картинки
 
     a.realmFill = 'black';
     const black = copy(a.render());
     expect(litOutside(black)).toBe(0);
-    expect(black.px[10 * W + cx + 3]).toBe(bg.pal[bg.pixels[10 * 800 + 3]]); // black — фон Save/Load как у оригинала
+    expect(black.px[10 * W + cx + 3]).toBe(bg.pal[bg.pixels[10 * 800 + 3]]); // число: black — фон Save/Load как у оригинала
   }, 120_000); // число: мс
 
-  it('меню неподвижно: камень готов — версия кадра меняется (страница перерисует без ввода), новый кадр — с камнем', async () => {
+  it('Load неподвижен: камень готов — версия кадра меняется (страница перерисует без ввода), новый кадр — с камнем', async () => {
     const a = await AppSession.open(diskFiles(), {}, {}, undefined, undefined, { mode: 'web' });
     a.resize(1066); // число: W
     a.realmFill = 'wide';
     await a.res.load(realmWideFiles());
+    await click(a, { x: centerShift(1066) + mid(a.lay.menu.buttons.find(b => b.id === 'load')!.rect).x, y: mid(a.lay.menu.buttons.find(b => b.id === 'load')!.rect).y }); // число: W
+    expect(a.shell.screen).toBe('load');
     expect(litOutside(copy(a.render()))).toBe(0); // камня нет — чёрные поля
     const v0 = a.frameVersion();
     expect(a.frameVersion()).toBe(v0); // без перемен — та же версия (страница не рисует)
