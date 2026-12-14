@@ -86,6 +86,15 @@ export class VideoCues {
   cue(...names: string[]): void { const h = this.has; if (h) this.queue.push(...names.filter(n => h(n))); }
 }
 
+/** Этап 62 (замечание 29): занавес — чёрный слой проигрывателя без ролика. `now` — ролик, который должен идти (голова очереди,
+ *  AppSession.videoNow), `active` — проигрыватель занят (ищет или играет). Очередь не пуста — слой держать (cover: и пока ролик
+ *  ищется, и между роликами — кадр игры не проглядывает); пуста и ролик кончился — снять (release); пуста, а ролик ещё идёт —
+ *  не трогать (keep: снимется по его окончании). */
+export function curtainOf(now: string | null, active: boolean): 'cover' | 'release' | 'keep' {
+  if (now !== null) return 'cover';
+  return active ? 'keep' : 'release';
+}
+
 // ---------------------------------------------------------------- пропуск
 
 /** Пропуск: только отпускание Escape (keyup). Нажатие и прочие клавиши — ничего (теряются). */
