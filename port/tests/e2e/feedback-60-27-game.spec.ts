@@ -4,11 +4,13 @@
 // (bg.raw) — на месте камня Realm. ?realmfill=black — чёрные поля везде; /play.html?classic — кадр 800, полей нет (как было).
 // Окно 1280×720 → кадр 1066×600. Проект `dev` playwright.config.ts (сервер VITE_PLAY_MODE=classic — веб-режим задан адресом).
 // Снимки — THEO_WORK/60-feedback-11/e2e/ (не в git). Ожидания — по состоянию страницы, без пауз по часам.
+// Этап 62 (замечание 30, stages/62-feedback-12/out/research-30.md) — спек обновлён: камень вне картинки только у Realm, Save и
+// Load; меню и заставка Prophecy — чёрные поля (свой фон экрана). Эталон боков — Save (было — меню).
 import { expect as expect0, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { entered, ready, settled } from './helpers/wait.ts';
+import { entered, fillShown, ready, settled } from './helpers/wait.ts';
 
 const expect = expect0.configure({ timeout: 15_000 }); // число: мс
 const SHOTS = join(process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work'), '60-feedback-11', 'e2e');
@@ -38,7 +40,7 @@ const litOutside = (page: Page): Promise<number> => page.locator('#screen').eval
 }, [cx, cx + 800]); // число: картинка 800
 const shot = async (page: Page, name: string) => { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `${name}.png`) }); };
 
-test('веб: фон вне картинки 800 — один и тот же на меню, заставке, Realm, Save, Load', async ({ page }) => {
+test('веб: камень вне картинки 800 — один и тот же на Realm, Save, Load; меню и заставка — чёрные поля', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.setViewportSize({ width: 1280, height: 720 }); // число: окно
@@ -47,13 +49,14 @@ test('веб: фон вне картинки 800 — один и тот же н�
   await expect(page.locator('#state')).toHaveAttribute('data-frame-w', String(W));
   await expect.poll(() => app<number>(page, 't.quiltStats.wallMs'), { timeout: 60_000 }).toBeGreaterThan(0); // камень собран
   await move(page, cx + 600, 580); // число: курсор в картинке, в стороне от пунктов
-  await expect.poll(() => litOutside(page)).toBeGreaterThan(0.99); // число: бока меню — камень на всю высоту
-  const menu = await outside(page), menuStone = await outside(page, ...STONE);
+  await fillShown(page);
+  expect(await litOutside(page)).toBe(0); // этап 62: меню — свой фон, чёрные поля
   await shot(page, 'menu');
 
   await clickAt(page, cx + 60, 261); await ready(page, 'intro'); // число: Prophecy
   await move(page, cx + 600, 300); // число: курсор в картинке
-  await expect.poll(() => outside(page)).toBe(menu);
+  await fillShown(page);
+  expect(await litOutside(page)).toBe(0); // этап 62: заставка — свой фон, чёрные поля
   await shot(page, 'intro');
 
   await clickAt(page, cx + 464, 537); await ready(page, 'game'); // число: Ok заставки
@@ -63,22 +66,25 @@ test('веб: фон вне картинки 800 — один и тот же н�
   await ready(page, 'realm', 30_000);
   await settled(page);
   await move(page, cx + 400, 300); // число: середина карты
-  await expect.poll(() => outside(page, ...STONE)).toBe(menuStone);
+  await fillShown(page);
+  const realmStone = await outside(page, ...STONE);
   await shot(page, 'realm');
 
   await clickAt(page, BTN.save + 10, 14); await ready(page, 'save'); // число: кнопка Save (левее разреза полосы — на месте)
   await move(page, cx + 400, 560); // число: курсор в картинке
-  await expect.poll(() => outside(page)).toBe(menu);
+  await expect.poll(() => litOutside(page)).toBeGreaterThan(0.99); // число: бока Save — камень на всю высоту
+  const save = await outside(page);
+  expect(await outside(page, ...STONE)).toBe(realmStone);
   await shot(page, 'save');
   await page.keyboard.press('Escape'); await ready(page, 'realm');
-  await expect.poll(() => outside(page, ...STONE)).toBe(menuStone);
+  await expect.poll(() => outside(page, ...STONE)).toBe(realmStone);
 
   await clickAt(page, BTN.exit + 10, 14); // число: кнопка Exit
   await expect.poll(() => app<boolean>(page, '!!t.shell.realmPanels?.exit')).toBe(true);
   await page.keyboard.press('Enter'); await ready(page, 'menu');
   await clickAt(page, cx + 60, 291); await ready(page, 'load'); // число: Load
   await move(page, cx + 400, 560); // число: курсор в картинке
-  await expect.poll(() => outside(page)).toBe(menu);
+  await expect.poll(() => outside(page)).toBe(save);
   await shot(page, 'load');
 
   // выключатель black — чёрные поля на всех экранах

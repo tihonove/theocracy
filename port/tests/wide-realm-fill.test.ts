@@ -73,11 +73,11 @@ describe('выключатель black и прочие экраны', () => {
     expect(a.pointerFullWidth()).toBe(false);
   });
 
-  it('прочие экраны слоя center (меню): этап 60 — при wide бока камнем, при black чёрные; классический кадр не трогается', async () => {
+  it('прочие экраны слоя center (меню): этап 62 — чёрные поля и при wide, и при black (свой фон экрана; этап 60 давал камень); классический кадр не трогается', async () => {
     const w = await AppSession.open(diskFiles(), {}, {}, undefined, undefined, { mode: 'web' });
     w.resize(1422); // число: W окна 2560×1080
     expect(lit(sides(await renderWith(w, 'black'))), 'black').toBe(0);
-    expect(lit(sides(await renderWith(w, 'wide'))), 'wide').toBeGreaterThan(0.99); // число: камень на всю высоту
+    expect(lit(sides(await renderWith(w, 'wide'))), 'wide').toBe(0);
     expect(w.pointerFullWidth()).toBe(false);
     const c = await AppSession.open(diskFiles());
     const f0 = c.render(), px0 = f0.px.slice();

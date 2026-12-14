@@ -1,7 +1,7 @@
 // Этап 57 (out/differences.md): окна Realm в широком Realm — Settings (o), Diplomacy (d), режимы карты Info (i) и Storage (p),
 // Storage Limit, окно выхода (Escape): картинка 800 со всеми окнами — та же, что у чёрных полей (выключатель black), на своих
-// местах; бока — тот же камень; Province Info — во весь экран, картинка 800 по центру, бока — тот же камень (этап 60; при black
-// — чёрные поля, как из провинции, этап 53). Подсказки полосы
+// местах; бока — тот же камень; Province Info — во весь экран, картинка 800 по центру, чёрные поля (этап 53; этап 60 давал
+// камень, этап 62 вернул чёрные: свой фон экрана — stages/62-feedback-12/out/research-30.md). Подсказки полосы
 // по перенесённым кнопкам и кувшинам — те же строки, что по их местам в картинке. Переходы провинция ↔ Realm: точка игры
 // пересчитывается по сырой точке окна, у края провинция сама не прокручивается; курсор и область захвата — во всю ширину.
 import { describe, expect, it } from 'vitest';
@@ -61,7 +61,7 @@ function same(a: AppSession, W: number, what: string, sides0: string): void {
 
 describe('окна Realm в широком Realm', () => {
   for (const W of [1066, 1422]) { // число: W окон 1280×720 / 1920×1080 и 2560×1080
-    it(`W ${W}: Settings, Diplomacy, режимы Info и Storage, Storage Limit, окно выхода — те же, что у black; Province Info — бока камнем (этап 60)`, async () => {
+    it(`W ${W}: Settings, Diplomacy, режимы Info и Storage, Storage Limit, окно выхода — те же, что у black; Province Info — чёрные поля (этап 62)`, async () => {
       const a = await wideRealm(W), cx = centerShift(W);
       const f0 = snap(a, 'wide');
       const sides0 = region(f0, 0, cx - 30, 40, 560) + region(f0, W - cx + 30, W, 40, 560); // число: см. same
@@ -76,8 +76,8 @@ describe('окна Realm в широком Realm', () => {
       await click(a, { x: cx + 421, y: 352 }); expect(rp().info).toBe(25); // число: то же
       a.input({ kind: 'move', x: cx + 760, y: 300 }); a.tick(0); // число: курсор в стороне
       const info = snap(a, 'wide');
-      // этап 60: бока Province Info — тот же камень, что у Realm (строки между углами рамки карты f1 и d1 Realm); black — чёрные
-      expect(region(info, 0, cx - 30, 120, 515) + region(info, W - cx + 30, W, 120, 515), 'Province Info — бока камнем Realm').toBe(region(f0, 0, cx - 30, 120, 515) + region(f0, W - cx + 30, W, 120, 515)); // число: строки без углов рамки (f1 — до ~110, d1 — с 521)
+      // этап 62 (замечание 30): Province Info — свой фон экрана, поля чёрные и при wide (этап 60 давал камень Realm)
+      expect(lit(info, 0, cx) + lit(info, W - cx, W), 'Province Info, wide — поля чёрные').toBe(0);
       expect(a.pointerFullWidth()).toBe(false);
       const infoBlack = snap(a, 'black');
       expect(lit(infoBlack, 0, cx) + lit(infoBlack, W - cx, W), 'Province Info, black — поля чёрные').toBe(0);

@@ -4,6 +4,9 @@
 // чёрные; картинка 800 — та же, что при black (фон не трогает экран; у Save/Load — кроме сдвига bg.raw). Отсюда «между любыми
 // двумя экранами фон вне картинки совпадает». Классика — кадр 800×600 оригинала (обход парой сессий с классикой и хэши кадров
 // — tests/wide-screens.test.ts, этап 53; здесь — классическая сессия на тех же экранах: кадр 800, тот же объект).
+// Этап 62 (замечание 30, stages/62-feedback-12/out/research-30.md, перечень экранов) — тест обновлён: камень вне картинки только
+// у Save, Load и окна имени (родной фон — тот же камень, что карта Realm); остальные экраны — свой фон, чёрные поля при любом
+// realmfill (как до этапа 60). У Save/Load середина — свой фон (buildSaveBg), её не сравниваем.
 // Обход — как wide-screens.test.ts: меню, окно Exit, Load, заставка, Province Info и Storage Limit над ним, окно построений,
 // Province Info из Realm, Save, окно имени, заглушка игры, итоги боя, GAME OVER (испанцы, ацтеки), YOU WIN, титры, брифинг.
 import { describe, expect, it } from 'vitest';
@@ -65,8 +68,10 @@ class Walk {
   }
   async key(code: number): Promise<void> { for (const a of [this.c, this.w]) { a.input({ kind: 'key', code, qualifier: 0 }); a.tick(0); } await this.settle(); }
 
-  /** Экран слоя center: вне картинки — эталонный фон (wide) и чёрное (black); середина та же; классика — кадр 800. */
+  /** Экран слоя center: вне картинки — эталонный фон (wide; у экранов без камня — чёрное) и чёрное (black); середина та же
+   *  (кроме фона Save/Load); классика — кадр 800. */
   screen(name: string, bgShift = false): void {
+    const stone = STONE.has(name);
     const { w, c, W, cx, ref } = this;
     expect(w.layoutOf(), name).toBe('center');
     const park = { x: 400, y: 599 }; // число: курсор внизу посередине картинки
@@ -77,7 +82,7 @@ class Walk {
     let bad = 0, lit = 0, mid0 = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      if (x < cx || x >= cx + 800) { if (fw.px[i] !== ref.px[i]) bad++; if (fb.px[i]) lit++; } // число: картинка 800
+      if (x < cx || x >= cx + 800) { if (fw.px[i] !== (stone ? ref.px[i] : 0)) bad++; if (fb.px[i]) lit++; } // число: картинка 800
       else if (!bgShift && fw.px[i] !== fb.px[i]) mid0++;
     }
     expect({ name, bad, lit, mid: mid0 }).toEqual({ name, bad: 0, lit: 0, mid: 0 });
@@ -87,10 +92,12 @@ class Walk {
   }
 }
 
+/** Этап 62: экраны с камнем по бокам (родной фон — камень Realm); остальные — чёрные поля. */
+const STONE = new Set(['load', 'save', 'save-name']);
 const SCREENS = ['menu', 'menu-exit', 'load', 'intro', 'prov-info', 'prov-info-limit', 'team', 'realm-info', 'save', 'save-name',
   'game-stub', 'battle-stat', 'game-over-spain', 'game-over-aztec', 'game-over-win', 'credits'];
 
-describe('замечание 27: фон вне картинки 800 на всех экранах слоя center — эталонный (камень Realm), black — чёрный', () => {
+describe('замечания 27/30: фон вне картинки 800 на экранах слоя center — камень Realm у Save/Load, у остальных чёрный; black — чёрный', () => {
   for (const W of [1066, 1422]) { // число: W окон 1280×720 / 1920×1080 и 2560×1080
     it(`W ${W}: обход экранов`, async () => {
       const K = await Walk.open(W), { w, c } = K;

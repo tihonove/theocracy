@@ -2,8 +2,8 @@
 // 1280×720, 1920×1080, 2560×1080: по умолчанию — широкий Realm (список «Realm: во всю ширину»); камень боков собран заранее (в
 // меню) и детерминирован — хэши боков (sha256 RGB) те же, что считает node (tests/wide-realm-quilt.test.ts, BG_SHA); кнопки
 // верхней полосы слева — по своим местам, кувшины и казна — у правого края (подсказки полосы — их строки), щель и камень —
-// мёртвые; окна Realm (Settings, Diplomacy, выход) — по центру поверх, бока не меняются; Province Info — во весь экран, бока —
-// тот же камень (этап 60: и меню — тоже; прежде — чёрные поля); переходы провинция ↔ Realm (правый щелчок, Escape): точка игры — по сырой точке окна, камера сама не едет;
+// мёртвые; окна Realm (Settings, Diplomacy, выход) — по центру поверх, бока не меняются; Province Info — во весь экран, чёрные
+// поля (этап 60 давал камень и ей, и меню; этап 62, замечание 30 — у экранов со своим фоном снова чёрные поля); переходы провинция ↔ Realm (правый щелчок, Escape): точка игры — по сырой точке окна, камера сама не едет;
 // полный экран Alt+Enter (захват вместе с ним): курсор Realm — до краёв окна; ?realmfill=black — прежние чёрные поля, выбор
 // списка запоминается (localStorage), адрес его перекрывает. Снимки — THEO_WORK/57-realm-wide/e2e/ (не в git).
 // Ожидания — по состоянию страницы (tests/e2e/helpers/wait.ts, expect.poll), без пауз по часам.
@@ -12,7 +12,7 @@ import { expect as expect0, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { entered, ready, settled, untilFrames } from './helpers/wait.ts';
+import { entered, fillShown, ready, settled, untilFrames } from './helpers/wait.ts';
 
 const expect = expect0.configure({ timeout: 15_000 }); // число: мс — ожидания по состоянию страницы под нагрузкой
 type Pt = { x: number; y: number };
@@ -79,7 +79,8 @@ for (const V of WINDOWS) {
     const qs = await app<{ wallMs: number; busyMs: number; slices: number; maxSliceMs: number }>(page, 't.quiltStats');
     console.log(`${tag}: камень — ${qs.slices} кусков, работа ${qs.busyMs.toFixed(0)} мс, самый долгий кусок ${qs.maxSliceMs.toFixed(1)} мс, всего ${qs.wallMs.toFixed(0)} мс`);
     expect(qs.slices).toBeGreaterThan(10); // число: не одним куском
-    await expect.poll(() => litIn(page, 0, cx)).toBeGreaterThan(0.99 * cx * 86); // этап 60: меню — бока камнем (строк через 7 — 86)
+    await fillShown(page);
+    expect(await litIn(page, 0, cx)).toBe(0); // этап 62: меню — свой фон, чёрные поля (этап 60 давал камень)
 
     // в провинцию и в Realm
     await clickAt(page, cx + 60, 261); await ready(page, 'intro'); // число: Prophecy
@@ -91,8 +92,6 @@ for (const V of WINDOWS) {
     await settled(page);
     await move(page, cx + 400, 300); await pointerAt(page, 400, 300); // число: середина карты
     await expect.poll(() => sides(page, W)).toEqual(BG_SHA[W]); // бока — тот же камень, что в node
-    const stone = () => Promise.all([sha(page, 0, cx - 30, 120, 515), sha(page, W - cx + 30, W, 120, 515)]); // число: этап 60 — камень между углами рамки f1 и d1
-    const stone0 = await stone();
     await shot(page, `realm-${tag}`);
     const pic0 = await sha(page, cx + 90, cx + 710, 40, 560); // число: середина карты без краёв
 
@@ -139,13 +138,13 @@ for (const V of WINDOWS) {
     await page.keyboard.press('Escape');
     await expect.poll(async () => !!(await shell(page)).realmPanels?.exit).toBe(false);
 
-    // Province Info: режим Info кнопкой, щелчок по своей провинции — во весь экран, бока — тот же камень (этап 60); OK — снова широкий
+    // Province Info: режим Info кнопкой, щелчок по своей провинции — во весь экран, чёрные поля (этап 62); OK — снова широкий
     await clickAt(page, BTN.info + 11, 14); // число: кнопка Info
     await expect.poll(async () => (await shell(page)).realmPanels?.mode).not.toBe(0);
     await clickAt(page, cx + 421, 352); // число: своя провинция 25
     await expect.poll(async () => (await shell(page)).realmPanels?.info).toBe(25); // число: то же
     await move(page, cx + 760, 300); // число: курсор в стороне
-    await expect.poll(() => stone()).toEqual(stone0);
+    await expect.poll(() => litIn(page, 0, cx)).toBe(0); // этап 62: свой фон экрана — чёрные поля
     await shot(page, `realm-info-${tag}`);
     await clickAt(page, cx + 700, 14); // число: OK Province Info (её полоса — по центру)
     await expect.poll(async () => (await shell(page)).realmPanels?.info ?? null).toBeNull();

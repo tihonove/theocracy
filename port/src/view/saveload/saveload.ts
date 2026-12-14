@@ -68,8 +68,9 @@ export interface SaveLoadView {
   name: string | null;
   /** Строка ввода cVOEditRow (этап 14: рамка, курсор, прокрутка — view/panels/windows/editrow.ts); нет — лента и текст. */
   paintName?: (f: Frame, row: Rect) => void;
-  /** Этап 60 (веб-режим): сдвиг фона bg.raw по y (оригинал — 0). Отрицательный — нижние строки дорисованы отражением. */
-  bgY?: number;
+  /** Этап 60/62 (веб-режим с камнем по бокам): готовый фон 800×600 вместо bg.raw (view/realm/wide.ts buildSaveBg — bg.raw на
+   *  месте камня Realm, края сведены с камнем Realm); нет — bg.raw в (0, 0), как оригинал. */
+  bg?: Frame;
 }
 
 export interface SaveLoadLayout {
@@ -109,12 +110,8 @@ function textButton(f: Frame, res: Resources, r: Rect, img: string, down: string
 
 export function paintSaveLoad(f: Frame, res: Resources, lay: SaveLoadLayout, v: SaveLoadView): void {
   const bg = res.image(SAVE_BG), p = res.image(SAVE_PANEL), font = res.font(SAVE_FONT);
-  const by = v.bgY ?? 0;
-  blit(f, bg, 0, by, bg.pal, 'copy');
-  for (let y = bg.height + by; y < bg.height; y++) { // этап 60: строки под сдвинутым вверх фоном — отражение его края
-    const sy = 2 * bg.height - 1 - (y - by); // число: отражение у нижнего края
-    for (let x = 0; x < bg.width; x++) f.px[y * f.width + x] = bg.pal[bg.pixels[sy * bg.width + x]];
-  }
+  if (v.bg) for (let y = 0; y < v.bg.height; y++) f.px.set(v.bg.px.subarray(y * v.bg.width, (y + 1) * v.bg.width), y * f.width);
+  else blit(f, bg, 0, 0, bg.pal, 'copy');
   blit(f, p, lay.panel.x, lay.panel.y, p.pal, 'key');
   const title = res.str(v.mode === 'save' ? 'Save' : 'Load');
   putText(f, font, title, lay.panel.x + TITLE_AT.x - (textLength(font, title) >> 1), lay.panel.y + TITLE_AT.y);
