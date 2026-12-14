@@ -1,8 +1,137 @@
 # Этап 61 — валидация
 
+## Заход 2
+
+Дата: 2026-12-14. Коммит: `f7fcbf19` (ветка `stage/61-video`, влит `main` с этапом 60). Валидатор — свежий контекст;
+все проверки ниже запущены на этом дереве заново.
+
+### Сводка
+
+| # | Критерий | Вердикт |
+|---|---|---|
+| 1 | Разбор (`research.md`) | ✅ |
+| 2 | Способ — средствами браузера | ✅ |
+| 3 | Проигрывание (в т. ч. поверх фона этапа 60) | ✅ |
+| 4 | Импорт | ✅ |
+| 5 | Браузеры | ✅ |
+| 6 | Игра не меняется, `npm run check` зелёный, документы | ✅ |
+
+**Итог: 6 из 6 ✅.** Блокирующего замечания захода 1 больше нет: check зелёный (481 файл, 9179 тестов), покрытие ≥ 90 %.
+
+### 3. Проигрывание поверх фона этапа 60 (новое на этом дереве)
+Свой скрипт Playwright `/tmp/val61b-shots.mjs` (не в репозитории; Chromium, окно 1400×760, дев-сервер на 5193 — после погашен,
+синтетические ролики через крючок `window.__theoVideoLibrary`, как в спеках этапа; снимки `/tmp/val61b-shots/*.png`, просмотрены глазами):
+- **Веб-режим, стартовые заставки** (`?web&mute`): во время ubi_logo слой `#video-layer` = {0,0,1400,760} (всё окно), ролик
+  480×360 вписан в 1013×760 по центру; `elementFromPoint` в углах и на краях — `video-layer`/`video`. На снимке поля по бокам
+  **чёрные**, камня этапа 60 и меню не видно. logo 608×300 → 1400×691, y 34,6 (пропорции). После трёх Escape — экран `menu`, слоёв 0;
+  снимок: меню с фоном-камнем по бокам, Tutorials/Chronicles/Multiplay/Help/Credits/Intro/Exit серые, Prophecy и Load красные
+  (этап 60 цел).
+- **Ролик в партии, веб:** Prophecy → josda — слой на всё окно, чёрные поля, камня не видно; Escape → экран заставки `intro` с
+  камнем по бокам, слоёв 0. Load `built/m3-eve` → Backspace → **scroll** (экран `game`): слой 1400×760 поверх Realm, камня не видно;
+  Escape → окно `mission03_text_s0` на фоне-камне, слоёв 0. Ошибок страницы 0.
+- **Классика** (`?classic&mute`): слой = canvas {300,53,800,600} ровно; ubi_logo → 600×450 со сдвигом (100,75), logo/josda →
+  760×375 (×1,25 по центру); после роликов — меню, заставка, слоёв 0.
+- Код слоя (`src/app/video-player.ts:69–71`): `z-index:1000`, веб — `position:fixed; 100%×100%`; фон этапа 60 рисуется в сам canvas
+  (`session.ts` `composeCenter`/`sideFill`), поэтому слой его закрывает целиком.
+
+### 3. Проигрывание — прочее (заход 2)
+- e2e `video61-game` 11 тестов зелёные в трёх браузерах (§5): моменты (старт, josda, scroll до окна М3, spain после окна, YOU WIN →
+  end → титры), пропуск только отпусканием Escape, щелчок/пробел/Enter нет, музыка (режим 4 в ролике, затем режим экрана),
+  место слоя (классика/веб/resize/полный экран), пустая библиотека, `?novideo`, битый ролик, сторож, автозапуск.
+- «Нет роликов»: `build-user-video61` «образ без movie/» — 3 браузера зелёные; юниты `video61-cues`, `video61-session` в check.
+- Вердикт ✅.
+
+### 4. Импорт (заход 2)
+- Прогон на настоящем образе (§5): импорт тем же действием этапа 59 (`.mdf+.mds`), «продолжить» нажата через 8,7 с, пока ролики
+  копируются — импорт игры не ждёт роликов; все 10 перекодированы фоном за 70,5 с (Chromium). `build-user-video61` (первый тест,
+  3 браузера + Pages) — набор `video` в реестре, перезагрузка посреди очереди, «забыть ролики» — зелёные.
+- Замеры (время перекодирования, место 99,6 → 57,4 МиБ, `storage.estimate`) — в `research.md` §5; мои числа согласуются.
+- Вердикт ✅.
+
+### 6. Игра не меняется, документы (заход 2)
+- `git diff --name-only main...HEAD -- port/src` — только `src/app/`, `src/platform/`, `src/lab/`; ядро и модули симуляции не тронуты;
+  `video61-session.test.ts` «с роликами и без — одинаковые байты партии» прошёл в check.
+- В git нет роликов игры: `git ls-files | grep -iE '\.(mpg|webm|mp4|mdf|mds|iso)$'` — только синтетика (`tests/e2e/fixtures/video61/clip{480,608}.webm`,
+  `tests/platform/video/fixtures/synth*.mpg`); в `port/dist*` (`dist`, `dist-user`, `dist-video61`, `dist-video61-pages`, `dist-image59`)
+  `.mpg`/`.webm` нет. Адреса относительные — Pages-прогон под `/theocracy/` зелёный.
+- Документы на месте: `research.md`, `differences.md` (16 отличий), `assumptions.md` (14 пунктов), `how-to-run.md` (команды из него
+  работали как написано).
+- `npm run check` зелёный, e2e зелёный — см. выше. Вердикт ✅.
+
+### Замечания
+**Блокирующих нет.**
+
+Неблокирующие:
+1. `port/vitest.config.ts` (`BROWSER_ONLY`, комментарий) ссылается на `tests/e2e/video61-spike.spec.ts` — такого файла нет (есть
+   `video61-perf.spec.ts`). Исключение `src/platform/video/transcode.ts` (219 строк, WebCodecs) из покрытия обосновано, но ссылка неверна.
+2. Остаются замечания 2–3 и 5 захода 1: числа этапа (`VIDEO_WATCH`, `DEFAULTS`) не в файле настроек веб-режима; сквозного сценария
+   для armory/dragon нет (только юнит очереди); ×1,25 в классике — решение этапа (в `differences.md`).
+3. `differences.md` не упоминает фон этапа 60 явно — по факту слой его закрывает (проверено снимками), отличий нет.
+
+
+### 1. Разбор — выборочная перепроверка (заход 2)
+- `grep -c 'call.*817bbe0' work/4-balance/theocracy.real.objdump` → 14 (как в §1.2).
+- Строки таблицы §1.2 `spain` 0x8213a29, `dragon` 0x8216ee1, `tworings` 0x821c9b1, `end` 0x8217cb2, `josda` 0x822980d: перед
+  каждым `call` — `pushw $0x1` (CD? = 1) и `push` адреса строки; строки прочитаны из ELF `raw/installers/linux/theocracy.real`:
+  0x83a2b46 `spain.mpg`, 0x83a7089 `dragon.mpg`, 0x83a78e2 `tworings.mpg`, 0x83a7130 `end.mpg`, 0x83aee05 `josda.mpg` — совпадает.
+- Порядок «окно/ролик» по декомпиляту `work/1-code-map/decomp/theocracy.real/`: `cMission_TwoRings.c` — `FUN_0817bbe0("tworings.mpg")`,
+  затем `FUN_0820e7f0` (окно текста миссии, `code-map.md`) → ролик **до** окна ✅; `cMission_HeavyArmory.c` — `FUN_0820e7f0` (стр. 292),
+  затем `armory.mpg` (стр. 297) → ролик **после** окна ✅. Как в §1.2/§2.
+- `ffprobe` `spain.mpg`: mpeg, 11 143 172 байт, mpeg1video 608×300 24/1 2 000 000; mp2 44100 стерео 96 000. `end.mpg`: 23 105 540 байт,
+  то же. Совпадает с §3.1.
+- Вердикт ✅ (разбор полон по всем пунктам критерия; заход 1 это же подтвердил по эталону).
+
+### 2. Способ — выборочная перепроверка (заход 2)
+- Сверка своего декодера с ffmpeg (из `port/`): `node ../stages/61-video/src/compare-video.ts ubi_logo.mpg` → 249/249 кадров,
+  PSNR Y 69,52 (мин. 65,64), C 68,64, maxDiff 3, 184 кадр/с; `compare-audio.ts logo.mpg` → 884 736/884 736 отсчётов, maxDiff 1,
+  SNR 74,5 дБ. Совпадает с `research.md` §5.
+- `port/package.json` — ключей `dependencies` нет (только `devDependencies`); импорты `src/platform/video/*` — только свои модули.
+- `grep canvas|drawImage|getContext` по `src/app/video-player.ts`, `src/platform/video/` — только комментарии; ролик —
+  `document.createElement('video')` + `URL.createObjectURL(blob)` (`video-player.ts:67–99`). `getContext` есть лишь в
+  `video-lab.ts` (фон-кадр лаборатории, не ролик).
+- Путь «браузер не умеет кодировать» — юнит в check (см. §6).
+- Вердикт ✅.
+
+### 6. `npm run check` (прогон валидатора, заход 2)
+`ORACLE_LOCK_TIMEOUT=10800 …/0-oracle/out/lock sh -c "cd port && npm run check -- --maxWorkers=2"`, лог `/tmp/val61b-check.log`:
+- `tsc` чисто; **Test Files 481 passed | 1 skipped (482); Tests 9179 passed | 2 skipped (9181); Duration 4750 с; EXIT=0** ✅.
+  В числе прошедших — `tests/playthrough-assumptions.test.ts` (падавший в заходе 1), `tests/feedback-60-{26,27,27-screens,28}.test.ts`
+  (этап 60 после слияния), `video61-*.test.ts`, `platform/video/*`, `boundaries`, `build`, `pages-build`, `e2e-configs`.
+- **Покрытие** (порог 90 % строк на каталог, `vitest.config.ts` thresholds — нарушений нет, иначе EXIT≠0): всего строк 98,95 %;
+  `src/app` 99,38 %; `src/platform` 99,47 %; `src/platform/video` 98,6 % (mpeg1-video 97,88, mp2-audio 97,54, library-core
+  97,22, queue 98,33, import/store/webm-mux/resample 100); `video-cues.ts` 100 %. Браузерные файлы этапа (`transcode.ts`,
+  `video-player.ts`, `video-page.ts`, воркер, `idb.ts`, `open.ts`) исключены в `BROWSER_ONLY` — покрываются e2e.
+
+### 6 (продолжение). Общий e2e (заход 2)
+`… lock sh -c "cd port && E2E_PORT=5192 npm run e2e"`, лог `/tmp/val61b-e2e.log`: **194 passed (23,4 мин), EXIT=0**. Среди них:
+этап 60 — `feedback-60-26-game` (2), `feedback-60-27-game` (веб: фон вне картинки 800 один на меню…; классика без камня),
+`feedback-60-28-game` (веб: серые пункты меню; классика как у оригинала) — слиянием не сломаны; этап 61 — `video61-game` 11/11
+(Chromium), `build-user-video61` 3/3 (импорт из образа, «образ без movie/», полный путь: josda/ubi_logo/logo/intro/scroll играли).
+
+### 5. Спеки этапа, три браузера (заход 2, под блокировкой)
+- `VIDEO61_ALL=1 npx playwright test -c playwright.video61p.config.ts video61-game` — **33 passed (2,9 мин)** = 11 × Chromium/Firefox/
+  WebKit (лог `/tmp/val61b-game.log`); разового падения «победа» в WebKit на этот раз нет.
+- `VIDEO61_ALL=1 … -c playwright.video61.config.ts build-user-video61` — **9 passed (2,4 мин)** (лог `/tmp/val61b-bu.log`); полный путь
+  во всех трёх: «продолжить» сразу → заставок нет (готовы: []); josda → skipped, ubi_logo → ended (доиграл сам), logo/intro/scroll →
+  skipped; «образ без movie/» — слоя нет, ошибок нет.
+
+- **Настоящий образ** `raw/images/THEOCRACY_DISC2.mdf+.mds`: `VIDEO61_ALL=1 … video61-path-perf` — **3 passed (8,2 мин), EXIT=0**
+  (лог `/tmp/val61b-path.log`). Chromium: импорт 8,7 с, все 10 готовы через 70,5 с от выбора образа; Firefox: 16,4 с / 302,1 с;
+  WebKit: 10,1 с / 85,1 с. Во всех трёх: «продолжить» нажата, пока ролики ещё копируются («копирую 3–4 из 10»), заставок в первом
+  меню 0; затем josda 608×300, ubi_logo 480×360, logo, intro, scroll — «играл → skipped» (Escape), окно М3. Числа согласуются с
+  `research.md` §5–6. Это полный путь критерия 5 в Chromium; Firefox и WebKit — играют.
+- **Pages** (`VIDEO61_PAGES=1 … build-user-video61`, сборка под `/theocracy/`, лог `/tmp/val61b-pages.log`): 1 passed, 2 skipped (по
+  замыслу конфига — под Pages только тест импорта); воркер `/theocracy/assets/transcode-worker-*.js`, `<video>` из IndexedDB
+  доиграл (`ended`), EXIT=0 ✅.
+- Вердикт 5 ✅.
+
+---
+
+## Заход 1 (коммит 1d710d4d)
+
 Дата: 2026-12-13. Коммит: `1d710d4d` (ветка `stage/61-video`). Валидатор — свежий контекст; рассуждений реализаторов не знает.
 
-## Сводка
+### Сводка
 
 | # | Критерий | Вердикт |
 |---|---|---|
@@ -15,7 +144,7 @@
 
 **Итог: 5 из 6 ✅.** Единственное препятствие — одна несобранная сводка (лечится одной командой, §6).
 
-## 1. Разбор
+### 1. Разбор
 
 Проверено самостоятельно:
 - **14 вызовов проигрывателя** `call 817bbe0` в `work/4-balance/theocracy.real.objdump` — 14 (grep -c). Адреса call и
@@ -36,7 +165,7 @@
 
 Вердикт ✅.
 
-## 2. Способ
+### 2. Способ
 
 - Путь: свой разборщик PS (`port/src/platform/video/mpeg-ps.ts`), свой декодер MPEG-1 (`mpeg1-video.ts`, 511 строк,
   таблицы `mpeg1-tables.ts`), свой MP2 (`mp2-audio.ts`), ресэмплер (`resample.ts`), WebCodecs `VideoEncoder`/`AudioEncoder`
@@ -56,7 +185,7 @@
 
 Вердикт ✅.
 
-## 6. `npm run check` (прогон валидатора)
+### 6. `npm run check` (прогон валидатора)
 
 `ORACLE_LOCK_TIMEOUT=10800 …/0-oracle/out/lock sh -c "cd port && npm run check -- --maxWorkers=2"` (блокировка ждала соседа
 80 мин; сам прогон 22:48 → 00:08, 4802 с), лог `/tmp/val61-check.log`:
@@ -69,7 +198,7 @@
   Лечится одной командой `node stages/49-playthrough-3/src/gen-assumptions-all.ts` + коммит.
 - Отчёт покрытия из-за падения не напечатан (vitest не выводит таблицу при упавшем тесте) — порог не проверен этим прогоном.
 
-## 5. Браузеры (прогон валидатора)
+### 5. Браузеры (прогон валидатора)
 
 `VIDEO61_ALL=1 npx playwright test -c playwright.video61.config.ts video61-path-perf` под блокировкой эталона, настоящий
 образ `raw/images/THEOCRACY_DISC2.mdf+.mds`, лог `/tmp/val61-path.log`: **3 passed (8,3 мин)**, EXIT=0.
@@ -94,7 +223,7 @@
 
 Вердикт ✅. (Разделы ниже идут в порядке прогонов: 6, 5, 3, 4.)
 
-## 3. Проигрывание
+### 3. Проигрывание
 
 Код (`port/src/app/video-player.ts`, `video-cues.ts`, `video-page.ts`, правки `session.ts`, `missions/windows.ts`, `main.ts`):
 - **Моменты** — `START_VIDEOS` (ubi_logo → logo → intro до меню, ставятся при старте страницы), josda в `case 'startProphecy'`
@@ -122,7 +251,7 @@ YOU WIN → end → титры; партия стоит во время роли
 
 Вердикт ✅. Отличия (масштаб ×1,25 в классике, звук до жеста, пропуск неготового ролика) честно вынесены в `differences.md` 3–8.
 
-## 4. Импорт
+### 4. Импорт
 
 - Тот же импорт этапа 59: `port/src/platform/import-any.ts` — уровни цепочки `expandSource` (`onLevel`) → `findVideoSources`
   (`movie/*.mpg` с любого уровня: образ / папка / zip) → `importSources` фоном; `ImportAnyResult.videos` — промис, импорт игры
@@ -141,7 +270,7 @@ YOU WIN → end → титры; партия стоит во время роли
 
 Вердикт ✅.
 
-## 6 (продолжение). Игра не меняется, e2e, документы
+### 6 (продолжение). Игра не меняется, e2e, документы
 
 - **Тот же ввод — то же состояние:** `git diff --stat main...HEAD -- port/src` — правки только в `app/`, `lab/boot.ts`,
   `platform/` (ни `core/`, ни модулей симуляции); `tests/video61-session.test.ts` «с роликами и без — одинаковые байты партии»
@@ -155,7 +284,7 @@ YOU WIN → end → титры; партия стоит во время роли
   есть; выборочно сверены (§1, §2, §5).
 - **`npm run check` — красный (1 тест), см. начало §6.** Вердикт ❌.
 
-## Замечания
+### Замечания
 
 **Мешает ✅ (критерий 6):**
 1. `stages/49-playthrough-3/out/assumptions-all.md` не пересобран после правки `stages/6-shell/out/assumptions.md` (коммит
