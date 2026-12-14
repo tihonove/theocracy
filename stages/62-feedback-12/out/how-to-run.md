@@ -1,4 +1,16 @@
-# Этап 62, замечание 30 — как посмотреть и проверить
+# Этап 62 — как запустить и посмотреть
+
+Все команды — из `port/`. Ролики и файлы игры — не в git; локально дев-сервер берёт их из `~/workspace/theocracy/raw`.
+
+## Замечание 29 — чёрный экран между роликами
+- `npx vite --port 5188`, `http://localhost:5188/play.html` (веб) и `http://localhost:5188/play.html?classic`. При первом
+  открытии ролики перекодируются фоном (строка над кадром «ролики: готово 10 из 10»), затем **перезагрузить страницу**:
+  ubi_logo → logo → intro идут подряд, между ними — чёрный экран, меню не мелькает; то же при пропуске (отпустить Escape).
+- Тесты: `npx vitest run tests/feedback-62-29.test.ts`;
+  `E2E_PORT=5188 npx playwright test tests/e2e/feedback-62-29-game.spec.ts tests/e2e/video61-game.spec.ts --project=dev`
+  (покадрово, rAF: классика и веб; конец сам, Escape, нет ролика, битый ролик).
+
+## Замечание 30 — фон во всё окно только на Realm, Save и Load
 
 Посмотреть глазами:
 - `cd port && npx vite --port 5188`, открыть `http://localhost:5188/play.html?web`, окно 1920×1080 или шире.
