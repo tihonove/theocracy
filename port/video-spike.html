@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Этап 61: спайк роликов</title>
+<style>body{font:14px sans-serif;background:#111;color:#ddd}video{background:#000;display:block;margin:8px 0}pre{white-space:pre-wrap}</style></head>
+<body>
+<h3>Ролик MPEG-1 → свой декодер → WebCodecs → WebM → &lt;video&gt;</h3>
+<p>Адрес: <code>?clip=intro</code> (файл берётся по <code>/video61/&lt;имя&gt;.mpg</code> — в тесте отдаёт Playwright),
+<code>&amp;codec=vp9</code>, <code>&amp;vbr=1200000</code>. Или выбрать файл: <input type="file" id="file" accept=".mpg"></p>
+<video id="v" controls width="608" height="300"></video>
+<pre id="log"></pre>
+<script type="module" src="/src/app/video-spike.ts"></script>
+</body>
+</html>

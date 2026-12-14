@@ -243,6 +243,8 @@ export interface ExpandOptions {
   /** Доля обязательных файлов, при которой каталог считается каталогом игры. */
   share?: number;
   onProgress?: (p: ExpandProgress) => void;
+  /** Этап 61: каждый пройденный уровень (записи и цепочка до него) — ролики лежат в образе рядом с инсталлятором. */
+  onLevel?: (entries: readonly SourceEntry[], chain: readonly ChainStep[]) => void;
 }
 
 export interface ExpandResult {
@@ -293,6 +295,7 @@ export async function expandSource(entries: readonly SourceEntry[], m: GameManif
   let best: (ExpandResult['partial'] & { matched: number }) | null = null;
 
   const visit = async (es: SourceEntry[], depth: number, chain: ChainStep[], tracks: ImageTrack[], music: MusicFile[]): Promise<Found | null> => {
+    opts.onLevel?.(es, chain);
     const root = gameRootIn(es.map(e => e.path), m, share);
     if (root !== null) return { entries: es, root, chain, tracks, music };
     const cov = coverage(es.map(e => e.path), m);

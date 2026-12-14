@@ -23,6 +23,8 @@ import { createPresenter, type Presenter } from './present.ts';
 import { createPageKeys, pageKeyDown, pageKeysBlur, pageKeyUp } from './page-keys.ts';
 import { createPointerLock, lockAcquired, lockArea, lockBlur, lockDown, lockEscape, lockFsEntered, lockFsExitRequested, lockLost,
   lockMove, lockPoint, lockPoll, lockResize, lockToggle, lockUp } from './pointer-lock.ts';
+import { bootVideoPage, playVideoLibrary } from './video-page.ts';
+import { movieVolume } from './video-cues.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -57,6 +59,7 @@ async function main(): Promise<void> {
   const unlock = () => snd.mixer.unlock();
   for (const ev of ['mousedown', 'keydown', 'touchstart']) window.addEventListener(ev, unlock, { capture: true });
   const mus = await musicP;
+  const videoLib = await playVideoLibrary(location.search); // этап 61: ролики (video-page.ts — точка подключения библиотеки)
   // этап 52: режим — ?classic / ?web, иначе VITE_PLAY_MODE сборки (e2e прежних этапов — classic), иначе веб (web-mode.ts)
   const app = await AppSession.open(files, modules, snd.registry, saves, mus.player, { mode: modeOf(location.search, env.VITE_PLAY_MODE) });
   const canvas = document.getElementById('screen') as HTMLCanvasElement;
@@ -73,6 +76,8 @@ async function main(): Promise<void> {
   let shown: Uint32Array | null = null, shownVersion = -1;
   // этап 53, кусок 4: захват курсора (pointer-lock.ts — логика; здесь только события браузера)
   const lk = createPointerLock();
+  // этап 61: ролики — слой <video> в обёртке кадра (она уходит в полный экран); нет роликов — null, страница как раньше
+  const vid = await bootVideoPage(app, videoLib, { parent: game, mode: app.modeId, frameEl: canvas, volume: () => movieVolume(snd.mixer.stats().gain) });
   // этап 55: веб — вывод кадра холстом #out (WebGL, способ масштабирования; present.ts); классика — #screen как был
   let pres: Presenter | null = null;
   const layout = () => {
@@ -172,6 +177,7 @@ async function main(): Promise<void> {
     scale: () => pres?.info() ?? null,
     outPixels: () => { const px = pres?.read(); return px ? toB64(px) : null; },
     // этап 53, куски 3–4: полный экран (id элемента) и захват курсора (режим, захват, точка курсора игры)
+    video: () => vid ? { now: app.videoNow(), t: vid.player.currentTime(), known: vid.known(), ...vid.player.info() } : null, // этап 61
     lock: () => ({ fullscreen: document.fullscreenElement?.id ?? null, locked: document.pointerLockElement === canvas, wanted: lk.wanted,
       byFs: lk.byFs, held: lk.locked, point: lockPoint(lk), pointer: { ...app.shell.pointer } }),
     scroll: () => { const S = app.game?.state.save.game.settings51 ?? SCROLL.refSpeed; return { S, maxStep: maxStepPx(S), arrows: SCROLL.arrowsPxPerSec, edge: SCROLL.edgePxPerSec }; },
@@ -224,11 +230,13 @@ async function main(): Promise<void> {
     ? lockMove(lk, e.movementX, e.movementY, fit.k, lockArea(app.frameWidth(), app.pointerFullWidth())) : at(e)) }));
   canvas.addEventListener('mousedown', e => {
     e.preventDefault();
+    if (vid?.mouseDown(e.button)) return; // этап 61: щелчок во время ролика игре не идёт
     const m = lockDown(lk, e.button);
     if (m === 'relock') { requestLock(); return; }
     send({ kind: 'down', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e) });
   });
   window.addEventListener('mouseup', e => {
+    if (vid?.mouseUp(e.button)) return;
     const m = lockUp(lk, e.button);
     if (m !== 'swallow') send({ kind: 'up', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e) });
   });
@@ -242,6 +250,7 @@ async function main(): Promise<void> {
       if (c) { e.preventDefault(); if (c === 'fullscreen') toggleFs(); return; } // игре не идёт
     }
     if (e.key === 'Escape') lockEscape(lk, msNow()); // настоящий Escape (идёт игре ниже): потеря захвата рядом — без синтеза
+    if (vid?.keyDown(e)) { e.preventDefault(); return; } // этап 61: нажатие во время ролика игре не идёт
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftSide[e.code] = true;
     const code = keyCodeOf(e.key, e.code);
     if (!code) return;
@@ -250,6 +259,7 @@ async function main(): Promise<void> {
   });
   window.addEventListener('keyup', e => {
     if (pageKeyUp(pk, e)) return; // отпускание забранного страницей нажатия
+    if (vid?.keyUp(e, msNow())) { e.preventDefault(); return; } // этап 61: отпускание Escape — пропуск ролика
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftSide[e.code] = false;
     const code = keyCodeOf(e.key, e.code);
     if (code) send({ kind: 'keyup', code });
@@ -264,7 +274,8 @@ async function main(): Promise<void> {
   // отдаём putImageData (этап 18)
   const loop = (ts: number) => {
     if (relayout) { relayout = false; layout(); }
-    if (lockPoll(lk, msNow())) { send({ kind: 'key', code: ESC, qualifier: 0 }); send({ kind: 'keyup', code: ESC }); } // Esc, снявший захват
+    vid?.frame(); // этап 61: очередь роликов → проигрыватель
+    if (lockPoll(lk, msNow()) && !vid?.synthEscape(msNow())) { send({ kind: 'key', code: ESC, qualifier: 0 }); send({ kind: 'keyup', code: ESC }); } // Esc, снявший захват
     const now = Math.round(ts * US_PER_MS);
     app.tick(last === null ? 0 : Math.min(MAX_DT_US, Math.max(0, now - last)));
     last = now;

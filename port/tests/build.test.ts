@@ -1,6 +1,7 @@
 // Две сборки одной настройкой (VITE_GAME_FILES=server|user): обе собираются; файлов игры в выходе нет
 // (ни один файл сборки не совпадает по sha256 с файлом из манифеста установки); манифест «принеси свои» на месте.
 // Этап 22: дорожек музыки в выходе нет (ни сжатых — sha256 из манифеста музыки, ни .opus/.wav), манифест музыки на месте.
+// Этап 61: роликов нет (ни .mpg/.webm, ни файлов с sha256 исходников из манифеста роликов).
 import { afterAll, describe, expect, it } from 'vitest';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,6 +12,7 @@ import { manifestPath } from '../src/platform/node/gamedir.ts';
 import { GAME_MANIFEST_FILE, parseGameManifest } from '../src/platform/upload.ts';
 import { MUSIC_MANIFEST_FILE, parseMusicManifest } from '../src/platform/music.ts';
 import { musicManifestPath } from '../src/platform/node/music-manifest.ts';
+import { VIDEO_CLIPS } from '../src/platform/video/manifest.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'theo-build-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -34,10 +36,11 @@ describe.each(['server', 'user'] as const)('сборка VITE_GAME_FILES=%s', mo
     const music = await parseMusicManifest(readFileSync(musicManifestPath(), 'utf8'));
     expect([...music.byTrack.keys()]).toEqual([2, 3, 4, 5, 6, 7, 8]);
     expect(readFileSync(join(out, MUSIC_MANIFEST_FILE), 'utf8')).toBe(readFileSync(musicManifestPath(), 'utf8'));
-    const game = new Set([...parseManifest(readFileSync(manifestPath(), 'utf8')).map(e => e.sha256), ...music.json.tracks.map(t => t.sha256)]);
+    const game = new Set([...parseManifest(readFileSync(manifestPath(), 'utf8')).map(e => e.sha256), ...music.json.tracks.map(t => t.sha256), ...VIDEO_CLIPS.map(c => c.sha256)]);
     const leaked: string[] = [];
     for (const f of files) if (game.has(await sha256Hex(new Uint8Array(readFileSync(f))))) leaked.push(relative(out, f));
     expect(leaked).toEqual([]);
+    expect(rel.filter(f => /\.(mpg|mpeg|webm)$/i.test(f))).toEqual([]); // этап 61: ролики — только с дев-сервера / из импорта
     const js = files.filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8')).join('\n');
     expect(js).toContain(`VITE_GAME_FILES:\`${mode}\``);
     const m = await parseGameManifest(readFileSync(join(out, GAME_MANIFEST_FILE), 'utf8'));

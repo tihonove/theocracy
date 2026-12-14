@@ -40,7 +40,9 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.wide53.config.ts', 'playwright.perf53.config.ts', // этапа 53
   'playwright.scale55.config.ts', 'playwright.perf55.config.ts', // этапа 55
   'playwright.pages58.config.ts', // этапа 58
-  'playwright.image59.config.ts']; // этапа 59
+  'playwright.image59.config.ts', // этапа 59
+  'playwright.video61p.config.ts', // этапа 61 (проигрыватель)
+  'playwright.video61.config.ts']; // этапа 61 (платформа: импорт роликов, замер; спайк)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -70,7 +72,7 @@ describe('конфиги e2e: состав не зависит от пути wor
     expect(none).toEqual(expect.arrayContaining(['anim-water-timing.spec.ts', 'feedback-timing.spec.ts', 'scroll52-timing.spec.ts', ...FUTURE53]));
     for (const s of ALL) expect(Object.values(m).filter(l => l.includes(s)).length, s).toBeLessThanOrEqual(1);
     expect(m['build-server']).toEqual(['build-server.spec.ts']);
-    expect(m['build-user']).toEqual(['build-user-image59.spec.ts', 'build-user.spec.ts', 'music-user.spec.ts']);
+    expect(m['build-user']).toEqual(['build-user-image59.spec.ts', 'build-user-video61.spec.ts', 'build-user.spec.ts', 'music-user.spec.ts']);
     expect(m.dev).toEqual(ALL.filter(s => !OWN_CONFIG(s) && !BUILD(s)));
   });
 
@@ -91,6 +93,8 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.k50.config.ts', ['feedback-50-game.spec.ts', 'feedback-50-n-game.spec.ts', 'feedback-50-t-game.spec.ts']],
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
+    // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк
+    expect(members(await load('playwright.video61.config.ts'), ROOT)).toEqual({ chromium: ['build-user-video61.spec.ts', 'video61-import-perf.spec.ts', 'video61-path-perf.spec.ts'], 'chromium-spike': ['video61-perf.spec.ts'] });
     const k50 = await load('playwright.k50.config.ts');
     expect((Array.isArray(k50.webServer) ? k50.webServer : [k50.webServer])[0]?.env?.VITE_PLAY_MODE).toBe('classic');
   });

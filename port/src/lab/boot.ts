@@ -3,6 +3,9 @@
 // одним действием (platform/import-any.ts: цепочка источников → файлы игры → музыка из того же образа → реестр наборов);
 // отчёт о сверке (мягкой: «другая версия» не мешает, нет обязательного — не стартует), строка места в хранилище и наборов,
 // «продолжить», «забыть файлы». Простая HTML-разметка, не интерфейс игры.
+// Этап 61: ролики — тем же импортом (movie/*.mpg из образа/папки/zip), копируются и перекодируются фоном
+// (platform/video/library-core.ts); строка хода «ролики: i из 10 — имя, n %» (#video-line), итог — в строке наборов,
+// «забыть ролики» (#forget-video). Библиотека роликов страницы — pageVideos() (её же берёт проигрыватель).
 // Точка входа для страниц: `bootGameFiles(контейнер) → GameFiles`.
 
 import type { GameFiles } from '../platform/files.ts';
@@ -18,12 +21,32 @@ import { sourceEntriesFromFiles, type SourceEntry } from '../platform/source.ts'
 import { importAny, type ImportAnyResult } from '../platform/import-any.ts';
 import { openMusic, type UserMusic } from '../platform/music-open.ts';
 import { browserStorage, formatBytes, storageLine, type StorageProbe } from '../platform/quota.ts';
-import { backfillGame, backfillMusic, GAME_SET_ID, setsLine, type SetRegistry } from '../platform/sets.ts';
+import { backfillGame, backfillMusic, GAME_SET_ID, setsLine, VIDEO_SET_ID, type SetRegistry } from '../platform/sets.ts';
 import { pageSets } from '../platform/sets-idb.ts';
+import { pageVideoLibrary } from '../platform/video/open.ts';
+import type { VideoLibraryHandle } from '../platform/video/library-core.ts';
+import { videoProgressLine, type VideoProgress } from '../platform/video/queue.ts';
+import { videoCopyLine } from '../platform/video/import.ts';
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 export const GAME_FILES_MODE: GameFilesMode = gameFilesMode(env.VITE_GAME_FILES);
 const BASE = env.BASE_URL ?? '/';
+const PERSIST_WAIT_MS = 1500; // число: мс — сколько экран ждёт ответа на «постоянное хранилище» (не баланс)
+
+/**
+ * Библиотека роликов страницы (этап 61; одна на страницу — экран импорта и проигрыватель видят одну очередь). Сборка
+ * «принеси свои» — ролики из импорта; «файлы с сервера» — недостающие тянутся с дев-сервера (`<BASE>video/`), но под
+ * автоматизацией (Playwright, navigator.webdriver) — только с `?videos` в адресе: иначе каждый e2e-прогон на дев-сервере
+ * перекодировал бы все ролики фоном. IndexedDB недоступна — null.
+ */
+export function pageVideos(): Promise<VideoLibraryHandle | null> {
+  const w = globalThis as { navigator?: { webdriver?: boolean }; location?: { search: string } };
+  const auto = !!w.navigator?.webdriver && !new URLSearchParams(w.location?.search ?? '').has('videos');
+  const p = pageVideoLibrary(GAME_FILES_MODE === 'server' && !auto ? { serverBase: BASE + 'video/' } : {});
+  // для e2e и отладки: библиотека страницы (get, progress, settled) — window.__theoVideos
+  void p.then(lib => { (globalThis as { __theoVideos?: VideoLibraryHandle | null }).__theoVideos = lib; });
+  return p;
+}
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const LIST_MAX = 40; // число: строк списка на странице лаборатории
@@ -58,10 +81,13 @@ interface UserDeps {
   persisted: boolean | null;
   /** Страница игры: музыка импортирована — обновить проигрыватель и блок «Музыка». */
   onMusic?: () => void;
+  /** Этап 61: библиотека роликов (null — нет IndexedDB). */
+  videos: VideoLibraryHandle | null;
 }
 
 /** Строки «хранилище: …» и «наборы: …» (#storage-line, #sets-line). */
 async function storageLines(el: HTMLElement, d: UserDeps): Promise<void> {
+  videoLine(el, d);
   const st = el.querySelector<HTMLElement>('#storage-line'), sl = el.querySelector<HTMLElement>('#sets-line');
   const est = await d.storage.estimate();
   if (st) {
@@ -73,7 +99,51 @@ async function storageLines(el: HTMLElement, d: UserDeps): Promise<void> {
     const rs = await d.sets.list();
     sl.textContent = setsLine(rs, formatBytes);
     sl.dataset.sets = rs.map(r => r.kind).join(',');
+    const fv = el.querySelector<HTMLElement>('#forget-video');
+    if (fv) fv.hidden = !rs.some(r => r.id === VIDEO_SET_ID);
   }
+}
+
+/** Этап 61: ролики старта — первые в порядке показа манифеста (ubi_logo, logo, intro; app/video-cues.ts START_VIDEOS):
+ *  очередь кодирует их первыми; страница ставит их в очередь показа, только если они готовы к её открытию. */
+const START_CLIPS = 3; // число: ubi_logo, logo, intro (research.md §1.2: cApplication::Start)
+
+/** Этап 61: строка хода роликов (#video-line) по библиотеке; её нет — null. */
+function videoLine(el: HTMLElement, d: UserDeps): VideoProgress | null {
+  if (!d.videos) return null;
+  const p = d.videos.progress(), line = el.querySelector<HTMLElement>('#video-line');
+  if (line) {
+    line.textContent = videoProgressLine(p);
+    line.dataset.ready = String(p.ready); line.dataset.total = String(p.total); line.dataset.pending = String(p.pending);
+    line.dataset.errors = String(p.errors); line.dataset.encoder = p.encoder;
+  }
+  const hint = el.querySelector<HTMLElement>('#video-hint'); // экран импорта: заставки старта ещё не готовы
+  if (hint) hint.hidden = !(p.encoder === 'yes' && (!!p.copying || p.pending > 0) && p.ready + p.errors < Math.min(START_CLIPS, p.total || START_CLIPS));
+  return p;
+}
+
+/** Этап 61: строка хода роликов (#video-line) и «забыть ролики» (#forget-video); набор обновляется, когда ролик готов. */
+function watchVideos(el: HTMLElement, d: UserDeps): void {
+  const v = d.videos;
+  if (!v) return;
+  let settled = -1;
+  const show = () => {
+    const p = videoLine(el, d);
+    if (!p) return;
+    const n = p.ready + p.errors + p.total * 1000; // число: ключ «что-то завершилось или добавилось»
+    if (n !== settled) { settled = n; void storageLines(el, d); }
+  };
+  v.subscribe(show);
+  void v.queue.refresh();
+  el.addEventListener('click', async e => {
+    const b = (e.target as HTMLElement).closest?.('#forget-video') as HTMLButtonElement | null;
+    if (!b || b.disabled) return;
+    b.disabled = true;
+    try { if (d.sets) await d.sets.remove(VIDEO_SET_ID); else await v.forget(); } catch { /* стереть не вышло — строка покажет, что осталось */ }
+    b.disabled = false;
+    await v.queue.refresh();
+    void storageLines(el, d);
+  });
 }
 
 /** Экран «принеси свои файлы»: решается, когда пользователь нажал «продолжить». */
@@ -92,10 +162,14 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: User
 <div id="drop" class="drop">или перетащите сюда образ диска (оба файла .mdf и .mds), папку игры или zip</div>
 <p id="progress"></p>
 <p id="import-music"></p>
+<p id="import-video"></p>
 <div id="report"></div>
 <p><button id="continue" disabled>продолжить</button>${allowPartial ? ' <button id="continue-anyway" hidden>продолжить с неполным набором</button>' : ''}
  <button id="forget">забыть файлы</button></p>
-<p id="storage-line"></p><p id="sets-line"></p></div>`;
+<p id="video-line"></p>
+<p id="video-hint" hidden>заставки при старте (ubi_logo, logo, intro — первые в очереди) покажутся, если нажать «продолжить» после
+ того, как они перекодируются; не дождались — со следующего открытия страницы. Игра роликов не ждёт.</p>
+<p id="storage-line"></p><p id="sets-line"></p><p><button id="forget-video" hidden>забыть ролики</button></p></div>`;
     const $ = <T extends HTMLElement>(id: string) => el.querySelector<T>('#' + id)!;
     const show = (r: UploadReport) => {
       $('report').innerHTML = reportHtml(r);
@@ -124,10 +198,11 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: User
       try {
         prog.textContent = 'читаю…';
         $('import-music').textContent = '';
+        $('import-video').textContent = '';
         const entries = await get();
         const t0 = performance.now();
         const res: ImportAnyResult = await importAny(entries, {
-          manifest: user.manifest, store: user.store, music: d.music, sets: d.sets ?? undefined, storage: d.storage,
+          manifest: user.manifest, store: user.store, music: d.music, sets: d.sets ?? undefined, storage: d.storage, videos: d.videos,
           onProgress: p => { prog.textContent = p.stage === 'expand' ? `раскрываю: ${p.message}` : p.message; },
         });
         prog.dataset.ms = String(Math.round(performance.now() - t0));
@@ -135,6 +210,10 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: User
         if (res.gameError) prog.innerHTML = `<span class="err">${esc(res.gameError)}</span>`;
         else if (g) prog.textContent = `готово: сверено ${g.matched} из ${g.uploaded}${res.expand.chain.length ? ` (${res.expand.origin})` : ''}`;
         if (res.musicNote) $('import-music').textContent = res.musicNote;
+        const iv = $('import-video');
+        iv.textContent = res.videoNote;
+        // ролики копируются фоном — итог копирования, когда будет (экран мог смениться — тогда элемент уже не на странице)
+        void res.videos?.then(rep => { iv.textContent = videoCopyLine(rep, res.videoSources.length); iv.dataset.done = '1'; void storageLines(el, d); });
         if (res.music) d.onMusic?.();
         last = g ?? await user.report();
       } catch (e) {
@@ -187,7 +266,7 @@ function filesBar(el: HTMLElement, files: GameFiles, user?: UserFiles, local?: L
   el.innerHTML = `<p id="files-bar">файлы игры: ${esc(files.origin)}, ${files.list().length} шт.` +
     `${user ? ' <button id="forget">забыть файлы</button>' : ''}` +
     `${local ? ' · <span id="cache-line"></span> <button type="button" id="cache-reset">сбросить</button>' : ''}</p>` +
-    `${d ? '<p id="storage-line"></p><p id="sets-line"></p>' : ''}`;
+    `${d ? '<p id="video-line"></p><p id="storage-line"></p><p id="sets-line"></p><p><button id="forget-video" hidden>забыть ролики</button></p>' : ''}`;
   el.querySelector('#forget')?.addEventListener('click', async () => { await forgetGame(user!, d?.sets ?? null); location.reload(); });
   if (d) void storageLines(el, d);
   if (!local) return;
@@ -237,11 +316,16 @@ export async function bootGameFiles(el: HTMLElement, opts: BootOptions = {}): Pr
   const storage = browserStorage();
   // этап 59: постоянное хранилище — просим сразу, результат — в строке места
   const persistedP = storage.persisted().then(p => p ? true : storage.persist());
-  const [o, music, sets, persisted] = await Promise.all([
+  // этап 61: Firefox на persist() спрашивает пользователя (и под Playwright не отвечает вовсе) — экран не ждёт ответа дольше
+  // PERSIST_WAIT_MS: строка места сначала «не постоянное», ответ придёт — строка обновится
+  const persistedSoon = Promise.race([persistedP, new Promise<boolean>(r => setTimeout(() => r(false), PERSIST_WAIT_MS))]);
+  const [o, music, sets, persisted, videos] = await Promise.all([
     openGameFiles({ mode, manifestUrl: BASE + GAME_MANIFEST_FILE, store, allowPartial: opts.allowPartial }),
-    userMusicOf(), opts.store ? Promise.resolve(null) : pageSets(), persistedP,
+    userMusicOf(), opts.store ? Promise.resolve(null) : pageSets(), persistedSoon, opts.store ? Promise.resolve(null) : pageVideos(),
   ]);
-  const d: UserDeps = { music, sets, storage, persisted, onMusic: opts.onMusic };
+  const d: UserDeps = { music, sets, storage, persisted, onMusic: opts.onMusic, videos };
+  void persistedP.then(p => { if (p !== d.persisted) { d.persisted = p; void storageLines(el, d); } }, () => undefined);
+  watchVideos(el, d);
   // хранилища до этапа 59 — записи реестра достраиваются
   if (sets) {
     if (o.user) await backfillGame(sets, o.user.manifest, o.user.store).catch(() => null);

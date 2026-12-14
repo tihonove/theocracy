@@ -5,6 +5,7 @@ import { gameFilesPlugin } from './src/platform/node/vite-plugin.ts';
 import { musicPlugin } from './src/platform/node/music-plugin.ts';
 import { workPlugin } from './src/lab/node/work-plugin.ts';
 import { pagesPlugin } from './src/platform/node/pages-plugin.ts';
+import { videoPlugin } from './src/platform/node/video-plugin.ts';
 
 const repo = resolve(import.meta.dirname, '..');
 export const loadersSrc = resolve(repo, 'stages/2-resources/out/loaders/src');
@@ -24,5 +25,5 @@ export default defineConfig({
   preview: { host: true, port: Number(process.env.PORT ?? 4173) },
   // две страницы: лаборатория (index.html) и игра (play.html, этап 6); для Pages — только игра
   build: { target: 'es2022', rolldownOptions: { input: pages ? { play: page('play.html') } : { main: page('index.html'), play: page('play.html') } } },
-  plugins: [gameFilesPlugin(), musicPlugin(), workPlugin(), ...(pages ? [pagesPlugin()] : [])], // musicPlugin — музыка /music/ (этап 22); workPlugin — сохранения эталона из work/ для каталога лаборатории
+  plugins: [gameFilesPlugin(), musicPlugin(), videoPlugin(), workPlugin(), ...(pages ? [pagesPlugin()] : [])], // musicPlugin — музыка /music/ (этап 22); videoPlugin — ролики /video/ для локального режима (этап 61, не в сборку); workPlugin — сохранения эталона из work/ для каталога лаборатории
 });
