@@ -21,7 +21,7 @@
 ## 28. Серые пункты стартового меню
 `/play.html`: Tutorials, Chronicles, Multiplay, Help, Credits, Intro, Exit — серые, на наведение и щелчок не отзываются
 (ни подсветки, ни звука). Prophecy и Load — красные, работают. `/play.html?classic` — все пункты красные, как у оригинала.
-Exit серый — решено без человека (вопрос человеку передан менеджеру спринта).
+Exit серый — решено этапом, человек подтвердил 2026-12-13 («Exit пусть будет серым, ок»).
 
 ## Тесты
 - Юнит: `cd port && npx vitest run tests/feedback-60-26.test.ts tests/feedback-60-27.test.ts tests/feedback-60-27-screens.test.ts tests/feedback-60-28.test.ts`
