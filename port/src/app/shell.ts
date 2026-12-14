@@ -186,7 +186,8 @@ export function regionsOf(s: ShellState, lay: ShellLayouts, hit?: ShellHit): Reg
     const { dx } = wideShift(s), bar = lay.provinceBar ?? []; // этап 53: правая часть полосы и боковая панель — к правому краю
     return [...(dx ? shiftRegions(bar, x => barShift(x, dx)) : bar), ...(pp && pc ? panelInputRegions(pp, pc.ctx, pc.panels, (s.prov.slide?.off ?? 0) + dx, SCREEN_W + dx) : [])];
   }
-  const btns = s.screen === 'menu' ? lay.menu.buttons : s.screen === 'intro' ? lay.intro.buttons : [];
+  const off = lay.menu.disabled?.ids; // этап 60: неактивные пункты меню (веб-режим) — без ввода: ни нажатия, ни звука, ни действия
+  const btns = s.screen === 'menu' ? lay.menu.buttons.filter(b => !off?.has(b.id)) : s.screen === 'intro' ? lay.intro.buttons : [];
   return btns.map(b => ({ id: b.id, rect: b.rect, hotkey: b.hotkey, hotkeyQualifier: b.hotkeyQualifier }));
 }
 

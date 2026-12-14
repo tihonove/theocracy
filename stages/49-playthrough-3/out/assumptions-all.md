@@ -104,7 +104,7 @@
 | [18-feedback](#этап-18-feedback) | [`stages/18-feedback/out/assumptions.md`](../../../stages/18-feedback/out/assumptions.md) | 6 | 5 | 1 |
 | [19-frame-pacing](#этап-19-frame-pacing) | [`stages/19-frame-pacing/out/assumptions.md`](../../../stages/19-frame-pacing/out/assumptions.md) | 2 | 2 | 0 |
 | [20-fixes](#этап-20-fixes) | [`stages/20-fixes/out/assumptions.md`](../../../stages/20-fixes/out/assumptions.md) | 8 | 0 | 1 |
-| [21-sound](#этап-21-sound) | [`stages/21-sound/out/assumptions.md`](../../../stages/21-sound/out/assumptions.md) | 60 | 25 | 25 |
+| [21-sound](#этап-21-sound) | [`stages/21-sound/out/assumptions.md`](../../../stages/21-sound/out/assumptions.md) | 59 | 25 | 25 |
 | [22-music](#этап-22-music) | [`stages/22-music/out/assumptions.md`](../../../stages/22-music/out/assumptions.md) | 21 | 8 | 10 |
 | [23-mechanics](#этап-23-mechanics) | [`stages/23-mechanics/out/assumptions.md`](../../../stages/23-mechanics/out/assumptions.md) | 26 | 11 | 15 |
 | [24-ui-tails](#этап-24-ui-tails) | [`stages/24-ui-tails/out/assumptions.md`](../../../stages/24-ui-tails/out/assumptions.md) | 41 | 33 | 43 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1637 | 648 | 676 |
+| **всего** | 46 документов | 1636 | 648 | 676 |
 
 <a id="этап-5-core"></a>
 
@@ -3185,7 +3185,6 @@ vslot54 построек, затем петли по t), зонды складо
     «эталон/порт» той же группы, остальные поля те же, кадр ±4 (`tests/sound/scenarios.test.ts`, `sameGroupPairs`).
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
-- `port/src/app/sound.ts` — `*  ни одной строки slider3); шкала времени Realm (cVOTime) — ❓ не сверено, звук оставлен. */`
 - `port/src/app/sound.ts` — `// пути выделения (клавиши, панели) — по смене выделения на непустое, как у этапа 21 ❓`
 - `port/src/app/sound.ts` — `*  0x8190620), sound / sp верхней полосы (FUN_080bc060), stop / holdpos / patrol (FUN_080c6dc0) 📖; прочие — ❓ не разобраны. */`
 - `port/src/sound/buildings.ts` — `// классы и флаги — table.gen.ts (BUILDINGS, BUILD — из vtable классов, extract.ts). sound-code.md §8. 📖 код, ✅ эталон, ❓.`

@@ -1,0 +1,55 @@
+# Этап 60, замечание 26: журнал звуков эталона при перетаскивании ползунка времени Realm (cVOTime).
+# Выполнять после menu prophecy province realm (с --soundlog, без --mute). Ползунок: x 298..401, y 0..29
+# (SLIDER = TIME_AT + 0x2a, slider.raw 104×30); бегунок sliderhez.raw 21×30, при шкале 6 — x 302..322.
+mark slider-start
+shot slider-before
+move 312 15
+sleep 0.5
+down
+sleep 0.3
+move 316 15
+sleep 0.1
+move 320 15
+sleep 0.1
+move 325 15
+sleep 0.1
+move 330 15
+sleep 0.1
+move 336 15
+sleep 0.1
+move 342 15
+sleep 0.1
+move 348 15
+sleep 0.1
+move 355 15
+sleep 0.1
+move 362 15
+sleep 0.1
+move 370 15
+sleep 0.1
+shot slider-mid
+# держим без движения
+sleep 1
+move 360 15
+sleep 0.1
+move 350 15
+sleep 0.1
+move 340 15
+sleep 0.1
+move 330 15
+sleep 0.1
+move 320 15
+sleep 0.3
+up
+sleep 0.5
+shot slider-after
+mark slider-end
+# контроль: щелчок по дорожке (не по бегунку) и щелчок по кнопке Pause (button1 — журнал работает)
+click 380 15
+sleep 0.5
+shot slider-click
+mark pause-click
+click 278 14
+sleep 1
+shot pause-after
+mark done

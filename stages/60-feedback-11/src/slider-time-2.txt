@@ -1,0 +1,172 @@
+# Этап 60, замечание 26, прогон 2: время идёт (Pause отпущена), бегунок тянут мелкими шагами туда и обратно,
+# затем щелчок Pause при идущем времени — Press, button1 сервера интерфейса (контроль: журнал и сервер 0 в Realm живы).
+# Выполнять после menu prophecy province realm (с --soundlog, без --mute).
+mark pause-release
+click 278 14
+sleep 1
+shot time-running
+mark slider-start
+move 312 15
+sleep 0.3
+down
+sleep 0.2
+move 314 15
+sleep 0.04
+move 316 15
+sleep 0.04
+move 318 15
+sleep 0.04
+move 320 15
+sleep 0.04
+move 322 15
+sleep 0.04
+move 324 15
+sleep 0.04
+move 326 15
+sleep 0.04
+move 328 15
+sleep 0.04
+move 330 15
+sleep 0.04
+move 332 15
+sleep 0.04
+move 334 15
+sleep 0.04
+move 336 15
+sleep 0.04
+move 338 15
+sleep 0.04
+move 340 15
+sleep 0.04
+move 342 15
+sleep 0.04
+move 344 15
+sleep 0.04
+move 346 15
+sleep 0.04
+move 348 15
+sleep 0.04
+move 350 15
+sleep 0.04
+move 352 15
+sleep 0.04
+move 354 15
+sleep 0.04
+move 356 15
+sleep 0.04
+move 358 15
+sleep 0.04
+move 360 15
+sleep 0.04
+move 362 15
+sleep 0.04
+move 364 15
+sleep 0.04
+move 366 15
+sleep 0.04
+move 368 15
+sleep 0.04
+move 370 15
+sleep 0.04
+move 372 15
+sleep 0.04
+move 374 15
+sleep 0.04
+move 376 15
+sleep 0.04
+move 378 15
+sleep 0.04
+move 380 15
+sleep 0.04
+move 382 15
+sleep 0.04
+move 384 15
+sleep 0.04
+move 386 15
+sleep 0.04
+move 388 15
+sleep 0.04
+move 390 15
+sleep 0.04
+move 392 15
+sleep 0.04
+move 394 15
+sleep 0.04
+shot slider-right
+sleep 1
+move 394 15
+sleep 0.04
+shot slider-right
+sleep 1
+move 391 15
+sleep 0.04
+move 388 15
+sleep 0.04
+move 385 15
+sleep 0.04
+move 382 15
+sleep 0.04
+move 379 15
+sleep 0.04
+move 376 15
+sleep 0.04
+move 373 15
+sleep 0.04
+move 370 15
+sleep 0.04
+move 367 15
+sleep 0.04
+move 364 15
+sleep 0.04
+move 361 15
+sleep 0.04
+move 358 15
+sleep 0.04
+move 355 15
+sleep 0.04
+move 352 15
+sleep 0.04
+move 349 15
+sleep 0.04
+move 346 15
+sleep 0.04
+move 343 15
+sleep 0.04
+move 340 15
+sleep 0.04
+move 337 15
+sleep 0.04
+move 334 15
+sleep 0.04
+move 331 15
+sleep 0.04
+move 328 15
+sleep 0.04
+move 325 15
+sleep 0.04
+move 322 15
+sleep 0.04
+move 319 15
+sleep 0.04
+move 316 15
+sleep 0.04
+move 313 15
+sleep 0.04
+move 310 15
+sleep 0.04
+move 307 15
+sleep 0.04
+move 304 15
+sleep 0.04
+move 301 15
+sleep 0.04
+sleep 0.3
+up
+sleep 0.5
+shot slider-after
+mark slider-end
+mark pause-press
+click 278 14
+sleep 1
+shot pause-pressed
+mark done

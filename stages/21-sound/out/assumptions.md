@@ -152,7 +152,6 @@ vslot54 построек, затем петли по t), зонды складо
     «эталон/порт» той же группы, остальные поля те же, кадр ±4 (`tests/sound/scenarios.test.ts`, `sameGroupPairs`).
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
-- `port/src/app/sound.ts` — `*  ни одной строки slider3); шкала времени Realm (cVOTime) — ❓ не сверено, звук оставлен. */`
 - `port/src/app/sound.ts` — `// пути выделения (клавиши, панели) — по смене выделения на непустое, как у этапа 21 ❓`
 - `port/src/app/sound.ts` — `*  0x8190620), sound / sp верхней полосы (FUN_080bc060), stop / holdpos / patrol (FUN_080c6dc0) 📖; прочие — ❓ не разобраны. */`
 - `port/src/sound/buildings.ts` — `// классы и флаги — table.gen.ts (BUILDINGS, BUILD — из vtable классов, extract.ts). sound-code.md §8. 📖 код, ✅ эталон, ❓.`
