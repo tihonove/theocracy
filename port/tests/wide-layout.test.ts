@@ -30,6 +30,7 @@ async function pair(w = 1066): Promise<{ c: AppSession; web: AppSession }> { // 
   const c = await AppSession.open(files);
   const web = await AppSession.open(files, {}, {}, undefined, undefined, { mode: 'web' });
   web.resize(w);
+  web.lay.menu = { ...web.lay.menu, disabled: undefined }; // этап 60: серые пункты меню веб-режима — tests/feedback-60-28.test.ts; здесь — только раскладка слоя center
   return { c, web };
 }
 /** То же действие в обеих сессиях: в классике — точка как есть, в широкой — со сдвигом. */

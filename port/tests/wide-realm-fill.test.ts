@@ -73,10 +73,11 @@ describe('выключатель black и прочие экраны', () => {
     expect(a.pointerFullWidth()).toBe(false);
   });
 
-  it('прочие экраны слоя center (меню) — бока чёрные и при wide; классический кадр не трогается', async () => {
+  it('прочие экраны слоя center (меню): этап 60 — при wide бока камнем, при black чёрные; классический кадр не трогается', async () => {
     const w = await AppSession.open(diskFiles(), {}, {}, undefined, undefined, { mode: 'web' });
     w.resize(1422); // число: W окна 2560×1080
-    for (const v of REALM_FILLS) expect(lit(sides(await renderWith(w, v))), v).toBe(0);
+    expect(lit(sides(await renderWith(w, 'black'))), 'black').toBe(0);
+    expect(lit(sides(await renderWith(w, 'wide'))), 'wide').toBeGreaterThan(0.99); // число: камень на всю высоту
     expect(w.pointerFullWidth()).toBe(false);
     const c = await AppSession.open(diskFiles());
     const f0 = c.render(), px0 = f0.px.slice();

@@ -34,6 +34,18 @@ export async function ready(page: Page, screen = 'menu', timeout = 60_000): Prom
   await expect(page.locator('#state')).toHaveAttribute('data-screen', screen, { timeout });
 }
 
+/** Этап 60: фон во всё окно (камень боков, веб-режим) собран и страница уже вывела кадр с ним. Камень строится кусками между
+ *  кадрами (~0,6 с, session.ts startQuilt); готов — версия кадра меняется, и ближайший вызов rAF его рисует. До того canvas и
+ *  app.render() могут разойтись на один кадр страницы (готовность пришла между rAF и чтением). Ждём: камень готов (или фон
+ *  выключен), затем два вызова rAF — цикл страницы (main.ts loop) успел перерисовать. */
+export async function fillShown(page: Page, wallMs = WALL_GUARD_MS): Promise<void> {
+  await page.waitForFunction(() => {
+    const t = (window as never as { theo: { realmFill: string; frameWidth(): number; quiltStats: { wallMs: number } } }).theo;
+    return t.realmFill !== 'wide' || t.frameWidth() === 800 || t.quiltStats.wallMs > 0; // число: кадр оригинала — фона нет
+  }, null, { timeout: wallMs, polling: 50 });
+  await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+}
+
 /** Очередь асинхронных действий страницы пуста (старт партии, вход с загрузкой файлов, Load/Save, слоты, настройки). */
 export const settled = (page: Page): Promise<void> => page.evaluate(() => (window as never as Theo).theo.settled());
 

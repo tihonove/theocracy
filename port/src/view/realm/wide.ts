@@ -15,7 +15,7 @@ import type { Resources } from '../resources.ts';
 import type { Image } from '../resources.ts';
 import { MAP_FRAME, REALM_BOTTOM, REALM_TOPBAR } from './realm.ts';
 import { REALM_MAP } from './map.ts';
-import { fromRgb565, lowPassSteps, patchSites, planes, quiltSteps, run, texture, toRgb565, type QuiltParams } from './synth.ts';
+import { fromRgb565, lowPassSteps, patchSites, planes, quiltSteps, run, texture, toRgb565, type Planes, type QuiltParams } from './synth.ts';
 
 /** Повтор щели полосы: столбцы [from, to) той же картинки; pingpong — зеркально (туда-обратно), иначе подряд. */
 export interface StripFill { from: number; to: number; pingpong: boolean }
@@ -126,16 +126,32 @@ export function flatEdge(map: Image, strip: number): (c: number, r: number) => n
 }
 
 /** Синтезированный камень боков. left/right(d, r): d — расстояние от шва (0 — первый столбец бока; −overlap…−1 —
- *  крайние столбцы картинки 800, перешитые швом), r — строка карты. */
-export interface QuiltStone { overlap: number; maxSide: number; left: (d: number, r: number) => number; right: (d: number, r: number) => number }
+ *  крайние столбцы картинки 800, перешитые швом), r — строка карты: [0, высота карты), а с этапа 60 ещё above строк над ней
+ *  (r < 0) и below под ней — полосы того же синтеза для экранов без верхней и нижней полос Realm (sideFill). */
+export interface QuiltStone { overlap: number; maxSide: number; above: number; below: number; left: (d: number, r: number) => number; right: (d: number, r: number) => number }
+
+/** Этап 60: строки камня над картой и под ней, чтобы бока закрыли кадр высоты h: карта стоит под верхней полосой ff.raw (как
+ *  в Realm), над ней — высота полосы, под ней — остаток кадра. Нет ff.raw — без полос. */
+export function stoneRows(res: Resources, h: number): { above: number; below: number } {
+  if (!res.has(REALM_TOPBAR) || !res.has(REALM_MAP)) return { above: 0, below: 0 };
+  const above = res.image(REALM_TOPBAR).height;
+  return { above, below: Math.max(0, h - above - res.image(REALM_MAP).height) };
+}
+
+/** Отражение по вертикали (полоса над камнем шьётся в перевёрнутом мире — известные строки сверху). */
+function flipRows<T extends { length: number; subarray(a: number, b: number): T; set(a: T, o: number): void }>(a: T, w: number, h: number, make: (n: number) => T): T {
+  const o = make(a.length);
+  for (let y = 0; y < h; y++) o.set(a.subarray((h - 1 - y) * w, (h - y) * w), y * w);
+  return o;
+}
 
 /** Камень боков синтезом по образцу (synth.ts): фактура — лоскутами из камня terkep.raw, свет — средний цвет выровненного
  *  края картинки в этой строке (продолжается по горизонтали без затемнения). Левый бок шьётся в отражённом мире (холст — от
  *  шва наружу, образец читается справа налево; в окне холст отражён обратно — лоскуты в своей ориентации, без зеркальных
  *  копий), зерно у боков разное. Генератор: шаги — куски по несколько мс (сборка между кадрами, session.ts); run — сразу.
  *  Результат от нарезки не зависит. */
-export function* quiltStoneSteps(res: Resources, s: RealmWideSpec): Generator<void, QuiltStone> {
-  const map = res.image(REALM_MAP), q = s.quilt, W = map.width, H = map.height, O = q.params.overlap;
+export function* quiltStoneSteps(res: Resources, s: RealmWideSpec, rows: { above: number; below: number } = { above: 0, below: 0 }): Generator<void, QuiltStone> {
+  const map = res.image(REALM_MAP), q = s.quilt, W = map.width, H = map.height, O = q.params.overlap, { above, below } = rows;
   const edge = flatEdge(map, s.stone.strip);
   yield;
   const px = new Uint16Array(W * H);
@@ -149,6 +165,14 @@ export function* quiltStoneSteps(res: Resources, s: RealmWideSpec): Generator<vo
   const low = yield* lowPassSteps(P, mask, q.params.blur);
   const tex = yield* texture(P, low, q.floor);
   const sites = yield* patchSites(mask, W, H, q.params.patch);
+  // этап 60: полоса над камнем — в перевёрнутом мире (образец и холст отражены по вертикали: известные строки — сверху, как
+  // требует сшивание; в окне отражено обратно — лоскуты в своей ориентации)
+  let flipped: { tex: Planes; sites: Int32Array } | null = null;
+  if (above > 0) {
+    const ft = planes(W, H);
+    for (let c = 0; c < 3; c++) ft.c[c] = flipRows(tex.c[c], W, H, n => new Float32Array(n)); // число: 3 канала
+    flipped = { tex: ft, sites: yield* patchSites(flipRows(mask, W, H, n => new Uint8Array(n)), W, H, q.params.patch) };
+  }
   function* side(right: boolean): Generator<void, (d: number, r: number) => number> {
     // свет: средний цвет выровненного края (strip столбцов) по строке, сглаженный по строкам
     const T = [0, 1, 2].map(() => new Float64Array(H)); // число: 3 канала
@@ -169,20 +193,62 @@ export function* quiltStoneSteps(res: Resources, s: RealmWideSpec): Generator<vo
     }
     yield;
     yield* quiltSteps(tex, sites, canvas, known, { ...q.params, seed: q.params.seed + (right ? 1 : 0) }, !right); // левый бок — отражённый мир
-    const out = new Uint16Array(cw * H);
-    for (let r = 0; r < H; r++) {
-      for (let j = 0; j < cw; j++) { const i = r * cw + j; out[i] = toRgb565(canvas.c[0][i] * L[0][r], canvas.c[1][i] * L[1][r], canvas.c[2][i] * L[2][r]); }
-      if (r % 128 === 127) yield; // число: строк на шаг
+    // этап 60: полосы над и под камнем — продолжение того же холста: O строк его края известны, дальше — n новых строк
+    function* band(n: number, up: boolean): Generator<void, Planes | null> {
+      if (n <= 0) return null;
+      const bh = O + n, bc = planes(cw, bh), bk = new Uint8Array(cw * bh).fill(1, 0, O * cw);
+      for (let j = 0; j < O; j++) {
+        const src = (up ? O - 1 - j : H - O + j) * cw;
+        for (let c = 0; c < 3; c++) bc.c[c].set(canvas.c[c].subarray(src, src + cw), j * cw); // число: 3 канала
+      }
+      const t = up ? flipped! : { tex, sites };
+      yield* quiltSteps(t.tex, t.sites, bc, bk, { ...q.params, seed: q.params.seed + (right ? 1 : 0) + (up ? 4 : 2) }, !right); // число: свои зёрна полос
+      return bc;
     }
-    return (d, r) => out[r * cw + d + O];
+    const top = yield* band(above, true), bottom = yield* band(below, false);
+    const rowsAll = above + H + below, out = new Uint16Array(cw * rowsAll);
+    for (let rr = 0; rr < rowsAll; rr++) {
+      const r = rr - above, lr = Math.min(H - 1, Math.max(0, r)); // свет полос — как у крайней строки карты
+      const [src, i0] = r < 0 ? [top!, (O - 1 - r) * cw] : r >= H ? [bottom!, (O + r - H) * cw] : [canvas, r * cw];
+      for (let j = 0; j < cw; j++) out[rr * cw + j] = toRgb565(src.c[0][i0 + j] * L[0][lr], src.c[1][i0 + j] * L[1][lr], src.c[2][i0 + j] * L[2][lr]);
+      if (rr % 128 === 127) yield; // число: строк на шаг
+    }
+    return (d, r) => out[(r + above) * cw + d + O];
   }
   const left = yield* side(false), right = yield* side(true);
-  return { overlap: O, maxSide: q.maxSide, left, right };
+  return { overlap: O, maxSide: q.maxSide, above, below, left, right };
 }
 
 /** Сразу (тесты, страница без простоя): null — нет terkep.raw. */
-export function buildQuiltStone(res: Resources, s: RealmWideSpec): QuiltStone | null {
-  return res.has(REALM_MAP) ? run(quiltStoneSteps(res, s)) : null;
+export function buildQuiltStone(res: Resources, s: RealmWideSpec, rows?: { above: number; below: number }): QuiltStone | null {
+  return res.has(REALM_MAP) ? run(quiltStoneSteps(res, s, rows)) : null;
+}
+
+/** Этап 60: фон вне картинки 800 для всех экранов веб-режима, у которых картинка 800×600 по центру (меню, сохранение, брифинги,
+ *  итоги, титры…): камень боков широкого Realm на всю высоту кадра — те же пиксели, что у Realm вне картинки (строка кадра y —
+ *  строка карты y − above), так что при переходе между экранами фон вне картинки не меняется. Середина [cx, cx + 800) — 0
+ *  (её закрывает кадр экрана). null — камень не на всю высоту (нет полос) или кадр не шире 800. */
+export function buildSideFill(stone: QuiltStone, w: number, h: number): Frame | null {
+  const cx = (w - 800) / 2; // число: картинка 800; половина — по центру
+  if (w <= 800 || cx > stone.maxSide || stone.above + stone.below === 0) return null; // число: то же
+  const f = createFrame(w, h);
+  for (let y = 0; y < h; y++) {
+    const r = y - stone.above, row = y * w;
+    for (let x = 0; x < cx; x++) f.px[row + x] = stone.left(cx - 1 - x, r);
+    for (let x = cx + 800; x < w; x++) f.px[row + x] = stone.right(x - cx - 800, r); // число: то же
+  }
+  return f;
+}
+
+/** Широкий кадр слоя center: бока — из fill (buildSideFill; null — чёрные, как этап 53), середина — кадр 800 f. */
+export function composeCenter(wf: Frame, f: Frame, fill: Frame | null): void {
+  const cx = (wf.width - f.width) / 2; // число: половина — по центру
+  for (let y = 0; y < f.height; y++) {
+    const row = y * wf.width;
+    if (fill) wf.px.set(fill.px.subarray(row, row + wf.width), row);
+    else wf.px.fill(0, row, row + wf.width);
+    wf.px.set(f.px.subarray(y * f.width, (y + 1) * f.width), row + cx);
+  }
 }
 
 /** Собрать широкий фон для ширины w (чётная, > 800) с камнем боков stone. null — картинок ещё нет. */

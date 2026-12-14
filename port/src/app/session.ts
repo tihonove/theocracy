@@ -15,9 +15,11 @@ import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, ghostCell, manSelectOf, provinceLayer, shellBoxFrame, shellCameraFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
-import { centerShift, fitWidth, MODES, REALM_FILL, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
-import { buildRealmWide, buildRealmWideSteps, composeRealmWide, quiltStoneSteps, realmWideFiles, type QuiltStone, type RealmWide } from '../view/realm/wide.ts';
+import { centerShift, fitWidth, MENU_WEB, MODES, REALM_FILL, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
+import { buildRealmWide, buildRealmWideSteps, buildSideFill, composeCenter, composeRealmWide, quiltStoneSteps, realmWideFiles, stoneRows, type QuiltStone, type RealmWide } from '../view/realm/wide.ts';
 import { REALM_MAP } from '../view/realm/map.ts';
+import { REALM_TOPBAR } from '../view/realm/realm.ts';
+import { grayFont, MENU_FONT } from '../view/menu.ts';
 import { run } from '../view/realm/synth.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
@@ -224,6 +226,7 @@ export class AppSession {
     await res.load([...realmPanelFiles(), ...pointerFiles()]); // окна Realm, указатели провинции (этап 14)
     const app = new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves, music, readMusicVolume(null));
     app.modeId = opts.mode ?? 'classic'; app.mode = MODES[app.modeId]; // этап 52: веб-режим — только по явной просьбе (main.ts)
+    if (app.modeId === 'web') app.lay.menu = { ...app.lay.menu, disabled: { ids: new Set(app.lay.menu.buttons.map(b => b.id).filter(id => !MENU_WEB.enabled.includes(id))), font: grayFont(res.font(MENU_FONT), MENU_WEB.gray) } }; // этап 60: серые пункты меню
     // этап 22: громкость музыки порта из хранилища — в очереди (settled), не задерживая открытие (хранилище может ждать)
     app.pending = app.pending.then(async () => app.setMusicVolume(readMusicVolume(await saves.get(MUSIC_VOLUME_PATH).catch(() => undefined))));
     if (app.sound) { // этап 21: громкость меню — из .gamesettings (как при старте игры); без звука хранилище не трогаем
@@ -1310,15 +1313,18 @@ export class AppSession {
     if (this.layoutOf() === 'province') return this.paint(wf);
     const wide = this.wideRealm(wf.width);
     if (wide) return this.renderWide(wf, wide);
-    const f = this.paint(this.frame);
-    const cx = centerShift(wf.width);
-    for (let y = 0; y < f.height; y++) {
-      const row = y * wf.width;
-      wf.px.fill(0, row, row + cx);
-      wf.px.set(f.px.subarray(y * f.width, (y + 1) * f.width), row + cx);
-      wf.px.fill(0, row + cx + f.width, row + wf.width);
-    }
+    composeCenter(wf, this.paint(this.frame), this.sideFillOf(wf.width)); // этап 60: бока — камень Realm (нет — чёрные)
     return wf;
+  }
+
+  /** Этап 60: бока экранов слоя center — камень широкого Realm на всю высоту (buildSideFill), один на ширину; null — чёрные
+   *  поля (выключатель black, камень ещё не готов). */
+  private sideFill: { w: number; stone: QuiltStone; f: Frame | null } | null = null;
+  private sideFillOf(w: number): Frame | null {
+    const q = this.quiltStone;
+    if (this.realmFill !== 'wide' || !q) return null;
+    if (this.sideFill?.w !== w || this.sideFill.stone !== q) this.sideFill = { w, stone: q, f: buildSideFill(q, w, this.frame.height) };
+    return this.sideFill.f;
   }
 
   /** Курсор ходит по всему кадру (слой province; широкий Realm — этап 57), иначе — только по картинке 800 (захват). */
@@ -1343,8 +1349,8 @@ export class AppSession {
    *  REALM_FILL.build.sliceMs между кадрами (setTimeout), тем же ГСЧ — те же пиксели. terkep.raw догружается. */
   private startQuilt(): void {
     if (this.quiltStone || this.quiltJob || this.realmFill !== 'wide') return;
-    if (!this.res.has(REALM_MAP)) { void this.res.load([REALM_MAP]).catch(() => {}); return; } // загрузится — следующий кадр начнёт
-    this.quiltJob = quiltStoneSteps(this.res, REALM_FILL.wide);
+    if (!this.res.has(REALM_MAP) || !this.res.has(REALM_TOPBAR)) { void this.res.load([REALM_MAP, REALM_TOPBAR]).catch(() => {}); return; } // загрузится — следующий кадр начнёт
+    this.quiltJob = quiltStoneSteps(this.res, REALM_FILL.wide, stoneRows(this.res, this.frame.height)); // этап 60: на всю высоту кадра
     const t0 = performance.now();
     const slice = (): void => {
       const g = this.quiltJob;
@@ -1390,8 +1396,8 @@ export class AppSession {
   /** Камень боков готов (тесты; лаборатория): начатая сборка достраивается сразу, не начатая — начинается и достраивается. */
   async realmReady(): Promise<void> {
     if (this.quiltStone || this.realmFill !== 'wide') return;
-    if (!this.res.has(REALM_MAP)) await this.res.load([REALM_MAP]);
-    if (!this.quiltJob) this.quiltJob = quiltStoneSteps(this.res, REALM_FILL.wide);
+    if (!this.res.has(REALM_MAP) || !this.res.has(REALM_TOPBAR)) await this.res.load([REALM_MAP, REALM_TOPBAR]);
+    if (!this.quiltJob) this.quiltJob = quiltStoneSteps(this.res, REALM_FILL.wide, stoneRows(this.res, this.frame.height));
     const t0 = performance.now();
     this.quiltDone(run(this.quiltJob));
     this.quiltStats.busyMs += performance.now() - t0;
@@ -1487,6 +1493,7 @@ export class AppSession {
     const view = shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmScreenView() : null,
       ps ? { screen: ps, manaGradient: this.params.MANA_GRADIENT, full: full ?? undefined } : null);
     const sh = this.shell;
+    if (view.saveLoad && this.fw !== SCREEN_W && this.sideFillOf(this.fw)) view.saveLoad = { ...view.saveLoad, bgY: REALM_FILL.saveBgY }; // этап 60: камень на месте
     if (view.saveLoad && sh.saveName !== null) { // строка ввода имени cVOEditRow (этап 14)
       const row = { text: sh.saveName, ...(sh.nameEdit ?? editRowOf(sh.saveName)) };
       view.saveLoad = { ...view.saveLoad, paintName: (f, r) => paintEditRow(f, this.res, r, row, sh.editPulse ?? 0) };
