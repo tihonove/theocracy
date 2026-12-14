@@ -12,6 +12,9 @@
 //   (position: fixed внутри обёртки кадра: в полном экране обёртка — сам полноэкранный элемент), ролик вписан с пропорциями.
 //   Автозапуск: браузер не даёт звука без жеста — ролик идёт без звука, первый жест (щелчок, клавиша) звук включает.
 //   Blob URL освобождается по окончании.
+//   Этап 62 (замечание 29): чёрный слой живёт отдельно от ролика — «занавес». play() кладёт его (если ещё нет) и по окончании
+//   снимает только <video>, слой остаётся; снимает его release(). Страница (video-page.ts) держит занавес, пока очередь роликов
+//   не пуста (cover() — и пока следующий ролик ищется), и снимает после последнего: между роликами подряд кадра игры не видно.
 import { noVideos, type VideoLibrary } from '../platform/video/library.ts';
 import { classicVideoRect, StallWatch, VIDEO_WATCH, webVideoRect, type Rect } from './video-cues.ts';
 
@@ -31,7 +34,7 @@ export interface VideoHost {
 /** Состояние для тестов (window.__theo.video). */
 export interface VideoInfo {
   name: string | null; phase: 'idle' | 'loading' | 'playing'; muted: boolean; volume: number;
-  layer: Rect | null; video: Rect | null; size: { w: number; h: number } | null; outcomes: { name: string; outcome: VideoOutcome; why?: string }[];
+  layer: Rect | null; video: Rect | null; covered: boolean; size: { w: number; h: number } | null; outcomes: { name: string; outcome: VideoOutcome; why?: string }[];
 }
 
 const px = (v: number) => `${Math.round(v * 100) / 100}px`; // число: сотые доли пикселя
@@ -55,6 +58,33 @@ export class VideoPlayer {
   get active(): boolean { return this.phase !== 'idle'; }
   /** Слой показан (ролик найден). */
   get showing(): boolean { return this.phase === 'playing'; }
+  /** Чёрный слой (занавес) на странице — с роликом или между роликами. */
+  get covered(): boolean { return this.layer !== null; }
+
+  /** Занавес: чёрный слой поверх кадра без ролика (ролик ищется, между роликами очереди). Уже есть — ничего. */
+  cover(): void {
+    if (this.layer) return;
+    const layer = document.createElement('div');
+    layer.id = 'video-layer';
+    layer.style.cssText = 'background:#000;cursor:none;z-index:1000;overflow:hidden;' +
+      (this.host.mode === 'web' ? 'position:fixed;left:0;top:0;width:100%;height:100%;' : 'position:absolute;');
+    this.host.parent.append(layer);
+    this.layer = layer; this.placed = '';
+    window.addEventListener('resize', this.onResize);
+    document.addEventListener('fullscreenchange', this.onResize);
+    this.place();
+  }
+
+  /** Снять занавес (после последнего ролика очереди). Ролик идёт — не снимается. */
+  release(): void {
+    if (!this.layer || this.video) return;
+    window.removeEventListener('resize', this.onResize);
+    document.removeEventListener('fullscreenchange', this.onResize);
+    this.layer.remove();
+    this.layer = null; this.placed = '';
+  }
+
+  private readonly onResize = (): void => this.place();
 
   /** Проиграть ролик. `onShow` — ролик найден и слой показан (музыка CD — стоп). Не бросает. */
   async play(name: string, onShow?: () => void): Promise<VideoOutcome> {
@@ -65,23 +95,17 @@ export class VideoPlayer {
     if (!blob) return this.done(name, 'absent');
     if (this.skipPending) { try { onShow?.(); } catch { /* — */ } return this.done(name, 'skipped'); } // экран открыт, CD стоп, Escape из очереди
     const url = URL.createObjectURL(blob);
-    const layer = document.createElement('div'), video = document.createElement('video');
-    layer.id = 'video-layer';
-    layer.style.cssText = 'background:#000;cursor:none;z-index:1000;overflow:hidden;' +
-      (this.host.mode === 'web' ? 'position:fixed;left:0;top:0;width:100%;height:100%;' : 'position:absolute;');
+    this.cover(); // занавес — до ролика: пока <video> не показал первый кадр, под ним чёрное, не игра
+    const layer = this.layer!, video = document.createElement('video');
     video.id = 'video';
     video.style.cssText = 'position:absolute;display:block;max-width:none;background:#000;';
     video.playsInline = true; video.preload = 'auto'; video.controls = false; video.disablePictureInPicture = true;
     video.volume = this.vol();
     layer.append(video);
-    this.host.parent.append(layer);
-    this.layer = layer; this.video = video; this.placed = '';
+    this.video = video; this.placed = '';
     this.phase = 'playing';
     this.place();
-    const onResize = () => this.place();
     const unmute = () => { if (video.muted) video.muted = false; }; // жест пользователя — звук можно (ролик не пропускается)
-    window.addEventListener('resize', onResize);
-    document.addEventListener('fullscreenchange', onResize);
     for (const ev of ['mousedown', 'keydown', 'touchstart']) window.addEventListener(ev, unmute, { capture: true });
     try { onShow?.(); } catch { /* сбой вызывающего не должен оставить слой */ }
     let why: string | undefined;
@@ -106,15 +130,13 @@ export class VideoPlayer {
     });
     this.finish = null;
     clearInterval(watchTimer);
-    window.removeEventListener('resize', onResize);
-    document.removeEventListener('fullscreenchange', onResize);
     for (const ev of ['mousedown', 'keydown', 'touchstart']) window.removeEventListener(ev, unmute, { capture: true });
     video.pause();
     video.removeAttribute('src');
     try { video.load(); } catch { /* уже снят */ }
-    layer.remove();
+    video.remove(); // занавес остаётся: снимает его release() (страница — после последнего ролика очереди)
     URL.revokeObjectURL(url);
-    this.layer = null; this.video = null;
+    this.video = null; this.placed = '';
     return this.done(name, outcome, outcome === 'error' ? why : undefined);
   }
 
@@ -128,16 +150,17 @@ export class VideoPlayer {
 
   /** Кадр страницы: громкость (ползунок Soundfx мог сдвинуться) и место (размер кадра мог смениться без resize). */
   frame(): void {
-    if (!this.video) return;
-    const v = this.vol();
-    if (Math.abs(this.video.volume - v) > 1e-6) this.video.volume = v; // число: допуск сравнения громкости
+    if (this.video) {
+      const v = this.vol();
+      if (Math.abs(this.video.volume - v) > 1e-6) this.video.volume = v; // число: допуск сравнения громкости
+    }
     this.place();
   }
 
   info(): VideoInfo {
     const v = this.video, l = this.layer;
     const r = (e: HTMLElement | null): Rect | null => { if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
-    return { name: this.name, phase: this.phase, muted: !!v?.muted, volume: v?.volume ?? 0, layer: r(l), video: r(v),
+    return { name: this.name, phase: this.phase, muted: !!v?.muted, volume: v?.volume ?? 0, layer: r(l), video: r(v), covered: l !== null,
       size: v && v.videoWidth ? { w: v.videoWidth, h: v.videoHeight } : null, outcomes: [...this.outcomes] };
   }
 
@@ -155,19 +178,19 @@ export class VideoPlayer {
   /** Слой и ролик по месту. */
   private place(): void {
     const l = this.layer, v = this.video;
-    if (!l || !v) return;
+    if (!l) return;
     let box: Rect;
     if (this.host.mode === 'classic') {
       const f = this.host.frameEl;
       box = { x: f.offsetLeft, y: f.offsetTop, w: f.offsetWidth, h: f.offsetHeight };
     } else box = { x: 0, y: 0, w: l.clientWidth, h: l.clientHeight };
-    const vw = v.videoWidth, vh = v.videoHeight;
+    const vw = v?.videoWidth ?? 0, vh = v?.videoHeight ?? 0;
     const inner: Rect = { x: 0, y: 0, w: box.w, h: box.h };
     const r = vw && vh ? (this.host.mode === 'classic' ? classicVideoRect(inner, vw, vh) : webVideoRect(inner, vw, vh)) : { x: 0, y: 0, w: 0, h: 0 };
     const key = `${box.x},${box.y},${box.w},${box.h}|${r.x},${r.y},${r.w},${r.h}`;
     if (key === this.placed) return;
     this.placed = key;
     if (this.host.mode === 'classic') Object.assign(l.style, { left: px(box.x), top: px(box.y), width: px(box.w), height: px(box.h) });
-    Object.assign(v.style, { left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h) });
+    if (v) Object.assign(v.style, { left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h) });
   }
 }

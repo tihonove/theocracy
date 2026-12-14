@@ -7,12 +7,13 @@
 //   • старт страницы — ubi_logo → logo → intro до меню (один раз за запуск страницы, как у оригинала за запуск программы);
 //   • ввод во время ролика: нажатия игре не идут (и их отпускания); пропуск — отпускание Escape (skipKey); Escape, который
 //     браузер забрал себе (выход из полного экрана / захвата без keyup — pointer-lock.ts синтезирует его), — тоже пропуск,
-//     но не второй за одно нажатие (synthSkipAllowed).
+//     но не второй за одно нажатие (synthSkipAllowed);
+//   • этап 62 (замечание 29): чёрный слой — пока очередь роликов не пуста (curtainOf): между роликами подряд игры не видно.
 import { noVideos, type VideoLibrary } from '../platform/video/library.ts';
 import { pageVideos } from '../lab/boot.ts';
 import type { AppSession } from './session.ts';
 import { VideoPlayer, type VideoHost } from './video-player.ts';
-import { PROPHECY_VIDEOS, skipKey, START_VIDEOS, synthSkipAllowed, videosOff } from './video-cues.ts';
+import { curtainOf, PROPHECY_VIDEOS, skipKey, START_VIDEOS, synthSkipAllowed, videosOff } from './video-cues.ts';
 import { LOCK } from './web-mode.ts';
 
 const REFRESH_MS = 5000; // число: мс — опрос готовых роликов, если библиотека не сообщает о готовности сама (своё)
@@ -61,9 +62,11 @@ export async function bootVideoPage(app: AppSession, lib: VideoLibrary, host: Vi
   const keys = new Set<string>(), buttons = new Set<number>();
   let lastSkip: number | null = null;
   const busy = () => player.active || app.videoNow() !== null;
-  // следующий ролик — сразу по окончании прошлого (пропавший — без кадров между ними)
+  // следующий ролик — сразу по окончании прошлого (пропавший — без кадров между ними). Этап 62 (замечание 29): занавес (чёрный
+  // слой) — пока очередь не пуста, в том числе пока ролик ищется и между роликами; снимается после последнего (curtainOf)
   const pump = (): void => {
-    const name = app.videoNow();
+    const name = app.videoNow(), c = curtainOf(name, player.active);
+    if (c === 'cover') player.cover(); else if (c === 'release') player.release();
     if (name === null || player.active) return;
     void player.play(name, () => app.videoStarted()).then(() => { app.videoDone(); pump(); });
   };

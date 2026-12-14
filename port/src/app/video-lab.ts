@@ -49,6 +49,7 @@ async function run(names: readonly string[]): Promise<void> {
   const p = new VideoPlayer(await library(), { parent: game, mode: mode.value === 'web' ? 'web' : 'classic', frameEl: canvas, volume: () => movieVolume(LAB_GAIN) });
   state.player = p;
   for (const n of names) state.outcomes.push({ name: n, outcome: await p.play(n) });
+  p.release(); // этап 62: занавес между роликами очереди держится, снимается после последнего
 }
 $('play').onclick = e => { (e.target as HTMLElement).blur(); void run([sel.value]); };
 $('queue').onclick = e => { (e.target as HTMLElement).blur(); void run(START_VIDEOS); };
