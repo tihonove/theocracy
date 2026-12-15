@@ -9,11 +9,13 @@
 //     YOU WIN и титрами. Всё это — вид: события ядра уже есть, симуляция не меняется;
 //   • ролика нет — пропуск молча, без задержки (§1.1 п. 2 ✅); партия во время ролика стоит (п. 8 📖), ввод теряется (п. 6 📖);
 //   • пропуск — только отпускание Escape (п. 6 ✅); мышь, пробел, Enter — нет;
-//   • экран 640×480, кадр по центру без масштаба, вокруг чёрное (п. 3–4 ✅); в порте: классический режим — экран 640×480,
-//     растянутый на кадр 800×600 (×1,25), веб-режим — ролик вписан в окно (решение менеджера этапа, out/player.md);
+//   • экран 640×480, кадр по центру без масштаба, вокруг чёрное (п. 3–4 ✅); в порте: классический режим — ролик 1:1 в пикселях
+//     кадра 800×600 по центру кадра, вокруг чёрное на весь кадр (этап 63, замечание 31: «не растягивать»; до него — экран 640×480,
+//     растянутый на кадр ×1,25), веб-режим — ролик вписан в окно (решение менеджера этапа 61, out/player.md);
 //   • звук ролика — канал микшера cVolume(100, 100) из 256 под мастером Soundfx (п. 9 📖 ❓);
 //   • музыка CD: ролик найден — стоп (режим 4), после ролика её включает следующий экран (п. 10 ✅).
 import type { GameEvent } from '../core/index.ts';
+import { SCREEN_H, SCREEN_W } from '../view/frame.ts';
 
 /** Ролики старта программы (cApplication::Start: 0x81446da, 0x814470d, 0x8144740 ✅ v61-movies-1). */
 export const START_VIDEOS = ['ubi_logo', 'logo', 'intro'] as const;
@@ -25,7 +27,8 @@ export const WIN_VIDEO = 'end';
 /** Все ролики Prophecy (research.md §2: 10 файлов). */
 export const PROPHECY_VIDEOS = [...START_VIDEOS, PROPHECY_VIDEO, 'spain', 'scroll', 'dragon', 'armory', 'tworings', WIN_VIDEO] as const;
 
-/** Экран ролика оригинала (OpenDisplay 640×480, research.md §1.1 п. 3). */
+/** Экран ролика оригинала (OpenDisplay 640×480, research.md §1.1 п. 3). Порт место ролика по нему не считает (этап 63: в
+ *  классике ролик 1:1 в пикселях кадра 800×600 — classicVideoRect); остаётся справкой и для тестов. */
 export const MOVIE_SCREEN = { w: 640, h: 480 } as const; // число: OpenDisplay 640×480 (libmvos, research.md §1.1 п. 3)
 /** Канал микшера ролика: cVolume(100, 100) из 256 (research.md §1.1 п. 9 📖). */
 export const MOVIE_CHANNEL = { volume: 100, max: 256 } as const; // число: cVolume(100, 100) канала SMPEG; предел громкости канала cSoundChannel_SoftwareMix
@@ -110,10 +113,11 @@ export function synthSkipAllowed(lastSkipAt: number | null, now: number, windowM
 
 export interface Rect { x: number; y: number; w: number; h: number }
 
-/** Классический режим: экран 640×480 оригинала, растянутый на кадр игры `frame` (CSS-пикс.; 800×600 → ×1,25), ролик vw×vh
- *  по центру экрана без своего масштаба. */
+/** Классический режим (этап 63, замечание 31): ролик vw×vh без масштаба относительно кадра игры — пиксель ролика = пиксель
+ *  кадра SCREEN_W×SCREEN_H (800×600), по центру кадра. `frame` — элемент кадра на странице (CSS-пикс.): страница масштабирует
+ *  кадр — ролик масштабируется ровно вместе с ним (по каждой оси — как кадр), не больше. */
 export function classicVideoRect(frame: Rect, vw: number, vh: number): Rect {
-  const sx = frame.w / MOVIE_SCREEN.w, sy = frame.h / MOVIE_SCREEN.h;
+  const sx = frame.w / SCREEN_W, sy = frame.h / SCREEN_H;
   const w = vw * sx, h = vh * sy;
   return { x: frame.x + (frame.w - w) / 2, y: frame.y + (frame.h - h) / 2, w, h }; // число: половина — по центру
 }

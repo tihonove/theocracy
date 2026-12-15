@@ -73,18 +73,19 @@ test('классический: ubi_logo → logo → intro до меню; Escap
   const errors = watchErrors(page);
   await withVideos(page, { ubi_logo: 'ok', logo: 'ok', intro: 'ok', josda: 'ok' });
   await page.goto('/play.html?classic&mute');
-  // ubi_logo 480×360: слой ровно на кадр, ролик — экран 640×480 растянут на кадр (×1,25): 600×450 со сдвигом (100, 75)
+  // ubi_logo 480×360: слой ровно на кадр, ролик — 1:1 в пикселях кадра 800×600 (этап 63, замечание 31; было ×1,25 — 600×450),
+  // по центру: 480×360 со сдвигом (160, 120)
   let v = await playing(page, 'ubi_logo');
   expect(await screen(page).getAttribute('data-screen')).toBe('menu'); // меню под роликом, ввод ему не идёт
   const c = await canvasBox(page);
   near(v!.layer!, c);
-  near(v!.video!, { x: c.x + 100 * c.w / 800, y: c.y + 75 * c.h / 600, w: 600 * c.w / 800, h: 450 * c.h / 600 });
+  near(v!.video!, { x: c.x + 160 * c.w / 800, y: c.y + 120 * c.h / 600, w: 480 * c.w / 800, h: 360 * c.h / 600 });
   expect(v!.size).toEqual({ w: 480, h: 360 });
   expect(await page.locator('#video-layer').evaluate(e => getComputedStyle(e).cursor)).toBe('none');
-  // ubi_logo доигрывает сам (1,5 с) → logo 608×300 → 760×375 по центру
+  // ubi_logo доигрывает сам (1,5 с) → logo 608×300 — 1:1 по центру (этап 63; было 760×375)
   v = await playing(page, 'logo');
   expect(v!.outcomes).toEqual([{ name: 'ubi_logo', outcome: 'ended' }]);
-  near(v!.video!, { x: c.x + 20 * c.w / 800, y: c.y + 112.5 * c.h / 600, w: 760 * c.w / 800, h: 375 * c.h / 600 });
+  near(v!.video!, { x: c.x + 96 * c.w / 800, y: c.y + 150 * c.h / 600, w: 608 * c.w / 800, h: 300 * c.h / 600 });
   const t0 = v!.t; // время ролика идёт
   await page.waitForTimeout(300);
   expect((await vinfo(page))!.t).toBeGreaterThan(t0);
