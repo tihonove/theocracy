@@ -44,7 +44,20 @@ async function playing(page: Page, name: string): Promise<VInfo> {
   await expect.poll(async () => { const v = await vinfo(page); return v?.phase === 'playing' && v.name === name && v.t > 0.1 ? 'ok' : JSON.stringify(v); }, { timeout: 30_000 }).toBe('ok');
   return vinfo(page);
 }
-const near = (a: Rect, b: Rect, eps = 1.5) => { for (const k of ['x', 'y', 'w', 'h'] as const) expect(Math.abs(a[k] - b[k]), `${k}: ${a[k]} ≠ ${b[k]} (${JSON.stringify(a)})`).toBeLessThanOrEqual(eps); };
+const off = (a: Rect | null, b: Rect, eps = 1.5): string | null => { // число: допуск, CSS-пикс.
+  if (!a) return 'нет';
+  const bad = (['x', 'y', 'w', 'h'] as const).filter(k => Math.abs(a[k] - b[k]) > eps);
+  return bad.length ? `${bad.map(k => `${k}: ${a[k]} ≠ ${b[k]}`).join(', ')}` : null;
+};
+/** Ждать, пока слой и ролик встанут на место: place() проигрывателя переставляет <video> кадром страницы позже смены окна
+ *  (слой веб-режима — position: fixed — меняется сразу), поэтому место только опросом. `want` — от текущего кадра страницы. */
+async function placed(page: Page, want: () => Promise<{ layer: Rect; video: Rect }>): Promise<void> {
+  await expect.poll(async () => {
+    const v = await vinfo(page), w = await want();
+    const l = off(v?.layer ?? null, w.layer), r = off(v?.video ?? null, w.video);
+    return l || r ? `слой ${l ?? 'ок'}; ролик ${r ?? 'ок'}` : 'ok';
+  }, { timeout: 10_000 }).toBe('ok');
+}
 /** Ожидаемое место ролика: 1:1 в пикселях кадра, масштаб — как у элемента кадра на странице (по осям), по центру кадра. */
 const expected = (c: Rect, s: { w: number; h: number }): Rect => {
   const w = s.w * c.w / FRAME.w, h = s.h * c.h / FRAME.h;
@@ -55,14 +68,10 @@ const topAt = (page: Page, x: number, y: number) => page.evaluate(([x, y]) => { 
 
 /** Классика: слой — ровно на кадр, чёрный; ролик — 1:1 по центру; вокруг ролика внутри кадра — слой (чёрное), за кадром — не слой. */
 async function checkClassic(page: Page, name: keyof typeof SIZE): Promise<void> {
-  const c = await canvasBox(page);
-  await expect.poll(async () => { const v = await vinfo(page); return v ? `${Math.round(v.video!.w)}×${Math.round(v.video!.h)}` : null; })
-    .toBe(`${Math.round(SIZE[name].w * c.w / FRAME.w)}×${Math.round(SIZE[name].h * c.h / FRAME.h)}`);
-  const v = (await vinfo(page))!;
+  await placed(page, async () => { const c = await canvasBox(page); return { layer: c, video: expected(c, SIZE[name]) }; });
+  const c = await canvasBox(page), v = (await vinfo(page))!;
   expect(v.size).toEqual(SIZE[name]);
-  near(v.layer!, c);
   const e = expected(c, SIZE[name]);
-  near(v.video!, e);
   // ни на пиксель больше кадра; масштаб ролика = масштаб кадра
   expect(v.video!.w / c.w).toBeCloseTo(SIZE[name].w / FRAME.w, 2);
   expect(v.video!.h / c.h).toBeCloseTo(SIZE[name].h / FRAME.h, 2);
@@ -101,14 +110,13 @@ test('веб: как раньше — слой на всё окно, ролик�
   const errors = watchErrors(page);
   await withVideos(page, ['ubi_logo', 'logo']);
   await page.goto('/play.html?web&mute');
-  let v = await playing(page, 'ubi_logo');
-  near(v!.layer!, { x: 0, y: 0, w: 1000, h: 800 });
-  near(v!.video!, { x: 0, y: 25, w: 1000, h: 750 }); // число: 480×360 в 1000×800 — упирается в ширину
-  v = await playing(page, 'logo');
-  near(v!.video!, { x: 0, y: (800 - 1000 * 300 / 608) / 2, w: 1000, h: 1000 * 300 / 608 });
+  const win = (w: number, h: number): Rect => ({ x: 0, y: 0, w, h });
+  await playing(page, 'ubi_logo');
+  await placed(page, async () => ({ layer: win(1000, 800), video: { x: 0, y: 25, w: 1000, h: 750 } })); // число: 480×360 в 1000×800 — упирается в ширину
+  await playing(page, 'logo');
+  await placed(page, async () => ({ layer: win(1000, 800), video: { x: 0, y: (800 - 1000 * 300 / 608) / 2, w: 1000, h: 1000 * 300 / 608 } }));
   await page.setViewportSize({ width: 700, height: 700 });
-  await expect.poll(async () => JSON.stringify((await vinfo(page))!.layer)).toBe(JSON.stringify({ x: 0, y: 0, w: 700, h: 700 }));
-  near((await vinfo(page))!.video!, { x: 0, y: (700 - 700 * 300 / 608) / 2, w: 700, h: 700 * 300 / 608 });
+  await placed(page, async () => ({ layer: win(700, 700), video: { x: 0, y: (700 - 700 * 300 / 608) / 2, w: 700, h: 700 * 300 / 608 } }));
   await page.keyboard.press('Escape');
   await expect.poll(async () => (await vinfo(page))!.phase).toBe('idle');
   expect(errors).toEqual([]);
