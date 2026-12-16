@@ -8,6 +8,9 @@
 # без конца. Поэтому задача image сравнивает push (before..after) и собирает образ, только если изменились server/**
 # или этот файл. Коммит только с тегом (deploy/**) проходит check и manifests, а образ не трогает.
 # workflow_dispatch из main собирает образ всегда (например, пересобрать после сбоя).
+# Сборка не ходит в Docker Hub (анонимным запросам с раннеров он отвечает 429): базовый образ — из public.ecr.aws
+# (server/Dockerfile), без QEMU и без контейнера buildkit — каждая архитектура собирается обычным `docker build` на своём
+# нативном раннере (image-arch: теги <sha8>-amd64 и <sha8>-arm64), задача image склеивает их в один индекс <sha8>.
 # Порядок первой выкладки и откат — stages/65-cloud-server/out/ops.md. Workflow pages этим файлом не затрагивается.
 name: server
 on:
@@ -57,17 +60,15 @@ jobs:
       # kubectl на ubuntu-latest есть; скрипт возьмёт kubectl kustomize.
       - run: stages/65-cloud-server/src/check-deploy.sh deploy
 
-  image:
+  # Собирать ли образ и с каким тегом.
+  plan:
     needs: [check, manifests]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      packages: write
-    concurrency:
-      group: server-image
-      cancel-in-progress: false
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.changes.outputs.build }}
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -89,38 +90,76 @@ jobs:
             echo "build=true" >> "$GITHUB_OUTPUT"; echo "server/ или workflow изменились — собираем"
           else
             echo "build=false" >> "$GITHUB_OUTPUT"; echo "server/ и workflow не менялись (например, коммит с тегом) — образ не собираем"
+            echo "Образ не собирался — server/ и workflow не менялись в этом push." >> "$GITHUB_STEP_SUMMARY"
           fi
       - id: tag
-        if: steps.changes.outputs.build == 'true'
         run: echo "tag=${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
-      - if: steps.changes.outputs.build == 'true'
-        uses: docker/setup-qemu-action@v4
-      - if: steps.changes.outputs.build == 'true'
-        uses: docker/setup-buildx-action@v4
-      - if: steps.changes.outputs.build == 'true'
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - if: steps.changes.outputs.build == 'true'
-        uses: docker/build-push-action@v7
-        with:
-          context: server
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ghcr.io/tihonove/theocracy:${{ steps.tag.outputs.tag }}
-          labels: |
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.description=Theocracy cloud saves server
-          # Без attestation-манифестов: в индексе образа только две платформы (проверка docker manifest inspect).
-          provenance: false
-          sbom: false
-      - if: steps.changes.outputs.build == 'true'
-        name: Тег и команда выкладки
+
+  # Образ одной архитектуры на нативном раннере: обычный docker build (встроенный сборщик, без образов с Docker Hub).
+  image-arch:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Вход в GHCR
         env:
-          TAG: ${{ steps.tag.outputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Сборка и публикация
+        env:
+          IMAGE: ghcr.io/tihonove/theocracy:${{ needs.plan.outputs.tag }}-${{ matrix.arch }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          # Без attestation-манифестов: тег архитектуры — обычный манифест образа, в итоговом индексе только две платформы.
+          docker build --platform "linux/${ARCH}" --provenance=false \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --label "org.opencontainers.image.description=Theocracy cloud saves server" \
+            -t "$IMAGE" server
+          test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$IMAGE")" = "linux/${ARCH}"
+          docker push "$IMAGE"
+
+  # Индекс <sha8> из двух архитектур — тег, который идёт в deploy/kustomization.yaml.
+  image:
+    needs: [plan, image-arch]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: server-image
+      cancel-in-progress: false
+    steps:
+      - name: Вход в GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Индекс двух платформ
+        env:
+          IMAGE: ghcr.io/tihonove/theocracy:${{ needs.plan.outputs.tag }}
+        run: |
+          docker buildx imagetools create -t "$IMAGE" "$IMAGE-amd64" "$IMAGE-arm64"
+          docker buildx imagetools inspect "$IMAGE" | tee inspect.txt
+          grep -q 'linux/amd64' inspect.txt && grep -q 'linux/arm64' inspect.txt
+      - name: Тег и команда выкладки
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
         run: |
           {
             echo "## Образ сервера опубликован"
@@ -133,5 +172,3 @@ jobs:
             echo "cd deploy && kustomize edit set image app=ghcr.io/tihonove/theocracy:${TAG}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      - if: steps.changes.outputs.build != 'true'
-        run: echo "Образ не собирался — server/ и workflow не менялись в этом push." >> "$GITHUB_STEP_SUMMARY"

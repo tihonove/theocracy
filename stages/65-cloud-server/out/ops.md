@@ -29,7 +29,7 @@
 | Настройки | переменные окружения в `deploy/deployment.yaml`: `DB_PATH`, `TRUSTED_PROXY_HOPS=1` (один прокси — ingress), `CORS_ORIGINS`, `MAX_TOTAL_BYTES` (3 ГиБ); остальное — значения по умолчанию в `server/src/config.ts` |
 | Проверка манифестов | `stages/65-cloud-server/src/check-deploy.sh` (локально и в CI) |
 
-Образ: `node:26-alpine`, пользователь UID/GID 1000 (`node`), корень только для чтения, пишет только в `/data` и `/tmp` (emptyDir).
+Образ: `public.ecr.aws/docker/library/node:26-alpine` (официальный node, зеркало ECR — сборка не ходит в Docker Hub; рядом с тегом `<sha8>` в GHCR лежат его части `<sha8>-amd64` и `<sha8>-arm64`), пользователь UID/GID 1000 (`node`), корень только для чтения, пишет только в `/data` и `/tmp` (emptyDir).
 
 ## Резервных копий нет
 `local-path` — данные на диске ноды, платформа их не копирует. Сломалась нода или диск — сохранения в облаке пропали.
