@@ -9,9 +9,11 @@
 // realmfill (как до этапа 60). У Save/Load середина — свой фон (buildSaveBg), её не сравниваем.
 // Обход — как wide-screens.test.ts: меню, окно Exit, Load, заставка, Province Info и Storage Limit над ним, окно построений,
 // Province Info из Realm, Save, окно имени, заглушка игры, итоги боя, GAME OVER (испанцы, ацтеки), YOU WIN, титры, брифинг.
+// Этап 66 (замечание 32, stages/66-feedback-14/out/research-32.md) — добавлены итоги боя «поражение» и итоги боя над Realm
+// (бой кончился выходом из провинции, shellToRealm): до правки широкий Realm резал строки полос окна и клал камень по бокам.
 import { describe, expect, it } from 'vitest';
 import { AppSession } from '../src/app/session.ts';
-import { regionsOf, type ShellHit } from '../src/app/shell.ts';
+import { regionsOf, shellToRealm, type ShellHit } from '../src/app/shell.ts';
 import { centerShift } from '../src/app/web-mode.ts';
 import { loadGame, saveGame } from '../src/core/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
@@ -95,7 +97,7 @@ class Walk {
 /** Этап 62: экраны с камнем по бокам (родной фон — камень Realm); остальные — чёрные поля. */
 const STONE = new Set(['load', 'save', 'save-name']);
 const SCREENS = ['menu', 'menu-exit', 'load', 'intro', 'prov-info', 'prov-info-limit', 'team', 'realm-info', 'save', 'save-name',
-  'game-stub', 'battle-stat', 'game-over-spain', 'game-over-aztec', 'game-over-win', 'credits'];
+  'game-stub', 'battle-stat', 'battle-stat-defeat', 'battle-stat-defeat-realm', 'battle-stat-realm', 'game-over-spain', 'game-over-aztec', 'game-over-win', 'credits'];
 
 describe('замечания 27/30: фон вне картинки 800 на экранах слоя center — камень Realm у Save/Load, у остальных чёрный; black — чёрный', () => {
   for (const W of [1066, 1422]) { // число: W окон 1280×720 / 1920×1080 и 2560×1080
@@ -158,7 +160,16 @@ describe('замечания 27/30: фон вне картинки 800 на эк
       const bs = { victory: true, cols: [[1, 2, 3, 4], [5, 6, 7, 8]] }; // число: любые итоги
       for (const a of [c, w]) { await a.res.load(battleStatFiles()); a.shell = { ...a.shell, windows: { battleStat: bs } }; a.tick(0); }
       K.screen('battle-stat');
+      for (const a of [c, w]) { a.shell = { ...a.shell, windows: { battleStat: { ...bs, victory: false } } }; a.tick(0); }
+      K.screen('battle-stat-defeat');
+      // этап 66 (замечание 32): бой кончился выходом из провинции — экран Realm, окно итогов ещё открыто (shellToRealm)
+      for (const a of [c, w]) { a.shell = shellToRealm(a.shell, (a as unknown as { frames: number }).frames); a.tick(0); }
+      expect(w.shell.screen).toBe('realm');
+      K.screen('battle-stat-defeat-realm');
+      for (const a of [c, w]) { a.shell = { ...a.shell, windows: { battleStat: bs } }; a.tick(0); }
+      K.screen('battle-stat-realm');
       await K.clickPic(mid(regions(c).find(r => r.id === 'bstat-ok')!.rect));
+      expect(w.shell.windows?.battleStat ?? null).toBeNull();
       for (const [code, name] of [[0, 'game-over-spain'], [1, 'game-over-aztec']] as const) { // число: коды конца партии (gameover.ts)
         for (const a of [c, w]) a.openGameOver(code);
         await K.settle();
