@@ -13,8 +13,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 MAIN = Path.home() / 'workspace/theocracy'
-RUN = MAIN / 'work/66-feedback-14/oracle34/lamas'
+import sys
+RUN = Path(sys.argv[1]) if len(sys.argv) > 1 else MAIN / 'work/66-feedback-14/oracle34/lamas'
 OUT = REPO / 'port/tests/data/feedback-66-34.json'
+TRACE = 10   # кадров после приказа — покадрово (mode, status, клетка)
 
 
 def main():
@@ -40,8 +42,11 @@ def main():
                 'modeEnd': seq[-1]['mode'], 'statusEnd': seq[-1]['status'], 'modes': sorted({v['mode'] for v in seq}),
                 'leaderEnd': seq[-1]['leader'],
             }
-        phases.append({'tag': tag, 'order': o[tag], 'frames': [rs[0]['f'], rs[-1]['f']], 'rows': len(rs),
+        tr = [[r['f'], {str(i): [r['men'][str(i)][k] for k in ('mode', 'status', 'x', 'y')] for i in who if str(i) in r['men']}]
+              for r in rs if r['f'] <= o[tag]['frameAfter'] + TRACE]
+        phases.append({'tag': tag, 'trace': tr, 'order': o[tag], 'frames': [rs[0]['f'], rs[-1]['f']], 'rows': len(rs),
                        'moved': [int(i) for i, v in men.items() if v['moved']],
+                       'ordered': [int(i) for i, v in men.items() if 0 in v['modes']],
                        'still': [int(i) for i, v in men.items() if not v['moved']], 'men': men})
     tsg = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(RUN.glob('*.jsonl'))}
     out = {'id': 'x34-lamas', 'source': 'work/66-feedback-14/oracle34/lamas (stages/66-feedback-14/src/oracle34.py)', 'sha256': tsg,

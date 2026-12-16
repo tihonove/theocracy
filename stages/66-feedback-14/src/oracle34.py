@@ -132,18 +132,32 @@ def run(name='lamas'):
         meta['driver'] = drv[0]
         rect_men(s, P, lamas + drv)
         s.live('key g', 'sleep 1')
-        men = L.men_of(s.mem, P, (LAMA,))
+        men = L.men_of(s.mem, P, (LAMA, DRIVER))   # командир — номером среди прочитанных (погонщик должен быть в наборе)
         meta['grouped'] = sorted(i for i, v in men.items() if v['leader'] == drv[0])
         if sorted(meta['grouped']) != sorted(lamas):
             raise RuntimeError(f'группа {meta["grouped"]} != ламы {lamas}')
         s.shot('b0-group', park=(790, 590))
-        one = lamas[2]
-        v = L.men_of(s.mem, P)[one]
-        sx, sy = cell_xy(s.mem, v['x'], v['y'])
-        s.live(f'move 790 590', 'sleep 0.3', f'click {sx} {sy - 6}', 'sleep 0.8')
-        meta['clickB'] = {'man': one, 'at': [sx, sy - 6]}
-        s.shot('b1-selected')
-        order(s, meta, 'B-one-lama-with-driver', GROUND_B)
+        time.sleep(8)   # после G ламы сходятся к погонщику (status 0xf) — ждать, пока встанут
+        # одна лама: левый щелчок по её клетке (из памяти), правый по земле; щелчок мимо — правый щелчок некому, пробуем
+        # следующую точку; приказ лёг — у какой-то ламы mode 0 (идти)
+        for one in lamas[2:] + lamas[:2]:
+            v = L.men_of(s.mem, P)[one]
+            sx, sy = cell_xy(s.mem, v['x'], v['y'])
+            for dx, dy in ((0, -6), (0, -12), (0, 0), (-4, -8), (4, -8)):
+                s.live(f'click {sx + dx} {sy + dy}', 'sleep 0.8')
+                s.shot('b1-selected')
+                order(s, meta, 'B-one-lama-with-driver', GROUND_B)
+                time.sleep(1)
+                walk = [i for i, w in L.men_of(s.mem, P, (LAMA, DRIVER)).items() if w['mode'] == 0]
+                meta['notes'].append({'clickB': [one, sx + dx, sy + dy], 'mode0': walk})
+                if walk:
+                    meta['clickB'] = {'man': one, 'at': [sx + dx, sy + dy], 'walking': walk}
+                    break
+                meta['orders'].pop()
+            if 'clickB' in meta:
+                break
+        else:
+            raise RuntimeError('одна лама не выделилась')
         time.sleep(WAIT)
         s.shot('b2-after', park=(790, 590))
         stop_check()
