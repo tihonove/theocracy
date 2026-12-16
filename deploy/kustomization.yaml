@@ -12,4 +12,4 @@ images:
     newName: ghcr.io/tihonove/theocracy
     # PENDING — заглушка до первой сборки образа. Настоящий тег (8 знаков SHA) ставит менеджер спринта:
     #   cd deploy && kustomize edit set image app=ghcr.io/tihonove/theocracy:<sha8>
-    newTag: PENDING
+    newTag: 1ef1865a
