@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { requiredPaths } from '../../src/platform/node/game-manifest.ts';
 import { gameDir } from '../../src/platform/node/gamedir.ts';
 import { makeZip } from '../lib/zip-write.ts';
+import { privacyRoundTrip } from './helpers/privacy.ts';
 
 const REQUIRED = [...requiredPaths()].sort();
 const N = REQUIRED.length;
@@ -108,3 +109,6 @@ test.describe('сборка «принеси свои»', () => {
     await expect(page.locator('#uploader')).toBeVisible();
   });
 });
+
+// этап 64: privacy.html в сборке под превью — ссылка с игры и обратно
+test('privacy.html: со страницы игры и обратно (превью сборки)', async ({ page, baseURL }) => { await privacyRoundTrip(page, baseURL!); });
