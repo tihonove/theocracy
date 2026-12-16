@@ -1,7 +1,8 @@
 # Сервер облачных сохранений Theocracy (этап 65). Контекст сборки — server/.
 # Рантайм без зависимостей: node:http, node:sqlite, node:crypto; Node сам снимает типы — сборки нет, npm ci не нужен.
 # В образ попадают только package.json и src/ (см. .dockerignore). Многоплатформенная сборка — workflow server.
-FROM node:26-alpine
+# Базовый образ — официальный node из публичного зеркала ECR: Docker Hub анонимным запросам с раннеров отвечает 429.
+FROM public.ecr.aws/docker/library/node:26-alpine
 
 # Непривилегированный пользователь: в образе node он уже есть с UID/GID 1000 (тот же UID — в deploy/deployment.yaml).
 WORKDIR /app
