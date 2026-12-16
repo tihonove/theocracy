@@ -1,0 +1,8 @@
+# В образ — только package.json и src/ (без тестов, node_modules, dev-зависимостей).
+*
+!package.json
+!src/
+!src/**
+src/**/*.test.ts
+src/**/*.spec.ts
+src/**/__tests__

@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  # Одна реплика: SQLite и том ReadWriteOnce. Recreate — старый под отпускает базу до старта нового.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      # Время на корректное закрытие базы по SIGTERM.
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: app
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: DB_PATH
+              value: /data/theocracy.db
+            # Перед сервисом один прокси (ingress k3s/traefik): IP клиента — из X-Forwarded-For, один хоп.
+            - name: TRUSTED_PROXY_HOPS
+              value: "1"
+            - name: CORS_ORIGINS
+              value: "https://tihonove.github.io,http://localhost:*,http://127.0.0.1:*"
+            # Общий потолок сохранений 3 ГиБ (сверх — 507): запас под WAL, индексы и свободные страницы на PVC 5Gi.
+            - name: MAX_TOTAL_BYTES
+              value: "3221225472"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

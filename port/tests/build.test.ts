@@ -2,6 +2,7 @@
 // (ни один файл сборки не совпадает по sha256 с файлом из манифеста установки); манифест «принеси свои» на месте.
 // Этап 22: дорожек музыки в выходе нет (ни сжатых — sha256 из манифеста музыки, ни .opus/.wav), манифест музыки на месте.
 // Этап 61: роликов нет (ни .mpg/.webm, ни файлов с sha256 исходников из манифеста роликов).
+// Этап 64: privacy.html — в обеих сборках, самодостаточна (tests/lib/privacy.ts), «в игру» — play.html; ссылка на неё со страницы игры.
 import { afterAll, describe, expect, it } from 'vitest';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,6 +14,7 @@ import { GAME_MANIFEST_FILE, parseGameManifest } from '../src/platform/upload.ts
 import { MUSIC_MANIFEST_FILE, parseMusicManifest } from '../src/platform/music.ts';
 import { musicManifestPath } from '../src/platform/node/music-manifest.ts';
 import { VIDEO_CLIPS } from '../src/platform/video/manifest.ts';
+import { privacyProblems } from './lib/privacy.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'theo-build-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -32,7 +34,10 @@ describe.each(['server', 'user'] as const)('сборка VITE_GAME_FILES=%s', mo
     }
     const files = walk(out);
     const rel = files.map(f => relative(out, f)).sort();
-    expect(rel.filter(f => !/^assets\/[\w-]+\.(js|css)$/.test(f))).toEqual([GAME_MANIFEST_FILE, 'index.html', MUSIC_MANIFEST_FILE, 'play.html']); // play.html — страница игры (этап 6)
+    expect(rel.filter(f => !/^assets\/[\w-]+\.(js|css)$/.test(f))).toEqual([GAME_MANIFEST_FILE, 'index.html', MUSIC_MANIFEST_FILE, 'play.html', 'privacy.html']); // play.html — страница игры (этап 6); privacy.html — этап 64
+    // этап 64: политика конфиденциальности — статическая (ни скриптов, ни внешних ресурсов), «в игру» — play.html; ссылка с игры
+    expect(privacyProblems(readFileSync(join(out, 'privacy.html'), 'utf8'), 'play.html')).toEqual([]);
+    expect(readFileSync(join(out, 'play.html'), 'utf8')).toContain('<a id="privacy-link" href="privacy.html">');
     const music = await parseMusicManifest(readFileSync(musicManifestPath(), 'utf8'));
     expect([...music.byTrack.keys()]).toEqual([2, 3, 4, 5, 6, 7, 8]);
     expect(readFileSync(join(out, MUSIC_MANIFEST_FILE), 'utf8')).toBe(readFileSync(musicManifestPath(), 'utf8'));

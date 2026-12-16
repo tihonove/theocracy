@@ -23,7 +23,11 @@ export default defineConfig({
     fs: { allow: [repo] }, // загрузчики этапа 2 лежат вне port/
   },
   preview: { host: true, port: Number(process.env.PORT ?? 4173) },
-  // две страницы: лаборатория (index.html) и игра (play.html, этап 6); для Pages — только игра
-  build: { target: 'es2022', rolldownOptions: { input: pages ? { play: page('play.html') } : { main: page('index.html'), play: page('play.html') } } },
+  // страницы: лаборатория (index.html), игра (play.html, этап 6) и политика конфиденциальности (privacy.html, этап 64 — статическая,
+  // без скриптов, ссылка «в игру» — play.html, на Pages её меняет pages-plugin.ts на ./; текст сверен с кодом —
+  // stages/64-privacy/out/assumptions.md); для Pages — игра и privacy.html
+  build: { target: 'es2022', rolldownOptions: { input: pages
+    ? { play: page('play.html'), privacy: page('privacy.html') }
+    : { main: page('index.html'), play: page('play.html'), privacy: page('privacy.html') } } },
   plugins: [gameFilesPlugin(), musicPlugin(), videoPlugin(), workPlugin(), ...(pages ? [pagesPlugin()] : [])], // musicPlugin — музыка /music/ (этап 22); videoPlugin — ролики /video/ для локального режима (этап 61, не в сборку); workPlugin — сохранения эталона из work/ для каталога лаборатории
 });

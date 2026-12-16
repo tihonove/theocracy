@@ -1,6 +1,7 @@
 // Этап 58: сайт на GitHub Pages (playwright.pages58.config.ts) — локальное превью под /theocracy/ или живой адрес (PAGES_URL).
 // Критерии 3, 4, 6 (и 5 — против живого адреса): корень /theocracy/ — страница игры: вводный блок для чужого человека и выбор
 // файлов; ошибок консоли нет, ответов ≥ 400 нет; все запросы — под подпутём, манифесты — из-под него. Во всех трёх браузерах.
+// Этап 64: privacy.html под подпутём и ссылки игра ↔ privacy (веб и ?classic) — во всех трёх браузерах.
 // Полный путь (только Chromium, критерий 6): папка установленной игры целиком (PAGES_GAME_FOLDER; по умолчанию
 // ~/workspace/theocracy/raw/installed — распакованная установка Windows, как у человека; не в git) → отчёт
 // «всё совпало» → продолжить → главное меню → Prophecy → провинция; перезагрузка — без повторной загрузки (IndexedDB).
@@ -65,6 +66,44 @@ test('корень сайта — страница игры: вводный бл
   expect(own.length).toBeGreaterThan(2);
   expect(own.filter(u => !new URL(u).pathname.startsWith(base.pathname))).toEqual([]);
 });
+
+// Этап 64: политика конфиденциальности под подпутём — /theocracy/privacy.html: самодостаточна (запрос — только сама страница, без
+// скриптов), 360 px — без горизонтальной прокрутки; со страницы игры (веб и ?classic) — ссылка на неё, с неё «в игру» — корень сайта.
+test('privacy.html под подпутём: только сама страница, без скриптов; 360 px — без горизонтальной прокрутки', async ({ page, baseURL }) => {
+  const w = watch(page);
+  await page.setViewportSize({ width: 360, height: 740 }); // число: ширина телефона
+  await page.goto('privacy.html');
+  await expect(page.locator('#en h1')).toHaveText('Privacy Policy — Theocracy web port');
+  await expect(page.locator('#ru h1')).toHaveText('Политика конфиденциальности — веб-порт Theocracy');
+  await expect(page.locator('#game-link')).toHaveAttribute('href', './');
+  await page.waitForTimeout(300); // число: дать дойти поздним запросам, если бы они были
+  const sc = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+  expect(sc.sw, 'горизонтальная прокрутка на 360 px').toBeLessThanOrEqual(sc.cw);
+  expect(await page.locator('script').count()).toBe(0);
+  expect(w.errors).toEqual([]);
+  expect(w.bad).toEqual([]);
+  expect(w.urls).toEqual([new URL('privacy.html', baseURL).href]);
+});
+
+for (const q of ['', '?classic']) {
+  test(`страница игры (${q || 'веб'}): ссылка «privacy» → privacy.html под подпутём → «в игру» → корень сайта`, async ({ page, baseURL }) => {
+    const w = watch(page);
+    const base = new URL(baseURL!);
+    await page.goto('./' + q);
+    const link = page.locator('#privacy-link');
+    await link.scrollIntoViewIfNeeded();
+    await expect(link).toBeVisible();
+    await link.click();
+    await expect(page).toHaveURL(new URL('privacy.html', base).href);
+    await expect(page.locator('#en h1')).toBeVisible();
+    await page.locator('#game-link').click();
+    await expect(page).toHaveURL(base.href);
+    await expect(page.locator('#screen')).toBeAttached();
+    await expect(page.locator('#intro')).toBeVisible({ timeout: 30_000 }); // корень сайта — страница игры (без файлов — вводный блок)
+    expect(w.bad).toEqual([]);
+    expect(w.urls.filter(u => !u.startsWith('blob:') && !u.startsWith('data:') && !(new URL(u).origin === base.origin && new URL(u).pathname.startsWith(base.pathname)))).toEqual([]);
+  });
+}
 
 test('корень хоста (вне подпути) — 404, как на Pages (только локальное превью)', async ({ request, baseURL }) => {
   test.skip(!!process.env.PAGES_URL, 'живой сайт: корень хоста — чужой (сайт пользователя GitHub), не проверяем');

@@ -1,0 +1,20 @@
+{
+  "name": "theocracy-cloud-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Облачные сохранения Theocracy: вход через Google, слоты сохранений (SQLite)",
+  "type": "module",
+  "engines": { "node": ">=26" },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "coverage": "node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-coverage-include-all --test-coverage-exclude=\"src/main.ts\" --test-coverage-lines=90 \"test/**/*.test.ts\"",
+    "check": "npm run typecheck && npm run coverage",
+    "dev:idp": "node scripts/dev-idp.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}
