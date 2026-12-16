@@ -1449,10 +1449,13 @@ export class AppSession {
 
   /** Этап 57: экран Realm и его окна (Storage, Diplomacy, Trade, Settings, приказы, выход) — не титры, не конец партии,
    *  не брифинг миссии поверх. Province Info (и из Realm, и из Transportation Panel) — картинка во весь экран 800×600 со своими
-   *  полосами и углами: она, как Province Info из провинции (этап 53), — по центру с чёрными полями. */
+   *  полосами и углами: она, как Province Info из провинции (этап 53), — по центру с чёрными полями.
+   *  Этап 66 (замечание 32): итоги боя — тоже. Бой кончился выходом из провинции (shellToRealm): экран уже Realm, а окно
+   *  cVOBattleStat (своя картинка 800×600) ещё открыто; широкий Realm резал его строки полос (cuts) и клал камень по бокам. */
   private isRealmScreen(): boolean {
     const rp = this.shell.realmPanels;
-    return this.shell.screen === 'realm' && !this.credits && !this.gameOver && !this.missionWins.info && rp?.info == null && rp?.tradeInfo == null;
+    return this.shell.screen === 'realm' && !this.credits && !this.gameOver && !this.missionWins.info && rp?.info == null && rp?.tradeInfo == null
+      && !this.shell.windows?.battleStat;
   }
 
   /** Этап 53: окна поверх широкой провинции — «через черновик» (design.md §2): середина 800×600 широкого кадра — в this.frame,
