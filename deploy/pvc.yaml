@@ -1,0 +1,12 @@
+# База SQLite. local-path: данные на диске ноды, резервных копий нет; удаление PVC или проекта стирает данные.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+spec:
+  storageClassName: local-path
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi

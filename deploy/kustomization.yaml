@@ -1,0 +1,15 @@
+# Манифесты сервера облачных сохранений (этап 65). Flux следит за ./deploy в main (регистрация — apps/theocracy.yaml
+# в tihonove/tihonove.dev-apps). Коммит в эту папку — деплой; git revert — откат. Порядок выкладки — stages/65-cloud-server/out/ops.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+images:
+  - name: app
+    newName: ghcr.io/tihonove/theocracy
+    # PENDING — заглушка до первой сборки образа. Настоящий тег (8 знаков SHA) ставит менеджер спринта:
+    #   cd deploy && kustomize edit set image app=ghcr.io/tihonove/theocracy:<sha8>
+    newTag: PENDING
