@@ -57,6 +57,7 @@ import { FB50_STATES } from './feedback-50.ts';
 import { FB38B_STATES } from './feedback-38b.ts';
 import { FB47_STATES } from './feedback-47.ts';
 import { FB48_STATES } from './feedback-48.ts';
+import { FB66_STATES } from './feedback-66.ts';
 import { TAILS3_STATES } from './tails3.ts';
 import { SOUND40_STATES } from './sound-40.ts';
 import { TAILS3_MAGIC_STATES } from './tails3-magic.ts';
@@ -391,6 +392,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FB39C_STATES, // этап 39, В: states/built/feedback-39c.ts (выход: mode 3 — предмет, вместимость хижины; приказ и Escape в одном такте — стройка)
   ...FB50_STATES, // этап 50, К: states/built/feedback-50.ts (солдат в чужой хижине выходит сам; вход экономики по местам)
   ...FB48_STATES, // этап 48, замечание 25: states/built/feedback-48.ts (груз отряда лам при входе: на ламах; стройка с лам; лама в складе; выход лагерем)
+  ...FB66_STATES, // этап 66, замечание 33: states/built/feedback-66.ts (караван рабов вошёл палаткой — при входе рабы выходят из палатки)
   ...K51_STATES, // этап 51, кусок К: states/built/k51.ts (Store1 / Farm1 в руке — вид tent-hand, type=тип)
 ];
 
