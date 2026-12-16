@@ -1,0 +1,30 @@
+# Этап 68: сохранение с сообщениями в полосе Realm (после menu, prophecy, province): время до упора, ждать два
+# provMESSAGE, сразу Save (окно модально — полоса стоит, сообщение не истекает) → слот 1 → Ok. В save/save00.tsg — непустой realm.msgBar и счётчик cProvince +0x40aa8.
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 310 14
+down
+sleep 0.2
+move 350 14
+sleep 0.2
+move 395 14
+sleep 0.2
+up
+sleep 0.3
+click 277 13
+move 120 13
+wait_log "provMESSAGE" 120
+wait_log "provMESSAGE" 60
+click 120 13
+wait_log "^Saving Game" 5
+sleep 1
+click 400 156
+sleep 1
+click 364 330
+wait_log "^save: save/save00.tsg" 30
+wait_log "^Saving OK" 30
+sleep 1
+move 760 300
+sleep 1.5
+shot s-saved

@@ -1,0 +1,47 @@
+# Этап 68: сколько живёт сообщение на полосе Realm и мерцание (после menu, prophecy, province). Ничего не трогать после
+# первого provMESSAGE: кадры каждые ~2 с.
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 310 14
+down
+sleep 0.2
+move 350 14
+sleep 0.2
+move 395 14
+sleep 0.2
+up
+sleep 0.3
+click 277 13
+move 760 300
+wait_log "provMESSAGE" 120
+mark msg
+shot l00
+sleep 2
+shot l02
+sleep 2
+shot l04
+sleep 2
+shot l06
+sleep 2
+shot l08
+sleep 2
+shot l10
+sleep 2
+shot l12
+sleep 2
+shot l14
+sleep 2
+shot l16
+sleep 2
+shot l18
+sleep 2
+shot l20
+sleep 5
+shot l25
+sleep 5
+shot l30
+sleep 10
+shot l40
+sleep 20
+shot l60

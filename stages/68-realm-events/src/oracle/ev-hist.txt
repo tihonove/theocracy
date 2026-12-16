@@ -1,0 +1,43 @@
+# Этап 68: окно Message History (после menu, prophecy, province). На эталоне (Xvfb) сообщение живёт ~1 с — кнопку письма
+# жмём сразу после provMESSAGE. Первое (Unemployed workers): кнопка → окно, Return. Второе (Starving): клавиша l → окно,
+# щелчок по первой строке → вход в провинцию, Escape → Realm.
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 310 14
+down
+sleep 0.2
+move 350 14
+sleep 0.2
+move 395 14
+sleep 0.2
+up
+sleep 0.3
+click 277 13
+move 182 587
+wait_log "provMESSAGE" 120
+click 182 587
+sleep 0.8
+shot h1
+move 600 200
+sleep 0.5
+shot h2
+key Return
+sleep 0.6
+shot h-ret
+wait_log "provMESSAGE" 60
+key l
+sleep 0.8
+shot h3
+click 200 146
+sleep 1
+shot h-click
+wait_log "Shell Changed to Province Shell" 15
+sleep 2
+shot h-prov
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 1
+move 760 300
+sleep 1
+shot h-back
