@@ -5,8 +5,8 @@
 // Escape — люди палатки выходят отрядом (FUN_081fa220). Дальше — то, что игрок делает в Realm: «Go There And Enter» (unitTent)
 // в свою 25 и сутки — отряд входит палаткой в (0, 0). Модуль `states` — слой sim: знает только ядро.
 import {
-  addToSlots, BUILDING_TYPES, createRunner, menOf, readSave, saveGame, startNewGame,
-  type Command, type GameState, type Runner,
+  addManToList, addToSlots, BUILDING_TYPES, createManObject, createRunner, manIndexAllocator, menOf, readSave, saveGame, startNewGame,
+  type Command, type GameState, type Man, type Runner,
 } from '../../src/core/index.ts';
 import type { BuildEnv, BuiltState } from './index.ts';
 
@@ -67,7 +67,7 @@ const UNIT_TRIBE = 4; // число: поле записи cRealmUnit — пле
 
 const look = 'Смотреть: view=play (Realm), cmd=enterProvince:province=25 — вид провинции; палатка у центра 25 (Tent-Placer).';
 
-export const FB66_STATES: readonly BuiltState[] = [
+const FB66_33: readonly BuiltState[] = [
   {
     id: 'fb66-slaves-unit',
     title: 'Караван из 39 рабов (вышли лагерем) ждёт в городе 25, Realm (замечание 33)',
@@ -86,3 +86,46 @@ export const FB66_STATES: readonly BuiltState[] = [
     build: (s, env) => new Run(s, env).camp().enter().done,
   },
 ];
+
+// Замечание 34 (stages/66-feedback-14/out/research-34.md): «ламами без своего погонщика можно управлять». Новая партия → в 25
+// «консольные» ламы (как `man lama 0 1` ×5 записи эталона x34-lamas, stages/66-feedback-14/src/oracle34.py) — одиночки без
+// командира; во втором состоянии ещё погонщик (`man lamadriver 0 1`) и группа (клавиша G: у лам leader = погонщик).
+export const FB66_LAMAS = 5; // число: лам — как `man lama 0 1` ×5 записи эталона x34-lamas
+const LAMA = 28, DRIVER = 30; // число: касты лама, погонщик (CASTES)
+
+function lamas(start: GameState, env: BuildEnv | undefined, driver: boolean): GameState {
+  if (!env?.play) throw new Error('состояние этапа 66: нужен env.play (модули игры; каталог лаборатории даёт его сам)');
+  const s = startNewGame(start);
+  const p = s.save.game.realm.provinces.items[HOME], idx = manIndexAllocator(s.save);
+  const mk = (c: number): Man => createManObject(c, TRIBE, idx(), s.save.game.tribes[TRIBE].unkRect, env.params, s.rng.main);
+  const ls = Array.from({ length: FB66_LAMAS }, () => mk(LAMA));
+  if (driver) {
+    const d = mk(DRIVER);
+    addManToList(p.men[TRIBE], d);
+    p.men[TRIBE].groups.find(g => g.leader === d)!.members.push(...ls);
+  } else for (const m of ls) addManToList(p.men[TRIBE], m);
+  s.save = readSave(saveGame(s));
+  return s;
+}
+
+const lookLamas = 'Смотреть: view=play, cmd=enterProvince:province=25 — ламы у центра 25; рамкой выделить лам, правый щелчок по земле.';
+
+const FB66_34: readonly BuiltState[] = [
+  {
+    id: 'fb66-lamas-alone',
+    title: `${FB66_LAMAS} лам без погонщика в 25 — на приказ «идти» стоят (замечание 34)`,
+    description: `Новая партия, в 25 ${FB66_LAMAS} «консольных» лам (\`man lama 0 1\` эталона) — одиночки, командира нет. ` +
+      'Выделить и отправить: у оригинала стоят — cMan_Lama::vslot52 0x8240240 каждый кадр гасит приказ Man_GoToWork ' +
+      '(без командира и не в простое) ✅ запись x34-lamas. До правки этапа 66 шли. ' + lookLamas,
+    build: (s, env) => lamas(s, env, false),
+  },
+  {
+    id: 'fb66-lamas-driver',
+    title: `${FB66_LAMAS} лам с погонщиком в 25 — на приказ идут (замечание 34)`,
+    description: `Как fb66-lamas-alone, и погонщик (\`man lamadriver 0 1\`), ламы — его отряд (клавиша G эталона: leader = ` +
+      'погонщик). Выделить ламу (или всех) и отправить — идут ✅ запись x34-lamas. ' + lookLamas,
+    build: (s, env) => lamas(s, env, true),
+  },
+];
+
+export const FB66_STATES: readonly BuiltState[] = [...FB66_33, ...FB66_34];

@@ -6,7 +6,7 @@
 //   в) вход в постройку вне реального режима (cProvince::vslot35) — с проверкой мест cBuilding::vslot7 (menInside < room);
 //   г) мест у палатки 500 и дорожного камня 50000 — числа конструкторов (cBld_Tent 0x827af40, cBld_RoadStone).
 import { describe, expect, it } from 'vitest';
-import { BUILDING_TYPES, paramsFromSelap, SELAP_PATH, subcellBits, type Building } from '../src/core/index.ts';
+import { BUILDING_TYPES, paramsFromSelap, SELAP_PATH, subcellBits, type Building, type Man } from '../src/core/index.ts';
 import { emuModeAll, gridFor, liveOf, manDie, MODE, moveCtx, STATUS, step } from '../src/combat/index.ts';
 import { roomOf } from '../src/economy/index.ts';
 import { setMaster } from '../src/combat/jaguar.ts';
@@ -36,6 +36,13 @@ const AXE = 15; // число: Axe of Nature (тип предмета)
 // поле больше рамки «малой карты» ReplaceToSmallMap ([0x14, W − 0x14) × [0x28, H − 0x28) клеток карты): иначе выход убивает
 const BIG_W = 120, BIG_H = 160; // число: клеток карты
 const IX = 130, IY = 190, MX = 150, MY = 200; // число: клетки людей предмета и мечника (внутри рамки)
+
+/** Член отряда погонщика: из одиночек — в группу командира `d` (у ламы leader = погонщик, клавиша G). */
+function toDriver(f: Field, m: Man, d: Man): void {
+  const l = f.s.save.game.realm.provinces.items[f.province].men[m.tribe];
+  l.singles.splice(l.singles.indexOf(m), 1);
+  l.groups.find(g => g.leader === d)!.members.push(m);
+}
 
 describe('п. 12а: раб при выходе — cMan_Slave::vslot61 (картинка груза 0)', () => {
   it('у раба +0xb1 := 0, у не-раба картинка остаётся; у мёртвого — не трогается', () => {
@@ -83,6 +90,8 @@ describe('п. 12б: mode 3 «подобрать» при выходе — пер
       const m = put(f, caste, MX, MY);
       // ягуар без хозяина дичает (FollowMaster 0x823f5c0, этап 41) — у ягуара игрока хозяин есть (жрец Nature6), рядом
       if (caste === 'Jaguar') setMaster(m, put(f, 'Swordsman', MX + 2, MY)); // число: соседняя клетка
+      // лама без командира приказ не держит (cMan_Lama::vslot52 0x8240240 → Man_GoToWork, этап 66, замечание 34) — в отряд погонщика
+      if (caste === 'Lama') toDriver(f, m, put(f, 'LamaDriver', MX + 2, MY)); // число: соседняя клетка
       frame(f, [{ type: 'manPickUp', tribe: 0, province: f.province, men: [m.index], item: o.index }]);
       frame(f);
       leave(f);

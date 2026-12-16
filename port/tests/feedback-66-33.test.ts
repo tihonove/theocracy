@@ -80,7 +80,7 @@ const placed = (men: readonly Man[]) => men.map(m => [m.index, m.x, m.y, m.unkF8
 describe('замечание 33: рабы каравана при входе в свою провинцию выходят из палатки', () => {
   it('состояния воспроизведения — в каталоге (built/fb66-*); рабы — те, что в записи эталона', () => {
     for (const b of FB66_STATES) expect(BUILT_STATES).toContain(b);
-    expect(FB66_STATES.map(b => b.id)).toEqual(['fb66-slaves-unit', 'fb66-caravan-slaves']);
+    expect(FB66_STATES.map(b => b.id)).toEqual(['fb66-slaves-unit', 'fb66-caravan-slaves', 'fb66-lamas-alone', 'fb66-lamas-driver']); // 34 — этап 66, ламы
     expect(REC.before.men.map(r => r[0])).toEqual(FB66_SLAVES);
   });
 
