@@ -1,0 +1,79 @@
+# Замечание 33 (этап 66): рабы каравана при входе в свою провинцию. Как tent-own2.txt этапа 35 (там — бойцы), но в лагерь
+# заходят РАБЫ (справа от храма на старте 25): лагерь у рабов → рамка вокруг рабов → правый клик по палатке → Escape → Realm:
+# отряд → правый клик по своей 25 → кнопка 2 (Tent, cUCMDTenting) → Pause, время → Pause → Save (слот 1, before) →
+# вход в 25 (палатка, люди) → кадр → Escape → Save (слот 2, after).
+move 470 480
+sleep 0.5
+key l
+sleep 0.5
+click 470 480
+sleep 1
+shot camp-placed
+move 570 228
+sleep 0.2
+down
+sleep 0.2
+move 700 330
+sleep 0.2
+move 798 425
+sleep 0.2
+up
+sleep 1
+shot slaves-selected
+rclick 460 470
+sleep 25
+shot camp-in
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 760 300
+sleep 1
+shot realm-unit
+click 421 352
+sleep 0.7
+shot unit-selected
+rclick 421 355
+sleep 0.7
+shot unitcmd
+click 285 165
+sleep 0.7
+shot tent-ordered
+mark pause-run
+click 277 13
+sleep 3
+click 277 13
+sleep 1
+click 120 13
+wait_log "^Saving Game" 5
+sleep 1
+click 400 156
+sleep 1
+click 364 330
+wait_log "^save: save/save00.tsg" 30
+wait_log "^Saving OK" 30
+sleep 1
+move 760 300
+sleep 1
+shot before-enter
+rclick 421 352
+wait_log "Tent Placed" 20
+wait_log "Shell Changed to Province" 20
+sleep 0.5
+shot entered
+sleep 3
+shot entered-3s
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+click 120 13
+wait_log "^Saving Game" 5
+sleep 1
+click 400 187
+sleep 1
+click 364 330
+wait_log "^save: save/save01.tsg" 30
+wait_log "^Saving OK" 30
+sleep 1
+move 760 300
+sleep 1
+shot after-exit

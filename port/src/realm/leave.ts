@@ -4,7 +4,7 @@
 // (workers, cBld_Tent::vslot57 — живые лидеры/одиночки, члены — если в той же постройке) — в отряд; пустой — удаляется;
 // иначе пересчёт и стоянка в городе провинции. Палатка затем убирается из провинции (тип 0x34).
 
-import { BUILDING_TYPES, type GameState, type Man, type SimContext } from '../core/index.ts';
+import { BUILDING_TYPES, menOf, type GameState, type Man, type ManList, type SimContext } from '../core/index.ts';
 import { CMD, alive, newCmd, newUnit } from './model.ts';
 import { crossInDir } from './route.ts';
 import { park, recount, countIn } from './units.ts';
@@ -62,5 +62,23 @@ export function provinceLeave(s: GameState, prov: number, ctx: SimContext): void
     park(rc, p.town, u);
     ctx.emit({ type: 'unitCreated', unit: realm.realmUnits.items.length - 1, tribe, province: prov });
   });
+  const dead = new Set(tents.map(bi => p.buildings[bi].index));
   for (const bi of tents.reverse()) p.buildings.splice(bi, 1);
+  dropHandles(s, p, dead);
+}
+
+/** Палатка выхода у оригинала не удаляется сразу: FUN_081fa220 вынимает её из списка построек и ставит +0x19 = 1 («мертва»);
+ *  хэндлы на неё у людей (место работы cWorker +0x20c — раб, назначенный в лагерь приказом «в здание», cProvince::vslot60;
+ *  +0x100 — «вышел из постройки») читаются FUN_080bb2f0, а он у мёртвой постройки хэндл обнуляет (FUN_080bb340) и даёт 0 📖.
+ *  ✅ эталон f66-33-slaves-tent (этап 66, замечание 33): у 39 рабов, вошедших палаткой, место работы 0 (save00.tsg). В порте
+ *  постройки по хэндлу нет — обнуляем хэндлы сразу; иначе новая палатка с тем же (первым свободным) номером «оживляла» место
+ *  работы, и рабы при входе в провинцию возвращались в палатку (core/placemen.ts, проходы работников). */
+function dropHandles(s: GameState, p: { men: readonly ManList[] }, dead: ReadonlySet<number>): void {
+  if (!dead.size) return;
+  const drop = (m: Man) => {
+    if (m.workBuilding !== undefined && dead.has(m.workBuilding)) m.workBuilding = 0;
+    if (dead.has(m.unk100)) m.unk100 = 0;
+  };
+  for (const l of p.men) if (l) menOf(l).forEach(drop);
+  for (const u of s.save.game.realm.realmUnits.items) menOf(u.men).forEach(drop);
 }
