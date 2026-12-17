@@ -7,8 +7,11 @@
 //    с меткой; на втором вошёл тем же аккаунтом → сохранение в окне Load и загружается; перезагрузка не разлогинивает и не грузит
 //    скрипт Google; выход — токен отозван, сохранения на месте;
 //  - веб-режим: вход, удаление аккаунта (с подтверждением) — слоты на сервере удалены, локальные на месте;
-//  - сбой загрузки скрипта Google — сообщение, игра идёт.
+//  - сбой загрузки скрипта Google — сообщение, игра идёт;
+//  - конфликт через интерфейс: обе кнопки, «взять из облака» (резерв скачивается файлом) и «оставить мою»;
+//  - сервер облака лежит при открытии страницы с входом — игра стартует и играется, ошибка в блоке; поднялся — «Синхронизировать».
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { settled } from './helpers/wait.ts';
 
 const API = 'http://localhost:5192', IDP = 'http://127.0.0.1:5193', GIS = 'https://accounts.google.com/gsi/client';
@@ -198,6 +201,75 @@ test('скрипт Google не загрузился: сообщение, игр�
   await expect(d.page.locator('#cloud button[data-act="signin"]')).toBeVisible();
   await clickAt(d.page, 60, 261); // Prophecy — игра отвечает
   await expect(screen(d.page)).toHaveAttribute('data-screen', 'intro');
+  expect(d.errors).toEqual([]);
+  await d.ctx.close();
+});
+
+const b64 = (s: string) => Buffer.from(s).toString('base64');
+const putSlot = (page: Page, n: number, text: string) => page.evaluate(async ([n, text]) => {
+  const theo = (window as never as { theo: { saves: { putMany(f: [string, Uint8Array][]): Promise<void> } } }).theo;
+  await theo.saves.putMany([[`save/save${String(n).padStart(2, '0')}.tsg`, new TextEncoder().encode(text)]]);
+}, [n, text] as const);
+/** «Другое устройство» пишет слот прямо в API (If-Match — текущая версия облака). */
+async function otherDevice(tok: string, n: number, text: string) {
+  const list = await (await api('/v1/slots', tok)).json() as { slots: { slot: number; version: string }[] };
+  const v = list.slots.find(s => s.slot === n)!.version;
+  const r = await fetch(`${API}/v1/slots/${n}`, { method: 'PUT', headers: { Authorization: `Bearer ${tok}`, 'If-Match': `"${v}"` }, body: text });
+  expect(r.status).toBe(200);
+}
+
+test('конфликт в интерфейсе: обе версии видны; «Взять из облака» (резерв скачивается) и «Оставить мою» — ничего не теряется', async ({ browser }) => {
+  const d = await device(browser, `e2e-conflict-${Date.now()}`);
+  await open(d.page, '?classic');
+  await signIn(d.page);
+  const t = await token(d.page);
+  await putSlot(d.page, 2, 'v1 local'); await idle(d.page);
+  // развилка 1: облако изменилось на «другом устройстве», здесь — тоже → конфликт; «Взять из облака»
+  await otherDevice(t, 2, 'v2 cloud');
+  await putSlot(d.page, 2, 'v3 mine'); await idle(d.page);
+  const li = d.page.locator('#cloud-issues li.cloud-conflict[data-slot="2"]');
+  await expect(li).toContainText('конфликт');
+  await expect(li.locator('button[data-act="keep"]')).toHaveText('Оставить мою');
+  await expect(li.locator('button[data-act="take"]')).toHaveText('Взять из облака');
+  await li.locator('button[data-act="take"]').click(); await idle(d.page);
+  await expect(li).toHaveCount(0);
+  expect(await d.page.evaluate(() => (window as never as Theo).__theo.slot(2))).toBe(b64('v2 cloud'));
+  const dl = d.page.waitForEvent('download');
+  await d.page.locator('#cloud-backups button[data-act="backup"][data-slot="2"]').click();
+  const file = await dl;
+  expect(file.suggestedFilename()).toBe('save02-backup.tsg');
+  expect(readFileSync((await file.path())!, 'utf8')).toBe('v3 mine'); // проигравшая копия — в резерве
+  // развилка 2: снова обе правки → «Оставить мою» — в облаке моя версия
+  await otherDevice(t, 2, 'v4 cloud');
+  await putSlot(d.page, 2, 'v5 mine'); await idle(d.page);
+  await expect(li).toHaveCount(1);
+  await li.locator('button[data-act="keep"]').click(); await idle(d.page);
+  await expect(li).toHaveCount(0);
+  expect(await (await api('/v1/slots/2', t)).text()).toBe('v5 mine');
+  expect(await cloud(d.page)).toMatchObject({ signedIn: true, error: null, issues: [] });
+  expect(d.errors).toEqual([]);
+  await d.ctx.close();
+});
+
+test('сервер облака недоступен при открытии страницы с входом: игра стартует и играется, в блоке ошибка; сервер вернулся — «Синхронизировать»', async ({ browser }) => {
+  const d = await device(browser, `e2e-down-${Date.now()}`);
+  await open(d.page, '?classic');
+  await signIn(d.page);
+  await d.ctx.route(`${API}/**`, r => r.abort('connectionrefused')); // «сервер лежит»
+  await d.page.reload();
+  await expect(screen(d.page)).toHaveAttribute('data-screen', 'menu', { timeout: 90_000 });
+  await idle(d.page);
+  await expect(d.page.locator('#cloud')).toHaveAttribute('data-signed-in', 'true'); // вход не теряется из-за сбоя
+  await expect(d.page.locator('#cloud-error')).toContainText('недоступен');
+  await clickAt(d.page, 60, 261); // Prophecy — игра отвечает
+  await expect(screen(d.page)).toHaveAttribute('data-screen', 'intro');
+  await clickAt(d.page, 464, 537); // Ok → провинция
+  await expect(screen(d.page)).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
+  await d.ctx.unroute(`${API}/**`); // сервер вернулся
+  await d.page.locator('#cloud button[data-act="sync"]').click();
+  await idle(d.page);
+  await expect(d.page.locator('#cloud-error')).toHaveCount(0);
+  expect(await cloud(d.page)).toMatchObject({ signedIn: true, error: null });
   expect(d.errors).toEqual([]);
   await d.ctx.close();
 });

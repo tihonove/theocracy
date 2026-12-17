@@ -5,9 +5,9 @@
 // офлайн и повтор, «без токена — ни одного запроса», выход, удаление аккаунта, «локальное не удаляется», вход переживает
 // перезагрузку. Правила — api.md §8. На боевой сервер не ходит.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { cloudServer, devIdp, type CloudServer, type Idp } from '../lib/cloud-server.ts';
 import { CloudSync, errorText, type LocalSlots, type Timers } from '../../src/platform/cloud/sync.ts';
 import { CloudApi, CloudError, type FetchFn } from '../../src/platform/cloud/api.ts';
@@ -454,6 +454,15 @@ describe('части клиента', () => {
     expect(CLOUD_DEFAULTS.api).toBe('https://theocracy.tihonove.dev');
     expect(cloudConfig({ VITE_CLOUD_API: ' http://localhost:5192/ ', VITE_GOOGLE_CLIENT_ID: 'id' })).toMatchObject({ api: 'http://localhost:5192', clientId: 'id' });
     expect(cloudConfig({ VITE_CLOUD_API: '' }).api).toBe(CLOUD_DEFAULTS.api);
+  });
+
+  it('один файл настроек: боевой адрес, Client ID и адрес скрипта Google в src/ — только в platform/cloud/config.ts', () => {
+    const src = new URL('../../src/', import.meta.url).pathname;
+    const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
+    const needles = [CLOUD_DEFAULTS.api, 'theocracy.tihonove.dev', CLOUD_DEFAULTS.clientId, '936100227183', CLOUD_DEFAULTS.gisUrl, 'localhost:5192'];
+    const hits = walk(src).filter(f => /\.(ts|js|html)$/.test(f)).flatMap(f => needles.filter(n => readFileSync(f, 'utf8').includes(n)).map(n => `${relative(src, f)}: ${n}`));
+    expect(hits.filter(h => !h.startsWith('platform/cloud/config.ts:'))).toEqual([]);
+    expect(hits.length).toBeGreaterThanOrEqual(3); // боевой адрес, Client ID, скрипт Google — в config.ts (иначе тест ничего не проверяет)
   });
 
   it('webKv: localStorage; сбой хранилища — память до перезагрузки; без localStorage — память', () => {

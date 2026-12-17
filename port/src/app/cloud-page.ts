@@ -40,6 +40,17 @@ export function bootCloud(raw: FileStore, el: HTMLElement, env: Record<string, s
   const draw = () => render(sync.status());
 
   const signIn = async () => {
+    // Отладочный вход — только дев-сервер vite (import.meta.env.DEV; в сборках сайта ветка вырезается — tests/pages-build.test.ts):
+    // VITE_CLOUD_DEV_IDP — адрес подставного «Google» этапа 65 (server/scripts/dev-idp.ts); ID-токен — его /token?sub=…, без GIS.
+    if (import.meta.env.DEV && import.meta.env.VITE_CLOUD_DEV_IDP) {
+      const sub = window.prompt('Отладочный вход (дев-сервер, подставной Google): sub аккаунта', 'dev-user-1');
+      if (!sub) return;
+      try {
+        const r = await fetch(`${import.meta.env.VITE_CLOUD_DEV_IDP}/token?sub=${encodeURIComponent(sub)}`);
+        await sync.signIn(((await r.json()) as { credential: string }).credential);
+      } catch (e) { gis.error = e instanceof Error ? e.message : String(e); draw(); }
+      return;
+    }
     gis.loading = true; gis.error = null; draw();
     try {
       gisId = await loadGis(cfg.gisUrl, cfg.requestTimeoutMs);
