@@ -10,9 +10,14 @@
 // cMan::Paint 0x8099c00 (ближний вид, видимый человек, FUN_08099a30 = 0): точка рисования = центр клетки + сдвиг идущего
 // FUN_080997e0 (core walkShift; ✅ спрайт — запись эталона stages/18-feedback/out/original.md, 313 кадров; выделение, знак
 // и предмет — 📖 та же точка local_4c/local_48); от неё:
-//   1. выделение — data/8/select.raw (cGD vslot 0x30, ключ 0) в (центр − (12, 24)); у Dragonkiller — selectdragonkiller.raw
-//      в (центр − (20, 6)); выделенный в отряде — тот же рисунок полупрозрачно (vslot 0x20, alfa). Признак выделения
-//      оригинал хранит в объекте человека (+0xf8 бит 7) и отряда; в порте — в состоянии оболочки (ShellState.selection);
+//   1. выделение — data/8/select.raw (cGD +0x30 PutBitmapAMask_I, ключ 0) в (центр − (12, 24)); у Dragonkiller —
+//      selectdragonkiller.raw в (центр − (20, 6)). Признак выделения оригинал хранит в объекте человека (+0xf8 бит 7); в порте —
+//      в состоянии оболочки (ShellState.prov.selectedMen → PeopleOptions.selected). Член отряда (каста не командирская,
+//      IS_LEADER_CASTE[+0xb3] = 0; командир +0xc есть и выделен — его +0xf8 бит 7), свой (+0xb2 = племя игрока), живой
+//      (+0x60 > 0, действие ≠ 2, ≠ 10) — тот же рисунок с тем же сдвигом, но cGD +0x20 PutBitmapAlfa_I ((экран + рисунок) >> 1,
+//      ключ 0): «тусклый кружок» (этап 69, замечание 37; ветка 0x8099c00…0x809a177 📖, кадры эталона — stages/69-hotkeys/out/
+//      research-circles.md). Эта ветка — вместо своей: член с выделенным командиром свой кружок не рисует. В дальнем виде
+//      (FUN_0809b6e0) ветки отряда нет — только свой цвет выделенного;
 //   2. знак верховного жреца (vslot 0x8c = cMan_JudasPriest*+0x210) — data/8/gl<сфера>.sp1 в (центр − (0, 20)),
 //      кадр — общий счётчик кадров экрана 0x84c76e6 (настоящее время, Д-39), режим Add (vslot 0x40);
 //   3. сам человек (cMan::vslot46 0x809b340): картинка набора касты PTR_DAT_084c9ee0[каста +0xb3] → вариант +0xb1
@@ -122,6 +127,9 @@ export interface PeopleOptions {
   selected?: ReadonlySet<number>;
   /** Племя игрока (выделение рисуется только у своих, cMan::Paint). */
   playerTribe?: number;
+  /** Командир члена отряда (+0xc): у кого командир выделен — тусклый кружок (этап 69). Нет — paintPeople берёт из отрядов
+   *  провинции (squadLeaders). */
+  leaderOf?: (m: Man) => Man | undefined;
   /** Рисовать только внутри этого прямоугольника (обход — по окну): для быстрой перерисовки части кадра. */
   clip?: Rect;
   /** Видит ли игрок человека — Man_IsVisibleToPlayer (fog.ts manSight): 0, 1 (полупрозрачно), 2 (не рисуется, не
@@ -139,6 +147,25 @@ export function manShift(m: Man, pose: ManPose | undefined): Pt {
   return walkShift({ doing: m.doing, dir: pose.dir }, { frame: pose.step, endFrame: pose.endFrame, stepAcc: pose.stepAcc ?? 0 });
 }
 
+/** Кружок выделения под человеком (cMan::Paint 0x8099c00): 'own' — выделен сам (cGD +0x30, ключ), 'squad' — член отряда
+ *  выделенного командира (cGD +0x20, полупрозрачно), null — нет. Обе ветки — только свой и живой (+0x60 > 0, действие ≠ 2, ≠ 10). */
+export function selectRing(m: Man, o: Pick<PeopleOptions, 'selected' | 'playerTribe' | 'leaderOf'>): 'own' | 'squad' | null {
+  if (!o.selected || m.tribe !== (o.playerTribe ?? m.tribe)) return null;
+  if (!(m.cur[0] > 0) || m.doing === DOING_DYING || m.doing === DOING_GHOST) return null;
+  if (!IS_LEADER_CASTE[m.casteField]) { // ветка отряда: IS_LEADER_CASTE[+0xb3] = 0, командир +0xc выделен
+    const l = o.leaderOf?.(m);
+    if (l && o.selected.has(l.index)) return 'squad';
+  }
+  return o.selected.has(m.index) ? 'own' : null;
+}
+
+/** Командир каждого члена отряда (+0xc): отряды списков всех племён провинции. */
+export function squadLeaders(p: Province): (m: Man) => Man | undefined {
+  const lead = new Map<Man, Man>();
+  for (const l of p.men) for (const g of l.groups) for (const x of g.members) lead.set(x, g.leader);
+  return m => lead.get(m);
+}
+
 /** Нарисовать одного человека: центр клетки на экране — `cell` (cMan::Paint 0x8099c00: точка = центр + сдвиг идущего). */
 export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, o: PeopleOptions = {}): void {
   if (m.doing === DOING_GHOST) return;
@@ -146,9 +173,10 @@ export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, 
   if (sight >= SIGHT_NONE) return; // cMan::Paint: uVar3 = 2 — ничего (выделение — только у своих, они всегда видны)
   const mode = sight === SIGHT_HIDDEN ? 'alfa' : 'key'; // vslot47 (cGD +0x3c) / vslot46 (+0x34)
   const pose = o.pose?.(m), sh = manShift(m, pose), c = { x: cell.x + sh.x, y: cell.y + sh.y };
-  if (o.selected?.has(m.index) && m.tribe === (o.playerTribe ?? m.tribe) && m.cur[0] > 0) {
-    const dk = m.caste === CASTE_DRAGONKILLER, file = dk ? SELECT_DK_RAW : SELECT_RAW, off = dk ? SELECT_DK_OFF : SELECT_OFF;
-    if (res.has(file)) { const img = res.image(file); blit(f, img, c.x - off.x, c.y - off.y, img.pal, 'key', win); }
+  const ring = selectRing(m, o);
+  if (ring) {
+    const dk = m.casteField === CASTE_DRAGONKILLER, file = dk ? SELECT_DK_RAW : SELECT_RAW, off = dk ? SELECT_DK_OFF : SELECT_OFF;
+    if (res.has(file)) { const img = res.image(file); blit(f, img, c.x - off.x, c.y - off.y, img.pal, ring === 'squad' ? 'alfa' : 'key', win); }
   }
   if (PRIEST_CASTES.has(m.caste) && m.isHighPriest && res.has(SPHERE_GLYPHS[m.sphere] ?? '')) {
     const g = res.sprite(SPHERE_GLYPHS[m.sphere]), fr = g.sprite.frames[0];
@@ -202,9 +230,10 @@ export function manCells(view: Pt, win: Rect, visit: (x: number, y: number, c: P
 export function paintPeople(f: Frame, res: Resources, p: Province, view: Pt, win: Rect, o: PeopleOptions = {}): void {
   const mm = manMatrix(menOnMap(p));
   const clip = o.clip ? intersect(win, o.clip) : win;
+  const po = o.selected?.size && !o.leaderOf ? { ...o, leaderOf: squadLeaders(p) } : o;
   manCells(view, win, (x, y, c) => {
     const m = mm.get(key(x, y));
-    if (m) paintMan(f, res, m, c, clip, o);
+    if (m) paintMan(f, res, m, c, clip, po);
   });
 }
 

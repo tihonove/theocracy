@@ -21,6 +21,7 @@ import {
   type ProvinceScreen,
 } from '../../src/view/province/index.ts';
 import { oracleFrame } from './shell-frames.ts';
+import { decodePng } from '@loaders/node/pngread.ts';
 import { workDir } from './data.ts';
 
 export const PARK = { x: 700, y: 590 }; // число: frames.py PARK — курсор на нижней полосе
@@ -81,11 +82,11 @@ function uiLayer(res: Resources, s: ProvinceScreen, params: Params): { px: Uint1
   return { px: a.px, on };
 }
 
-/** Сверить экран провинции с кадром эталона `set/frame`. */
-export async function verdict(s: ProvinceScreen, set: string, frameName: string): Promise<{ v: Verdict; frame: Frame }> {
+/** Сверить экран провинции с кадром эталона `set/frame` (work/6-shell/frames); `png` — свой путь к кадру (этап 69). */
+export async function verdict(s: ProvinceScreen, set: string, frameName: string, png?: string): Promise<{ v: Verdict; frame: Frame }> {
   const { res, params } = await provRes();
   await res.load(screenFiles(s.province));
-  const ref = to565(oracleFrame(set, frameName));
+  const ref = to565(png ? decodePng(new Uint8Array(readFileSync(png))) : oracleFrame(set, frameName));
   const win = mapWindow(s.panel), far = s.viewId === 1;
   const scale = far ? FAR : NEAR;
   const base = createFrame(), vis = screenVisibility(res, s);
