@@ -4,7 +4,7 @@
 // достраивается правкой полей, как консоль эталона `building goldsmith1` + Shift (готовая постройка). Модуль `states` — слой
 // sim: знает только ядро.
 import {
-  addManToList, addToSlots, BUILDING_TYPES, createManObject, createRunner, manIndexAllocator, readSave, saveGame, startNewGame,
+  addManToList, addToSlots, BUILDING_TYPES, CASTES, createManObject, createRunner, homeProvince, manIndexAllocator, readSave, saveGame, startNewGame,
   type Building, type Command, type GameState, type Man, type Province,
 } from '../../src/core/index.ts';
 import type { BuildEnv, BuiltState } from './index.ts';
@@ -149,3 +149,43 @@ export const FB71_STARS1_STATES: readonly BuiltState[] = [
     build: (st, env) => priestsVsFoes(st, env, [{ sphere: STARS, at: MAGIC_AT.priest }], FB71_STARS1_NEAR_FOE, undefined, 'JudasPriest'),
   },
 ];
+
+// ---------------------------------------------------------------- критерий 3, пачка S: вид заклинаний с одним спрайтом
+// (stages/71-feedback-15/out/spells.md, строки 1–3, 6, 7, 12, 15, 17–19, 31, 32; magic-view.ts — sun1Sprites…vampireSprites).
+// По состоянию на каждое исправленное заклинание: жрец (верховный — для кнопок 5–6) или вампир игрока на (118, 240), враги —
+// мечники племени 1 на клетках боя B2 (126, 241), (126, 243), (127, 243), мана 2000. Что колдовать — в описании; приказ адресом
+// лаборатории — tests/feedback-71-spells-s-lab.test.ts и out/how-to-run.md этапа.
+const SPHERE_OF = { Sun: 0, Moon: 1, Stars: 2, Nature: 3 } as const; // число: сферы Man.sphere
+/** Вампир игрока (каста Vampire / BigVampire, Daemon Touch — заклинание касты, spells.ts CASTE_SPELL) у врагов. */
+const VAMP_REASON = 3, VAMP_ALIVE = 0x10000, VAMP_DIR = 2; // число: +0xfc «стоит на карте», бит «жив», вправо — как addMan (magic.ts)
+const vampireVsFoes = (st: GameState, env: BuildEnv | undefined, name: string): GameState => {
+  const s = priestsVsFoes(st, env, []); // своих (и рабов — прототипа addMan) уже нет: человек — createManObject ядра, как Run.man
+  const p = homeProvince(s.save);
+  const m = createManObject(CASTES.indexOf(name), TRIBE, manIndexAllocator(s.save)(), s.save.game.tribes[TRIBE].unkRect, env!.params, s.rng.main);
+  Object.assign(m, { x: MAGIC_AT.priest.x, y: MAGIC_AT.priest.y, dir: VAMP_DIR, voidPosReason: VAMP_REASON, unk1a0: ((1 << TRIBE) | VAMP_ALIVE) >>> 0 });
+  addManToList(p.men[TRIBE], m);
+  return s;
+};
+const lookS = (what: string) => `Смотреть: вид magic (modules=combat=original,magic=original, cmd=enterProvince:province=25), ${what}`;
+const sStates: readonly [string, string, keyof typeof SPHERE_OF | 'Vampire' | 'BigVampire', boolean, string][] = [
+  ['sun1', 'Sun1 Sacred Fire', 'Sun', false, 'кнопка 1 по врагу (126, 241): шар летит от жреца к врагу — фазы 2–3, клетка под шаром (vslot9 0x825c5b0).'],
+  ['sun2', 'Sun2 Arms of the Father', 'Sun', false, 'кнопка 2 (сразу): огни у жреца — кадры входа (фаза 2: +16), цикла (фаза 3: % 15), выхода (фаза 4: +61), vslot9 0x825d490.'],
+  ['sun3', 'Sun3 Daemon Ball', 'Sun', false, 'кнопка 3 в клетку врага (126, 241): шар — только фаза 2, клетка под шаром (vslot9 0x825e780).'],
+  ['sun6', 'Sun6 Ring of Flame', 'Sun', true, 'кнопка 6 в клетку врага (126, 241): пламя в ЦЕЛИ (+15 px вниз), фаза 3 (vslot9 0x8261280); до этапа 71 — у жреца.'],
+  ['moon1', 'Moon1 Anger of the Moon', 'Moon', false, 'кнопка 1 по врагу: луна падает на цель, картинка на 15 px выше, ключ; клетка — под целью (vslot9 0x8262120).'],
+  ['moon6', 'Moon6 Grey Death', 'Moon', true, 'кнопка 6 (сразу): каменные воины рядом; сам объект не рисует ничего (vslot9 0x82668c0 пуст); до этапа 71 — анимация у жреца.'],
+  ['stars3', 'Stars3 Night Vortex', 'Stars', false, 'кнопка 3 в клетку врага: вихрь (два спрайта, фаза 2), клетка под вихрем (vslot9 0x8268cc0).'],
+  ['stars5', 'Stars5 Eyes of the Snake', 'Stars', true, 'кнопка 5 в клетку врага (126, 241): глаза в ЦЕЛИ, фазы 2–3 (vslot9 0x826b580); до этапа 71 — у жреца.'],
+  ['stars6', 'Stars6 Black Death', 'Stars', true, 'кнопка 6 (сразу): тени рядом; объект не рисует ничего (vslot9 0x826c320 пуст); до этапа 71 — вечная вспышка у жреца.'],
+  ['nature1', 'Nature1 Winged Eye', 'Nature', false, 'кнопка 1 в клетку (126, 241): глаз летит по 4 px, кадр — направление + взмах (vslot9 0x826c8e0); до этапа 71 — стоял в точке приказа.'],
+  ['vampire1', 'Vampire1 Daemon Touch', 'Vampire', false, 'вампир игрока, заклинание касты по врагу: только фаза 3, в точке цели (vslot9 0x825abd0); до этапа 71 — ещё кадр у вампира.'],
+  ['vampire2', 'Vampire2 Advanced Daemon Touch', 'BigVampire', false, 'король вампиров игрока, заклинание касты по врагу: только фаза 3 (vslot9 0x825b8b0).'],
+];
+export const FB71_SPELLS_S_STATES: readonly BuiltState[] = sStates.map(([id, name, who, high, what]) => ({
+  id: `magic-s-${id}`,
+  title: `магия: ${name} — вид по vslot9 оригинала (этап 71, пачка S)`,
+  description: `В провинции 25 свои люди убраны; ${who === 'Vampire' || who === 'BigVampire' ? `${who} игрока` : `${high ? 'верховный ' : ''}жрец ${who}`} ` +
+    'на (118, 240), враги — мечники племени 1 на (126, 241), (126, 243), (127, 243); мана 2000. ' + lookS(what),
+  build: (st: GameState, env?: BuildEnv) => (who === 'Vampire' || who === 'BigVampire' ? vampireVsFoes(st, env, who)
+    : priestsVsFoes(st, env, [{ sphere: SPHERE_OF[who], at: MAGIC_AT.priest, high }])),
+}));

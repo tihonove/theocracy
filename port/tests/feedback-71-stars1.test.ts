@@ -45,8 +45,8 @@ describe('Stars1: спрайты звёзд (cSpell_Stars1::vslot9 0x8266fa0)', 
     const sp = stars1(PHASE.act2, () => 0);
     expect(spellSprites(sp)).toEqual(stars1Sprites(sp));
     expect(spellSprite(sp)).toMatchObject({ file: SUN5, x: sp.posX, y: sp.posY }); // одиночный спрайт класса (до правки рисовался он)
-    const sun1 = { ...sp, no: 1, data: {} } as ActiveSpell; // число: Sun1
-    expect(spellSprites(sun1)).toEqual([spellSprite(sun1)]);
+    const sun1 = { ...sp, no: 1, data: {} } as ActiveSpell; // число: Sun1 (этап 71, пачка S: фазы 2–3 и проверка клетки — onCell)
+    expect(spellSprites(sun1)).toEqual([{ ...spellSprite(sun1), onCell: true }]);
   });
 
   it('ufoSprites: объект Stars1 в ufoList — его звёзды по порядку', () => {
