@@ -27,7 +27,9 @@ import { msgBarTextWidth, msgBarWindow, paintMsgBarText } from '../view/province
 
 /** Сообщение полосы: ключ строки .sdb (cLocaleEntry), шрифт, срок по часам полосы; `id` — чтобы отличать одинаковые строки
  *  (оригинал сравнивает указатели строк, у каждого сообщения своя копия). */
-export interface BarMsg { id: number; key: string; red: boolean; expire: number }
+export interface BarMsg { id: number; key: string; red: boolean; expire: number;
+  /** Этап 68: готовый текст (сообщения о событиях — sprintf строки .sdb с именами); есть — вместо строки по ключу. */
+  text?: string }
 
 export interface MsgBar {
   msgs: BarMsg[];
@@ -46,6 +48,8 @@ export interface MsgBar {
   helpId?: string | null;
   /** +0x7c — сколько Process ещё показывать подсказку поверх сообщения. */
   helpT?: number;
+  /** Этап 68: кнопка письма +0xb8 видна (полоса Realm) — текст полосы правее (Paint: + 0xaf вместо + 0x96) и уже. */
+  letter?: boolean;
 }
 
 /** Длительности сообщений (аргумент конструктора cWarningMsg у вызовов): предупреждения — 1000. */
@@ -57,8 +61,8 @@ export const TEXT_DX = 5; // число: Paint — local_48 = 5
 export const msgBarEmpty = (clock = 0): MsgBar => ({ msgs: [], current: -1, clock, last: null, same: 0, nextId: 1 });
 
 /** FUN_0818d720 (+ конструктор cWarningMsg / cMsg): сообщение в конец, оно — текущее. */
-export function msgBarPost(b: MsgBar, key: string, duration = WARNING_DURATION, red = true): MsgBar {
-  const m: BarMsg = { id: b.nextId, key, red, expire: b.clock + duration };
+export function msgBarPost(b: MsgBar, key: string, duration = WARNING_DURATION, red = true, text?: string): MsgBar {
+  const m: BarMsg = { id: b.nextId, key, red, expire: b.clock + duration, ...(text !== undefined ? { text } : {}) };
   return { ...b, msgs: [...b.msgs, m], current: b.msgs.length, nextId: b.nextId + 1 };
 }
 
@@ -121,15 +125,15 @@ export function msgBarScroll(same: number, w: number, win: number): number {
  *  (при подсказке «NULL» сдвиг считается по ней — короткая, 5). */
 export function paintMsgBar(f: Frame, res: Resources, b: MsgBar): void {
   const v = msgBarVisible(res, b);
-  if (v) paintMsgBarText(f, res, v.text, v.red, v.dx);
+  if (v) paintMsgBarText(f, res, v.text, v.red, v.dx, !!b.letter);
 }
 
 /** Что рисует Paint: текст, шрифт и сдвиг (null — ничего). Зависит только от нарисованного — годится в ключ кадра. */
 export function msgBarVisible(res: Resources, b: MsgBar): { text: string; red: boolean; dx: number } | null {
   const s = msgBarShown(b);
   if (!s) return null;
-  const text = 'help' in s ? s.help : res.str(s.msg.key);
+  const text = 'help' in s ? s.help : s.msg.text ?? res.str(s.msg.key);
   const measured = helpOn(b) ? b.help! : text, key = shownKey(b);
-  const dx = key === b.last ? msgBarScroll(b.same, msgBarTextWidth(res, measured), msgBarWindow(res).w) : msgBarScroll(0, 0, 0);
+  const dx = key === b.last ? msgBarScroll(b.same, msgBarTextWidth(res, measured), msgBarWindow(res, !!b.letter).w) : msgBarScroll(0, 0, 0);
   return { text, red: 'help' in s ? false : s.msg.red, dx };
 }

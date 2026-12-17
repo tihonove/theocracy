@@ -140,9 +140,9 @@ describe('запись изменённой модели (списки меня�
       p.buildings.push(b);
     }
     s.game.realm.msgBar.lists[0].push(
-      { type: 0, flag: 0, day: 1, kind: 2, text: 'hello', extra: [] },
-      { type: 1, flag: 1, day: 2, kind: 3, text: '', extra: [1, 2, 3, 4, 5] },
-      { type: 2, flag: 0, day: 3, kind: 4, text: 'x', extra: [6, 7] },
+      { type: 0, flag: 0, left: 1, history: 2, text: 'hello', extra: [] },
+      { type: 1, flag: 1, left: 2, history: 3, text: '', extra: [1, 2, 3, 4, 5] },
+      { type: 2, flag: 0, left: 3, history: 4, text: 'x', extra: [6, 7] },
     );
     expect(readSave(writeSave(s))).toEqual(s);
   });

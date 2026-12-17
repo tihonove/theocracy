@@ -48,19 +48,23 @@ export interface MissionHandler {
 export interface MissionTimer { day: number; flags: number[] /* 3 × u8 ❓ */; extra: number[] /* Spain +4, S5_0 +1, S7_0 +2 байт ❓ */ }
 export interface Mission { day: number; flags: number[] /* 5 × u8 ❓ */; extra: number[] /* WallChecker +1 ❓ */ }
 
-/** Сообщение панели (FUN_0818cd00): тип 0 cMsg, 1 cProvMsg, 2 cUnitMsg, 3 cLetterMsg, 4 cWarningMsg, 5 cNewLetterMsg. 📖 (в образцах списки пусты) */
+/** Сообщение полосы cVOMsgBar (FUN_0818cd00 / запись FUN_0818d450): тип 0 cMsg, 1 cProvMsg, 2 cUnitMsg, 3 cLetterMsg, 4 cWarningMsg,
+ *  5 cNewLetterMsg 📖 ✅ e68-save2 (этап 68: cProvMsg «Halls of Freedom: Starving»). Очередь ведёт core/msgbar.ts. */
 export interface BarMsg {
   type: number;
-  flag: number;                // u8, только если type ≠ 0
-  day: number;                 // u32
-  kind: number;                // u8 ❓
-  text: string;                // cMsgString
-  extra: number[];             // cProvMsg: u8, u32 провинция, u32, u32, u8; cUnitMsg: u8, u32 отряд
+  flag: number;                // u8, только если type ≠ 0: тип ещё раз (его пишет cMsg::Save перед своими полями; читается 0 ✅)
+  left: number;                // u32 остаток срока = срок (cMsg +4) − часы сообщений DAT_08646880 📖 ✅ e68-save2 (4990)
+  history: number;             // u8 cMsg +8 — «в историю» (окно Message History, кнопка письма) 📖 ✅ e68-save2 (1)
+  text: string;                // cMsgString — готовый текст (после sprintf) 📖 ✅
+  extra: number[];             // cProvMsg: u8 +0x24 прочитано, u32 +0x20 провинция, u32 +0x28 x, u32 +0x2c y, u8 +0x30 режим входа;
+                               // cUnitMsg: u8 +0x24 «отряда нет», u32 +0x20 отряд 📖 ✅ e68-save2
 }
 
 /** cRealm (0x85c0b74), Realm::Load FUN_081fba80. */
 export interface Realm {
-  msgBar: { letterButton: number; unkB0: number; unkB4: number; lists: BarMsg[][] };
+  /** Полоса сообщений Realm (сам cRealm — cVOMsgBar): кнопка письма видна, +0xb0 номер текущего (u32; 0xffffffff — нет),
+   *  +0xb4 «новое письмо», lists[0] — сообщения +0x88, lists[1] — письма +0x9c 📖 ✅ e68-save2. */
+  msgBar: { letterButton: number; current: number; newLetter: number; lists: BarMsg[][] };
   spellStat: number[];         // 0xbb0 байт cSpellStat (FUN_08159070) — непрозрачно
   campaignDir: string;         // cMsgString +0x5ac 📖 («data/campaign» ✅)
   unk5c0: number;              // u32 ❓ (счётчик осад, structs.md cProvince+0x40a31)
@@ -93,7 +97,7 @@ export interface Province {
   enterPositions: EnterPosition[]; // cEnterPosition 0x81c6230, u8 n
   unk40a30: number;            // u8 ❓
   underAttack: number;         // u8 +0x40a31 ❓
-  unk40aa8: number;            // u32 ❓
+  msgCount: number;            // u32 +0x40aa8 📖 сообщений cProvMsg о провинции в полосе Realm (мерцание FUN_081d6300 = 1) ✅ e68-save2
   owner: number;               // u8 +0x40aae 📖 племя-владелец
   viewX: number;               // u32 +0x40dc0 📖
   viewY: number;               // u32 +0x40dc4 📖
