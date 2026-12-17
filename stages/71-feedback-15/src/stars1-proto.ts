@@ -7,6 +7,8 @@
 //     кадр (delay mod animFrames) в точке звезды (px, py), сложение (+0x40), палитра sun5.raw (DAT_086703fc). Проверка клетки
 //     карты под звездой ((клетка+4) & 0x1fff ≠ 0) в прототипе — только границы карты ❓.
 // Кадры — work/71-feedback-15/proto/<сцена>/.
+// После правки port/ (этап 71, stars1Sprites в port/src/app/magic-view.ts): с флагом --port «после» рисует сам порт (ufoSprites), «до» —
+// правка выключена здесь (звёзды заменены прежним одним spellSprite в posX/posY); кадры — work/71-feedback-15/after/<сцена>/.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
@@ -22,10 +24,12 @@ import { createFrame as newFrame } from '../../../port/src/view/index.ts';
 import { framePng } from '../../../port/src/view/node/png.ts';
 import { diskFiles } from '../../../port/src/platform/node/disk.ts';
 import type { ActiveSpell } from '../../../port/src/magic/index.ts';
+import { spellSprite } from '../../../port/src/app/magic-view.ts';
 
-const name = process.argv[2] ?? 'stars1x3';
+const PORT = process.argv.includes('--port');
+const name = process.argv.slice(2).find(a => !a.startsWith('--')) ?? 'stars1x3';
 const W = join(homedir(), 'workspace/theocracy/work/71-feedback-15');
-const dir = join(W, 'spells', name), OUT = join(W, 'proto', name);
+const dir = join(W, 'spells', name), OUT = join(W, PORT ? 'after' : 'proto', name);
 mkdirSync(OUT, { recursive: true });
 const STARS1 = 13, SUN5 = 'data/spell/sun5.sp0', SUN5_RAW = 'data/spell/sun5.raw';
 
@@ -60,10 +64,16 @@ for (;;) {
   if (v && spells.some(x => x.no === STARS1 && x.phase >= 2)) {
     const base = await provinceLabScreen(app, p.s, { prov: sc.prov, v: 0, panel: 0, x: cam.viewX, y: cam.viewY });
     await app.res.load([SUN5, SUN5_RAW]);
-    const before = newFrame(); paintProvinceScreen(before, app.res, base, app.params);
-    // после: убрать одиночный sun5 у жрецов (Sun5 в сцене нет — все sun5.sp0 — от Stars1), добавить звёзды по порядку объектов
-    const after = newFrame();
-    paintProvinceScreen(after, app.res, { ...base, missiles: [...base.missiles.filter(m => m.file !== SUN5), ...spells.filter(x => x.no === STARS1).flatMap(starSprites)] }, app.params);
+    const before = newFrame(), after = newFrame();
+    if (PORT) {
+      paintProvinceScreen(after, app.res, base, app.params);
+      const old = [...(base.missiles ?? []).filter(m => !(m.file === SUN5 && m.onCell)), ...spells.filter(x => x.no === STARS1).map(x => spellSprite(x)).filter(x => x !== null)];
+      paintProvinceScreen(before, app.res, { ...base, missiles: old }, app.params);
+    } else {
+      paintProvinceScreen(before, app.res, base, app.params);
+      // после: убрать одиночный sun5 у жрецов (Sun5 в сцене нет — все sun5.sp0 — от Stars1), добавить звёзды по порядку объектов
+      paintProvinceScreen(after, app.res, { ...base, missiles: [...(base.missiles ?? []).filter(m => m.file !== SUN5), ...spells.filter(x => x.no === STARS1).flatMap(starSprites)] }, app.params);
+    }
     writeFileSync(join(OUT, `before-${v}-f${f}.png`), framePng(before));
     writeFileSync(join(OUT, `after-${v}-f${f}.png`), framePng(after));
     n++;

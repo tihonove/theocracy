@@ -40,7 +40,8 @@ describe('этап 51, кр. 13: Stars2/Sun2 — рисуются только �
     });
   }
   it('прочие классы (Stars1) видимость жреца не спрашивают', () => {
-    const p = prov([alive(CASTER)], spell(STARS1));
+    // этап 71: Stars1 рисует звёзды (фаза 3, delay ≥ 0 — cSpell_Stars1::vslot9 0x8266fa0), не объект — одна звезда
+    const p = prov([alive(CASTER)], spell(STARS1, { phase: PHASE.act2, data: { px: [100], py: [50], delay: [0] } }));
     expect(ufoSprites(p, undefined, () => 2)).toHaveLength(1);
   });
   it('жреца нет в провинции — рисуется (как до этапа)', () => {

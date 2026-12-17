@@ -8,6 +8,7 @@ import {
   type Building, type Command, type GameState, type Man, type Province,
 } from '../../src/core/index.ts';
 import type { BuildEnv, BuiltState } from './index.ts';
+import { MAGIC_AT, priestsVsFoes } from './magic.ts';
 
 const HOME = 25; // число: Halls of Freedom — своя на старте Prophecy
 const TRIBE = 0; // число: племя игрока
@@ -114,5 +115,37 @@ export const FB71_STATES: readonly BuiltState[] = [
     description: `Новая партия, в 25 по одному «консольному» человеку касты ${FB71_WORKERS.join(', ')} — одиночки без места ` +
       'работы. Проверка: каждого можно выделить щелчком и рамкой. ' + look,
     build: (s, env) => { const r = new Run(s, env); for (const c of FB71_WORKERS) r.man(c); return r.done; },
+  },
+];
+
+// ---------------------------------------------------------------- замечание 40: звёзды жреца звёзд (Stars1 Charge of the Stars)
+// Рецепт — stages/71-feedback-15/out/research-40.md §3: как magic-stars этапа 9 (priestsVsFoes, states/built/magic.ts) — свои
+// только жрецы звёзд, враги — мечники племени 1, мана 2000 в каждой сфере. Заклинания в состоянии нет (в .tsg его нет): что
+// колдовать — в описании.
+const STARS = 2; // число: сфера Stars (Tribe.mana / Man.sphere)
+/** Враг вплотную к жрецу (2 клетки людей справа от MAGIC_AT.priest; клетка отряда эталона — проходима). Враг — жрец Солнца
+ *  племени 1 (не боец: мечник вплотную убивает жреца за время концентрации, ≈ 70 кадров). */
+export const FB71_STARS1_NEAR_FOE = [[120, 240]] as const; // число: клетка (MAGIC_AT.squad[2])
+const lookStars = 'Смотреть: вид magic (modules=combat=original,magic=original, cmd=enterProvince:province=25): выделить жреца, ' +
+  'кнопка 1 Charge of the Stars, правая по врагу. Звёзды вспыхивают ' +
+  'в пути по линии жрец → цель ±50 px и летят веером сквозь цель (cSpell_Stars1::vslot9 0x8266fa0 📖 ✅ кадры эталона stars1x3).';
+
+export const FB71_STARS1_STATES: readonly BuiltState[] = [
+  {
+    id: 'magic-stars1-fan',
+    title: 'магия: три жреца звёзд у врагов — Charge of the Stars веером (замечание 40)',
+    description: 'В провинции 25 свои люди убраны; три жреца Stars (JudasPriest3) на (118, 240), (118, 242), (119, 238), враги — ' +
+      'мечники племени 1 на (126, 241), (126, 243), (127, 243); мана 2000. Кнопка 1 Charge of the Stars каждому жрецу по врагу ' +
+      '(126, 241): три веера по 50 звёзд. ' + lookStars,
+    build: (st, env) => priestsVsFoes(st, env, [{ sphere: STARS, at: MAGIC_AT.priest }, { sphere: STARS, at: MAGIC_AT.priest2 },
+      { sphere: STARS, at: MAGIC_AT.priest3 }]),
+  },
+  {
+    id: 'magic-stars1-near',
+    title: 'магия: жрец звёзд, враг вплотную — Charge of the Stars (замечание 40)',
+    description: 'В провинции 25 свои люди убраны; жрец Stars на (118, 240), враг — жрец Солнца (JudasPriest) племени 1 на ' +
+      '(120, 240), в двух клетках (не боец — не убьёт жреца за время концентрации); мана 2000. Кнопка 1 по врагу: веер шире ' +
+      '(±50 px вокруг близкой цели), звёзды пролетают сквозь врага и дальше. ' + lookStars,
+    build: (st, env) => priestsVsFoes(st, env, [{ sphere: STARS, at: MAGIC_AT.priest }], FB71_STARS1_NEAR_FOE, undefined, 'JudasPriest'),
   },
 ];
