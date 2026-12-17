@@ -12,9 +12,16 @@
 события; (в) окно со списком событий по провинциям. В порте этого нет или оно неполно — выяснить и сделать как у оригинала.
 
 ## Модуль
-- Владеет: события Realm → сообщения (симуляция Realm — только если очередь сообщений часть состояния оригинала; иначе вид),
-  вид Realm (`port/src/view/realm` — мерцание, строка, окно списка), ввод Realm (щелчки по строке/окну). Точный перечень
-  файлов — после разбора, записать сюда.
+- Владеет (новые файлы): `port/src/core/msgbar.ts` (очередь и команды ядра), `port/src/app/realm-msg.ts` (событие →
+  сообщение, интервал, полоса для вида), `port/src/app/realm-events-lab.ts` (вид лаборатории), `port/src/view/realm/letter.ts`
+  (кнопка письма), `port/src/view/panels/realm/msghist.ts` (окно Message History), `port/states/built/realm-events.ts`
+  (13 состояний), `port/tests/realm-events.test.ts`, `port/tests/e2e/realm-events-game.spec.ts`, `port/playwright.re68.config.ts`.
+- Правки в чужих файлах (швы): `core/command.ts`, `core/step.ts`, `core/index.ts` (команды `realmMsgPost/Age/Read`);
+  `core/save/types.ts`, `core/save/codec.ts` (имена полей по смыслу, формат прежний), `tests/save.test.ts`;
+  `view/realm/realm.ts` (`msgCount`), `view/province/msgbar.ts` (окно текста при кнопке письма), `view/index.ts`,
+  `view/panels/realm/index.ts`; `app/msgbar.ts` (готовый текст, флаг кнопки), `app/session.ts`, `app/shell.ts`,
+  `app/panels/realm.ts` (окно, кнопка, вход по строке); `lab/views.ts`, `states/built/index.ts`, `scripts/gen-assumptions.ts`,
+  `tests/e2e-configs.test.ts`.
 
 ## Входы
 - Выгрузки и разборы кода оригинала (этапы разбора Realm — найти по `sprints/` и `stages/*/out/`), `stages/4-balance/out/`,
@@ -66,6 +73,13 @@
      окно); в этот этап не входит → «Предложенные этапы» ниже и `out/differences.md`.
   5. Код 0xe (караван дошёл и ждёт) — делать, только если у порта уже есть приказ «ждать»; иначе в `assumptions.md`.
   6. Сообщения, пока игрок в провинции — по коду (📖): уходят в полосу провинции, счётчик −1 при выходе; в `assumptions.md`.
+
+- 2026-12-17. Реализация (реализатор): очередь в ядре (команды), кодек по смыслу, оболочка (событие → текст `english.sdb`,
+  интервал, Process, прочтение при выходе), кнопка письма и строка, окно Message History, вход по строке, вид лаборатории
+  `realm-events`, 13 состояний, тесты. Кадры против эталона: полоса m01…m07 и окно h1/h3 — 0 пикс., пульс m00…m08 — сходится
+  по фазе. Попутно: поле `red` у BarMsg не заводилось (в .tsg нет) — цвет cMsg из флага истории ❓; в `session.act('command')`
+  контекст приказов считается только для `cast` (иначе вход из окна истории падал на незагруженной карте).
+  Отступлений от решений менеджера нет.
 
 ## Предложенные этапы (для менеджера спринта)
 - **Режим времени по сообщению.** Что: у оригинала сообщение может менять режим времени (FUN_081f9390; «Starving» по
