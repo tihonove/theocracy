@@ -51,7 +51,8 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.hk69k.config.ts', // этапа 69 (остальные клавиши, пачка 1)
   'playwright.hk69x.config.ts', // этапа 69 (остальные клавиши, пачка 2: x, Backspace)
   'playwright.fb69c.config.ts', // этапа 69 (замечание 37: тусклые кружки членов отряда)
-  'playwright.cloud67.config.ts']; // этапа 67 (облачные сохранения: дев-сервер + сервер облака этапа 65 + подставной Google)
+  'playwright.cloud67.config.ts', // этапа 67 (облачные сохранения: дев-сервер + сервер облака этапа 65 + подставной Google)
+  'playwright.fb71.config.ts']; // этапа 71 (замечание 39: ювелир выделяется щелчком)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -105,6 +106,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.hk69x.config.ts', ['hotkeys-69-keys2-game.spec.ts']], // этап 69 (пачка 2)
       ['playwright.fb69c.config.ts', ['feedback-69-circles-game.spec.ts']], // этап 69 (замечание 37)
       ['playwright.cloud67.config.ts', ['cloud67-sync.spec.ts']], // этап 67
+      ['playwright.fb71.config.ts', ['feedback-71-jeweler-game.spec.ts']], // этап 71 (замечание 39)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк

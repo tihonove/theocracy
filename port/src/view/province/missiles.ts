@@ -8,7 +8,9 @@
 
 import { blit, type BlitMode, type Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
-import type { Pt, Rect } from './geometry.ts';
+import { cellIndex, type Grid, type Pt, type Rect } from './geometry.ts';
+import { manCellAt } from './anim.ts';
+import { cellVisible, manToCell, type Visibility } from './fog.ts';
 
 export const ARROW_SPN = 'data/bullet/arrow.spn';
 export const SPEAR_SPN = 'data/bullet/spear.spn';
@@ -26,12 +28,28 @@ export interface MissileSprite {
   pal?: string;
   /** Режим вывода (по умолчанию key — как cArrow::vslot3). */
   mode?: BlitMode;
+  /** Рисовать, только если клетка карты под точкой в карте и видна (u32 [4] & 0x1fff ≠ 0 — счётчик глаз) — как
+   *  cMapAnim::vslot3 (anim.ts paintMapAnims); у звёзд Stars1 (cSpell_Stars1::vslot9 0x8266fa0, этап 71). */
+  onCell?: boolean;
 }
 
-/** FUN_081da310 → cUFO::vslot3: снаряды по порядку списка. */
-export function paintMissiles(f: Frame, res: Resources, list: readonly MissileSprite[], view: Pt, win: Rect): void {
+/** Клетка карты под точкой мира в карте и видна (cSpell_Stars1::vslot9 0x8266fa0: клетка людей ⌊(8y ± 5x)/0xa0⌋ → клетка
+ *  карты DAT_0865a420; 0 ≤ X < W, 0 ≤ Y < H; (клетка+4) & 0x1fff ≠ 0). Отрицательная клетка людей — нет (у оригинала индекс
+ *  таблицы читался бы вне границ ❓; такие точки — за барьером края мира). Нет карты — проверки нет. */
+export function onVisibleCell(x: number, y: number, grid: Grid | undefined, vis: Visibility | undefined): boolean {
+  if (!grid) return true;
+  const m = manCellAt(x, y);
+  if (m.x < 0 || m.y < 0) return false;
+  const c = manToCell(m.x, m.y);
+  if (c.x < 0 || c.x >= grid.w || c.y < 0 || c.y >= grid.h) return false;
+  return cellVisible(vis, cellIndex(grid, c.x, c.y));
+}
+
+/** FUN_081da310 → cUFO::vslot3: снаряды по порядку списка. `grid`/`vis` — сетка карты и туман для спрайтов с `onCell`. */
+export function paintMissiles(f: Frame, res: Resources, list: readonly MissileSprite[], view: Pt, win: Rect, grid?: Grid, vis?: Visibility): void {
   for (const u of list) {
     if (!res.has(u.file)) continue;
+    if (u.onCell && !onVisibleCell(u.x, u.y, grid, vis)) continue;
     const sx = u.x - view.x + win.x, sy = u.y - view.y + win.y;
     if (u.file.endsWith('.raw')) { const img = res.image(u.file); blit(f, img, sx, sy, img.pal, 'key', win); continue; }
     const s = res.sprite(u.file), fr = s.sprite.frames[u.frame];

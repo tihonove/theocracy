@@ -34,7 +34,7 @@ const U16 = 0xffff; // число: magicRes в .tsg — 5 × u16 (+0x88)
 const SLAVES_SACRIFICE = 10; // число: рабов в пирамиде — как сценарий эталона «жертва 10 рабов» (scenarios.md этапа 9: 350 маны)
 
 /** Клетки (клетки людей провинции 25; y — полустроки). Из трасс эталона этапа 8 (B2/B4: свои 118…121, враги 123…127). */
-const AT = {
+export const MAGIC_AT = {
   priest: { x: 118, y: 240 },            // число: клетка своего бойца B2 (work/8-combat/battles/B2)
   priest2: { x: 118, y: 242 },           // число: B2
   priest3: { x: 119, y: 238 },           // число: B4 (лучник)
@@ -53,7 +53,7 @@ function maxManIndex(s: GameState): number {
 
 /** «Консольный» человек касты `name` племени `tribe` на клетке (x, y): копия раба провинции, поля класса по cMan::cMan
  *  (сфера, обзор, сопротивление — CASTE_PROPS), характеристики — Man_RecalcStats новичка ❓ (как states/built/combat.ts). */
-function addMan(s: GameState, P: Params, p: Province, name: string, tribe: number, x: number, y: number, dir = DIR_RIGHT): Man {
+export function addMan(s: GameState, P: Params, p: Province, name: string, tribe: number, x: number, y: number, dir = DIR_RIGHT): Man {
   const c = caste(name), props = CASTE_PROPS[c]!;
   const proto = menOf(p.men[0]).find(m => m.caste === caste('Slave'))!;
   const m: Man = { ...structuredClone(proto), caste: c, casteField: c, index: maxManIndex(s) + 1, x, y, dir, doing: 0, building: 0, tribe,
@@ -118,11 +118,11 @@ const foes = (s: GameState, P: Params, p: Province, cells: readonly (readonly [n
 const mana = (s: GameState, n: number): void => { const t = s.save.game.tribes[s.save.game.playerTribe]!; t.mana = t.mana.map(() => n); };
 
 /** Жрец(ы) с маной у врагов: свои — только жрецы, враги — мечники (без лучников). */
-function priestsVsFoes(start: GameState, env: BuildEnv | undefined, ps: readonly { sphere: number; at: { x: number; y: number }; high?: boolean }[],
-  cells: readonly (readonly [number, number])[] = AT.foes, manaN = MANA_PLENTY): GameState {
+export function priestsVsFoes(start: GameState, env: BuildEnv | undefined, ps: readonly { sphere: number; at: { x: number; y: number }; high?: boolean }[],
+  cells: readonly (readonly [number, number])[] = MAGIC_AT.foes, manaN = MANA_PLENTY, foeCaste = 'Swordsman'): GameState {
   const { s, P, p } = begin(start, env);
   const own = ps.map(q => priest(s, P, p, q.sphere, q.at, q.high));
-  foes(s, P, p, cells);
+  foes(s, P, p, cells, foeCaste);
   onlyOwn(p, own);
   mana(s, manaN);
   return s;
@@ -160,7 +160,7 @@ const sphereState = (sphere: number, hint: string): BuiltState => ({
   title: `магия: жрец ${sphereName[sphere]} у врагов`,
   description: `${near}Жрец ${sphereName[sphere]} (${PRIEST[sphere]}) на (118, 240); мана племени 0 — ${MANA_PLENTY} в каждой сфере ` +
     `(Tribe.mana +0x34 📖, как консоль mannaking). ${hint} ${how}`,
-  build: (st, env) => priestsVsFoes(st, env, [{ sphere, at: AT.priest }]),
+  build: (st, env) => priestsVsFoes(st, env, [{ sphere, at: MAGIC_AT.priest }]),
 });
 
 export const MAGIC_STATES: readonly BuiltState[] = [
@@ -175,7 +175,7 @@ export const MAGIC_STATES: readonly BuiltState[] = [
     description: `${near}Верховный жрец Sun на (118, 240): isHighPriest +0x210 = 1, poisonImmune +0xdf = 1, у племени ` +
       `hasHighPriest[0] = 1 (+0x51) — как после церемонии 📖; на панели 6 кнопок. Мана ${MANA_PLENTY}. Кнопка 5 Flash of Sun и ` +
       `6 Ring of Flame (прямоугольник, out/areas.md) — в клетку у врагов. ${how}`,
-    build: (st, env) => priestsVsFoes(st, env, [{ sphere: SUN, at: AT.priest, high: true }]),
+    build: (st, env) => priestsVsFoes(st, env, [{ sphere: SUN, at: MAGIC_AT.priest, high: true }]),
   },
   {
     id: 'magic-no-mana',
@@ -183,7 +183,7 @@ export const MAGIC_STATES: readonly BuiltState[] = [
     description: `${near}Жрец Sun на (118, 240); мана племени 0 во всех сферах. Приказ Sacred Fire: проверка маны исполнителя ` +
       'приказа (FUN_080aa030) удаляет заклинание — жрец не колдует (mechanics.md §2.3 📖), автоатака по врагу тоже не идёт ' +
       `(§2.7: нет маны — не нападает). ${how}`,
-    build: (st, env) => priestsVsFoes(st, env, [{ sphere: SUN, at: AT.priest }], AT.foes, 0),
+    build: (st, env) => priestsVsFoes(st, env, [{ sphere: SUN, at: MAGIC_AT.priest }], MAGIC_AT.foes, 0),
   },
   {
     id: 'magic-area',
@@ -191,8 +191,8 @@ export const MAGIC_STATES: readonly BuiltState[] = [
     description: 'В провинции 25 свои люди убраны; 9 мечников племени 1 сеткой 3×3 (124…126, 238…242). Свои: верховные жрецы ' +
       `Sun (118, 240), Stars (118, 242) и Nature (119, 238); мана ${MANA_PLENTY}. Площадные в центр сетки (125, 240): Sun6 Ring of ` +
       'Flame, Stars3 Night Vortex, Nature3 Sprouting of Roots, Sun3 Daemon Ball (формы — out/areas.md этапа 9). ' + how,
-    build: (st, env) => priestsVsFoes(st, env, [{ sphere: SUN, at: AT.priest, high: true }, { sphere: STARS, at: AT.priest2, high: true },
-      { sphere: NATURE, at: AT.priest3, high: true }], AT.grid),
+    build: (st, env) => priestsVsFoes(st, env, [{ sphere: SUN, at: MAGIC_AT.priest, high: true }, { sphere: STARS, at: MAGIC_AT.priest2, high: true },
+      { sphere: NATURE, at: MAGIC_AT.priest3, high: true }], MAGIC_AT.grid),
   },
   {
     id: 'magic-group',
@@ -202,9 +202,9 @@ export const MAGIC_STATES: readonly BuiltState[] = [
       'Moon4 Skin of Stone — по своему (командиру): эффект на весь отряд (FUN_08155xx — applyGroup, mechanics.md). ' + how,
     build(st, env) {
       const { s, P, p } = begin(st, env);
-      const own = [priest(s, P, p, SUN, AT.priest), priest(s, P, p, MOON, AT.priest2)];
-      const lead = squad(s, P, p, AT.priest3, AT.squad);
-      foes(s, P, p, AT.foes);
+      const own = [priest(s, P, p, SUN, MAGIC_AT.priest), priest(s, P, p, MOON, MAGIC_AT.priest2)];
+      const lead = squad(s, P, p, MAGIC_AT.priest3, MAGIC_AT.squad);
+      foes(s, P, p, MAGIC_AT.foes);
       onlyOwn(p, [...own, lead]);
       mana(s, MANA_PLENTY);
       return s;
@@ -216,8 +216,8 @@ export const MAGIC_STATES: readonly BuiltState[] = [
     description: 'В провинции 25 свои: верховные жрецы Moon (118, 240), Nature (118, 242), Stars (119, 238); враги — 3 мечника ' +
       `племени 1. Мана ${MANA_PLENTY}. Кнопка 6 у каждого — без цели, колдует сразу: Moon6 Grey Death, Nature6 Yellow Death, ` +
       'Stars6 Black Death — призванные появляются рядом (Spell_FindFreeCell) и бьются за жреца. ' + how,
-    build: (st, env) => priestsVsFoes(st, env, [{ sphere: MOON, at: AT.priest, high: true }, { sphere: NATURE, at: AT.priest2, high: true },
-      { sphere: STARS, at: AT.priest3, high: true }]),
+    build: (st, env) => priestsVsFoes(st, env, [{ sphere: MOON, at: MAGIC_AT.priest, high: true }, { sphere: NATURE, at: MAGIC_AT.priest2, high: true },
+      { sphere: STARS, at: MAGIC_AT.priest3, high: true }]),
   },
   {
     id: 'magic-convert',
@@ -225,7 +225,7 @@ export const MAGIC_STATES: readonly BuiltState[] = [
     description: 'В провинции 25 свои: верховные жрецы Nature (118, 240) и Soul (118, 242); враги — 3 мечника племени 1. ' +
       `Мана ${MANA_PLENTY}. Nature кнопка 5 — White Collar (Nature4), Soul кнопка 6 — Souls of Betrayal (Soul6): без цели, ` +
       'враги в радиусе переходят в племя жреца (осмотр тип 9, шанс) 📖. ' + how,
-    build: (st, env) => priestsVsFoes(st, env, [{ sphere: NATURE, at: AT.priest, high: true }, { sphere: SOUL, at: AT.priest2, high: true }]),
+    build: (st, env) => priestsVsFoes(st, env, [{ sphere: NATURE, at: MAGIC_AT.priest, high: true }, { sphere: SOUL, at: MAGIC_AT.priest2, high: true }]),
   },
   {
     id: 'magic-teleport',
@@ -234,8 +234,8 @@ export const MAGIC_STATES: readonly BuiltState[] = [
       `племени 1. Мана ${MANA_PLENTY}. Soul кнопка 5 — в клетку: свои вокруг жреца переносятся в точку 📖. ` + how,
     build(st, env) {
       const { s, P, p } = begin(st, env);
-      const own = [priest(s, P, p, SOUL, AT.priest, true), ...AT.squad.slice(0, TELEPORT_MEN).map(([x, y]) => addMan(s, P, p, 'Swordsman', 0, x, y))];
-      foes(s, P, p, AT.foes);
+      const own = [priest(s, P, p, SOUL, MAGIC_AT.priest, true), ...MAGIC_AT.squad.slice(0, TELEPORT_MEN).map(([x, y]) => addMan(s, P, p, 'Swordsman', 0, x, y))];
+      foes(s, P, p, MAGIC_AT.foes);
       onlyOwn(p, own);
       mana(s, MANA_PLENTY);
       return s;
@@ -250,9 +250,9 @@ export const MAGIC_STATES: readonly BuiltState[] = [
       `${MANA_PLENTY}. Вид magic, «▶ пуск» — враг колдует (мана ИИ при входе — 70000, newgame.ts).`,
     build(st, env) {
       const { s, P, p } = begin(st, env);
-      const m = priest(s, P, p, NATURE, AT.priest);
+      const m = priest(s, P, p, NATURE, MAGIC_AT.priest);
       m.magicRes = m.magicRes.map(() => -P.Nature2_MagicResPercent & U16); // как в .tsg: u16 (−70 → 65466) — значение после Ring of Love
-      priest(s, P, p, MOON, { x: AT.foes[0][0], y: AT.foes[0][1] }, false, FOE);
+      priest(s, P, p, MOON, { x: MAGIC_AT.foes[0][0], y: MAGIC_AT.foes[0][1] }, false, FOE);
       onlyOwn(p, [m]);
       mana(s, MANA_PLENTY);
       return s;
@@ -266,7 +266,7 @@ export const MAGIC_STATES: readonly BuiltState[] = [
       'SMALLPYRAMID_DAYS_TO_ONE_MANA = 2 суток ✅ (scenarios.md этапа 9). Вид magic-pyramid (bld — пирамида).',
     build(st, env) {
       const { s, p } = begin(st, env);
-      pyramid(s, env!, p, 'Pyramc1', AT.pyrSmall);
+      pyramid(s, env!, p, 'Pyramc1', MAGIC_AT.pyrSmall);
       mana(s, 0);
       return s;
     },
@@ -278,7 +278,7 @@ export const MAGIC_STATES: readonly BuiltState[] = [
       'готовой. Мана 0. Ход Realm: +1 мана Sun в сутки (BIGPYRAMID_DAYS_TO_ONE_MANA = 1 ✅). Вид magic-pyramid.',
     build(st, env) {
       const { s, p } = begin(st, env);
-      pyramid(s, env!, p, 'Pyramc2', AT.pyrHigh);
+      pyramid(s, env!, p, 'Pyramc2', MAGIC_AT.pyrHigh);
       mana(s, 0);
       return s;
     },
@@ -291,7 +291,7 @@ export const MAGIC_STATES: readonly BuiltState[] = [
       'Sacrifice → команда sacrifice: все 10 умирают, мана Sun приходит по 35 раз в 8 ч Realm (350 за 80 ч ✅ эталон).',
     build(st, env) {
       const { s, p } = begin(st, env);
-      const b = pyramid(s, env!, p, 'Pyramc1', AT.pyrSmall);
+      const b = pyramid(s, env!, p, 'Pyramc1', MAGIC_AT.pyrSmall);
       for (const m of p.men[0].singles.filter(x => x.caste === caste('Slave')).slice(0, SLAVES_SACRIFICE)) inside(p, b, m);
       mana(s, 0);
       return s;
@@ -305,8 +305,8 @@ export const MAGIC_STATES: readonly BuiltState[] = [
       'ceremony: −200 драгоценностей ✅, жрец — верховный, выходит из пирамиды.',
     build(st, env) {
       const { s, P, p } = begin(st, env);
-      const b = pyramid(s, env!, p, 'Pyramc2', AT.pyrHigh);
-      const m = priest(s, P, p, SUN, AT.priest);
+      const b = pyramid(s, env!, p, 'Pyramc2', MAGIC_AT.pyrHigh);
+      const m = priest(s, P, p, SUN, MAGIC_AT.priest);
       m.xp = P.HIGHPRIEST_MINXP;
       inside(p, b, m);
       mana(s, 0);

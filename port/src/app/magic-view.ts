@@ -51,19 +51,53 @@ export function spellSprite(sp: ActiveSpell, classes: SpellClasses = SPELL_CLASS
 const STARS3 = 15; // число: номер класса cSpell_Stars3 (+0x3cc = 0xf, конструктор 0x8268c40)
 const STARS3_SECOND = 'stars3s'; // data/spell/stars3s.sp0 / .raw (DAT_0867075c / DAT_086706cc, статик 0x826a0b0)
 
-/**
- * Спрайты объекта заклинания в порядке рисования. Stars3 — cSpell_Stars3::vslot9 0x8268cc0 (этап 40, кусок Б): только в фазе 2
- * (+0x3c4 = 2, иначе выход) два вызова cGD: stars3b.sp0 кадр +0x3d0 % +0x3d4, +0x34 PutAnimBitmap (ключ) с палитрой stars3b.raw;
- * затем stars3s.sp0 кадр +0x3d0 % число кадров stars3s (DAT_08670794), +0x40 Add с палитрой stars3s.raw — в той же точке
- * (+0x3b1/+0x3b5). Проверка клетки карты под вихрем ((клетка+4) & 0x1fff ≠ 0, иначе выход) — у порта нет ❓ (вихрь не уходит с
- * карты: шаг за край запрещён, stars3.ts). Прочие классы — один спрайт (spellSprite).
- */
-export function spellSprites(sp: ActiveSpell, classes: SpellClasses = SPELL_CLASSES): MissileSprite[] {
-  if (sp.no !== STARS3) { const s = spellSprite(sp, classes); return s ? [s] : []; }
+/** Stars3 — cSpell_Stars3::vslot9 0x8268cc0 (этап 40, кусок Б): только в фазе 2 (+0x3c4 = 2, иначе выход) два вызова cGD:
+ *  stars3b.sp0 кадр +0x3d0 % +0x3d4, +0x34 PutAnimBitmap (ключ) с палитрой stars3b.raw; затем stars3s.sp0 кадр +0x3d0 % число
+ *  кадров stars3s (DAT_08670794), +0x40 Add с палитрой stars3s.raw — в той же точке (+0x3b1/+0x3b5). Проверка клетки карты под
+ *  вихрем ((клетка+4) & 0x1fff ≠ 0, иначе выход) — у порта нет ❓ (вихрь не уходит с карты: шаг за край запрещён, stars3.ts). */
+function stars3Sprites(sp: ActiveSpell, classes: SpellClasses): MissileSprite[] {
   if (sp.phase !== PHASE.act) return [];
   const first = spellSprite(sp, classes);
   const n = spriteFrames(STARS3_SECOND).length;
   return [...(first ? [first] : []), { file: `${SPELL_DIR}${STARS3_SECOND}.sp0`, frame: sp.frame % n, x: sp.posX, y: sp.posY, pal: `${SPELL_DIR}${STARS3_SECOND}.raw`, mode: 'add' }];
+}
+
+const STARS1 = 13; // число: номер класса cSpell_Stars1 (+0x3cc = 0xd, конструктор 0x8266ea0)
+
+/**
+ * Stars1 Charge of the Stars — cSpell_Stars1::vslot9 0x8266fa0 (этап 71, замечание 40): объект в posX/posY (пиксель жреца) не
+ * рисуется; при 1 < фаза < 4 для каждой из 50 звёзд i: delay[i] (+0x6f8 + 4i) < 0 — не видна (вспыхивает в пути); иначе
+ * sun5.sp0 (класса, DAT_08670460) кадр (unsigned)delay[i] % animFrames (+0x3d4) в точке звезды px[i], py[i] (+0x3d8 + 8i),
+ * +0x40 Add, палитра sun5.raw (DAT_086703fc), отсечение окном; клетка карты под звездой вне карты или без глаз
+ * ((клетка+4) & 0x1fff = 0) — не рисуется (`onCell`, view/province/missiles.ts) 📖 ✅ кадры эталона stars1x3/stars1r.
+ * Фаза 2 у оригинала — один кадр с px/py = 0 и delay — мусор памяти (конструктор его не обнуляет): вспышки в углу мира (0, 0)
+ * ❓ — не повторяем, рисуем только фазу 3 (решено без человека: stages/71-feedback-15/out/research-40.md §1).
+ */
+export function stars1Sprites(sp: ActiveSpell, classes: SpellClasses = SPELL_CLASSES): MissileSprite[] {
+  const name = spellSpriteName(sp.no, classes);
+  if (!name || sp.phase !== PHASE.act2 || !sp.animFrames) return [];
+  const px = (sp.data.px as number[] | undefined) ?? [], py = (sp.data.py as number[] | undefined) ?? [], d = (sp.data.delay as number[] | undefined) ?? [];
+  const file = `${SPELL_DIR}${name}.sp0`, pal = `${SPELL_DIR}${name}.raw`;
+  const out: MissileSprite[] = [];
+  for (let i = 0; i < px.length; i++) {
+    if (!(d[i] >= 0)) continue;
+    out.push({ file, frame: (d[i] >>> 0) % sp.animFrames, x: px[i], y: py[i], pal, mode: 'add', onCell: true });
+  }
+  return out;
+}
+
+/** Классы, у которых vslot9 рисует не один спрайт в posX/posY, — свои спрайты (порядок — как вызовы cGD в vslot9). */
+const MULTI: Readonly<Record<number, (sp: ActiveSpell, classes: SpellClasses) => MissileSprite[]>> = {
+  [STARS1]: stars1Sprites, // этап 71: 50 звёзд
+  [STARS3]: stars3Sprites, // этап 40: вихрь — два спрайта
+};
+
+/** Спрайты объекта заклинания в порядке рисования: классы MULTI — свои, прочие — один спрайт (spellSprite). */
+export function spellSprites(sp: ActiveSpell, classes: SpellClasses = SPELL_CLASSES): MissileSprite[] {
+  const multi = MULTI[sp.no];
+  if (multi) return multi(sp, classes);
+  const s = spellSprite(sp, classes);
+  return s ? [s] : [];
 }
 
 const SUN2 = 2, STARS2 = 14; // число: номера классов cSpell_Sun2 (+0x3cc = 2), cSpell_Stars2 (0xe)
@@ -122,7 +156,7 @@ export function ufoSprites(p: Province, classes: SpellClasses = SPELL_CLASSES, s
     const sp = spells.get(u.spell);
     if (sp && CASTER_SEEN.has(sp.no) && !casterShown(p, sp, sight)) continue; // этап 51: жрец не виден — vslot9 выходит
     if (sp && (sp.no === NATURE4 || sp.no === SOUL6)) { out.push(...nodeSprites(p, sp, sight)); continue; } // этап 51: узлы по жертвам
-    if (sp) out.push(...spellSprites(sp, classes)); // этап 40: Stars3 — два спрайта (vslot9 0x8268cc0)
+    if (sp) out.push(...spellSprites(sp, classes)); // этап 40: Stars3 — два спрайта (vslot9 0x8268cc0); этап 71: Stars1 — 50 звёзд
   }
   out.push(...animUfoSprites(p.combat?.anims)); // этап 25: cAnimUFO (у оригинала — в ufoList по порядку вставки; здесь — после всех ❓)
   return out;
