@@ -104,7 +104,8 @@ export interface ProvCam {
   panels?: PanelsState;
   /** Этап 40: счётчик команд «трубы» со звуком выбора от мыши (province-input.ts provMouseUpHit) — звук по приросту. */
   selCmds?: number;
-  /** Счётчик Ctrl + Tab (cProvince +0x40e40 — FUN_081bffc0; этап 32, app/keygroups.ts cycleStep): нет — 0. */
+  /** Счётчик Tab / Ctrl + Tab (cProvince +0x40e40 — FUN_081bfe80 / FUN_081bffc0; этап 32, app/keygroups.ts): нет — −1
+   *  (TAB_IDX_NONE: конструктор SelectedMen FUN_081c0100 и каждый SelectedMen.Add FUN_081c03f0 ставят −1 📖 ✅ этап 69). */
   tabIdx?: number;
   /** Этап 53 (веб): ширина кадра провинции (ставит приложение при входе и смене размера окна): окно карты на fw − 800 шире,
    *  боковая панель — у правого края. Нет — кадр оригинала 800 (JSON оболочки классики без нового поля). */
@@ -264,6 +265,10 @@ export function shellToProvince(s: ShellState, province: number, cursorFrames: n
 }
 
 /** Клавиша m (eKeyCode 0x18) в провинции — окно целей миссии (кнопка «mo», cVOAButton +0xbc; formulas.md этапа 12 §7.2). */
+/** Счётчик Tab «никто» (FUN_081c0100 / FUN_081c03f0: +0x5c = 0xffffffff) — этап 69, ✅ запись x69_oracle.py (cam-0: −1 до Tab). */
+export const TAB_IDX_NONE = -1; // число: 0xffffffff
+/** SelectedMen.Add был — счётчик Tab снова «никто» (поле убирается, читается как TAB_IDX_NONE). */
+const tabReset = (added: boolean): { tabIdx?: undefined } => (added ? { tabIdx: undefined } : {});
 export const KEY_MISSION_OBJECTIVES = 0x18; // число: eKeyCode m (KeyTableConvert)
 
 /** Партия сама вышла из провинции (этап 8: конец боя — FUN_081d85d0, флаг +0x40aad): экран Realm; окно итогов остаётся. */
@@ -276,7 +281,7 @@ const CTRL_QUALIFIER = 4; // число: бит Ctrl квалификатора 
 /** Этап 69: правый щелчок с левым Ctrl — приказ без «forced» (FUN_081e0510, событие 2: байт +0xb «идти» 0x12 / «в здание» 0x1a,
  *  +5 «атаковать» 0x1e = левый Ctrl не нажат — Intuition +0x75) 📖. С левым Shift (+0x73; байт +0xc «идти» 0x12 = Shift не
  *  нажат) — «идти» без рекурсии (manMove.recursion, пачка 2) 📖. Байт Shift у «в здание» / «атаковать» (+0xc / +6) порт не
- *  передаёт; «подобрать» 0x19 — исполнитель читает флаг за концом сообщения ❓ — assumptions-keys.md. */
+ *  передаёт; «подобрать» 0x19 — исполнитель читает флаг за концом сообщения ❓ — assumptions.md. */
 export function forcedOff(c: Command, e: { qualifier?: number; lctrl?: boolean; lshift?: boolean }): Command {
   const lctrl = e.lctrl ?? !!((e.qualifier ?? 0) & CTRL_QUALIFIER);
   const lshift = e.lshift ?? !!((e.qualifier ?? 0) & SHIFT_QUALIFIER);
@@ -365,7 +370,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       for (const c of t.commands) actions.push({ type: 'command', command: c });
       if (t.close) { // FUN_081e71e0 после окна: выделение — лидер окна (допущение — app/teamhandler.ts)
         const sel = teamCloseSelection(ph.ctx.state, ph.ctx.province, t.win);
-        st.prov = { ...st.prov, selectedMen: sel, selSlots: sel, panels: selectionChanged(st.prov.panels ?? panelsIdle(st.prov.panel), null, true) };
+        st.prov = { ...st.prov, selectedMen: sel, selSlots: sel, ...tabReset(sel.length > 0), panels: selectionChanged(st.prov.panels ?? panelsIdle(st.prov.panel), null, true) };
         st.team = undefined;
         selSync(s.prov, st.prov, hit?.province?.() ?? null, st.province, actions);
       } else st.team = t.win;
@@ -419,12 +424,12 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
         else if (gk.kind === 'sameCaste') next = sameCasteSlots(pc.province, pc.playerTribe, cur);
         else if (gk.kind === 'workers' && st.prov.selectedBuilding !== null) next = workersSlots(pc.province, pc.playerTribe, st.prov.selectedBuilding, cur, e.rshift === true);
         else if (gk.kind === 'cycle') { // Ctrl + Tab: FUN_081bffc0 → FUN_081e74d0 — скорость прокрутки мышью к очередному выделенному
-          const c = cycleStep(pc.province, pc.playerTribe, cur, st.prov.tabIdx ?? 0);
+          const c = cycleStep(pc.province, pc.playerTribe, cur, st.prov.tabIdx ?? TAB_IDX_NONE);
           const mv = c && cycleScroll(c.cell, st.prov.view, camWindow(st.prov), st.prov.viewId !== 0, NEAR, FAR);
           if (c) st.prov = { ...st.prov, tabIdx: c.idx, ...(mv ? { input: { ...(st.prov.input ?? provInputIdle()), mv } } : {}) };
         }
         else if (gk.kind === 'tab' || gk.kind === 'enter' || gk.kind === 'focus') { // этап 69: Tab (FUN_081bfe80), Return (FUN_081bfd00), f (FUN_081c4790) → FUN_081e74d0
-          const idx = st.prov.tabIdx ?? 0;
+          const idx = st.prov.tabIdx ?? TAB_IDX_NONE;
           const t = gk.kind === 'tab' ? tabStep(pc.province, pc.playerTribe, cur, idx) : null;
           const cell = gk.kind === 'tab' ? t?.cell ?? null : gk.kind === 'enter' ? enterCell(pc.province, pc.playerTribe, cur, idx)
             : focusCell(pc.province, pc.playerTribe, cur, st.prov.selectedBuilding);
@@ -438,12 +443,16 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
           if (selCompact(cur).length) actions.push({ type: 'command', command: { type: 'menOrder', ...base, men: selCompact(cur), order: 'holdpos', code: MAN_BUTTONS.holdpos.code } });
         }
         if (next) {
-          st.prov = { ...st.prov, selSlots: next, selectedMen: selCompact(next) };
+          // Add (FUN_081c03f0) — счётчик Tab := −1: цифра (Clear + набор) с людьми, иначе — если кто-то добавлен ❓ (повторный Add
+          // уже выделенного у оригинала тоже сбрасывает — порт его не видит)
+          const added = selCompact(next).some(i => !selCompact(cur).includes(i)) || (gk.kind === 'pick' && selCompact(next).length > 0);
+          st.prov = { ...st.prov, selSlots: next, selectedMen: selCompact(next), ...tabReset(added) };
           pn = selectionChanged(pn, null, true);
         }
       } else if (ks) {
         const r = keySelect(pc.province, pc.playerTribe, ks.set, ks.toggle, selSlotsOf(st.prov));
-        st.prov = { ...st.prov, selSlots: r.slots, selectedMen: selCompact(r.slots) };
+        const before = selCompact(selSlotsOf(st.prov));
+        st.prov = { ...st.prov, selSlots: r.slots, selectedMen: selCompact(r.slots), ...tabReset(selCompact(r.slots).some(i => !before.includes(i))) };
         pn = selectionChanged(pn, null, true); // FUN_081e0460(0x2b)
         if (!r.count) actions.push({ type: 'noManType' });
       } else if (provKeyRoute(e.qualifier) === 'plain') {
