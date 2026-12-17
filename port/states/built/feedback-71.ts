@@ -26,6 +26,14 @@ export const FB71_WORKERS: readonly number[] = [
   7, 31, 32, // число: касты Governor, Spy, Trader
 ];
 export const FB71_JEWELERS = 3; // число: ювелиров в ювелирной — своё значение сцены
+/** Предметы на земле (замечание 39, второй заход): клетки — столбик, как в столице 25 сохранения человека save02 (120…121,
+ *  232…250); предметы — те же номера, что там (26, 38, 19); счётчики кадра — разные. */
+export const FB71_MITEM_AT: readonly (readonly [number, number])[] = [[120, 236], [120, 238], [121, 234]]; // число: клетки людей
+export const FB71_MITEM_JEWELER_AT = { x: 118, y: 236 }; // число: клетка своего ювелира рядом
+const FB71_MITEM_TYPES = [26, 38, 19]; // число: номера предметов (cMI_*) из save02 человека
+const FB71_MITEM_FRAMES = [0, 7, 14]; // число: +0x210 — счётчик кадра предмета, своё значение сцены
+const MITEM = 5, ITEMS_TRIBE = 9; // число: каста cMitemObj, «племя» предметов на земле
+const PLACED = 3, ALIVE_BIT = 0x10000; // число: +0xfc «стоит на карте», бит «жив» tribeMask — как addMan (magic.ts)
 
 class Run {
   readonly s: GameState;
@@ -106,6 +114,27 @@ export const FB71_STATES: readonly BuiltState[] = [
       const sc = r.building(SCHOOL3, FB71_SCHOOL_AT);
       sc.school = { learnTimer: 0, educatedCaste: FB71_JEWELER, educateCount: 0 };
       for (let i = 0; i < FB71_JEWELERS; i++) r.work(r.man(SLAVE), sc, true);
+      return r.done;
+    },
+  },
+  {
+    id: 'fb71-mitem',
+    title: 'Предметы на земле у своего ювелира в 25 — «ювелиры, которые не мои» (замечание 39, второй заход)',
+    description: `Новая партия, в 25 на клетках ${FB71_MITEM_AT.map(([x, y]) => `(${x}, ${y})`).join(', ')} — предметы на земле ` +
+      '(cMitemObj: каста 5, «племя» 9, предмет внутри, счётчик кадра +0x210 = 0, 7, 14), рядом свой ювелир на ' +
+      `(${FB71_MITEM_JEWELER_AT.x}, ${FB71_MITEM_JEWELER_AT.y}). До правки порт рисовал предмет фигуркой человека ` +
+      '(magicitem_stand.spn) — человек видел «ювелиров», которых не выделить; у оригинала — подставка mipic.sp0 и вращающийся ' +
+      'предмет mitem.sp0 (cMitemObj::vslot46). ' + look,
+    build: (s, env) => {
+      const r = new Run(s, env), j = r.man(FB71_JEWELER);
+      Object.assign(j, { x: FB71_MITEM_JEWELER_AT.x, y: FB71_MITEM_JEWELER_AT.y, voidPosReason: PLACED, unk1a0: ((1 << TRIBE) | ALIVE_BIT) >>> 0 });
+      const idx = manIndexAllocator(r.s.save);
+      FB71_MITEM_AT.forEach(([x, y], k) => {
+        const o = createManObject(MITEM, ITEMS_TRIBE, idx(), r.s.save.game.tribes[TRIBE].unkRect, env!.params, r.s.rng.main);
+        Object.assign(o, { x, y, voidPosReason: PLACED, unk1a0: ((1 << ITEMS_TRIBE) | ALIVE_BIT) >>> 0 });
+        o.mitem = { unk: FB71_MITEM_FRAMES[k]!, item: { type: FB71_MITEM_TYPES[k]!, flag: 0, handle: 0 } };
+        addManToList(r.p.men[ITEMS_TRIBE], o);
+      });
       return r.done;
     },
   },
