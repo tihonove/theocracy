@@ -9,14 +9,14 @@
 //     stages/25-animations/out/anim-ufo.md §3); без анимации (Moon5, Soul5, ChPriest) — ничего.
 // Снаряды — как у этапа 8 (combat-view.ts missileSprite), порядок — ufoList (снаряды и заклинания в одном списке).
 
-import { menOf, type Man, type Province } from '../core/index.ts';
+import { menOf, type Man, type Params, type Province } from '../core/index.ts';
 import { isDragonUfo, isLightningUfo, isSpellUfo } from '../combat/index.ts';
 import { dragonSprite } from './dragon-view.ts';
 import { lightningSprite } from './lightning-view.ts';
 import { puntSprites } from './punt-view.ts';
 import { wallSprites } from './wall-view.ts';
 import { PHASE, SPELL_CLASSES, spriteFrames, type ActiveSpell, type SpellClasses } from '../magic/index.ts';
-import { animUfoSprites, type FogEye, type MissileSprite } from '../view/province/index.ts';
+import { animUfoSprites, type FogEye, type ManSpellFx, type ManSpellLook, type MissileSprite } from '../view/province/index.ts';
 import type { BlitMode } from '../view/index.ts';
 import { missileSprite } from './combat-view.ts';
 
@@ -25,9 +25,9 @@ const SPELL_DIR = 'data/spell/';
  *  stages/25-animations/out/anim-ufo.md §3, проверено по декомпиляту): +0x34 PutAnimBitmap — ключ 📖 у Moon1 (vslot9 0x8262120,
  *  moon1.sp0), Nature1 (0x826c8e0, nature1.sp0), Nature3 (0x826de90, nature3g/nature3s — один вызов), Stars3 (0x8268cc0:
  *  stars3b.sp0 — +0x34; второй спрайт stars3s.sp0 — +0x40 Add: spellSprites, этап 40). Только +0x40 Add 📖 — Sun1, Sun3, Sun5, Sun6, Moon3,
- *  Nature4, Nature6, Soul1, Soul3, Soul6, Stars1, Stars2, Stars5, Vampire1/2. Выбор Alfa/ключ/Add по полю ❓ (Sun4, Moon4, Nature2,
- *  Nature5, Soul2, Stars4; Moon2 и Soul4 — vslot9 пуст, рисуют vslot13/14/15 +0x3c/+0x34/+0x40) и без вызовов cGD ❓ — сложение
- *  (stages/24-ui-tails/out/assumptions.md). */
+ *  Nature4, Nature6, Soul1, Soul3, Soul6, Stars1, Stars2, Stars5, Vampire1/2. Sun4, Moon2, Moon4, Stars4, Nature2, Nature5, Soul2,
+ *  Soul4 — vslot9 пуст, кадр на людях рисуют vslot13/14 сложением (+0x40) — этап 71, manSpellLook ниже; spellSprite этих классов
+ *  (режим 'add') остался для сравнения «до». Без вызовов cGD ❓ — сложение (stages/24-ui-tails/out/assumptions.md). */
 const SPELL_BLIT_KEY: ReadonlySet<number> = new Set([7, 15, 19, 21]); // число: номера классов Moon1, Stars3, Nature1, Nature3
 const spellBlit = (no: number): BlitMode => (SPELL_BLIT_KEY.has(no) ? 'key' : 'add');
 /** .sp0 без своей палитры .raw в data/spell (по списку файлов игры ✅). */
@@ -166,12 +166,85 @@ export function vampireSprites(sp: ActiveSpell, classes: SpellClasses = SPELL_CL
  *  объект не рисует ничего (каменные воины и тени — люди, doing 9) 📖. До этапа 71 — анимация у жреца (у Stars6 вечно). */
 const nothing = (): MissileSprite[] => [];
 
+// ---------------------------------------------------------------- этап 71, пачка «эффект на людях» (out/spells.md)
+// Sun4, Moon2, Moon4, Stars4, Nature2, Nature5, Soul2, Soul4, Soul5: vslot9 пуст (объект в ufoList ничего не рисует) 📖;
+// рисует человек с заклинанием в cMan +0x1b0 — cMan::Paint 0x8099c00 зовёт vslot14 (+0x40, ближний вид) / vslot13 (+0x3c, флажок
+// в лесу) заклинания вместо своего рисования (view/province/people.ts ManSpellLook). У всех классов, кроме Soul5, vslot13/14
+// одинаковы (0x825f9f0/0x825fbf0 у Sun4 и т. д.): человек — cGD +0x34 (ключ; палитра GetPalette(.spn, племя +0xb2)), флажок —
+// +0x3c (Alfa), затем функция эффекта класса.
+const SUN4 = 4, MOON2 = 8, MOON4 = 10, STARS4 = 16, NATURE2 = 20, NATURE5 = 23, SOUL2 = 26, SOUL4 = 28, SOUL5 = 29; // число: номера классов +0x3cc
+/** Заклинания «на себя»: +0x1b0 жреца := объект в vslot8 фазы 1 (cSpell_Moon2::vslot8 0x8262de0, Nature2 0x826d300, Soul2
+ *  0x8273f80), снимает деструктор (Soul2 — ещё фаза 4) 📖. */
+const ON_CASTER: ReadonlySet<number> = new Set([MOON2, NATURE2, SOUL2]);
+/** Групповые: +0x1b0 := объект в vslot11 (ApplyToTarget — список +0x388, ActiveSpell.men), снимает vslot12 📖. */
+const ON_GROUP: ReadonlySet<number> = new Set([SUN4, MOON4, STARS4, NATURE5, SOUL4, SOUL5]);
+const FX_DX = 2, FX_DY = -10; // число: функции эффекта — точка человека + (2, −10) (local_34 = x + 2, local_30 = y − 10)
+const MOON2_LOOP = 0x11, MOON2_LOOP_N = 6; // число: FUN_082632e0 фаза 3 — кадр (frame − 0x11) % 6 + 0x11
+const SOUL4_ADD = 10, SOUL4_DIV = 120, SOUL4_SQ = 0.0625; // число: FUN_082774c0 — ((t + 10)² · 0.0625) / 120.0
+const SOUL5_MODE: readonly (BlitMode | null)[] = ['key', 'alfa', null, 'alfa']; // число: FUN_082784a0 — frame & 3: 0 +0x34, 1 +0x3c, 2 —, 3 +0x3c
+
+/** Сдвиг кадра эффекта по человеку: у оригинала — адрес объекта cMan (param_9), у порта — номер человека ❓
+ *  (out/assumptions.md этапа 71). */
+const manShiftOf = (m: Man): number => m.index;
+
+/** Кадр эффекта по классу (функция эффекта vslot13/14) или null — не рисуется. */
+function fxOf(sp: ActiveSpell, m: Man, classes: SpellClasses, P?: Pick<Params, 'Soul4_EndTime'>): ManSpellFx | null {
+  const name = spellSpriteName(sp.no, classes);
+  if (!name) return null; // Soul5 — анимации нет
+  const n = spriteFrames(name).length, f = sp.frame >>> 0;
+  if (!n) return null;
+  const base = { file: `${SPELL_DIR}${name}.sp0`, pal: `${SPELL_DIR}${name}.raw`, dx: FX_DX, dy: FX_DY, mode: 'add' as const };
+  if (sp.no === MOON2) { // FUN_082632e0: фаза 2 — кадр +0x3d0, фаза 3 — петля 17…22, фаза 4 — +0x3d0; без сдвига по человеку
+    const k = sp.phase === PHASE.act || sp.phase === PHASE.end ? f : sp.phase === PHASE.act2 ? ((f - MOON2_LOOP) >>> 0) % MOON2_LOOP_N + MOON2_LOOP : -1;
+    return k >= 0 && k < n ? { ...base, frame: k } : null;
+  }
+  const k = ((manShiftOf(m) + f) >>> 0) % n; // (param_9 + +0x3d0) % кадров (u32)
+  if (sp.no === SOUL4) { // FUN_082774c0: фазы 2–3, палитра soul4.raw · ((t + 10)² · 0.0625 / 120), t — frame / EndTime − frame
+    if (sp.phase !== PHASE.act && sp.phase !== PHASE.act2) return null;
+    const t = sp.phase === PHASE.act ? f : (P?.Soul4_EndTime ?? 0) - f;
+    return { ...base, frame: k, scale: ((t + SOUL4_ADD) * (t + SOUL4_ADD) * SOUL4_SQ) / SOUL4_DIV };
+  }
+  return sp.phase === PHASE.act2 ? { ...base, frame: k } : null; // FUN_0825fe20 (Sun4) и копии: только фаза 3
+}
+
+/** Вид человека под заклинанием `sp` (vslot13/14 класса). */
+export function manSpellLook(sp: ActiveSpell, m: Man, classes: SpellClasses = SPELL_CLASSES, P?: Pick<Params, 'Soul4_EndTime'>, casterTribe?: number): ManSpellLook {
+  if (sp.no === SOUL5) { // vslot13/14 0x8278410/0x8278450 → FUN_082784a0: фазы 2–3, режим по frame & 3, палитра племени жреца; иначе — не рисуется
+    const on = sp.phase === PHASE.act || sp.phase === PHASE.act2, mode = on ? SOUL5_MODE[sp.frame & 3] : null; // число: & 3
+    return { man: mode, flag: mode, ...(casterTribe !== undefined ? { tribe: casterTribe } : {}) };
+  }
+  const fx = fxOf(sp, m, classes, P);
+  return { man: 'key', flag: 'alfa', ...(fx ? { fx } : {}) };
+}
+
+/** Кто под каким заклинанием (+0x1b0) — по живому состоянию магии: групповые — список ActiveSpell.men, «на себя» — жрец с фазы
+ *  2 (vslot8 фазы 1 ставит +0x1b0 и фазу 2/3). Под несколькими сразу — у оригинала последний наложивший (ApplyToTarget пишет
+ *  поверх, снятие — только своего); в порте — позднее в списке заклинаний провинции ❓. */
+export function manSpellLooks(p: Province, P?: Pick<Params, 'Soul4_EndTime'>, classes: SpellClasses = SPELL_CLASSES): ((m: Man) => ManSpellLook | undefined) | undefined {
+  const on = new Map<number, ActiveSpell>();
+  for (const sp of p.magic?.spells ?? []) {
+    if (ON_GROUP.has(sp.no)) for (const i of sp.men) { if (i) on.set(i, sp); }
+    else if (ON_CASTER.has(sp.no) && sp.caster && (sp.phase === PHASE.act || sp.phase === PHASE.act2 || sp.phase === PHASE.end)) on.set(sp.caster, sp);
+  }
+  if (!on.size) return undefined;
+  const tribe = new Map<number, number>();
+  for (const l of p.men) for (const m of menOf(l)) tribe.set(m.index, m.tribe);
+  return m => {
+    if (!((m.cur[0] ?? 0) > 0)) return undefined; // смерть FUN_080974d0 (Man_Die): +0x1b0 := 0 📖 ✅ moon2/stars4 этапа 27 — дальше своё рисование
+    const sp = on.get(m.index);
+    return sp ? manSpellLook(sp, m, classes, P, tribe.get(sp.caster)) : undefined;
+  };
+}
+
 /** Классы, у которых vslot9 рисует не один спрайт в posX/posY, — свои спрайты (порядок — как вызовы cGD в vslot9). */
 const MULTI: Readonly<Record<number, (sp: ActiveSpell, classes: SpellClasses) => MissileSprite[]>> = {
   [STARS1]: stars1Sprites, // этап 71: 50 звёзд
   [STARS3]: stars3Sprites, // этап 40: вихрь — два спрайта
   [SUN1]: sun1Sprites, [SUN2]: sun2Sprites, [SUN3]: sun3Sprites, [SUN6]: sun6Sprites, [MOON1]: moon1Sprites, [MOON6]: nothing, // этап 71, пачка S
   [STARS5]: stars5Sprites, [STARS6]: nothing, [NATURE1]: nature1Sprites, [VAMPIRE1]: vampireSprites, [VAMPIRE2]: vampireSprites,
+  // этап 71, «эффект на людях»: vslot9 пуст — рисует человек (manSpellLooks); до — один спрайт в posX/posY (центр отряда / жрец)
+  [SUN4]: nothing, [MOON2]: nothing, [MOON4]: nothing, [STARS4]: nothing, [NATURE2]: nothing, [NATURE5]: nothing, [SOUL2]: nothing,
+  [SOUL4]: nothing, [SOUL5]: nothing,
 };
 
 /** Спрайты объекта заклинания в порядке рисования: классы MULTI — свои, прочие — один спрайт (spellSprite). */
