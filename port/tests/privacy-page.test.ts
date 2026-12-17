@@ -5,6 +5,9 @@
 // localStorage), названо на странице на обоих языках; cookie код не трогает; sessionStorage — только лаборатория (на сайт не
 // публикуется); строковых адресов других сайтов в браузерном коде нет (кроме ссылки на репозиторий); облачные сохранения —
 // помечены «ещё не включены»; контакт — issues; дата редакции; личной почты и имени автора нет.
+// Этап 67 (критерий 3): облачные сохранения работают — раздел «необязательные», а не «в планах»; адреса облака из кода (сервер,
+// скрипт Google — src/platform/cloud/config.ts) названы на странице; ключи localStorage облака (CLOUD_KEYS) — тоже; «only»
+// смягчено (идентификатор, сохранения и минимальные технические записи); среди источников файлов игры — setup.exe.
 // Идёт без файлов игры (входит в CI-набор, tests/ci-set.ts).
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -15,6 +18,7 @@ import { GAME_HREF, LAB_LINK, PAGES_GAME_HREF, pagesPlugin } from '../src/platfo
 import { REALM_FILL, SCALE } from '../src/app/web-mode.ts';
 import { LOCAL_COPY } from '../src/platform/cache.ts';
 import { REPO_URL } from '../src/platform/site.ts';
+import { CLOUD_DEFAULTS, CLOUD_KEYS } from '../src/platform/cloud/config.ts';
 
 const port = new URL('..', import.meta.url).pathname;
 const html = readFileSync(join(port, 'privacy.html'), 'utf8');
@@ -73,6 +77,10 @@ describe('privacy.html: текст сверен с кодом (критерий 
   it('ключи localStorage из кода — все названы; sessionStorage — только лаборатория; cookie код не трогает', () => {
     const keys = browserSrc.filter(({ t }) => /\blocalStorage\./.test(t)).map(x => x.f).sort();
     expect(keys).toEqual(['src/app/main.ts']);
+    // этап 67: облако — localStorage через шов webKv (src/platform/cloud/kv.ts), ключи — CLOUD_KEYS
+    expect(browserSrc.filter(({ t }) => /\blocalStorage\b/.test(t.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''))).map(x => x.f).sort()).toEqual(['src/app/main.ts', 'src/platform/cloud/kv.ts']);
+    expect(browserSrc.filter(({ t }) => /CLOUD_KEYS\./.test(t)).map(x => x.f).sort()).toEqual(['src/platform/cloud/sync.ts']);
+    for (const k of Object.values(CLOUD_KEYS)) { expect(en).toContain(`<code>${k}</code>`); expect(ru).toContain(`<code>${k}</code>`); }
     const main = browserSrc.find(x => x.f === 'src/app/main.ts')!.t;
     expect([...main.matchAll(/localStorage\.(?:get|set)Item\(([\w.]+)/g)].map(m => m[1]).sort())
       .toEqual(['REALM_FILL.storageKey', 'REALM_FILL.storageKey', 'SCALE.storageKey', 'SCALE.storageKey']);
@@ -80,33 +88,42 @@ describe('privacy.html: текст сверен с кодом (критерий 
     expect(browserSrc.filter(({ t }) => /sessionStorage/.test(t)).every(x => x.f.startsWith('src/lab/') && !x.f.startsWith('src/lab/boot'))).toBe(true);
     expect(browserSrc.filter(({ t }) => /document\.cookie|cookieStore/.test(t)).map(x => x.f)).toEqual([]);
   });
-  it('браузерный код не обращается к другим сайтам: строковых адресов http(s) нет, кроме ссылки на репозиторий', () => {
+  it('браузерный код не обращается к другим сайтам: строковых адресов http(s) нет, кроме репозитория и облака (сервер, скрипт Google)', () => {
     const abs = browserSrc.flatMap(({ f, t }) => [...t.matchAll(/['"`](https?:\/\/[^'"`]*)/g)].map(m => `${f}: ${m[1]}`));
-    expect(abs).toEqual([`src/platform/site.ts: ${REPO_URL}`]);
+    expect(abs.sort()).toEqual([`src/platform/cloud/config.ts: ${CLOUD_DEFAULTS.api}`, `src/platform/cloud/config.ts: ${CLOUD_DEFAULTS.gisUrl}`, `src/platform/site.ts: ${REPO_URL}`].sort());
+    // этап 67: оба адреса облака названы на странице (хост сервера и хост скрипта Google)
+    for (const t of [en, ru]) for (const u of [CLOUD_DEFAULTS.api, CLOUD_DEFAULTS.gisUrl]) expect(t).toContain(`<code>${new URL(u).host}</code>`);
     expect(browserSrc.filter(({ t }) => /\bsendBeacon\b|new WebSocket\b|new EventSource\b|XMLHttpRequest/.test(t)).map(x => x.f)).toEqual([]);
   });
   it('кнопки «забыть…» на странице — те, что есть в коде', () => {
     const code = browserSrc.map(x => x.t).join('\n');
     for (const b of ['забыть файлы', 'забыть музыку', 'забыть ролики']) { expect(code, b).toContain(`>${b}</button>`); expect(en).toContain(`“${b}”`); expect(ru).toContain(`«${b}`); }
   });
-  it('содержание: сейчас ничего не собирается; хостинг GitHub Pages; облачные — «ещё не включены»; контакт — issues; дата', () => {
+  it('содержание: без входа ничего не собирается; хостинг GitHub Pages; облачные — работают, необязательны; контакт — issues; дата', () => {
     expect(html).toMatch(/^<!doctype html>/i);
     expect(html).toContain('<html lang="en">');
-    expect(en).toContain('collects nothing and sends nothing anywhere');
-    expect(ru).toContain('ничего не\nсобирает и никуда не отправляет');
+    expect(en).toContain('without signing in, the site collects nothing and sends nothing anywhere');
+    expect(ru).toContain('без входа сайт ничего не\nсобирает и никуда не отправляет');
     for (const t of [en, ru]) {
       expect(t).toContain('GitHub Pages');
       expect(t).toContain('https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement');
-      expect(t).toContain('<code>tihonove.dev</code>');
+      expect(t).toContain('<code>theocracy.tihonove.dev</code>');
+      expect(t).toContain('<code>setup.exe</code>'); // этап 67: источник файлов игры (замечание валидатора этапа 64)
+      expect(t).toContain('<code>accounts.google.com</code>');
+      expect(t).not.toMatch(/ещё не включ|not enabled yet|planned|в планах/);
       expect(t).toContain(`href="${REPO_URL}/issues"`);
-      expect(t).toContain('2026-12-16');
+      expect(t).toContain('2026-12-17');
       expect(t).toContain('IP');
       expect(t).toContain('Google');
     }
-    expect(en).toContain('This feature is not enabled yet.');
-    expect(ru).toContain('Эта функция ещё не включена.');
-    expect(en).toContain('Last updated: 2026-12-16');
-    expect(ru).toContain('Редакция от 2026-12-16');
+    expect(en).toContain('<b>Cloud saves are optional.</b>');
+    expect(ru).toContain('<b>Облачные сохранения необязательны.</b>');
+    // «only» смягчено (замечание валидатора этапа 64): сервер хранит идентификатор, сохранения и минимальные технические записи
+    expect(en).not.toMatch(/store only/);
+    expect(en).toContain('minimal technical records');
+    expect(ru).toContain('минимальные\nтехнические записи');
+    expect(en).toContain('Last updated: 2026-12-17');
+    expect(ru).toContain('Редакция от 2026-12-17');
     expect(en.indexOf('lang="ru"')).toBe(-1); // английский — первым, русский — своей статьёй
     expect(html.indexOf('<article id="en">')).toBeLessThan(html.indexOf('<article id="ru"'));
   });

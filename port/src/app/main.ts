@@ -25,6 +25,7 @@ import { createPointerLock, lockAcquired, lockArea, lockBlur, lockDown, lockEsca
   lockMove, lockPoint, lockPoll, lockResize, lockToggle, lockUp } from './pointer-lock.ts';
 import { bootVideoPage, playVideoLibrary } from './video-page.ts';
 import { movieVolume } from './video-cues.ts';
+import { bootCloud } from './cloud-page.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -50,7 +51,10 @@ async function main(): Promise<void> {
   const files = await bootGameFiles(document.getElementById('boot')!, { onMusic: () => void musicP.then(m => m.reload()) });
   if (intro) intro.hidden = true;
   // сохранения порта — IndexedDB «theocracy-saves» (save/saveNN.tsg — байты saveGame ядра); нет IndexedDB — в памяти вкладки
-  const saves = await idbStore('theocracy-saves').catch(() => memoryStore());
+  const rawSaves = await idbStore('theocracy-saves').catch(() => memoryStore());
+  // этап 67: облачные сохранения — блок #cloud под кадром; запись слота в игре → отправка (если вошли); без входа — ни одного запроса
+  const cloud = bootCloud(rawSaves, document.getElementById('cloud')!, env);
+  const saves = cloud.saves;
   // набор модулей — из адреса страницы (?modules=economy=stub), как в лаборатории; без него — PLAY_MODULES (экономика оригинала)
   const modules = new URLSearchParams(location.search).get('modules') ?? PLAY_MODULES;
   // этап 21: звук — WebAudio 22050 Гц; контекст — после первого жеста пользователя (autoplay); ?mute — без звука
@@ -62,6 +66,7 @@ async function main(): Promise<void> {
   const videoLib = await playVideoLibrary(location.search); // этап 61: ролики (video-page.ts — точка подключения библиотеки)
   // этап 52: режим — ?classic / ?web, иначе VITE_PLAY_MODE сборки (e2e прежних этапов — classic), иначе веб (web-mode.ts)
   const app = await AppSession.open(files, modules, snd.registry, saves, mus.player, { mode: modeOf(location.search, env.VITE_PLAY_MODE) });
+  cloud.attach(() => app.refreshSlots()); // этап 67: первая сверка — при открытии страницы; скачанный слот — в окно Load
   const canvas = document.getElementById('screen') as HTMLCanvasElement;
   // этап 69: F8 в провинции — снимок кадра (у оригинала ScreenShot() пишет scr%04d.bmp рядом с игрой; в браузере — PNG холста
   // на скачивание; холст — кадровый буфер, в веб-режиме — широкий кадр)
@@ -195,6 +200,9 @@ async function main(): Promise<void> {
     saveUnloaded: () => app.game ? toB64(writeSave(loadNormalize(readSave(saveGame(app.game.state))))) : null,
     slot: async (i: number) => { const b = await app.saves.get(slotPath(i)); return b ? toB64(b) : null; },
     settled: () => app.settled(),
+    // этап 67: облако — состояние синхронизации (без токена) и ожидание начатых операций
+    cloud: () => cloud.sync.status(),
+    cloudIdle: () => cloud.sync.idle(),
     log: () => app.log.map(x => x.type),
     // этап 7: модули партии и числа провинции (дата, склад, люди) — для e2e «дни идут, еда убывает»
     modules: () => app.game ? Object.fromEntries(Object.entries(app.game.runner.modules).map(([k, v]) => [k, (v as { impl?: string }).impl ?? ''])) : null,
@@ -302,6 +310,7 @@ async function main(): Promise<void> {
     const s = app.shell;
     state.textContent = `экран: ${s.screen}${s.province !== null ? `, провинция ${s.province}` : ''}`;
     state.dataset.screen = s.screen;
+    cloud.screen(s.screen); // этап 67: окно Load — сверка с облаком
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);

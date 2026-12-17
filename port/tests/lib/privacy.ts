@@ -4,10 +4,12 @@
 // прочие адреса относительные, личной почты нет. `gameHref` — куда ведёт ссылка «в игру» в этом выходе.
 import { REPO_URL } from '../../src/platform/site.ts';
 
-/** Внешние ссылки страницы (только <a href>): репозиторий, issues, политика GitHub Pages (хостинг), доступы аккаунта Google. */
+/** Внешние ссылки страницы (только <a href>): репозиторий, issues, политика GitHub Pages (хостинг), доступы аккаунта Google,
+ *  политика Google (этап 67: вход через Google для облачных сохранений). */
 export const PRIVACY_EXTERNAL = [REPO_URL, `${REPO_URL}/issues`,
   'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement',
-  'https://myaccount.google.com/permissions'] as const;
+  'https://myaccount.google.com/permissions',
+  'https://policies.google.com/privacy'] as const; // этап 67: вход через Google — его политика
 
 export function privacyProblems(html: string, gameHref: string): string[] {
   const bad: string[] = [];

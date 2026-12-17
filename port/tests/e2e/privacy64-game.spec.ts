@@ -21,7 +21,7 @@ test('/privacy.html: открывается, два языка, ни скрип�
   await page.goto('/privacy.html');
   await expect(page.locator('#en h1')).toHaveText('Privacy Policy — Theocracy web port');
   await expect(page.locator('#ru h1')).toHaveText('Политика конфиденциальности — веб-порт Theocracy');
-  await expect(page.locator('#en')).toContainText('This feature is not enabled yet.');
+  await expect(page.locator('#en')).toContainText('Cloud saves are optional.'); // этап 67: облако работает (было «not enabled yet»)
   await expect(page.locator('#game-link')).toHaveAttribute('href', 'play.html');
   await page.waitForTimeout(300); // число: дать дойти поздним запросам, если бы они были
   const scroll = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));

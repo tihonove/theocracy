@@ -1,0 +1,363 @@
+// Этап 67: синхронизация слотов сохранений с облаком по api.md §8 (stages/65-cloud-server/out/api.md).
+//
+// Главное хранилище — локальное (IndexedDB порта); облако — копия. Правила:
+//  - на слот храним baseVersion (версия облака, с которой локальная копия последний раз совпадала) и sha256 этой копии;
+//    «dirty» = локальные байты отличаются от неё (считается по содержимому, а не флагом: не теряется, если вкладку закрыли
+//    между записью сохранения и записью флага);
+//  - отправка: base есть → PUT If-Match: "base"; нет → If-None-Match: *; 412 → конфликт (ничего не перезаписываем);
+//  - сверка (вход, открытие страницы, сохранение в игре, окно Load): GET /v1/slots; версия = base → ничего (или отправить
+//    свою, если dirty); иначе не dirty → скачать; dirty → скачать и сравнить: те же байты — принять версию, иначе конфликт;
+//  - слот с base есть локально, а в облаке нет → «удалён в облаке»: локальный НЕ удаляется, игрок может отправить заново;
+//  - конфликт решает игрок: «оставить мою» (PUT If-Match: "версия облака" / If-None-Match: *) или «взять из облака» (локальная
+//    копия перед заменой уходит в резерв — одна на слот, её можно скачать файлом);
+//  - сбои (сеть, 5xx, 507, 429) — слот остаётся dirty, повтор с нарастающей задержкой (429 — не раньше Retry-After), при
+//    событии online и при следующем сохранении; 413 — слот помечен «слишком большой», пока байты не сменятся;
+//  - 401 — забыть токен, «войдите снова»; локальные сохранения не трогаются;
+//  - без токена — ни одного запроса.
+// Платформа не знает игры: слоты — номера 0…count−1, байты и метка (метку даёт LocalSlots — слой app).
+
+import { sha256Hex } from '../files.ts';
+import { CloudApi, CloudError, type FetchFn, type Limits, type PutCondition, type SlotMeta } from './api.ts';
+import { CLOUD_KEYS, type CloudConfig } from './config.ts';
+import type { KeyValue } from './kv.ts';
+
+/** Локальные слоты (слой app: хранилище сохранений порта). write — без отправки в облако. */
+export interface LocalSlots {
+  readonly count: number;
+  read(n: number): Promise<Uint8Array | undefined>;
+  write(n: number, bytes: Uint8Array): Promise<void>;
+  /** Метка (имя позиции) для X-Save-Label; нет — null. */
+  label(bytes: Uint8Array): string | null;
+  /** Резерв слота (проигравшая локальная копия при «взять из облака»): одна на слот, новая заменяет старую. */
+  writeBackup(n: number, bytes: Uint8Array): Promise<void>;
+}
+
+export interface Timers {
+  now(): number;
+  setTimeout(f: () => void, ms: number): unknown;
+  clearTimeout(h: unknown): void;
+}
+
+const realTimers: Timers = { now: () => Date.now(), setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: h => clearTimeout(h as ReturnType<typeof setTimeout>) };
+
+/** Запись слота в состоянии синхронизации. */
+interface SlotRec {
+  base: string | null;
+  hash: string | null;
+  /** Когда игрок сохранил в слот на этом устройстве (для показа в конфликте). */
+  savedAt?: string | null;
+  /** Когда сохранён резерв слота (null — резерва нет). */
+  backupAt?: string | null;
+  /** sha256 байтов, на которые сервер ответил 413: их не отправляем снова. */
+  tooLarge?: string | null;
+}
+interface SyncFile { userId: string; lastSync: string | null; slots: SlotRec[] }
+interface Session { token: string; userId: string }
+
+export type IssueKind = 'conflict' | 'deleted' | 'too_large';
+export interface LocalInfo { size: number; label: string | null; savedAt: string | null }
+/** Слот, который требует внимания игрока: конфликт версий, удалён в облаке, слишком большой. */
+export interface SlotIssue { slot: number; kind: IssueKind; local: LocalInfo | null; cloud: SlotMeta | null }
+
+export interface CloudStatus {
+  /** Есть токен сервера. */
+  signedIn: boolean;
+  /** Сервер ответил 401 — токен забыт, нужен новый вход. */
+  needLogin: boolean;
+  busy: boolean;
+  /** Время последней успешной сверки (ISO). */
+  lastSync: string | null;
+  /** Последняя ошибка (по-русски) или null. */
+  error: string | null;
+  /** Когда будет повтор после сбоя (мс по timers.now) или null. */
+  retryAt: number | null;
+  issues: SlotIssue[];
+  /** Слоты с резервом (скачать файлом). */
+  backups: { slot: number; savedAt: string }[];
+}
+
+export interface CloudSyncOptions {
+  config: CloudConfig;
+  fetch: FetchFn;
+  kv: KeyValue;
+  slots: LocalSlots;
+  timers?: Timers;
+  /** Состояние сменилось (оболочка перерисовывается). */
+  onChange?: (s: CloudStatus) => void;
+  /** Слот n заменён байтами из облака (окно Load перечитывает подписи). */
+  onDownloaded?: (n: number) => void;
+}
+
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** Сообщение игроку по ошибке облака. */
+export function errorText(e: unknown): string {
+  if (!(e instanceof CloudError)) return `ошибка облака: ${e instanceof Error ? e.message : String(e)}`;
+  if (e.status === 0) return 'сервер облака недоступен (нет сети?) — повтор позже';
+  if (e.code === 'invalid_google_token') return 'Google не подтвердил вход — попробуйте войти ещё раз';
+  if (e.status === 401) return 'вход истёк — войдите снова (сохранения на этом устройстве на месте)';
+  if (e.code === 'google_unavailable') return 'сервер облака не достучался до Google — попробуйте войти позже';
+  if (e.status === 429) return `слишком частые запросы к облаку — повтор через ${e.retryAfter ?? '…'} с`;
+  if (e.status === 507) return 'облако переполнено — сохранения остаются на этом устройстве; повтор позже';
+  if (e.status >= 500) return `ошибка сервера облака (HTTP ${e.status}) — повтор позже`;
+  if (e.status === 403) return 'сервер облака не принимает запросы с этого адреса страницы';
+  return `ошибка облака: ${e.code} (HTTP ${e.status})`;
+}
+
+export class CloudSync {
+  readonly api: CloudApi;
+  private readonly cfg: CloudConfig;
+  private readonly kv: KeyValue;
+  private readonly slots: LocalSlots;
+  private readonly timers: Timers;
+  private readonly onChange: (s: CloudStatus) => void;
+  private readonly onDownloaded: (n: number) => void;
+  private chain: Promise<void> = Promise.resolve();
+  private syncQueued = false;
+  private busy = 0;
+  private needLogin = false;
+  private error: string | null = null;
+  private issues = new Map<number, SlotIssue>();
+  private retryTimer: unknown = null;
+  private retryAt: number | null = null;
+  private failures = 0;
+  /** Лимиты сервера из последнего списка: слишком большое сохранение не отправляем (413 — тоже понимаем). */
+  private limits: Limits | null = null;
+
+  constructor(o: CloudSyncOptions) {
+    this.cfg = o.config; this.kv = o.kv; this.slots = o.slots; this.timers = o.timers ?? realTimers;
+    this.onChange = o.onChange ?? (() => {}); this.onDownloaded = o.onDownloaded ?? (() => {});
+    this.api = new CloudApi(o.config.api, o.fetch, () => this.session()?.token ?? null, o.config.requestTimeoutMs);
+  }
+
+  // ------------------------------------------------------------------ состояние
+  private session(): Session | null {
+    try {
+      const s = JSON.parse(this.kv.get(CLOUD_KEYS.session) ?? 'null') as Session | null;
+      return s && typeof s.token === 'string' && typeof s.userId === 'string' ? s : null;
+    } catch { return null; }
+  }
+  private syncFile(userId: string): SyncFile {
+    let f: SyncFile | null = null;
+    try { f = JSON.parse(this.kv.get(CLOUD_KEYS.sync) ?? 'null') as SyncFile | null; } catch { f = null; }
+    if (!f || f.userId !== userId || !Array.isArray(f.slots)) f = { userId, lastSync: null, slots: [] };
+    for (let i = 0; i < this.slots.count; i++) f.slots[i] ??= { base: null, hash: null };
+    return f;
+  }
+  private saveSync(f: SyncFile): void { this.kv.set(CLOUD_KEYS.sync, JSON.stringify(f)); }
+
+  status(): CloudStatus {
+    const s = this.session();
+    const f = s ? this.syncFile(s.userId) : null;
+    return {
+      signedIn: s !== null, needLogin: this.needLogin, busy: this.busy > 0, lastSync: f?.lastSync ?? null, error: this.error,
+      retryAt: this.retryAt, issues: [...this.issues.values()].sort((a, b) => a.slot - b.slot),
+      backups: f ? f.slots.flatMap((r, slot) => (r.backupAt ? [{ slot, savedAt: r.backupAt }] : [])) : [],
+    };
+  }
+  private changed(): void { this.onChange(this.status()); }
+
+  /** Дождаться всех начатых операций (тесты, e2e). */
+  idle(): Promise<void> { return this.chain; }
+
+  /** Операции — по одной (общие состояние слотов и токен). Ошибка — в состояние; 401 — выход; сбой — повтор позже. */
+  private run(f: () => Promise<void>): Promise<void> {
+    this.chain = this.chain.then(async () => {
+      this.busy++; this.changed();
+      try {
+        await f();
+        this.error = null; this.failures = 0;
+      } catch (e) {
+        this.fail(e);
+      } finally { this.busy--; this.changed(); }
+    });
+    return this.chain;
+  }
+
+  private fail(e: unknown): void {
+    this.error = errorText(e);
+    if (e instanceof CloudError && e.status === 401 && e.code !== 'invalid_google_token') { this.forget(); this.needLogin = true; return; }
+    if (e instanceof CloudError && e.transient && this.session()) {
+      const back = Math.min(this.cfg.retryMaxMs, this.cfg.retryFirstMs * this.cfg.retryFactor ** this.failures);
+      this.failures++;
+      this.schedule(Math.max(back, (e.retryAfter ?? 0) * 1000)); // число: с → мс (Retry-After — секунды)
+    }
+  }
+
+  private schedule(ms: number): void {
+    this.cancelRetry();
+    this.retryAt = this.timers.now() + ms;
+    this.retryTimer = this.timers.setTimeout(() => { this.retryTimer = null; this.retryAt = null; void this.sync(); }, ms);
+  }
+  private cancelRetry(): void {
+    if (this.retryTimer !== null) this.timers.clearTimeout(this.retryTimer);
+    this.retryTimer = null; this.retryAt = null;
+  }
+
+  private forget(): void {
+    this.kv.remove(CLOUD_KEYS.session);
+    this.cancelRetry();
+    this.issues.clear();
+    this.failures = 0;
+  }
+
+  // ------------------------------------------------------------------ вход и выход
+  /** Открытие страницы: есть токен — сверка; нет — ничего (ни одного запроса). */
+  start(): Promise<void> { return this.session() ? this.sync() : Promise.resolve(); }
+
+  /** Вход: ID-токен Google (credential GIS) → токен сервера; сразу сверка. ID-токен не разбирается и не хранится. */
+  signIn(credential: string): Promise<void> {
+    return this.run(async () => {
+      const r = await this.api.login(credential);
+      this.kv.set(CLOUD_KEYS.session, JSON.stringify({ token: r.token, userId: r.userId } satisfies Session));
+      this.needLogin = false;
+      this.saveSync(this.syncFile(r.userId)); // другой аккаунт — состояние слотов с нуля
+      await this.doSync();
+    });
+  }
+
+  /** Выход: отозвать токен на сервере (если не вышло — всё равно забыть локально). Сохранения не трогаются. */
+  signOut(): Promise<void> {
+    return this.run(async () => {
+      if (this.session()) await this.api.logout().catch(() => {});
+      this.forget();
+      this.needLogin = false;
+    });
+  }
+
+  /** Удалить аккаунт и все сохранения на сервере (подтверждение — забота оболочки). Локальные сохранения остаются. */
+  deleteAccount(): Promise<void> {
+    return this.run(async () => {
+      if (!this.session()) return;
+      await this.api.deleteAccount();
+      this.forget();
+      this.kv.remove(CLOUD_KEYS.sync);
+      this.needLogin = false;
+    });
+  }
+
+  /** Сеть вернулась (событие online): повтор сразу. */
+  online(): Promise<void> { return this.session() && (this.retryTimer !== null || this.error) ? (this.cancelRetry(), this.sync()) : Promise.resolve(); }
+
+  /** Остановить таймер повтора (страница закрывается, тесты). */
+  dispose(): void { this.cancelRetry(); }
+
+  // ------------------------------------------------------------------ синхронизация
+  /** Игрок сохранил в слот n: запомнить время и сверить (отправит слот). Без входа — ничего. */
+  slotSaved(n: number): Promise<void> {
+    const s = this.session();
+    if (!s) return Promise.resolve();
+    const f = this.syncFile(s.userId);
+    f.slots[n].savedAt = new Date(this.timers.now()).toISOString();
+    this.saveSync(f);
+    return this.sync();
+  }
+
+  /** Сверка всех слотов (повторный вызов, пока сверка в очереди, — та же сверка). */
+  sync(): Promise<void> {
+    if (!this.session()) return Promise.resolve();
+    if (this.syncQueued) return this.chain;
+    this.syncQueued = true;
+    return this.run(async () => { this.syncQueued = false; await this.doSync(); });
+  }
+
+  private async doSync(): Promise<void> {
+    const s = this.session();
+    if (!s) return;
+    this.cancelRetry();
+    const f = this.syncFile(s.userId);
+    const listed = await this.api.list();
+    this.limits = listed.limits;
+    const cloud = new Map(listed.slots.map(m => [m.slot, m]));
+    const issues = new Map<number, SlotIssue>();
+    let n = 0;
+    try {
+      for (; n < this.slots.count; n++) {
+        const rec = f.slots[n], local = await this.slots.read(n);
+        const hash = local ? await sha256Hex(local) : null;
+        const dirty = local !== undefined && hash !== rec.hash;
+        const c = cloud.get(n);
+        if (c) {
+          if (!local) await this.download(n, f);
+          else if (c.version === rec.base) { if (dirty) await this.push(n, f, local, hash!, { ifMatch: c.version }, issues); }
+          else if (!dirty) await this.download(n, f);
+          else {
+            // облако изменилось, а локальная копия тоже: те же байты (сохранение уже там) — принять версию, иначе конфликт
+            const d = await this.api.read(n);
+            if (d && sameBytes(d.bytes, local)) { rec.base = d.version; rec.hash = hash; }
+            else issues.set(n, this.issue(n, d ? 'conflict' : 'deleted', local, rec, d ? { slot: n, size: d.bytes.length, version: d.version, label: d.label, updatedAt: d.updatedAt ?? c.updatedAt } : null));
+          }
+        } else if (rec.base !== null) {
+          if (local) issues.set(n, this.issue(n, 'deleted', local, rec, null)); // удалён на другом устройстве: локальный не трогаем
+          else { rec.base = null; rec.hash = null; }
+        } else if (local) await this.push(n, f, local, hash!, { ifNoneMatch: true }, issues);
+      }
+      f.lastSync = new Date(this.timers.now()).toISOString();
+    } finally {
+      this.saveSync(f);
+      // сбой посреди сверки: у ещё не сверенных слотов — прежние пометки (конфликт не пропадает из-за сети)
+      for (const [k, v] of this.issues) if (k >= n && !issues.has(k)) issues.set(k, v);
+      this.issues = issues;
+    }
+  }
+
+  private issue(n: number, kind: IssueKind, local: Uint8Array | undefined, rec: SlotRec, cloud: SlotMeta | null): SlotIssue {
+    return { slot: n, kind, cloud, local: local ? { size: local.length, label: this.slots.label(local), savedAt: rec.savedAt ?? null } : null };
+  }
+
+  private async push(n: number, f: SyncFile, local: Uint8Array, hash: string, cond: PutCondition, issues: Map<number, SlotIssue>): Promise<void> {
+    const rec = f.slots[n];
+    if (rec.tooLarge === hash || (this.limits && local.length > this.limits.maxSlotBytes)) { issues.set(n, this.issue(n, 'too_large', local, rec, null)); return; }
+    try {
+      const m = await this.api.write(n, local, this.slots.label(local), cond);
+      rec.base = m.version; rec.hash = hash; rec.tooLarge = null;
+    } catch (e) {
+      if (!(e instanceof CloudError)) throw e;
+      if (e.code === 'version_mismatch') issues.set(n, this.issue(n, e.slot ? 'conflict' : 'deleted', local, rec, e.slot ?? null));
+      else if (e.status === 413) { rec.tooLarge = hash; issues.set(n, this.issue(n, 'too_large', local, rec, null)); }
+      else throw e;
+    }
+  }
+
+  private async download(n: number, f: SyncFile): Promise<void> {
+    const d = await this.api.read(n);
+    if (!d) return; // удалили между списком и чтением — в следующую сверку
+    await this.slots.write(n, d.bytes);
+    const rec = f.slots[n];
+    rec.base = d.version; rec.hash = await sha256Hex(d.bytes); rec.savedAt = d.updatedAt;
+    this.onDownloaded(n);
+  }
+
+  // ------------------------------------------------------------------ решения игрока
+  /** «Оставить мою» (конфликт) или «отправить заново» (удалён в облаке): записать локальную поверх того, что в облаке сейчас. */
+  keepMine(n: number): Promise<void> {
+    return this.run(async () => {
+      const s = this.session(), is = this.issues.get(n);
+      if (!s || !is) return;
+      const f = this.syncFile(s.userId), local = await this.slots.read(n);
+      const issues = new Map(this.issues);
+      issues.delete(n);
+      try {
+        if (local) await this.push(n, f, local, await sha256Hex(local), is.cloud ? { ifMatch: is.cloud.version } : { ifNoneMatch: true }, issues);
+      } finally { this.saveSync(f); this.issues = issues; }
+    });
+  }
+
+  /** «Взять из облака»: локальная копия — в резерв слота, на её место — версия облака. */
+  takeCloud(n: number): Promise<void> {
+    return this.run(async () => {
+      const s = this.session(), is = this.issues.get(n);
+      if (!s || !is) return;
+      const f = this.syncFile(s.userId), rec = f.slots[n];
+      const d = await this.api.read(n);
+      if (!d) { this.issues.set(n, { ...is, kind: 'deleted', cloud: null }); return; }
+      const local = await this.slots.read(n);
+      if (local) { await this.slots.writeBackup(n, local); rec.backupAt = new Date(this.timers.now()).toISOString(); }
+      await this.slots.write(n, d.bytes);
+      rec.base = d.version; rec.hash = await sha256Hex(d.bytes); rec.savedAt = d.updatedAt; rec.tooLarge = null;
+      this.saveSync(f);
+      this.issues.delete(n);
+      this.onDownloaded(n);
+    });
+  }
+}
