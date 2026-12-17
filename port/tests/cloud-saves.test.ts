@@ -1,0 +1,138 @@
+// Этап 67: связка облака с сохранениями порта (src/app/cloud-saves.ts) и загрузка Google Identity Services (src/platform/cloud/gis.ts)
+// без браузера: слоты хранилища (save/saveNN.tsg) ↔ номер, метка — имя позиции (slotTitle), резерв — cloud-backup/saveNN.tsg;
+// обёртка хранилища сообщает о записи слота (и только слота); разметка блока «Облачные сохранения» во всех состояниях (метки
+// экранируются; почты и имени нет — их там неоткуда взять); скрипт Google — только по вызову, один раз, сбой — ошибка и повтор.
+// Страница целиком — tests/e2e/cloud67-sync.spec.ts. Идёт без файлов игры (CI-набор).
+import { describe, expect, it } from 'vitest';
+import { memoryStore } from '../src/platform/store.ts';
+import { backupPath, cloudPanelHtml, notifyingStore, shortTime, slotOfPath, storeSlots } from '../src/app/cloud-saves.ts';
+import type { CloudStatus } from '../src/platform/cloud/sync.ts';
+import { loadGis, showGisButton, type GisId } from '../src/platform/cloud/gis.ts';
+
+const enc = (s: string) => new TextEncoder().encode(s);
+const base: CloudStatus = { signedIn: false, needLogin: false, busy: false, lastSync: null, error: null, retryAt: null, issues: [], backups: [] };
+const noGis = { loading: false, error: null, shown: false };
+
+describe('слоты порта для облака', () => {
+  it('пути: save/saveNN.tsg ↔ номер; резерв — рядом; чужие пути — не слоты', () => {
+    expect(slotOfPath('save/save00.tsg')).toBe(0);
+    expect(slotOfPath('save/save09.tsg')).toBe(9);
+    expect(slotOfPath('save/save10.tsg')).toBeNull();
+    expect(slotOfPath('save/.gamesettings')).toBeNull();
+    expect(backupPath(3)).toBe('cloud-backup/save03.tsg');
+  });
+  it('storeSlots: чтение, запись, метка — имя позиции из заголовка (пустое — нет метки), резерв', async () => {
+    const st = memoryStore(), s = storeSlots(st);
+    expect(s.count).toBe(10);
+    const b = new Uint8Array(80); b.set(enc('Mission 3'));
+    await s.write(2, b);
+    expect(await st.get('save/save02.tsg')).toBe(b);
+    expect(await s.read(2)).toBe(b);
+    expect(s.label(b)).toBe('Mission 3');
+    expect(s.label(new Uint8Array(80))).toBeNull();
+    await s.writeBackup(2, enc('old'));
+    expect(await st.get('cloud-backup/save02.tsg')).toEqual(enc('old'));
+  });
+  it('notifyingStore: после записи слота — его номер; другие файлы (.gamesettings) — молча; чтение и мета — как были', async () => {
+    const st = memoryStore(), got: number[] = [];
+    const w = notifyingStore(st, n => got.push(n));
+    await w.putMany([['save/save04.tsg', enc('a')], ['save/.gamesettings', enc('g')]]);
+    expect(got).toEqual([4]);
+    expect(await st.get('save/save04.tsg')).toEqual(enc('a'));
+    expect(await w.get('save/.gamesettings')).toEqual(enc('g'));
+    expect(w.kind).toBe(st.kind);
+    await w.setMeta({ manifestId: 'm', status: {}, root: '', accepted: false });
+    expect((await st.getMeta())?.manifestId).toBe('m');
+  });
+});
+
+describe('блок «Облачные сохранения» (разметка)', () => {
+  it('без входа: кнопка «Войти через Google»; загрузка; кнопка Google показана; сбой загрузки — ошибка, игра без облака', () => {
+    expect(cloudPanelHtml(base, noGis)).toContain('data-act="signin">Войти через Google</button>');
+    expect(cloudPanelHtml(base, { ...noGis, loading: true })).toContain('загружается вход Google');
+    expect(cloudPanelHtml(base, { ...noGis, loading: true })).not.toContain('data-act="signin"');
+    expect(cloudPanelHtml(base, { ...noGis, shown: true })).toContain('нажмите кнопку Google');
+    const err = cloudPanelHtml(base, { ...noGis, error: 'нет <сети>' });
+    expect(err).toContain('id="cloud-gis-error"');
+    expect(err).toContain('нет &#60;сети&#62;');
+    expect(err).toContain('data-act="signin"');
+  });
+  it('после 401 — «войдите снова»; ошибка входа без 401 — тоже видна', () => {
+    expect(cloudPanelHtml({ ...base, needLogin: true, error: 'вход истёк — войдите снова' }, noGis)).toMatch(/id="cloud-error">вход истёк — войдите снова/);
+    expect(cloudPanelHtml({ ...base, needLogin: true }, noGis)).toContain('войдите снова');
+    expect(cloudPanelHtml({ ...base, error: 'Google не подтвердил' }, noGis)).toContain('id="cloud-error">Google не подтвердил');
+  });
+  it('вход выполнен: время синхронизации, ошибка, кнопки; конфликты, «удалён в облаке», слишком большой, резервы', () => {
+    const s: CloudStatus = { ...base, signedIn: true, lastSync: '2026-12-17T10:05:00.000Z', error: 'сервер облака недоступен',
+      issues: [
+        { slot: 2, kind: 'conflict', local: { size: 2048, label: 'Mine <b>', savedAt: '2026-12-17T10:00:00.000Z' }, cloud: { slot: 2, size: 1000, version: 'v', label: null, updatedAt: '2026-12-17T09:00:00.000Z' } },
+        { slot: 5, kind: 'deleted', local: { size: 10, label: 'Five', savedAt: null }, cloud: null },
+        { slot: 7, kind: 'too_large', local: null, cloud: null },
+        { slot: 8, kind: 'conflict', local: null, cloud: null },
+      ], backups: [{ slot: 2, savedAt: '2026-12-17T10:06:00.000Z' }] };
+    const h = cloudPanelHtml(s, noGis);
+    expect(h).toContain('<span id="cloud-state">вход выполнен</span>');
+    expect(h).toContain(`синхронизировано: ${shortTime(s.lastSync)}`);
+    expect(h).toContain('id="cloud-error">сервер облака недоступен');
+    for (const a of ['sync', 'signout', 'delete']) expect(h).toContain(`data-act="${a}"`);
+    expect(h).toContain('Удалить аккаунт и сохранения на сервере');
+    expect(h).toContain('Слот 3: <b>конфликт</b>');
+    expect(h).toContain('«Mine &#60;b&#62;», 2,0 КБ');
+    expect(h).toContain('«без имени», 1000 Б');
+    expect(h).toContain('data-act="keep" data-slot="2">Оставить мою');
+    expect(h).toContain('data-act="take" data-slot="2">Взять из облака');
+    expect(h).toContain('Слот 6: <b>удалён в облаке</b>');
+    expect(h).toContain('data-act="keep" data-slot="5">Отправить заново');
+    expect(h).toContain('Слот 8: сохранение больше предела облака');
+    expect(h).toContain('Здесь: нет; в облаке: нет');
+    expect(h).toContain('data-act="backup" data-slot="2">слот 3');
+    expect(cloudPanelHtml({ ...s, busy: true }, noGis)).toContain('синхронизация…');
+    expect(cloudPanelHtml({ ...base, signedIn: true }, noGis)).toContain('синхронизировано: ещё нет');
+    expect(cloudPanelHtml({ ...base, signedIn: true }, noGis)).not.toContain('cloud-issues');
+  });
+  it('время: местное «ГГГГ-ММ-ДД ЧЧ:ММ»; нет или битое — «неизвестно»', () => {
+    const d = new Date(2026, 11, 7, 9, 5); // число: дата для примера
+    expect(shortTime(d.toISOString())).toBe('2026-12-07 09:05');
+    expect(shortTime(null)).toBe('неизвестно');
+    expect(shortTime('x')).toBe('неизвестно');
+  });
+});
+
+describe('Google Identity Services (gis.ts)', () => {
+  function fakeDoc() {
+    const scripts: { src: string; async: boolean; onload: (() => void) | null; onerror: (() => void) | null }[] = [];
+    return { scripts, createElement: () => { const s = { src: '', async: false, onload: null, onerror: null }; scripts.push(s); return s as never; }, head: { append: () => {} } };
+  }
+  it('скрипт — только по вызову, один раз; готов — google.accounts.id; уже загружен — без нового скрипта', async () => {
+    const doc = fakeDoc(), win: { google?: { accounts: { id: GisId } } } = {};
+    const p1 = loadGis('https://gis.test/client', 1000, doc, win), p2 = loadGis('https://gis.test/client', 1000, doc, win);
+    expect(doc.scripts.map(s => [s.src, s.async])).toEqual([['https://gis.test/client', true]]);
+    const id: GisId = { initialize: () => {}, renderButton: () => {} };
+    win.google = { accounts: { id } };
+    doc.scripts[0].onload!();
+    expect(await p1).toBe(id);
+    expect(await p2).toBe(id);
+    expect(await loadGis('https://gis.test/client', 1000, doc, win)).toBe(id);
+    expect(doc.scripts.length).toBe(1);
+  });
+  it('сбой загрузки, скрипт без google.accounts.id, нет ответа — ошибка; следующий вызов грузит заново', async () => {
+    const doc = fakeDoc(), win = {};
+    const p = loadGis('u', 1000, doc, win);
+    doc.scripts[0].onerror!();
+    await expect(p).rejects.toThrow(/не загрузился/);
+    const q = loadGis('u', 1000, doc, win);
+    expect(doc.scripts.length).toBe(2);
+    doc.scripts[1].onload!();
+    await expect(q).rejects.toThrow(/google.accounts.id/);
+    await expect(loadGis('u', 5, doc, win)).rejects.toThrow(/нет ответа/);
+  });
+  it('кнопка: initialize с Client ID, без автовхода; credential — в обработчик; пустой ответ — ничего', () => {
+    const calls: unknown[] = [], got: string[] = [];
+    let cb: ((r: { credential?: string }) => void) | null = null;
+    const id: GisId = { initialize: o => { calls.push(o.client_id, o.auto_select); cb = o.callback; }, renderButton: (_el, o) => { calls.push(o.type); } };
+    showGisButton(id, {} as HTMLElement, 'cid', c => got.push(c));
+    expect(calls).toEqual(['cid', false, 'standard']);
+    cb!({ credential: 'jwt' }); cb!({});
+    expect(got).toEqual(['jwt']);
+  });
+});

@@ -15,12 +15,15 @@
   #page-buttons select { font: inherit; background: #222; color: #aaa; border: 1px solid #444; }
   #page-buttons { margin: 4px 0 0; } #page-buttons button { font: inherit; background: #222; color: #aaa; border: 1px solid #444; }
   #intro { max-width: 800px; color: #aaa; } #intro h1 { font-size: 14px; color: #e8b04a; margin: 4px 0; } /* этап 58: app/intro.ts */
+  #cloud { max-width: 800px; margin: 4px 0; } #cloud button { font: inherit; background: #222; color: #aaa; border: 1px solid #444; } /* этап 67 */
+  #cloud ul { margin: 4px 0; padding-left: 1.5em; } #cloud-gis { display: inline-block; vertical-align: middle; }
   .err { color: #f66; } a { color: #8cf; } #music-note { color: #cb8; } #music table { border-collapse: collapse; } #music td, #music th { padding: 0 6px; }
 </style></head>
 <body><div id="wrap"><div id="intro" lang="en" hidden></div><div id="boot"></div><div id="game"><canvas id="screen" width="800" height="600"></canvas></div>
 <p id="page-buttons" hidden><button type="button" id="btn-fs">Полный экран (Alt+Enter)</button> <button type="button" id="btn-lock">Захват курсора: выкл</button></p>
 <p><span id="state" data-screen="">загрузка…</span> · <a id="lab-link" href="./">лаборатория</a> · <a id="privacy-link" href="privacy.html">privacy</a></p>
 <p id="open"><label>свой .tsg в слот <select id="open-slot"><option value="">первый пустой</option></select> <input type="file" id="open-tsg" accept=".tsg"></label> <span id="open-status"></span> (дальше — Load в главном меню)</p>
+<div id="cloud" hidden></div>
 <details id="keys-note"><summary>Клавиши</summary><p>Раскладка не важна: клавиши берутся по месту, как на английской (i, l, t, Alt+f …).<br>
 Группы: Ctrl+цифра — запомнить, цифра — выделить группу, Alt+цифра — добавить к выделению. Если браузер забирает Ctrl/Alt+цифру себе
 (вкладки), жмите с Shift: Ctrl+Shift+цифра, Alt+Shift+цифра — то же действие (обработчик игры Shift при Ctrl/Alt + цифре не проверяет).<br>
