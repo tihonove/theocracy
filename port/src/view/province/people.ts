@@ -250,7 +250,7 @@ export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, 
       if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, pal(s), mode, win);
     }
   } else if (m.caste === CASTE_MITEM) {
-    paintMitem(f, res, m, c, mode, win);
+    paintMitem(f, res, m, c, own, win); // свои vslot46/47 у cMitemObj; заклинание на предмет не накладывается
   } else {
     const a = manAnim(m), k = manFrame(res, m, pose?.step ?? 0, pose?.dir ?? m.dir), mode = look ? look.man : own;
     if (mode && a && k !== null && res.has(a.spn)) {
