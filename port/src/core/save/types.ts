@@ -58,9 +58,6 @@ export interface BarMsg {
   text: string;                // cMsgString — готовый текст (после sprintf) 📖 ✅
   extra: number[];             // cProvMsg: u8 +0x24 прочитано, u32 +0x20 провинция, u32 +0x28 x, u32 +0x2c y, u8 +0x30 режим входа;
                                // cUnitMsg: u8 +0x24 «отряда нет», u32 +0x20 отряд 📖 ✅ e68-save2
-  /** Не в потоке: шрифт small_red у живого cMsg «караван умер» (FUN_0806a170 case 0xf). Загруженный cMsg — small_black
-   *  (cMsg::cMsg 0x818bc50: +0x18 = DAT_085bfb60), cProvMsg / cUnitMsg — всегда small_red 📖. */
-  red?: boolean;
 }
 
 /** cRealm (0x85c0b74), Realm::Load FUN_081fba80. */

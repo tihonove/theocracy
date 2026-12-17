@@ -72,10 +72,10 @@ import { CdMusic, musicInit, musicScreenOf, muteMusicPlayer, type MusicPlayer, t
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
 import { sidePlaced, type SettingsUi } from '../view/panels/index.ts';
 import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, msgBarVisible, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
-import { msgEventOf, MsgInterval, realmMsgOf } from './realm-msg.ts';
+import { msgEventOf, MsgInterval, paintRealmBar, realmMsgOf, realmQueueBar } from './realm-msg.ts';
 import { FONT_RED, msgFont } from '../view/panels/index.ts';
-import { LETTER_IMG, letterRect, paintLetterButton } from '../view/index.ts';
-import { msgCurrent, type BarMsg } from '../core/index.ts';
+import { LETTER_IMG, letterRect } from '../view/index.ts';
+import type { BarMsg } from '../core/index.ts';
 import { manUnderPointer, provinceHelp } from './hover-help.ts';
 import { realmHelpAt, realmWindowHelpAt, realmHoverIdle, realmHoverLit, realmHoverStep, type RealmHover } from './realm-help.ts';
 import { charinfoIdle, charinfoStep, type Charinfo } from './charinfo.ts';
@@ -251,13 +251,9 @@ export class AppSession {
     const v = this.realmView();
     if (!v || !this.res.has(LETTER_BUTTON)) return v; // этап 34: выделенный отряд — select.raw (FUN_0812cc80, +0x4d)
     const bar = this.realmBarNow();
-    return { ...v, bar: f => { // этап 68: текст полосы (сообщения очереди ядра) и кнопка письма — ребёнок полосы, поверх fopanel3.raw
-      if (bar.letter && this.res.has(LETTER_IMG)) {
-        const rp = this.shell.realmPanels, open = !!(rp && realmPanelOpen(rp));
-        paintLetterButton(f, this.res, !open && pressedOf(this.shell.buttons) === 'letter', open ? rp?.frozen?.realm === 'letter' : this.shell.buttons.focus === 'letter');
-      }
-      paintMsgBar(f, this.res, bar);
-    } };
+    const rp = this.shell.realmPanels, open = !!(rp && realmPanelOpen(rp));
+    // этап 68: текст полосы (сообщения очереди ядра) и кнопка письма — ребёнок полосы, поверх fopanel3.raw
+    return { ...v, bar: f => paintRealmBar(f, this.res, bar, !open && pressedOf(this.shell.buttons) === 'letter', open ? rp?.frozen?.realm === 'letter' : this.shell.buttons.focus === 'letter') };
   }
 
   /** Этап 40, кусок Б: подсветка провинции под курсором (FUN_081f9300, app/realm-help.ts) — не в сохранении: новая партия / загрузка — сброс. */
@@ -279,13 +275,7 @@ export class AppSession {
   /** Полоса Realm с сообщениями очереди ядра (вид: id — по объекту, срок не считается — его убирает ядро). */
   private realmBarNow(): MsgBar {
     const r = this.game?.state.save.game.realm;
-    if (!r) return this.realmBar;
-    const msgs = (r.msgBar.lists[0] ?? []).map(m => {
-      let id = this.msgIds.get(m);
-      if (id === undefined) { id = this.msgNextId++; this.msgIds.set(m, id); }
-      return { id, key: '', text: m.text, red: msgFont(m) === FONT_RED, expire: Number.MAX_SAFE_INTEGER };
-    });
-    return { ...this.realmBar, msgs, current: msgCurrent(r), letter: r.msgBar.letterButton !== 0 };
+    return r ? realmQueueBar(r, this.realmBar, m => { let id = this.msgIds.get(m); if (id === undefined) { id = this.msgNextId++; this.msgIds.set(m, id); } return id; }) : this.realmBar;
   }
   /** Этап 68: события такта → сообщения (FUN_0806a170 / FUN_08069fd0 → FUN_08069f40): интервал номера, готовый текст; в Realm — в
    *  очередь ядра (realmMsgPost), в провинции — в её полосу (текущая полоса DAT_084c912c; research.md §1.7). */

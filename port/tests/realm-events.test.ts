@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodePng } from '@loaders/node/pngread.ts';
 import {
-  BAR_MSG, msgCurrent, NO_CURRENT, readSave, realmMsgAge, realmMsgPost, realmMsgRead, realmMsgUnitGone, writeSave, type BarMsg,
+  BAR_MSG, loadGame, msgCurrent, NO_CURRENT, readSave, realmMsgAge, realmMsgPost, realmMsgRead, realmMsgUnitGone, writeSave, type BarMsg,
   type GameState, timerLocked,
 } from '../src/core/index.ts';
 import { AppSession } from '../src/app/session.ts';
@@ -20,7 +20,10 @@ import { msgHistRowAt, msgHistRows, MSGHIST_AT, wrapLines } from '../src/view/pa
 import { LETTER_AT } from '../src/view/realm/letter.ts';
 import { realmWideFiles } from '../src/view/realm/wide.ts';
 import { MESSAGES } from '../src/sound/table.gen.ts';
-import { workDir } from './lib/data.ts';
+import { gameFile, workDir } from './lib/data.ts';
+import { buildEnv } from '../src/lab/build-env.ts';
+import { realmEventsLabFrame } from '../src/app/realm-events-lab.ts';
+import { MSG_TEXT, REALM_EVENT_STATES } from '../states/built/realm-events.ts';
 import { diffArea } from './lib/panel-frames.ts';
 
 const W68 = join(workDir(), '68-realm-events');
@@ -307,4 +310,45 @@ describe('веб-режим, широкий Realm: полоса — от лев�
       expect(a.shell.screen).toBe('game');
     });
   }
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------
+describe('каталог (states/built/realm-events.ts) и вид лаборатории realm-events', () => {
+  it('MSG_TEXT = english.sdb; ≥10 состояний собираются; тексты без ключей-заглушек; виды разные', { timeout: 120_000 }, async () => {
+    const files = diskFiles(), env = await buildEnv(files);
+    const app = await AppSession.open(files);
+    await app.res.load([LOCALE_SDB]);
+    for (const [k, v] of Object.entries(MSG_TEXT)) expect(app.res.str(k), k).toBe(v);
+    expect(REALM_EVENT_STATES.length).toBeGreaterThanOrEqual(10);
+    const types = new Set<number>();
+    for (const st of REALM_EVENT_STATES) {
+      const s = st.build(loadGame(gameFile('data/campaign/init.dat')), env);
+      const q = s.save.game.realm.msgBar.lists[0]!;
+      expect(q.length, st.id).toBeGreaterThan(0);
+      expect(s.save.game.realm.msgBar.letterButton, `${st.id}: кнопка письма — есть сообщение с флагом`).toBe(q.some(m => m.history) ? 1 : 0);
+      for (const m of q) { expect(m.text, st.id).not.toMatch(/message_|provincename_|TribeName_|building_/); types.add(m.type); }
+      expect(Buffer.from(writeSave(readSave(writeSave(s.save)))).equals(Buffer.from(writeSave(s.save))), `${st.id}: кодец кругом`).toBe(true);
+    }
+    expect([...types].sort()).toEqual([BAR_MSG.msg, BAR_MSG.prov, BAR_MSG.unit]);
+  });
+
+  it('кадры вида: мерцание и строка; ticks — истекло; hist=1 — окно; re-debug — без кнопки письма', { timeout: 120_000 }, async () => {
+    const files = diskFiles(), env = await buildEnv(files);
+    const st = (id: string) => REALM_EVENT_STATES.find(x => x.id === id)!.build(loadGame(gameFile('data/campaign/init.dat')), env);
+    const s = st('re-starving');
+    const px = (f: Frame, q: { x: number; y: number; w: number; h: number }) => region(f, q.x, q.x + q.w, q.y, q.y + q.h);
+    const lit = await realmEventsLabFrame(files, s, { us: 100_000 }); // число: 0,1 с — пульс ярок (PULSE.blue)
+    const gone = await realmEventsLabFrame(files, s, { us: 100_000, ticks: 601 }); // число: 601 Process — срок 6000 истёк
+    expect(gone.s.save.game.realm.msgBar.lists[0]).toHaveLength(0);
+    expect(s.save.game.realm.msgBar.lists[0]).toHaveLength(1); // состояние адреса не меняется
+    expect(px(lit.f, { x: 400, y: 335, w: 80, h: 50 })).not.toBe(px(gone.f, { x: 400, y: 335, w: 80, h: 50 })); // число: провинция 25
+    expect(px(lit.f, BAR)).not.toBe(px(gone.f, BAR));
+    const hist = await realmEventsLabFrame(files, s, { hist: true });
+    expect(px(hist.f, WIN)).not.toBe(px(lit.f, WIN));
+    const dbg = await realmEventsLabFrame(files, st('re-debug'));
+    expect(dbg.s.save.game.realm.msgBar.letterButton).toBe(0);
+    const letter = { x: LETTER_AT.x, y: LETTER_AT.y, w: 5, h: 17 }; // число: левые 5 столбцов gomb.raw (25×17) — текст без кнопки с x 175
+    expect(px(dbg.f, letter)).toBe(px(gone.f, letter));
+    expect(px(lit.f, { ...letter, w: 25 })).not.toBe(px(gone.f, { ...letter, w: 25 })); // число: gomb.raw 25×17
+  });
 });

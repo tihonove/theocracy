@@ -171,7 +171,7 @@ export function regionsOf(s: ShellState, lay: ShellLayouts, hit?: ShellHit): Reg
   }
   if (s.screen === 'realm' && s.realmPanels && realmPanelOpen(s.realmPanels)) { const rc = hit?.realmPanels?.(); return rc ? realmPanelRegions(s.realmPanels, rc) ?? [] : []; }
   if (s.screen === 'realm') {
-    const letter = hit?.letter?.() ?? null; // этап 68: кнопка письма — ребёнок полосы, пока видна (клавиша l, +0xbc ❓)
+    const letter = hit?.letter?.() ?? null; // этап 68: кнопка письма — ребёнок полосы, пока видна (клавиша l, +0xbc — допущение этапа 68)
     return [...lay.realm.map(b => ({ id: b.id, rect: b.rect, hotkey: REALM_HOTKEYS[b.id] ?? 0, hotkeyQualifier: 0 })),
       ...(letter ? [{ id: 'letter', rect: letter, hotkey: LETTER_HOTKEY, hotkeyQualifier: 0 }] : [])];
   }

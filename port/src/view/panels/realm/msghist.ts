@@ -33,7 +33,7 @@ const KEY_ESCAPE = 1, KEY_RETURN = 0x48; // число: eKeyCode Escape, Return
 export const MSGHIST_KEYS: readonly number[] = [MSGHIST_HOTKEY, KEY_ESCAPE, KEY_RETURN];
 const OK_AT = { x: 0xfd, y: 0x183 }; // число: FUN_0818f030 — cVOExitButton(0xfd, 0x183, 0xe60d)
 const OK_MSG = 0xe60d; // число: id кнопки (FUN_0818f030)
-/** Заголовок: PutText big_black в (окно + 0x115, окно + 0xe) по коду ❓ — середина строки по x (сверено кадром h1). */
+/** Заголовок: PutText big_black в (окно + 0x115, окно + 0xe); x — середина строки (выравнивание в декомпиляте искажено; ✅ кадр h1 — 0 пикс.). */
 export const HIST_TITLE = { x: 0x115, y: 0xe }; // число: cMessageHistory::Paint — param_3 + 0x115, param_3[1] + 0xe
 const LIST_PAD = 0x32; // число: Paint — окно + 0x32
 const LIST_SHRINK = 100; // число: Paint — w − 100, h − 100
@@ -41,8 +41,10 @@ const LINE_GAP = 5; // число: FUN_082d41a0 — высота строки + 
 const ROW_STEP = 0x14; // число: Process — (h − 0x32) / 0x14 сообщений проверяются
 const N_GLYPH = 0x6e, SPACE = 0x20; // число: глиф 'n' — ширина пробела (FUN_082d41a0: +0x6e8); код пробела
 
-/** Шрифт сообщения (cMsg +0x18): cProvMsg / cUnitMsg и живое «караван умер» — small_red; прочие cMsg — small_black. */
-export const msgFont = (m: BarMsg): string => (m.type === BAR_MSG.prov || m.type === BAR_MSG.unit || m.red ? FONT_RED : SMALL_BLACK);
+/** Шрифт сообщения (cMsg +0x18; в .tsg его нет): cProvMsg / cUnitMsg — small_red; cMsg с флагом истории — «караван умер»
+ *  (FUN_0806a170 case 0xf, small_red), без флага — отладочное (small_black). У оригинала загруженный cMsg — всегда small_black
+ *  (cMsg::cMsg 0x818bc50); порт и после загрузки рисует «караван умер» красным ❓. */
+export const msgFont = (m: BarMsg): string => (m.type === BAR_MSG.prov || m.type === BAR_MSG.unit || m.history ? FONT_RED : SMALL_BLACK);
 
 /** FUN_082d41a0: строки переноса (текст и высота каждой) для ширины w. */
 export function wrapLines(font: Font, text: string, w: number): { text: string; h: number }[] {

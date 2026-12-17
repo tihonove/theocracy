@@ -14,7 +14,11 @@
 // Готовое сообщение уходит в ядро командой realmMsgPost (очередь — часть .tsg, core/msgbar.ts) — или, пока игрок в провинции, в
 // полосу провинции (FUN_08069f40 кладёт в текущую полосу DAT_084c912c; research.md §1.7).
 
-import { BAR_MSG, BUILDING_TYPES, type BarMsg, type GameEvent, type GameState } from '../core/index.ts';
+import { BAR_MSG, BUILDING_TYPES, msgCurrent, type BarMsg, type GameEvent, type GameState, type Realm } from '../core/index.ts';
+import type { Frame, Resources } from '../view/index.ts';
+import { LETTER_IMG, paintLetterButton } from '../view/index.ts';
+import { FONT_RED, msgFont } from '../view/panels/index.ts';
+import { paintMsgBar, type MsgBar } from './msgbar.ts';
 import { MESSAGES } from '../sound/table.gen.ts';
 import { BLD_NAME_KEYS } from '../view/panels/province/tables.gen.ts';
 
@@ -23,7 +27,8 @@ export const MSG_LIFE = 6000; // число: FUN_0806b1a0 (+0 = 6000 для k = 
 const SEC_US = 1e6; // число: мкс в секунде (cDayTime — секунды системного времени)
 
 /** Номер сообщения → класс, строка .sdb, режим входа cProvMsg (+0x30), аргументы %s по порядку. */
-interface MsgKind { cls: 'prov' | 'unit' | 'die'; key: string; mode?: 1 | 2 | 4; args: readonly ('prov' | 'bld' | 'tribe')[]; atBuilding?: boolean }
+interface MsgKind { cls: 'prov' | 'unit' | 'die'; key: string; mode?: 1 | 2 | 4; // число: режимы входа cProvMsg +0x30 (FUN_081fa470)
+  args: readonly ('prov' | 'bld' | 'tribe')[]; atBuilding?: boolean }
 /** FUN_0806a170 (switch) и FUN_08069fd0 (0xc…0xe, 0x10 — cUnitMsg) 📖. */
 export const MSG_KINDS: Readonly<Record<number, MsgKind>> = {
   0: { cls: 'prov', key: 'message_attack', mode: 4, args: ['prov', 'tribe'] }, // число: FUN_081ca000(…, 0, 0, 4, …)
@@ -38,10 +43,10 @@ export const MSG_KINDS: Readonly<Record<number, MsgKind>> = {
   9: { cls: 'prov', key: 'message_noworkerbuild', mode: 2, args: ['prov', 'bld'], atBuilding: true }, // число: режим 2
   10: { cls: 'prov', key: 'message_chnatural', mode: 1, args: ['prov'] }, // число: режим 1
   0xb: { cls: 'prov', key: 'message_unitarrive', mode: 1, args: [] }, // число: режим 1 (строка без %s)
-  0xd: { cls: 'unit', key: 'message_unitstarving', args: [] },
-  0xe: { cls: 'unit', key: 'message_unitwait', args: [] },
-  0xf: { cls: 'die', key: 'message_unitdie', args: [] },
-  0x10: { cls: 'unit', key: 'message_unitnores', args: [] },
+  0xd: { cls: 'unit', key: 'message_unitstarving', args: [] }, // число: номер сообщения (FUN_08069fd0 / FUN_0806a170)
+  0xe: { cls: 'unit', key: 'message_unitwait', args: [] }, // число: номер сообщения (FUN_08069fd0 / FUN_0806a170)
+  0xf: { cls: 'die', key: 'message_unitdie', args: [] }, // число: номер сообщения (FUN_08069fd0 / FUN_0806a170)
+  0x10: { cls: 'unit', key: 'message_unitnores', args: [] }, // число: номер сообщения (FUN_08069fd0 / FUN_0806a170)
   0x11: { cls: 'prov', key: 'message_mineempty', mode: 2, args: ['prov'], atBuilding: true }, // число: режим 2, x/y шахты
 };
 /** Отладочная строка FUN_0806a170 default / FUN_08069fd0 (номер вне таблицы). */
@@ -91,7 +96,7 @@ export function realmMsgOf(ev: NonNullable<ReturnType<typeof msgEventOf>>, s: Ga
     if (!u || u.fields[UNIT_TRIBE] !== g.playerTribe) return null;
     return { ...base, type: BAR_MSG.unit, text: t.str(kind.key), extra: [0, ev.unit!] };
   }
-  if (kind.cls === 'die') return { ...base, type: BAR_MSG.msg, text: t.str(kind.key), extra: [], red: true }; // case 0xf: cMsg, +8 = 1, small_red
+  if (kind.cls === 'die') return { ...base, type: BAR_MSG.msg, text: t.str(kind.key), extra: [] }; // case 0xf: cMsg, +8 = 1, small_red (msgFont — по флагу)
   const p = ev.province ?? 0;
   const prov = g.realm.provinces.items[p];
   const b = ev.building !== undefined ? prov?.buildings.find(x => x.index === ev.building) : undefined;
@@ -103,4 +108,17 @@ export function realmMsgOf(ev: NonNullable<ReturnType<typeof msgEventOf>>, s: Ga
   };
   const at = kind.atBuilding && b ? [b.x >>> 0, b.y >>> 0] : [0, 0];
   return { ...base, type: BAR_MSG.prov, text: sprintf(t.str(kind.key), kind.args.map(name)), extra: [0, p, at[0], at[1], kind.mode ?? 1] };
+}
+
+/** Полоса Realm для вида: подсказка и часы — из base (оболочка), сообщения и текущее — из очереди ядра (realm.msgBar);
+ *  id — по объекту (idOf; «та же строка» +0x80 сравнивает указатели), срок не считается — сообщения убирает ядро. */
+export function realmQueueBar(r: Realm, base: MsgBar, idOf: (m: BarMsg) => number): MsgBar {
+  const msgs = (r.msgBar.lists[0] ?? []).map(m => ({ id: idOf(m), key: '', text: m.text, red: msgFont(m) === FONT_RED, expire: Number.MAX_SAFE_INTEGER }));
+  return { ...base, msgs, current: msgCurrent(r), letter: r.msgBar.letterButton !== 0 };
+}
+
+/** Нарисовать полосу Realm: кнопка письма (если видна; нажата / фокус) и текст. */
+export function paintRealmBar(f: Frame, res: Resources, bar: MsgBar, pressed = false, focus = false): void {
+  if (bar.letter && res.has(LETTER_IMG)) paintLetterButton(f, res, pressed, focus);
+  paintMsgBar(f, res, bar);
 }

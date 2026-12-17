@@ -376,7 +376,7 @@ function unitReqDown(s: RealmPanelsState, e: InputEvent & { kind: 'down' }, c: R
 
 /** Этап 68: нажатие мыши в окне Message History (cMessageHistory::Process 0x82d3650, событие 4, кроме средней кнопки): строка
  *  под курсором — vslot6 сообщения и закрыть (~cMessageHistory: timeUnlock). cProvMsg своей провинции — вход в неё (FUN_081fa470;
- *  режим и x/y здания порт не передаёт ❓ assumptions.md), чужой — ничего; cUnitMsg — выделить отряд (FUN_0812de40 + FUN_0812ddd0);
+ *  режим и x/y здания порт не передаёт — допущение этапа 68, его out/assumptions.md), чужой — ничего; cUnitMsg — выделить отряд (FUN_0812de40 + FUN_0812ddd0);
  *  cMsg — ничего. Мимо строк — окно остаётся. */
 function msgHistDown(s: RealmPanelsState, e: InputEvent & { kind: 'down' }, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
   if (e.button === MIDDLE) return s;
@@ -392,7 +392,7 @@ function msgHistDown(s: RealmPanelsState, e: InputEvent & { kind: 'down' }, c: R
   }
   if (m.type === BAR_MSG.unit) {
     const u = m.extra[UNIT_EXTRA.unit] ?? -1;
-    if (c.state.save.game.realm.realmUnits.items[u]) return { ...closed, sel: [u], mode: MODE_UNIT }; // режим 3 — как выделение щелчком ❓
+    if (c.state.save.game.realm.realmUnits.items[u]) return { ...closed, sel: [u], mode: MODE_UNIT }; // режим 3 — как выделение щелчком (допущение этапа 68)
   }
   return closed;
 }
