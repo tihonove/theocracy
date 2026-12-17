@@ -2,6 +2,7 @@
 // (ни один файл сборки не совпадает по sha256 с файлом из манифеста установки); манифест «принеси свои» на месте.
 // Этап 22: дорожек музыки в выходе нет (ни сжатых — sha256 из манифеста музыки, ни .opus/.wav), манифест музыки на месте.
 // Этап 61: роликов нет (ни .mpg/.webm, ни файлов с sha256 исходников из манифеста роликов).
+// Этап 67: в обеих сборках — боевой адрес облака, без localhost:5192 и отладочного входа.
 // Этап 64: privacy.html — в обеих сборках, самодостаточна (tests/lib/privacy.ts), «в игру» — play.html; ссылка на неё со страницы игры.
 import { afterAll, describe, expect, it } from 'vitest';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -14,6 +15,7 @@ import { GAME_MANIFEST_FILE, parseGameManifest } from '../src/platform/upload.ts
 import { MUSIC_MANIFEST_FILE, parseMusicManifest } from '../src/platform/music.ts';
 import { musicManifestPath } from '../src/platform/node/music-manifest.ts';
 import { VIDEO_CLIPS } from '../src/platform/video/manifest.ts';
+import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
 import { privacyProblems } from './lib/privacy.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'theo-build-'));
@@ -48,6 +50,9 @@ describe.each(['server', 'user'] as const)('сборка VITE_GAME_FILES=%s', mo
     expect(rel.filter(f => /\.(mpg|mpeg|webm)$/i.test(f))).toEqual([]); // этап 61: ролики — только с дев-сервера / из импорта
     const js = files.filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8')).join('\n');
     expect(js).toContain(`VITE_GAME_FILES:\`${mode}\``);
+    // этап 67: облако — боевой адрес (config.ts); локального сервера и отладочного входа (только дев-сервер) в сборке нет
+    expect(js).toContain(CLOUD_DEFAULTS.api);
+    for (const bad of ['localhost:5192', 'VITE_CLOUD_DEV_IDP', 'Отладочный вход']) expect(js, bad).not.toContain(bad);
     const m = await parseGameManifest(readFileSync(join(out, GAME_MANIFEST_FILE), 'utf8'));
     expect(m.required.size).toBeGreaterThan(550);
   });

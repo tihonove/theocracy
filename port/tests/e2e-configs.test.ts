@@ -21,7 +21,7 @@ const FUTURE53 = ['wide-province.spec.ts', 'wide-layout.spec.ts', 'wide-matrix.s
 const ALL = [...new Set([...SPECS, ...FUTURE53])].sort();
 /** Осознанно ни в одном проекте общего конфига и не в s54: замеры (*-timing, *-perf), широкие спеки этапа 53 и вывод этапа 55
  *  (scale-*; свои конфиги). */
-const OWN_CONFIG = (s: string) => /^(wide|scale-|pages-)|-(timing|perf)\.spec\.ts$/.test(s); // этап 58: pages-* — playwright.pages58.config.ts
+const OWN_CONFIG = (s: string) => /^(wide|scale-|pages-|cloud67-)|-(timing|perf)\.spec\.ts$/.test(s); // этап 58: pages-* — playwright.pages58.config.ts; этап 67: cloud67-* — свои серверы облака (playwright.cloud67.config.ts)
 const BUILD = (s: string) => /^(build-|music-user)/.test(s);
 
 /** Корни, под которыми может лежать port/: обычный и «злые» (имя каталога похоже на имя спека или на шаблон). */
@@ -51,6 +51,7 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.hk69k.config.ts', // этапа 69 (остальные клавиши, пачка 1)
   'playwright.hk69x.config.ts', // этапа 69 (остальные клавиши, пачка 2: x, Backspace)
   'playwright.fb69c.config.ts', // этапа 69 (замечание 37: тусклые кружки членов отряда)
+  'playwright.cloud67.config.ts', // этапа 67 (облачные сохранения: дев-сервер + сервер облака этапа 65 + подставной Google)
   'playwright.fb71.config.ts']; // этапа 71 (замечание 39: ювелир выделяется щелчком)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
@@ -104,6 +105,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.hk69k.config.ts', ['hotkeys-69-keys-game.spec.ts']], // этап 69 (пачка 1)
       ['playwright.hk69x.config.ts', ['hotkeys-69-keys2-game.spec.ts']], // этап 69 (пачка 2)
       ['playwright.fb69c.config.ts', ['feedback-69-circles-game.spec.ts']], // этап 69 (замечание 37)
+      ['playwright.cloud67.config.ts', ['cloud67-sync.spec.ts']], // этап 67
       ['playwright.fb71.config.ts', ['feedback-71-jeweler-game.spec.ts']], // этап 71 (замечание 39)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);

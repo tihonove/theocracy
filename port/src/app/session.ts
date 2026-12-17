@@ -508,6 +508,15 @@ export class AppSession {
     return i;
   }
 
+  /** Этап 67: слот хранилища сменился извне (облако скачало сохранение) — открытое окно Load/Save перечитывает подписи
+   *  (в очереди pending; оболочка берётся после чтения — как в listSlots выше). */
+  refreshSlots(): void {
+    this.pending = this.pending.then(async () => {
+      const slots = await this.listSlots();
+      if (this.shell.screen === 'load' || this.shell.screen === 'save') this.shell = { ...this.shell, slots };
+    });
+  }
+
   // ---------------------------------------------------------------- этап 53: логический кадр W×600 (веб-режим)
   /** Ширина логического кадра (design.md §1–2). SCREEN_W — кадр оригинала: render() отдаёт this.frame, ввод — как есть. */
   private fw = SCREEN_W;

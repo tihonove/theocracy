@@ -1,6 +1,7 @@
 // Этап 58: сайт на GitHub Pages (playwright.pages58.config.ts) — локальное превью под /theocracy/ или живой адрес (PAGES_URL).
 // Критерии 3, 4, 6 (и 5 — против живого адреса): корень /theocracy/ — страница игры: вводный блок для чужого человека и выбор
 // файлов; ошибок консоли нет, ответов ≥ 400 нет; все запросы — под подпутём, манифесты — из-под него. Во всех трёх браузерах.
+// Этап 67: блок облака и кнопка входа (полный путь); без входа — ни одного запроса к облаку и к Google.
 // Этап 64: privacy.html под подпутём и ссылки игра ↔ privacy (веб и ?classic) — во всех трёх браузерах.
 // Полный путь (только Chromium, критерий 6): папка установленной игры целиком (PAGES_GAME_FOLDER; по умолчанию
 // ~/workspace/theocracy/raw/installed — распакованная установка Windows, как у человека; не в git) → отчёт
@@ -65,6 +66,7 @@ test('корень сайта — страница игры: вводный бл
   const own = w.urls.filter(u => new URL(u).origin === base.origin);
   expect(own.length).toBeGreaterThan(2);
   expect(own.filter(u => !new URL(u).pathname.startsWith(base.pathname))).toEqual([]);
+  expect(w.urls.filter(u => /tihonove\.dev|accounts\.google\.com/.test(u))).toEqual([]); // этап 67: без входа облака нет
 });
 
 // Этап 64: политика конфиденциальности под подпутём — /theocracy/privacy.html: самодостаточна (запрос — только сама страница, без
@@ -127,6 +129,8 @@ test.describe('с папкой установленной игры', () => {
     await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
     await expect(page.locator('#intro')).toBeHidden();
     await expect(page.locator('#uploader')).toHaveCount(0);
+    // этап 67: блок облачных сохранений под кадром, кнопка входа; без входа к облаку и к Google не ходит (проверка — в конце)
+    await expect(page.locator('#cloud button[data-act="signin"]')).toHaveText('Войти через Google');
     await clickAt(page, 60, 261); // Prophecy
     await clickAt(page, 464, 537); // Ok → провинция 25
     await expect(page.locator('#state')).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
@@ -134,6 +138,8 @@ test.describe('с папкой установленной игры', () => {
     await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
     await expect(page.locator('#uploader')).toHaveCount(0);
     await expect(page.locator('#files-bar')).toContainText('загруженные пользователем (IndexedDB');
+    await expect(page.locator('#cloud')).toBeVisible(); // этап 67
+    expect(w.urls.filter(u => /tihonove\.dev|accounts\.google\.com/.test(u))).toEqual([]); // этап 67: без входа — ни одного запроса
     expect(w.errors).toEqual([]);
     expect(w.bad).toEqual([]);
   });
