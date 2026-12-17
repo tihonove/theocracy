@@ -22,7 +22,9 @@ export function hospitalLevel(p: Province): number {
 }
 const HOSP2 = 2, HOSP3 = 3; // число: уровни больниц (local_7e в Province_EatHealBirth)
 
-/** Что ест (cMan vslot 0x100): лама — только кукуруза, ягуар — только мясо, остальные — оба 📖 food.md (собака ❓). */
+/** Что ест (cMan vslot 0x100 = vslot62): лама — только кукуруза, ягуар — только мясо, остальные — оба 📖 food.md; vslot62
+ *  переопределяют только cMan_Lama (0) и cMan_Jaguar (1), у остальных классов (собака, MoJaguar, герои…) — cMan::vslot62 = 2 📖
+ *  (таблицы vtable, этап 70). */
 export const dietOf = (m: Man): Diet => (m.casteField === C.Lama ? 0 : m.casteField === C.Jaguar ? 1 : DIET_BOTH);
 const DIET_BOTH = 2; // число: «оба» (vslot 0x100 cMan → 2)
 
