@@ -90,7 +90,7 @@
 |---|---|---|---|---|
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 148 | 44 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 102 | 9 | 16 |
-| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 129 | 54 | 42 |
+| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 128 | 53 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 155 | 44 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 52 | 9 | 6 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1636 | 649 | 676 |
+| **всего** | 46 документов | 1635 | 648 | 676 |
 
 <a id="этап-5-core"></a>
 
@@ -881,7 +881,6 @@
 - `port/src/economy/events.ts` — `noResource: 6,       // число: стройке нечего взять, и ресурс никто не производит ❓`
 - `port/src/economy/events.ts` — `noProduction: 7,     // число: стройке нечего взять ❓`
 - `port/src/economy/events.ts` — `noSlaves: 8,         // число: стройке нечего взять, рабов нет ❓`
-- `port/src/economy/food.ts` — `/** Что ест (cMan vslot 0x100): лама — только кукуруза, ягуар — только мясо, остальные — оба 📖 food.md (собака ❓). */`
 - `port/src/economy/food.ts` — `// эталон держит призраков со ссылками (этап 20, Р-4); держатели ссылок, которых порт не ведёт (ИИ боя), — ❓`
 - `port/src/economy/food.ts` — `p.owner = NEUTRAL_TRIBE; // Province_ChangeOwner — остальное (Realm, ИИ) не делается ❓ (этапы 10, 12)`
 - `port/src/economy/food.ts` — `*  если отряд пуст ❓ (смерть лидера с живыми членами — модуль людей, этап 8). */`

@@ -62,6 +62,7 @@ import { FB66_STATES } from './feedback-66.ts';
 import { FB69_STATES } from './feedback-69.ts';
 import { G69_STATES } from './group-g.ts';
 import { HK69_STATES } from './hotkeys-69.ts';
+import { FOOD70_STATES } from './food-70.ts';
 import { TAILS3_STATES } from './tails3.ts';
 import { SOUND40_STATES } from './sound-40.ts';
 import { TAILS3_MAGIC_STATES } from './tails3-magic.ts';
@@ -402,6 +403,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...K51_STATES, // этап 51, кусок К: states/built/k51.ts (Store1 / Farm1 в руке — вид tent-hand, type=тип)
   ...G69_STATES, // этап 69, замечание 36: states/built/group-g.ts (клавиши g / u: одиночки → отряд, члены своего и чужого отряда, предел)
   ...HK69_STATES, // этап 69, остальные клавиши: states/built/hotkeys-69.ts (строй F9…F12 / = / -, Tab / Return, f, h у не-бойцов)
+  ...FOOD70_STATES, // этап 70, замечание 38: states/built/food-70.ts (пища: мясо копится при голоде — сцены против эталона)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */
