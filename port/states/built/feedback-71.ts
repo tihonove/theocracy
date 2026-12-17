@@ -8,7 +8,7 @@ import {
   type Building, type Command, type GameState, type Man, type Province,
 } from '../../src/core/index.ts';
 import type { BuildEnv, BuiltState } from './index.ts';
-import { MAGIC_AT, priestsVsFoes } from './magic.ts';
+import { MAGIC_AT, MAGIC_STATES, priestsVsFoes } from './magic.ts';
 
 const HOME = 25; // число: Halls of Freedom — своя на старте Prophecy
 const TRIBE = 0; // число: племя игрока
@@ -188,4 +188,65 @@ export const FB71_SPELLS_S_STATES: readonly BuiltState[] = sStates.map(([id, nam
     'на (118, 240), враги — мечники племени 1 на (126, 241), (126, 243), (127, 243); мана 2000. ' + lookS(what),
   build: (st: GameState, env?: BuildEnv) => (who === 'Vampire' || who === 'BigVampire' ? vampireVsFoes(st, env, who)
     : priestsVsFoes(st, env, [{ sphere: SPHERE_OF[who], at: MAGIC_AT.priest, high }])),
+}));
+
+// ---------------------------------------------------------------- критерий 3, пачка «эффект на людях»
+// (stages/71-feedback-15/out/spells.md, строки 4, 8, 10, 16, 20, 23, 26, 28, 29; app/magic-view.ts manSpellLooks): vslot9 этих
+// классов пуст, рисует человек с заклинанием в cMan +0x1b0 — кадр заклинания на каждом человеке. Групповые — по своему отряду
+// состояния magic-group этапа 9 (командир Comm1 (119, 238) и 4 мечника), жрец нужной сферы — на месте жреца Sun (118, 240);
+// «на себя» — один жрец у врагов (как пачка S). Soul5 — верховный жрец Soul в отряде Comm1 (переносится весь отряд).
+const GROUP_STATE = MAGIC_STATES.find(b => b.id === 'magic-group')!;
+const SPHERES = ['Sun', 'Moon', 'Stars', 'Nature', 'Soul'] as const;
+const PRIEST_CASTE = ['JudasPriest', 'JudasPriest2', 'JudasPriest3', 'JudasPriest4', 'JudasPriest5']; // касты жрецов сфер 0…4 (CASTES)
+const SQUAD_LEADER_AT = MAGIC_AT.priest3; // клетка командира Comm1 состояния magic-group
+const FORM_GRID = 11, FORM_MID = 5, FORM_TEMPLATES = 4; // число: сетка строя 11×11, командир в (5, 5), 4 шаблона (как squad() в magic.ts)
+/** Жрец сферы `sphere` игрока в клетке `at` (createManObject ядра — как vampireVsFoes; верховный — как priest() в magic.ts). */
+function ownPriest(s: GameState, env: BuildEnv, sphere: number, at: { x: number; y: number }, high: boolean): Man {
+  const p = homeProvince(s.save);
+  const m = createManObject(CASTES.indexOf(PRIEST_CASTE[sphere]!), TRIBE, manIndexAllocator(s.save)(), s.save.game.tribes[TRIBE].unkRect, env.params, s.rng.main);
+  Object.assign(m, { x: at.x, y: at.y, dir: VAMP_DIR, voidPosReason: VAMP_REASON, unk1a0: ((1 << TRIBE) | VAMP_ALIVE) >>> 0 });
+  if (high) { m.isHighPriest = 1; m.poisonImmune = 1; s.save.game.tribes[TRIBE].hasHighPriest[sphere] = 1; }
+  addManToList(p.men[TRIBE], m);
+  return m;
+}
+/** magic-group, но жрец Sun (118, 240) заменён жрецом `sphere`; `join` — жрец становится членом отряда Comm1 (место в сетках
+ *  строя — как Man_AddInferior: (5 + dx, 5 + dy/2) от командира). */
+function groupWith(st: GameState, env: BuildEnv | undefined, sphere: number, high: boolean, join: boolean): GameState {
+  const s = GROUP_STATE.build(st, env);
+  if (!env) throw new Error('состояние этапа 71: нужен BuildEnv');
+  const p = homeProvince(s.save), l = p.men[TRIBE];
+  l.singles = l.singles.filter(m => !(m.x === MAGIC_AT.priest.x && m.y === MAGIC_AT.priest.y));
+  const m = ownPriest(s, env, sphere, MAGIC_AT.priest, high);
+  if (join) {
+    const g = l.groups.find(x => x.leader.x === SQUAD_LEADER_AT.x && x.leader.y === SQUAD_LEADER_AT.y)!, L = g.leader;
+    l.singles.splice(l.singles.indexOf(m), 1);
+    g.members.unshift(m);
+    const px = FORM_MID + (m.x - L.x), py = FORM_MID + Math.trunc((m.y - L.y) / 2); // число: y людей — шаг 2
+    m.unk1be = [];
+    for (let i = 0; i < FORM_TEMPLATES; i++) { m.unk1be.push(px >>> 0, py >>> 0); L.grids!.cells[i]![px + py * FORM_GRID] = m.index; }
+  }
+  return s;
+}
+const lookMen = (what: string) => `Смотреть: вид magic (modules=combat=original,magic=original, cmd=enterProvince:province=25), ${what}`;
+type MenCase = readonly [id: string, name: string, sphere: number, high: boolean, kind: 'group' | 'self' | 'teleport', what: string];
+const menStates: readonly MenCase[] = [
+  ['sun4', 'Sun4 Cloud of the Dragon', 0, false, 'group', 'жрец Sun, кнопка 4 по командиру Comm1 (119, 238): в фазе 3 sun4.sp0 на каждом человеке отряда (точка ступней + (2, −10), сложение; FUN_0825fe20).'], // число: сфера Man.sphere
+  ['moon2', 'Moon2 Shield of the Sky', 1, false, 'self', 'жрец Moon, кнопка 2 (сразу): щит на жреце — фаза 2 кадры 0…16, фаза 3 петля 17…22, фаза 4 — выход (FUN_082632e0).'], // число: сфера Man.sphere
+  ['moon4', 'Moon4 Skin of Stone', 1, false, 'group', 'жрец Moon, кнопка 4 по командиру Comm1 (119, 238): в фазе 3 moon4.sp0 на каждом человеке отряда (FUN_08265a80).'], // число: сфера Man.sphere
+  ['stars4', 'Stars4 Dark Flower', 2, false, 'group', 'жрец Stars, кнопка 4 по командиру Comm1 (119, 238) — у заклинания нет проверки «враг» (stars4.ts STARS4_ANY): в фазе 3 stars4.sp0 на каждом человеке отряда (FUN_0826ad70).'], // число: сфера Man.sphere
+  ['nature2', 'Nature2 Ring of Love', 3, false, 'self', 'жрец Nature, кнопка 2 (сразу): в фазе 3 nature2.sp0 на жреце (FUN_0826d800).'], // число: сфера Man.sphere
+  ['nature5', 'Nature5 Help from Nature', 3, false, 'group', 'жрец Nature, кнопка 4 по командиру Comm1 (119, 238): в фазе 3 nature5.sp0 на каждом человеке отряда (FUN_08270ae0).'], // число: сфера Man.sphere
+  ['soul2', 'Soul2 Protecting Veil', 4, false, 'self', 'жрец Soul, кнопка 2 (сразу): в фазе 3 soul2.sp0 на жреце (FUN_08274570).'], // число: сфера Man.sphere
+  ['soul4', 'Soul4 Spirit of Braveness', 4, false, 'group', 'жрец Soul, кнопка 4 по командиру Comm1 (119, 238): в фазах 2–3 soul4.sp0 на каждом человеке отряда, палитра ярче/темнее по кадру (FUN_082774c0).'], // число: сфера Man.sphere
+  ['soul5', 'Soul5 Mouth of the Void', 4, true, 'teleport', 'верховный жрец Soul в отряде Comm1, кнопка 5 в клетку (126, 230): в фазах 2–3 весь отряд мерцает (frame & 3: ключ / полупрозрачно / нет), на середине — перенос (FUN_082784a0).'], // число: сфера Man.sphere
+];
+export const FB71_SPELLS_MEN_STATES: readonly BuiltState[] = menStates.map(([id, name, sphere, high, kind, what]) => ({
+  id: `magic-men-${id}`,
+  title: `магия: ${name} — эффект на людях по vslot13/14 оригинала (этап 71)`,
+  description: (kind === 'self'
+    ? `В провинции 25 свои люди убраны; жрец ${SPHERES[sphere]} на (118, 240), враги — мечники племени 1 на (126, 241), (126, 243), (127, 243); мана 2000. `
+    : `Как magic-group: свои — ${high ? 'верховный ' : ''}жрец ${SPHERES[sphere]} (118, 240)${kind === 'teleport' ? ' — член отряда' : ''}, жрец Moon (118, 242), ` +
+      'отряд — командир Comm1 (119, 238) с 4 мечниками; враги — 3 мечника племени 1; мана 2000. ') + lookMen(what),
+  build: (st: GameState, env?: BuildEnv) => (kind === 'self' ? priestsVsFoes(st, env, [{ sphere, at: MAGIC_AT.priest, high }])
+    : groupWith(st, env, sphere, high, kind === 'teleport')),
 }));
