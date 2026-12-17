@@ -227,9 +227,14 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   setDoing(c, m, DOING.stand);
   if (m.caste === C_CHPRIEST) chPriestLook(c, m); // vslot52 иезуита (база cMan::vslot52 0x80ac5b0 в бою не разобрана ❓)
   else if (m.caste === C_JAGUAR) jaguarFollow(c, m); // vslot52 ягуара — FollowMaster (этап 41; после Man_Die cMan::Process идёт дальше)
-  else if (m.caste === C_LAMA && m.building) { // vslot52 ламы 0x8240240: в постройке — сдать груз (этап 48, замечание 25) 📖 ✅ x25 store
-    const b = c.building(m.building);
-    if (b) c.lamaUnload?.(m, b);
+  else if (m.caste === C_LAMA) {
+    // vslot52 ламы 0x8240240, начало: без командира (+0xc == 0; каста ламы не командирская) и не в простое (mode 6) —
+    // Man_GoToWork(0): приказ «идти»/«в здание» гасится в следующем кадре, лама стоит (замечание 34, этап 66) 📖 ✅ x34
+    if (!c.leaderOf(m) && rt.mode !== MODE.rest) goToWork(c, m);
+    if (m.building) { // в постройке — сдать груз (этап 48, замечание 25) 📖 ✅ x25 store
+      const b = c.building(m.building);
+      if (b) c.lamaUnload?.(m, b);
+    }
   }
   processUserCommand(c, m);
   blindWander(c, m); // Man_BlindWander, если ослеплён (0x80a15bd) — этап 27
