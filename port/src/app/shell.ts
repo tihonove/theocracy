@@ -170,7 +170,11 @@ export function regionsOf(s: ShellState, lay: ShellLayouts, hit?: ShellHit): Reg
     return cx ? shiftRegions(rs, () => cx) : rs;
   }
   if (s.screen === 'realm' && s.realmPanels && realmPanelOpen(s.realmPanels)) { const rc = hit?.realmPanels?.(); return rc ? realmPanelRegions(s.realmPanels, rc) ?? [] : []; }
-  if (s.screen === 'realm') return lay.realm.map(b => ({ id: b.id, rect: b.rect, hotkey: REALM_HOTKEYS[b.id] ?? 0, hotkeyQualifier: 0 }));
+  if (s.screen === 'realm') {
+    const letter = hit?.letter?.() ?? null; // этап 68: кнопка письма — ребёнок полосы, пока видна (клавиша l, +0xbc — допущение этапа 68)
+    return [...lay.realm.map(b => ({ id: b.id, rect: b.rect, hotkey: REALM_HOTKEYS[b.id] ?? 0, hotkeyQualifier: 0 })),
+      ...(letter ? [{ id: 'letter', rect: letter, hotkey: LETTER_HOTKEY, hotkeyQualifier: 0 }] : [])];
+  }
   if (s.screen === 'load' || s.screen === 'save') {
     const sl = lay.saveLoad;
     if (s.saveName !== null) return [{ id: 'name-ok', rect: sl.nameOk, hotkey: KEY_ENTER }, { id: 'name-cancel', rect: sl.nameCancel, hotkey: KEY_ESCAPE }];
@@ -201,6 +205,7 @@ const KEY_ESCAPE = PROV_ESCAPE;
  *  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */
 export const REALM_SPEED_KEYS: Readonly<Record<number, number>> = { 0xd: 1, 0x19: 0x32, 0x18: 0x64 }; // число: eKeyCode → значение (push 1 / 0x32 / 0x64)
 const KEY_ENTER = 0x48; // число: eKeyCode Return (KeyTableConvert)
+const LETTER_HOTKEY = 0x17; // число: eKeyCode l — кнопка письма (этап 68; view/panels/realm/msghist.ts MSGHIST_HOTKEY)
 const RIGHT = 2; // число: правая кнопка мыши (MouseEvent.button)
 
 /** Что оболочке нужно знать о карте Realm (провинция под точкой) — даёт приложение (вид по маске карты). */
@@ -231,6 +236,8 @@ export interface ShellHit {
   /** Код места постройки «в руке» в клетке (cBuilding::vslot5 0x81b3900 — DAT_0865a120; 0 — можно; этап 24, кусок Г). Нет —
    *  проверяет только экономика в такте. */
   placeError?(type: number, cell: { x: number; y: number }): number;
+  /** Этап 68: кнопка письма полосы Realm (cVOLetterButton) — прямоугольник, если видна; null — нет. */
+  letter?(): { x: number; y: number; w: number; h: number } | null;
 }
 
 function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState {
@@ -285,6 +292,8 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     st.realmPanels = rr.state;
     actions.push(...rr.actions);
     if (rr.actions.some(a => a.type === 'quitGame')) st = goto(st, 'menu', cursorFrames); // Yes окна выхода cVOExit
+    const ent = rr.actions.find(a => a.type === 'enterProvince'); // этап 68: строка Message History — вход в свою провинцию
+    if (ent && ent.type === 'enterProvince') { st = goto(st, 'game', cursorFrames); st.province = ent.province; }
     if (rr.handled) return { state: st, actions };
   }
   // Realm: правый клик по провинции — вход (сценарий play этапа 0 ✅; cBigMap::vslot2 → FUN_081a9500(…, 1)): только в свою без

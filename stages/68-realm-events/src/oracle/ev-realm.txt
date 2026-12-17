@@ -1,0 +1,66 @@
+# Этап 68: сообщение о событии в провинции на Realm (после menu, prophecy, province).
+# Escape → Realm, шкала времени до упора, пустить время, ждать первое provMESSAGE; серия кадров (мерцание + строка),
+# щелчок по кнопке письма (gomb.raw в полосе: (0xaa,3) от полосы (0,0x240) → (170..194, 579..595)) → окно Message History.
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 760 300
+sleep 0.5
+shot r-before
+move 310 14
+down
+sleep 0.2
+move 350 14
+sleep 0.2
+move 395 14
+sleep 0.2
+up
+sleep 0.3
+click 277 13
+move 760 300
+wait_log "provMESSAGE" 120
+mark msg
+shot m00
+shot m01
+shot m02
+shot m03
+shot m04
+shot m05
+shot m06
+shot m07
+shot m08
+shot m09
+shot m10
+shot m11
+move 182 587
+sleep 0.5
+shot m-hover
+click 182 587
+sleep 0.8
+shot hist1
+sleep 0.5
+shot hist2
+move 600 200
+sleep 0.5
+shot hist3
+key Escape
+sleep 0.8
+shot after-esc
+move 760 300
+sleep 0.5
+shot after-esc2
+click 182 587
+sleep 0.8
+shot hist4
+click 200 146
+sleep 1
+shot after-click
+wait_log "Shell Changed to Province Shell" 15
+sleep 2
+shot prov
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 760 300
+sleep 1
+shot back

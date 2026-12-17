@@ -189,7 +189,6 @@
 - `port/src/core/save/types.ts` — `tail?: number;               // u16 только S4, S6 ❓`
 - `port/src/core/save/types.ts` — `export interface MissionTimer { day: number; flags: number[] /* 3 × u8 ❓ */; extra: number[] /* Spain +4, S5_0 +1, S7_0 +2 байт ❓ */ }`
 - `port/src/core/save/types.ts` — `export interface Mission { day: number; flags: number[] /* 5 × u8 ❓ */; extra: number[] /* WallChecker +1 ❓ */ }`
-- `port/src/core/save/types.ts` — `kind: number;                // u8 ❓`
 - `port/src/core/save/types.ts` — `unk5c0: number;              // u32 ❓ (счётчик осад, structs.md cProvince+0x40a31)`
 - `port/src/core/save/types.ts` — `unk5c4: number[];            // 3 × u8 ❓`
 - `port/src/core/save/types.ts` — `unk838: number;              // u32 ❓`
@@ -198,7 +197,6 @@
 - `port/src/core/save/types.ts` — `storageLimit: number[];      // 7 × u32 +0x40f4c ❓ «Storage Limit» по ресурсам`
 - `port/src/core/save/types.ts` — `unk40a30: number;            // u8 ❓`
 - `port/src/core/save/types.ts` — `underAttack: number;         // u8 +0x40a31 ❓`
-- `port/src/core/save/types.ts` — `unk40aa8: number;            // u32 ❓`
 - `port/src/core/save/types.ts` — `voidPosReason: number;       // u8 → +0xfc ❓ (int в объекте: 0 родился, 1 из Realm, 2 из здания, 3 нет)`
 - `port/src/core/save/types.ts` — `unk100: number;              // u16 +0x100 ❓ хэндл`
 - `port/src/core/save/types.ts` — `patrol: number[];            // u8 +0x189, u8, 16 байт (+0x18b, +0x194) 📖 патруль между двумя точками ❓ раскладка`
