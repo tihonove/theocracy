@@ -91,7 +91,7 @@
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 148 | 44 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 102 | 9 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 128 | 53 | 42 |
-| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 155 | 44 | 43 |
+| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 44 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 52 | 9 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1635 | 648 | 676 |
+| **всего** | 46 документов | 1636 | 648 | 676 |
 
 <a id="этап-5-core"></a>
 
@@ -609,7 +609,7 @@
 - `port/src/app/magic-view.ts` — `//     влияют») — точка и номер кадра — ❓ out/assumptions.md этапа 9; режим вывода — по классу (spellBlit, ниже);`
 - `port/src/app/magic-view.ts` — `*  Nature4, Nature6, Soul1, Soul3, Soul6, Stars1, Stars2, Stars5, Vampire1/2. Выбор Alfa/ключ/Add по полю ❓ (Sun4, Moon4, Nature2,`
 - `port/src/app/magic-view.ts` — `*  Nature5, Soul2, Stars4; Moon2 и Soul4 — vslot9 пуст, рисуют vslot13/14/15 +0x3c/+0x34/+0x40) и без вызовов cGD ❓ — сложение`
-- `port/src/app/magic-view.ts` — `* (+0x3b1/+0x3b5). Проверка клетки карты под вихрем ((клетка+4) & 0x1fff ≠ 0, иначе выход) — у порта нет ❓ (вихрь не уходит с`
+- `port/src/app/magic-view.ts` — `* ❓ — не повторяем, рисуем только фазу 3 (решено без человека: stages/71-feedback-15/out/research-40.md §1).`
 - `port/src/app/magic-view.ts` — `out.push(...wallSprites(p)); // этап 51: обрушение стены М11 (cWallDestruct — в хвост ufoList при ключе у стены; после лодки ❓ порядок со снарядами)`
 - `port/src/app/magic-view.ts` — `out.push(...animUfoSprites(p.combat?.anims)); // этап 25: cAnimUFO (у оригинала — в ufoList по порядку вставки; здесь — после всех ❓)`
 - `port/src/app/magic-view.ts` — `*  (screen.ts FogContext.eyes → fog.ts computeVisibility). Этап 33: до этапа вид их не читал ❓ — шапка nature1.ts говорила`
@@ -1258,6 +1258,7 @@
 - `port/src/core/gameend.ts` — `// миссий (этап 12) — реагирует на исход (у оригинала — vslot +0x18 обработчика миссий с кодом). Пометки: ✅ / 📖 / ❓.`
 - `port/src/view/province/missiles.ts` — `//   cBullet (мушкет, пушка): data/8/bullet/bullet.raw (2×2) в ту же точку ❓ (vslot3 cBullet не разобран — как cArrow`
 - `port/src/view/province/missiles.ts` — `/** Палитра экрана — у спрайтов снарядов своей нет (SPR1 ❓ как у знаков жрецов) — people.ts SCREEN_PALETTE. */`
+- `port/src/view/province/missiles.ts` — `*  таблицы читался бы вне границ ❓; такие точки — за барьером края мира). Нет карты — проверки нет. */`
 - `port/states/built/combat.ts` — `/** Наибольший номер человека в сохранении — новые «консольные» люди берут следующие ❓ (как states/built/economy.ts). */`
 - `port/states/built/combat.ts` — `*  (сфера, обзор, сопротивление, лишние поля класса — manExtraOf), характеристики — Man_RecalcStats (новичок) ❓. */`
 - `port/states/built/combat.ts` — `recalcStats(m, s.save.game.tribes[0]?.unkRect ?? [100, 100, 100, 100], P); // число: качество 100 %, если у племени нет записи ❓`

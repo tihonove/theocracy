@@ -63,6 +63,7 @@ import { FB69_STATES } from './feedback-69.ts';
 import { G69_STATES } from './group-g.ts';
 import { HK69_STATES } from './hotkeys-69.ts';
 import { FOOD70_STATES } from './food-70.ts';
+import { FB71_SPELLS_S_STATES, FB71_STARS1_STATES, FB71_STATES } from './feedback-71.ts';
 import { TAILS3_STATES } from './tails3.ts';
 import { SOUND40_STATES } from './sound-40.ts';
 import { TAILS3_MAGIC_STATES } from './tails3-magic.ts';
@@ -404,6 +405,9 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...G69_STATES, // этап 69, замечание 36: states/built/group-g.ts (клавиши g / u: одиночки → отряд, члены своего и чужого отряда, предел)
   ...HK69_STATES, // этап 69, остальные клавиши: states/built/hotkeys-69.ts (строй F9…F12 / = / -, Tab / Return, f, h у не-бойцов)
   ...FOOD70_STATES, // этап 70, замечание 38: states/built/food-70.ts (пища: мясо копится при голоде — сцены против эталона)
+  ...FB71_STATES, // этап 71, замечание 39: states/built/feedback-71.ts (ювелир и все касты рабочих — выделение щелчком и рамкой)
+  ...FB71_STARS1_STATES, // этап 71, замечание 40: там же (жрецы звёзд у врагов — Charge of the Stars веером)
+  ...FB71_SPELLS_S_STATES, // этап 71, критерий 3, пачка S: там же (по состоянию на каждое исправленное заклинание)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

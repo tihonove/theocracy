@@ -152,9 +152,15 @@ export function mapAnimFrame(o: Pick<MapAnimObj, 'n' | 'start' | 'pause'>, k: nu
 
 /** Клетка карты под точкой анимации (cMapAnim::vslot3, как markMapAnims). */
 export function mapAnimCell(x: number, y: number): Pt {
+  const m = manCellAt(x, y);
+  return manToCell(m.x, m.y);
+}
+/** Клетка людей под точкой мира (cMapAnim::vslot3, cSpell_Stars1::vslot9): a = ⌊(8y + 5x)/0xa0⌋, b = ⌊(8y − 5x)/0xa0⌋,
+ *  (⌊(a − b)/2⌋, a + b + 1). */
+export function manCellAt(x: number, y: number): Pt {
   // деление с округлением вниз (код: «< 0 → + −0x9f» перед /, «− (v >> 31)» перед >> 1) — как markMapAnims
   const a = Math.floor((y * ISO_Y + x * ISO_X) / ISO_DIV), b = Math.floor((y * ISO_Y - x * ISO_X) / ISO_DIV);
-  return manToCell((a - b) >> 1, a + b + 1);
+  return { x: (a - b) >> 1, y: a + b + 1 };
 }
 
 /** FUN_081da360: все объекты списка — cMapAnim::vslot3: клетка вне карты или без глаз (u32 [4] & 0x1fff = 0) — не рисуется;
