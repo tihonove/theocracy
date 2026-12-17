@@ -48,7 +48,7 @@ export function bodyOf(c: MoveCtx): SpellBody {
     spellHit: (v, casterIdx, sphere, d) => {
       const cm = byIdx(c, casterIdx);
       const r = spellHit(f(v), { sphere, caster: cm && cm.doing !== GHOST ? f(cm) : null }, d, c.env, c.world);
-      if (r) c.emit?.({ type: 'manHit', province: c.province, attacker: casterIdx, victim: v.index, damage: r.damage, kind: 'spell', killed: r.killed });
+      if (r) c.emit?.({ type: 'manHit', province: c.province, attacker: casterIdx, victim: v.index, damage: r.damage, kind: 'spell', killed: r.killed, x: v.x, y: v.y });
     },
     addBonus: (m, st, n) => addBonus(f(m), st, n, c.env),
     addMeleeRes: (m, n) => addMeleeRes(f(m), n, c.env),

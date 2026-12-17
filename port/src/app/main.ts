@@ -63,6 +63,14 @@ async function main(): Promise<void> {
   // этап 52: режим — ?classic / ?web, иначе VITE_PLAY_MODE сборки (e2e прежних этапов — classic), иначе веб (web-mode.ts)
   const app = await AppSession.open(files, modules, snd.registry, saves, mus.player, { mode: modeOf(location.search, env.VITE_PLAY_MODE) });
   const canvas = document.getElementById('screen') as HTMLCanvasElement;
+  // этап 69: F8 в провинции — снимок кадра (у оригинала ScreenShot() пишет scr%04d.bmp рядом с игрой; в браузере — PNG холста
+  // на скачивание; холст — кадровый буфер, в веб-режиме — широкий кадр)
+  app.onScreenshot = name => canvas.toBlob(b => {
+    if (!b) return;
+    const a = document.createElement('a'), url = URL.createObjectURL(b);
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000); // число: мс — ссылка живёт, пока браузер забирает файл
+  }, 'image/png');
   const ctx = canvas.getContext('2d')!;
   let img = ctx.createImageData(SCREEN_W, SCREEN_H);
   const state = document.getElementById('state')!;
@@ -233,7 +241,7 @@ async function main(): Promise<void> {
     if (vid?.mouseDown(e.button)) return; // этап 61: щелчок во время ролика игре не идёт
     const m = lockDown(lk, e.button);
     if (m === 'relock') { requestLock(); return; }
-    send({ kind: 'down', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e), lctrl: shiftSide.ControlLeft && e.ctrlKey });
+    send({ kind: 'down', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e), lctrl: shiftSide.ControlLeft && e.ctrlKey, lshift: shiftSide.ShiftLeft && e.shiftKey });
   });
   window.addEventListener('mouseup', e => {
     if (vid?.mouseUp(e.button)) return;

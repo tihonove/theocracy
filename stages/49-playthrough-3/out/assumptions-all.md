@@ -89,7 +89,7 @@
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 150 | 44 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 101 | 9 | 16 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 105 | 10 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 129 | 54 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 155 | 44 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
@@ -97,7 +97,7 @@
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
 | [12-missions](#этап-12-missions) | [`stages/12-missions/out/assumptions.md`](../../../stages/12-missions/out/assumptions.md) | 67 | 13 | 25 |
 | [13-playthrough](#этап-13-playthrough) | [`stages/13-playthrough/out/assumptions.md`](../../../stages/13-playthrough/out/assumptions.md) | 20 | 4 | 2 |
-| [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 137 | 37 | 38 |
+| [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 139 | 37 | 38 |
 | [15-economy-panels](#этап-15-economy-panels) | [`stages/15-economy-panels/out/assumptions.md`](../../../stages/15-economy-panels/out/assumptions.md) | 11 | 5 | 8 |
 | [16-panels-rest](#этап-16-panels-rest) | [`stages/16-panels-rest/out/assumptions.md`](../../../stages/16-panels-rest/out/assumptions.md) | 39 | 15 | 14 |
 | [17-ai-tactics](#этап-17-ai-tactics) | [`stages/17-ai-tactics/out/assumptions.md`](../../../stages/17-ai-tactics/out/assumptions.md) | 31 | 9 | 10 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1638 | 649 | 676 |
+| **всего** | 46 документов | 1644 | 650 | 676 |
 
 <a id="этап-5-core"></a>
 
@@ -599,6 +599,9 @@
 
 #### ❓ в коде
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
+- `port/src/app/battle-button.ts` — `// Источник — theocracy.real 📖 (cVOBattleButton.c, cVOProvince.c, cMan.c), эталоном не сверено ❓:`
+- `port/src/app/battle-button.ts` — `// Порт: урон — событие боя manHit (victim), место — клетка раненого после такта ❓; счётчик кадров для мигания — кадры`
+- `port/src/app/battle-button.ts` — `// провинции ядра (screen.frames) ❓ (у оригинала — общий счётчик кадров игры).`
 - `port/src/app/hover-help.ts` — `//   несут её в 'button.help' (view/panels); прочие элементы панелей подсказки у порта не несут ❓ (out/assumptions.md, кусок В).`
 - `port/src/app/hover-help.ts` — `* панели ❓. null — вне всех объектов (не бывает внутри 800×600).`
 - `port/src/app/hover-help.ts` — `// у прочих GetHelpText = 0 ❓ (родитель — окно без строки)`
@@ -619,6 +622,7 @@
 - `port/src/app/pipe.ts` — `*  Щелчок по человеку (8: снять у племени человека и добавить его) при входе выделил бы его снова — у порта отброшен ❓`
 - `port/src/app/pipe.ts` — `*  Вход в другую провинцию — остаток отброшен ❓ (у оригинала его разберёт Do новой провинции с глобальными номерами — не`
 - `port/src/app/province-input.ts` — `//     +0x1c/+0x20) в режиме 1 ставит mv = перебег, если он больше по модулю: в браузере перебега нет ❓ (assumptions.md).`
+- `port/src/app/province-input.ts` — `*  2 — края нет. Перебег за край (сообщение 2: в 0 и 2 — скорость += перебег·S/400) в браузере не приходит ❓. */`
 - `port/src/app/province-input.ts` — `// с карты (вид 2) ближний/дальний — по точке на пергаменте (радар +0x13c…+0x150, не разобран ❓): камера та же`
 - `port/src/app/province-input.ts` — `* радару — не разобран ❓) — камера та же. ✅ эталон c2 этапа 13: «Set View 1», «Change View to 1 from 2», «Coord1 0;3714»,`
 - `port/src/app/session.ts` — `/** Провинция, в которой наполнялась труба (вход в другую — остаток отброшен, app/pipe.ts pipeOnEnter ❓). */`
@@ -632,7 +636,7 @@
 - `port/src/app/session.ts` — `// её поставленной постройке командой setEducation (экономика: educate) — в следующем такте ❓`
 - `port/src/app/session.ts` — `/** Ввод окна конца партии: Ok (Return) — в главное меню ❓ (у оригинала после кода 0/1 — не разобрано; код 2 — FUN_08145920,`
 - `port/src/app/shell.ts` — `*  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */`
-- `port/src/app/shell.ts` — `*  порт не передаёт (полей в командах нет) ❓ — assumptions-keys.md. */`
+- `port/src/app/shell.ts` — `*  передаёт; «подобрать» 0x19 — исполнитель читает флаг за концом сообщения ❓ — assumptions-keys.md. */`
 - `port/src/app/shell.ts` — `*  ограничителя кадра (Realm FUN_081a67a0, Province Info) 📖, у порта — кадр оболочки (такт приложения, кадр браузера) ❓`
 - `port/src/app/shell.ts` — `const live = new Map(pc.province.men.flatMap(menOf).map(m => [m.index, m])); // в постройке — остаётся (снимает только смерть ❓)`
 - `port/src/app/video-cues.ts` — `//   • звук ролика — канал микшера cVolume(100, 100) из 256 под мастером Soundfx (п. 9 📖 ❓);`
@@ -2554,6 +2558,8 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/view/panels/realm/trade.ts` — `*  команды cUCMDTrade(subject), cUCMDTrade(destination), cUnitCMDLast) — заготовка ❓ имя; исполнит этап 10. */`
 - `port/src/view/panels/realm/trade.ts` — `const ptr = (v: number) => v - 1; // указатель на провинцию в .tsg — номер + 1, 0 — нет ❓ (✅ кадр unit-click2: 1 → provincename_0)`
 - `port/src/view/panels/realm/trade.ts` — `const k = { x: r.x + KNOB.x, y: r.y + KNOB.y, w: kw, h: kh }; // ❓ положение бегунка при прокрутке ≠ 0 не разобрано (cVOSlider::Notify)`
+- `port/src/view/panels/windows/pause.ts` — `// data/realm/panel/pausepanel.raw; cPausePanel.c, cVOResumeButt.c), кадром эталона не сверено ❓:`
+- `port/src/view/panels/windows/pause.ts` — `//     0x24), после — средняя прежних L/R (у порта не приглушается ❓ — out/differences.md этапа 69).`
 <!-- ❓ в коде: конец -->
 
 <a id="этап-15-economy-panels"></a>

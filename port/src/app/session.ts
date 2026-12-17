@@ -14,6 +14,7 @@ import {
 import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, ghostCell, manSelectOf, provinceLayer, shellBoxFrame, shellCameraFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
+import { battleBlinkOn, battleButtonStep } from './battle-button.ts';
 import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import { centerShift, fitWidth, MENU_WEB, MODES, REALM_FILL, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
 import { buildRealmWide, buildRealmWideSteps, buildSaveBg, buildSideFill, composeCenter, composeRealmWide, quiltStoneSteps, realmWideFiles, stoneRows, type QuiltStone, type RealmWide } from '../view/realm/wide.ts';
@@ -59,7 +60,7 @@ import {
   gameOverFiles, gameOverLayout, LOCALE_SDB, paintGameOver, scrollPause, scrollReplay, scrollStart, scrollTick, type IntroLayout, type ScrollState,
 } from '../view/index.ts';
 import { paintRealmPointer } from '../view/realm/realm.ts';
-import { battleStatFiles } from '../view/panels/windows/index.ts';
+import { battleStatFiles, pauseFiles } from '../view/panels/windows/index.ts';
 import { economyReal, panelCommand, panelValuesFor } from './economy-panels.ts';
 import { magicReal, withMagicValues } from './magic-values.ts';
 import { panelSpellCommand, spellOrderAt, spellTargetFor, type SpellSelection } from './magic-orders.ts';
@@ -143,6 +144,10 @@ export class AppSession {
    *  FUN_0817c030). Escape (FUN_081e72f0: +0x40aad := 1) прерывает цикл кадров до Do и трубу не чистит — остаток исполняет
    *  первый кадр следующего входа ✅ pipe12 B (приказы выделенным — впустую: выделение при входе пусто ✅ c/esc). */
   private pipe: Command[] = [];
+  /** Этап 69: счётчик снимков F8 (DAT_084ca147, с нуля за сеанс программы) и приёмник снимка — платформа (app/main.ts: PNG
+   *  кадра на скачивание); нет — снимка нет (тесты, лаборатория). */
+  screenshots = 0;
+  onScreenshot?: (name: string) => void;
   /** Провинция, в которой наполнялась труба (вход в другую — остаток отброшен, app/pipe.ts pipeOnEnter ❓). */
   private pipeProvince: number | null = null;
   /** Этап 50 (п. 12): выделение у оригинала — сообщения трубы (cProvince::vslot14/15/18, FUN_081e1aa0 0xe, FUN_081d0e20 7…):
@@ -676,6 +681,12 @@ export class AppSession {
         break;
       }
       case 'placeCancel': this.placeMessage(); break; // правая кнопка в mouseState 5 — сообщение 0x2c
+      case 'screenshot': { // этап 69: F8 — scr%04d (DAT_084ca147 +1 всегда); без Shift — снимок кадра платформой (PNG вместо BMP)
+        const name = `scr${String(this.screenshots).padStart(4, '0')}.png`; // число: %04d
+        this.screenshots++;
+        if (!a.shift) this.onScreenshot?.(name);
+        break;
+      }
       case 'noManType': this.msgBar = msgBarPost(this.msgBar, WARNING_NOMANTYPE); break; // этап 31, Г1: FUN_081de5d0 case 0xe — никого (cWarningMsg)
       case 'missionObjectives': { // этап 12: окно целей по первой миссии списка провинции (cVOMissionObjective)
         const g = this.game, i = this.shell.province;
@@ -720,7 +731,7 @@ export class AppSession {
       if (!this.game) return;
       // файлы карты — до команды: вход расставляет людей без места по карте (FUN_081ca040, шов World — этап 7)
       const entered = screenOf(this.game.state, province).province;
-      await this.res.load([...screenFiles(entered), ...combatFiles(entered), ...battleStatFiles(), ...spellFiles()]); // этап 8: все действия каст, снаряды, окно итогов; этап 9: анимации заклинаний
+      await this.res.load([...screenFiles(entered), ...combatFiles(entered), ...battleStatFiles(), ...pauseFiles(), ...spellFiles()]); // этап 8: все действия каст, снаряды, окно итогов; этап 9: анимации заклинаний
       // экран провинции: камера, вид и панель — из сохранения провинции (кусок В; вход их не меняет — viewX/viewY, panelToggle)
       const sc = screenOf(this.game.state, province);
       await this.res.load([...infoFiles(), ...teamFiles(), ...provincePanelFiles({ state: this.game.state, province, tribe: 0, res: this.res, values: STUB_VALUES,
@@ -819,7 +830,7 @@ export class AppSession {
     this.infoBarTick(); // этап 31, кусок Б: кадр экрана Province Info — его полоса
     const from = this.log.length;
     // окно итогов боя — свой цикл (FUN_081d81d0): провинция стоит, пока его не закроют (этап 8)
-    if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm') && !this.shell.windows?.battleStat) {
+    if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm') && !this.shell.windows?.battleStat && !this.shell.windows?.pause) { // этап 69: окно паузы — свой цикл
       const f0 = provinceFrames(this.game.state), sc = this.game.state.screen;
       // кадр провинции ядра (люди) — в тот же такт кадр прокрутки оболочки (камера): одно решение, этап 18. Камера — ДО кадра
       // ядра: у оригинала прокрутка (FUN_081e76e0, сообщение 0x40) раньше фона и людей кадра — звук видит новую камеру в том же
@@ -843,6 +854,7 @@ export class AppSession {
       // этап 38, М1: повтор зажатой кнопки — кадр провинции (0x40); этап 50 (п. 12): после кадра ядра — его сообщение (команда
       // трубы) выбирает «кого» по состоянию после этого кадра (и после разобранной в его начале трубы), исполнится в следующем
       this.msgFrame(f0, from, work);
+      this.battleButton(f0, ev); // этап 69: кнопка боя — урон людям игрока этого такта
       if (due) this.repeatActions(shellRepeatFrame(this.shell, this.lay, this.hit()));
       if (!due && provinceFrames(this.game.state) !== f0) this.shell = provFrame(this.shell); // кадр после входа командой в этом такте
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
@@ -865,6 +877,13 @@ export class AppSession {
   private openProvince(): number | null {
     const g = this.game, i = this.shell.province, sc = g?.state.screen;
     return g && i !== null && this.shell.screen === 'game' && sc?.kind === 'province' && sc.province === i ? i : null;
+  }
+  /** Этап 69: кнопка боя (cVOBattleButton) — кадры провинции такта и события урона (app/battle-button.ts). */
+  private battleButton(f0: number, ev: readonly GameEvent[]): void {
+    const i = this.openProvince(), c = this.shell.prov;
+    if (i === null || !c || !this.game) return;
+    const st = this.game.state, b = battleButtonStep(c.battle, Math.max(0, provinceFrames(st) - Math.max(0, f0)), ev, st.save.game.realm.provinces.items[i], i, playerTribeOf(st));
+    if (b !== c.battle) this.shell = { ...this.shell, prov: { ...c, battle: b } };
   }
   private infoWas = false;
   /** Этап 31, кусок Б: полоса Province Info (FUN_0807b7e0 — своя на время экрана, app/info-help.ts) и курсор прошлого кадра. */
@@ -1237,7 +1256,7 @@ export class AppSession {
     const over = r && c.viewId !== 2 ? (f: Frame) => paintSelectBox(f, { x: r.x + win.x - c.view.x, y: r.y + win.y - c.view.y, w: r.w, h: r.h }, win, // число: вид 2 — карта (рамки нет: FUN_081e0510)
       [P.SELECTBOX_R, P.SELECTBOX_G, P.SELECTBOX_B]) : undefined;
     const mo = objectivesEnabled(this.game.state, this.game.runner.modules, i); // этап 12: кнопка целей (FUN_0820f1f0)
-    return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, ...this.wideOf(c), top: { ...sc.top, view: c.viewId, pressed, ...(mo ? { disabled: new Set<string>() } : {}) },
+    return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, ...this.wideOf(c), top: { ...sc.top, view: c.viewId, pressed, battle: battleBlinkOn(c.battle, provinceFrames(this.game.state)), ...(mo ? { disabled: new Set<string>() } : {}) },
       bar: f => paintMsgBar(f, this.res, this.msgBar), // этап 24: полоса сообщений (предупреждения cWarningMsg)
       people: { ...sc.people, selected: new Set(this.shownProv(c).selectedMen), pose: combatPose, sight: this.sightOf(sc) }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: ufoSprites(sc.province, undefined, this.sightOf(sc)), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
   }

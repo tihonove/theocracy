@@ -19,7 +19,8 @@ import {
   type CursorAnim, type RealmView, type ScreenId, type ScrollState, type ShellLayouts, type ShellView,
 } from '../view/index.ts';
 import { MOUSE_PATROL, patrolCommandAt } from './panels/patrol.ts';
-import { camWindow, isArrowKey, KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUpHit, provScrollFrame, provSmoothFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
+import { battleShown, type BattleButton } from './battle-button.ts';
+import { camWindow, isArrowKey, KEY_ESCAPE as PROV_ESCAPE, nextScrollType, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUpHit, provScrollFrame, provSmoothFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import { menOf, type Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, menSliderInput, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
@@ -108,6 +109,9 @@ export interface ProvCam {
   /** Этап 53 (веб): ширина кадра провинции (ставит приложение при входе и смене размера окна): окно карты на fw − 800 шире,
    *  боковая панель — у правого края. Нет — кадр оригинала 800 (JSON оболочки классики без нового поля). */
   fw?: number;
+  /** Этап 69: кнопка боя cVOBattleButton — счётчик кадров и клетка последнего раненого человека игрока (app/battle-button.ts);
+   *  нет — кнопки нет в дереве. */
+  battle?: BattleButton;
 }
 
 export type Action =
@@ -133,7 +137,10 @@ export type Action =
   | { type: 'placeRefused'; code: number }
   | { type: 'placeCancel' }
   // --- выбор людей по касте клавишами (этап 31, кусок Г1): никого не нашлось — cWarningMsg warning_nomantype (FUN_081de5d0 case 0xe)
-  | { type: 'noManType' };
+  | { type: 'noManType' }
+  // --- этап 69: F8 в провинции (FUN_081e2330 case 0x2d) — снимок экрана scr%04d (у оригинала .bmp; Shift — дамп карты
+  //     FUN_08073520, в порте не сделан); номер — счётчик DAT_084ca147 (+1 и с Shift). Файл пишет платформа (app/main.ts)
+  | { type: 'screenshot'; shift: boolean };
 
 export function createShell(cursorFrames: number): ShellState {
   return {
@@ -184,7 +191,8 @@ export function regionsOf(s: ShellState, lay: ShellLayouts, hit?: ShellHit): Reg
     const pp = s.prov.panels, pc = hit?.panels?.() ?? null;
     if (pp?.info) return pc ? panelInputRegions(pp, pc.ctx, pc.panels) : []; // Province Info — отдельный экран: только его кнопки
     const { dx } = wideShift(s), bar = lay.provinceBar ?? []; // этап 53: правая часть полосы и боковая панель — к правому краю
-    return [...(dx ? shiftRegions(bar, x => barShift(x, dx)) : bar), ...(pp && pc ? panelInputRegions(pp, pc.ctx, pc.panels, (s.prov.slide?.off ?? 0) + dx, SCREEN_W + dx) : [])];
+    const top = battleShown(s.prov.battle) ? bar : bar.filter(b => b.id !== BATTLE_REGION); // этап 69: кнопки боя нет в дереве — ни щелчка, ни w
+    return [...(dx ? shiftRegions(top, x => barShift(x, dx)) : top), ...(pp && pc ? panelInputRegions(pp, pc.ctx, pc.panels, (s.prov.slide?.off ?? 0) + dx, SCREEN_W + dx) : [])];
   }
   const off = lay.menu.disabled?.ids; // этап 60: неактивные пункты меню (веб-режим) — без ввода: ни нажатия, ни звука, ни действия
   const btns = s.screen === 'menu' ? lay.menu.buttons.filter(b => !off?.has(b.id)) : s.screen === 'intro' ? lay.intro.buttons : [];
@@ -197,6 +205,10 @@ export const REALM_HOTKEYS: Readonly<Record<string, number>> = {
   exit: 1, save: 0x2a, info: 0x14, storage: 0x1b, diplomacy: 0xf, settings: 0x1a, pause: 0x36, // число: eKeyCode кнопок Realm
 };
 const KEY_ESCAPE = PROV_ESCAPE;
+const KEY_PAUSE = 0x36; // число: eKeyCode BackSpace (KeyTableConvert) — пауза провинции (этап 69)
+const BATTLE_REGION = 'prov-battle'; // кнопка боя верхней полосы (province-input.ts provinceBarRegions, этап 69)
+const KEY_SCROLL_TYPE = 0x2a; // число: eKeyCode F5 (KeyTableConvert) — «Scroll Type» в провинции (этап 69)
+const KEY_SCREENSHOT = 0x2d, SHIFT = 1; // число: eKeyCode F8 (KeyTableConvert); бит Shift квалификатора — снимок экрана (этап 69)
 /** Клавиши скорости Realm (cBigMap::Notify 0x81a9780, таблица переходов 0x8380060): b (eKeyCode 0xd) → FUN_081f9390(1),
  *  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */
 export const REALM_SPEED_KEYS: Readonly<Record<number, number>> = { 0xd: 1, 0x19: 0x32, 0x18: 0x64 }; // число: eKeyCode → значение (push 1 / 0x32 / 0x64)
@@ -252,12 +264,16 @@ export function shellToRealm(s: ShellState, cursorFrames: number): ShellState {
   return { ...goto(s, 'realm', cursorFrames), province: null, prov: null, windows: s.windows?.battleStat ? { battleStat: s.windows.battleStat } : undefined };
 }
 
+const SHIFT_QUALIFIER = 1; // число: бит Shift квалификатора cIntuition +0xb0
 const CTRL_QUALIFIER = 4; // число: бит Ctrl квалификатора cIntuition +0xb0 (SetQualifierState 0x8d590)
 /** Этап 69: правый щелчок с левым Ctrl — приказ без «forced» (FUN_081e0510, событие 2: байт +0xb «идти» 0x12 / «в здание» 0x1a,
- *  +5 «атаковать» 0x1e = левый Ctrl не нажат — Intuition +0x75) 📖. Байт «левый Shift не нажат» (+0xc / +6) и «подобрать» 0x19
- *  порт не передаёт (полей в командах нет) ❓ — assumptions-keys.md. */
-export function forcedOff(c: Command, e: { qualifier?: number; lctrl?: boolean }): Command {
+ *  +5 «атаковать» 0x1e = левый Ctrl не нажат — Intuition +0x75) 📖. С левым Shift (+0x73; байт +0xc «идти» 0x12 = Shift не
+ *  нажат) — «идти» без рекурсии (manMove.recursion, пачка 2) 📖. Байт Shift у «в здание» / «атаковать» (+0xc / +6) порт не
+ *  передаёт; «подобрать» 0x19 — исполнитель читает флаг за концом сообщения ❓ — assumptions-keys.md. */
+export function forcedOff(c: Command, e: { qualifier?: number; lctrl?: boolean; lshift?: boolean }): Command {
   const lctrl = e.lctrl ?? !!((e.qualifier ?? 0) & CTRL_QUALIFIER);
+  const lshift = e.lshift ?? !!((e.qualifier ?? 0) & SHIFT_QUALIFIER);
+  if (lshift && c.type === 'manMove') c = { ...c, recursion: false };
   if (!lctrl || (c.type !== 'manMove' && c.type !== 'manToBuilding' && c.type !== 'manAttack')) return c;
   return { ...c, flag: false } as Command;
 }
@@ -357,6 +373,10 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     let pn = st.prov.panels ?? panelsIdle(st.prov.panel);
     const info = pn.info;
     for (const id of r.fired) {
+      if (id === BATTLE_REGION && !info && st.prov.battle) { // этап 69: cVOProvince::Notify 0xc4 → FUN_081e74d0 — камера к месту боя
+        const mv = cycleScroll(st.prov.battle, st.prov.view, camWindow(st.prov), st.prov.viewId !== 0, NEAR, FAR);
+        if (mv) st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mv } };
+      }
       if (id === 'prov-mo' && !info) actions.push({ type: 'missionObjectives' }); // этап 12: окно целей (доступность — у приложения)
       if (id === 'prov-form' && !info) st.team = teamOpen(pc.province, st.prov.selectedMen); // cVOProvince::Notify 0xc1 → FUN_081e71e0 (этап 32)
       if (id.startsWith('prov-')) { if (!info) { st.prov = provButton(st.prov, id, pc); pn = topBarFired(pn, id); } }
@@ -402,6 +422,9 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
           const mv = cell && cycleScroll(cell, st.prov.view, camWindow(st.prov), st.prov.viewId !== 0, NEAR, FAR);
           st.prov = { ...st.prov, ...(t ? { tabIdx: t.idx } : {}), ...(mv ? { input: { ...(st.prov.input ?? provInputIdle()), mv } } : {}) };
         }
+        else if (gk.kind === 'spread') { // этап 69: x — FUN_081e2330 case 0x23: «труба» 0x13 (FUN_081c2b90) — выделенные рассыпаются
+          if (selCompact(cur).length) actions.push({ type: 'command', command: { type: 'menSpread', ...base, men: selCompact(cur) } });
+        }
         else if (gk.kind === 'hold') { // этап 69: h — FUN_081e2330 case 0x13: «труба» 0x16 (FUN_081c3640) всем выделенным, без кнопки (и вместе с ней)
           if (selCompact(cur).length) actions.push({ type: 'command', command: { type: 'menOrder', ...base, men: selCompact(cur), order: 'holdpos', code: MAN_BUTTONS.holdpos.code } });
         }
@@ -416,6 +439,9 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
         if (!r.count) actions.push({ type: 'noManType' });
       } else if (provKeyRoute(e.qualifier) === 'plain') {
         if (e.code === KEY_MISSION_OBJECTIVES && !e.qualifier) actions.push({ type: 'missionObjectives' }); // этап 12
+        if (e.code === KEY_SCROLL_TYPE) st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), scrollType: nextScrollType(st.prov.input?.scrollType) } }; // этап 69: F5 — case 0x2a
+        if (e.code === KEY_SCREENSHOT) actions.push({ type: 'screenshot', shift: (e.qualifier & SHIFT) !== 0 }); // этап 69: F8 — case 0x2d
+        if (e.code === KEY_PAUSE) st.windows = { ...st.windows, pause: true }; // этап 69: FUN_081e2330 case 0x36 (не сетевая) → FUN_080ff010 — окно паузы
         if (e.code === TEAM_KEY) st.team = teamOpen(pc.province, st.prov.selectedMen); // FUN_081e2330 case 0x1f → FUN_081e71e0 (этап 32)
         st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); pn = panelKey(pn, e.code);
       } else if (isArrowKey(e.code)) st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); // стрелки — матрица клавиш, не обработчик

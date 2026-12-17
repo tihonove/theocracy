@@ -176,6 +176,9 @@
 
 ## ❓ в коде
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
+- `port/src/app/battle-button.ts` — `// Источник — theocracy.real 📖 (cVOBattleButton.c, cVOProvince.c, cMan.c), эталоном не сверено ❓:`
+- `port/src/app/battle-button.ts` — `// Порт: урон — событие боя manHit (victim), место — клетка раненого после такта ❓; счётчик кадров для мигания — кадры`
+- `port/src/app/battle-button.ts` — `// провинции ядра (screen.frames) ❓ (у оригинала — общий счётчик кадров игры).`
 - `port/src/app/hover-help.ts` — `//   несут её в 'button.help' (view/panels); прочие элементы панелей подсказки у порта не несут ❓ (out/assumptions.md, кусок В).`
 - `port/src/app/hover-help.ts` — `* панели ❓. null — вне всех объектов (не бывает внутри 800×600).`
 - `port/src/app/hover-help.ts` — `// у прочих GetHelpText = 0 ❓ (родитель — окно без строки)`
@@ -196,6 +199,7 @@
 - `port/src/app/pipe.ts` — `*  Щелчок по человеку (8: снять у племени человека и добавить его) при входе выделил бы его снова — у порта отброшен ❓`
 - `port/src/app/pipe.ts` — `*  Вход в другую провинцию — остаток отброшен ❓ (у оригинала его разберёт Do новой провинции с глобальными номерами — не`
 - `port/src/app/province-input.ts` — `//     +0x1c/+0x20) в режиме 1 ставит mv = перебег, если он больше по модулю: в браузере перебега нет ❓ (assumptions.md).`
+- `port/src/app/province-input.ts` — `*  2 — края нет. Перебег за край (сообщение 2: в 0 и 2 — скорость += перебег·S/400) в браузере не приходит ❓. */`
 - `port/src/app/province-input.ts` — `// с карты (вид 2) ближний/дальний — по точке на пергаменте (радар +0x13c…+0x150, не разобран ❓): камера та же`
 - `port/src/app/province-input.ts` — `* радару — не разобран ❓) — камера та же. ✅ эталон c2 этапа 13: «Set View 1», «Change View to 1 from 2», «Coord1 0;3714»,`
 - `port/src/app/session.ts` — `/** Провинция, в которой наполнялась труба (вход в другую — остаток отброшен, app/pipe.ts pipeOnEnter ❓). */`
@@ -209,7 +213,7 @@
 - `port/src/app/session.ts` — `// её поставленной постройке командой setEducation (экономика: educate) — в следующем такте ❓`
 - `port/src/app/session.ts` — `/** Ввод окна конца партии: Ok (Return) — в главное меню ❓ (у оригинала после кода 0/1 — не разобрано; код 2 — FUN_08145920,`
 - `port/src/app/shell.ts` — `*  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */`
-- `port/src/app/shell.ts` — `*  порт не передаёт (полей в командах нет) ❓ — assumptions-keys.md. */`
+- `port/src/app/shell.ts` — `*  передаёт; «подобрать» 0x19 — исполнитель читает флаг за концом сообщения ❓ — assumptions-keys.md. */`
 - `port/src/app/shell.ts` — `*  ограничителя кадра (Realm FUN_081a67a0, Province Info) 📖, у порта — кадр оболочки (такт приложения, кадр браузера) ❓`
 - `port/src/app/shell.ts` — `const live = new Map(pc.province.men.flatMap(menOf).map(m => [m.index, m])); // в постройке — остаётся (снимает только смерть ❓)`
 - `port/src/app/video-cues.ts` — `//   • звук ролика — канал микшера cVolume(100, 100) из 256 под мастером Soundfx (п. 9 📖 ❓);`

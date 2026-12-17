@@ -118,7 +118,7 @@ function hit(c: MoveCtx, u: Missile, v: Man, pct: number): void {
   const s = byIdx(c, u.shooter);
   noteRangeAttacker(c, v, s); // Man_TakeMissileHit: отряд жертвы запоминает стрелка (vslot15, cManREF; refs.ts) 📖
   const r = missileHit(fighterFor(c, v), s ? fighterFor(c, s) : null, pct, c.env, u.att, c.world);
-  if (r) c.emit?.({ type: 'manHit', province: c.province, attacker: u.shooter, victim: v.index, damage: r.damage, kind: 'missile', killed: r.killed });
+  if (r) c.emit?.({ type: 'manHit', province: c.province, attacker: u.shooter, victim: v.index, damage: r.damage, kind: 'missile', killed: r.killed, x: v.x, y: v.y });
 }
 
 /** vslot2 снаряда за кадр; true — удалить 📖. cArrow/cSpear/cRocket 0x8257620/0x8259b20/0x825a4a0: долетел — попадание в
