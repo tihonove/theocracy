@@ -22,3 +22,8 @@ http://localhost:5220/?modules=economy=original&view=economy&state=built/food70-
 python3 -I stages/70-food/src/food_oracle.py list
 python3 -I stages/70-food/src/food_oracle.py all && python3 -I stages/70-food/src/food_oracle.py manifest
 ```
+
+## Браузер (e2e лаборатории: 10 состояний в виде economy + окно еды)
+```sh
+cd port && E2E_PORT=5220 npx playwright test --project=dev --workers=1 tests/e2e/food-70-lab.spec.ts
+```
