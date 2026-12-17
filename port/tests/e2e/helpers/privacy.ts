@@ -9,7 +9,9 @@ export async function privacyRoundTrip(page: Page, baseURL: string): Promise<voi
   await link.scrollIntoViewIfNeeded();
   await expect(link).toBeVisible();
   const urls: string[] = [];
-  page.on('request', r => urls.push(r.url()));
+  // считаем только переход и запросы самой privacy.html: страница игры в сборке «с сервера» ещё догружает свои файлы
+  // (referer — play.html), и её запросы после подписки — не запросы страницы политики
+  page.on('request', r => { if (r.isNavigationRequest() || (r.headers()['referer'] ?? '').endsWith('/privacy.html')) urls.push(r.url()); });
   await link.click();
   await expect(page).toHaveURL(`${origin}/privacy.html`);
   await expect(page.locator('#en h1')).toHaveText('Privacy Policy — Theocracy web port');
