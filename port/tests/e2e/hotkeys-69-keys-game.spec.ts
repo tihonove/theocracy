@@ -2,7 +2,7 @@
 // настоящие события клавиатуры страницы (page.keyboard: KeyboardEvent → eKeyCode, main.ts).
 //   g69-singles: панель после входа скрыта — 1 → g: отряд собран, панель так и скрыта (клавиши кнопок скрытой панели);
 //   hk69-formation: 1 → F9…F12 — строй героя 0…3, «=» — поворот (F11 / F12 браузеру не уходят — preventDefault);
-//   hk69-tab: 1 → Tab — камера едет к следующему выделенному (счётчик 1), f — к среднему выделенных.
+//   hk69-tab: 1 → Tab — камера едет к следующему выделенному (счётчик −1 → 0: первый выделенный), f — к среднему выделенных.
 // Свой конфиг: playwright.hk69k.config.ts (дев-сервер на E2E_PORT, по умолчанию 5190).
 import { expect as expect0, test, type Page } from '@playwright/test';
 import { entered, fillShown, ready } from './helpers/wait.ts';
@@ -32,7 +32,7 @@ const hero = (page: Page) => page.evaluate(h => {
 const selDone = (page: Page) => expect.poll(() => page.evaluate(() => { const t = (window as never as { theo: { selShown: unknown; pipe: unknown[] } }).theo; return t.selShown === null && !t.pipe.length; })).toBe(true);
 const prov = (page: Page) => page.evaluate(() => {
   const p = (window as never as Theo).theo.shell.prov!;
-  return { sel: [...p.selectedMen].sort((a, b) => a - b), open: !!p.panels?.side.open, tab: p.tabIdx ?? 0, view: { ...p.view } };
+  return { sel: [...p.selectedMen].sort((a, b) => a - b), open: !!p.panels?.side.open, tab: p.tabIdx ?? -1, view: { ...p.view } };
 });
 
 const STATES = ['g69-singles', 'hk69-formation', 'hk69-tab'] as const;
@@ -109,7 +109,7 @@ for (const mode of ['classic', 'web'] as const) {
     await selDone(page);
     const v0 = (await prov(page)).view;
     await page.keyboard.press('Tab');
-    await expect.poll(async () => (await prov(page)).tab).toBe(1);
+    await expect.poll(async () => (await prov(page)).tab).toBe(0); // счётчик после 1 (Add) — −1, первый Tab — 0 ✅ x69_oracle.py
     await expect.poll(async () => { const v = (await prov(page)).view; return v.x !== v0.x || v.y !== v0.y; }).toBe(true);
     await page.waitForTimeout(1500); // число: мс — прокрутка затухает (скорость /2 за кадр)
     const v1 = (await prov(page)).view;

@@ -1,4 +1,4 @@
-// Этап 69, «остальные клавиши, пачка 2» (stages/69-hotkeys/out/hotkeys.md, assumptions-keys.md): x — рассыпаться («труба»
+// Этап 69, «остальные клавиши, пачка 2» (stages/69-hotkeys/out/hotkeys.md, assumptions.md): x — рассыпаться («труба»
 // 0x13, FUN_081c2b90 — команда симуляции menSpread, combat/orders.ts spreadMen); Backspace в провинции — окно паузы cPausePanel
 // (FUN_080ff010). Юниты (формула, клавиша → команда / окно) и цепочка страницы игры (AppSession, модули игры): состояние
 // каталога hk69-* → Load → вход в 25 → набор (1) → клавиша.
@@ -117,6 +117,12 @@ describe('x — рассыпаться: FUN_081c2b90 (combat/orders.ts spreadMen
     expect([goal(a), goal(b)]).toEqual([spreadGoal(a, c), spreadGoal(b, c)].map(g => g && { x: g.x, y: g.y }));
     frame(f, [{ type: 'menSpread', tribe: 0, province: f.province + 1, men: [a.index] }]);
     expect(f.events.some(e => e.type === 'unhandled')).toBe(true);
+    // провинция открыта, но карты (рельефа) нет — отказ, приказы не тронуты (как manPatrol: ctxFor → null)
+    const g = field(), m = put(g, 'Spearman', 10, 10); // число: клетка
+    g.world = { terrain: () => null };
+    frame(g, [{ type: 'menSpread', tribe: 0, province: g.province, men: [m.index] }]);
+    expect(g.events.some(e => e.type === 'unhandled')).toBe(true);
+    expect(liveOf(m).mv.userCmd).toBeFalsy();
   });
   it('ввод: x (0x23) без Alt/Ctrl — spread (Shift не проверяется); Alt + x / Ctrl + x — нет; menSpread — «труба», люди — SelectedMen при исполнении', () => {
     expect(K('x')).toBe(0x23); // число: eKeyCode x
