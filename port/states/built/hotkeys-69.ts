@@ -6,6 +6,8 @@
 import { CASTES, menOf, readSave, saveGame, startNewGame, type GameState, type Man, type Province } from '../../src/core/index.ts';
 import type { BuiltState } from './index.ts';
 import { TEAM_HERO, TEAM_STATES } from './team.ts';
+import { G69_HERO } from './group-g.ts';
+import { battle } from './combat.ts';
 
 const HOME = 25; // число: Halls of Freedom — своя на старте Prophecy (init.dat ✅)
 const PLAYER = 0; // число: племя игрока Prophecy
@@ -27,6 +29,19 @@ export function hk69Spread(s: GameState): number[] {
 export function hk69Civil(s: GameState): { one: number[]; group: number[] } {
   const slaves = singlesOf(s, 'Slave');
   return { one: [slaves[0]!.index], group: [...slaves.slice(1, 4), ...singlesOf(s, 'Spy').slice(0, 1)].map(m => m.index) }; // число: 3 раба + шпион (свой выбор)
+}
+
+/** Наборы x (рассыпаться, «труба» 0x13): crowd — 6 копейщиков-одиночек (свой выбор); squad — герой (отряд из 3 лучников, строй
+ *  не ведёт) и мечник-одиночка: лучники не выделены — FUN_081c2b90 рассыпает и их (подчинённые выделенного командира). */
+export function hk69SpreadSets(s: GameState): { crowd: number[]; squad: number[]; archers: number[] } {
+  const archers = singlesOf(s, 'Archer').slice(0, 3); // число: 3 лучника (свой выбор)
+  return { crowd: singlesOf(s, 'Spearman').slice(0, 6).map(m => m.index), squad: [G69_HERO, singlesOf(s, 'Swordsman')[0]!.index], archers: archers.map(m => m.index) }; // число: 6 копейщиков (свой выбор)
+}
+/** Герою — подчинённые (в конец списка). */
+function join(s: GameState, leader: number, men: readonly Man[]): void {
+  const l = own(s), g = l.groups.find(x => x.leader.index === leader)!;
+  l.singles = l.singles.filter(m => !men.includes(m));
+  g.members.push(...men);
 }
 
 export const HK69_STATES: readonly BuiltState[] = [
@@ -81,5 +96,52 @@ export const HK69_STATES: readonly BuiltState[] = [
       mark(c.one.map(i => byIndex(s, i)), 0); mark(c.group.map(i => byIndex(s, i)), 1);
       return finish(s);
     },
+  },
+  {
+    id: 'hk69-spread',
+    title: 'x — рассыпаться: 6 копейщиков-одиночек',
+    description: 'Новая партия; набор 0 (клавиша 1) — 6 копейщиков-одиночек провинции 25. В 25: 1 → x — «труба» 0x13 ' +
+      '(FUN_081e2330 case 0x23 → FUN_081c2b90): каждый идёт на 5 клеток людей от средней клетки выделенных (в сторону от неё; ' +
+      'стоящий в самой середине — в случайную сторону, trunc(3·Rnd − 1)). Кнопки spread на панели нет — только клавиша.',
+    build(start: GameState) {
+      const s = startNewGame(start);
+      mark(hk69SpreadSets(s).crowd.map(i => byIndex(s, i)), 0);
+      return finish(s);
+    },
+  },
+  {
+    id: 'hk69-spread-squad',
+    title: 'x — рассыпаться: герой с отрядом из 3 лучников (не выделены) и мечник',
+    description: `Новая партия; герою №${G69_HERO} отданы 3 лучника-одиночки (строй не ведёт); набор 0 (клавиша 1) — герой и мечник-` +
+      'одиночка. В 25: 1 → x — FUN_081c2b90: в среднюю клетку и в «рассыпаться» входят и невыделенные подчинённые выделенного ' +
+      'командира (DAT_084c7740, +0xf8 & 0x80 = 0) — расходятся все пятеро.',
+    build(start: GameState) {
+      const s = startNewGame(start);
+      const k = hk69SpreadSets(s);
+      join(s, G69_HERO, k.archers.map(i => byIndex(s, i)));
+      mark(k.squad.map(i => byIndex(s, i)), 0);
+      return finish(s);
+    },
+  },
+  {
+    id: 'hk69-pause',
+    title: 'Backspace в провинции — окно паузы (cPausePanel), партия стоит',
+    description: 'Новая партия без правок; в 25: Backspace — окно паузы по центру (FUN_081e2330 case 0x36 → FUN_080ff010: ' +
+      'pausepanel.raw, pause_title, кнопка pause_btn) — свой цикл, такты партии не идут; Backspace, Return или щелчок по кнопке — ' +
+      'закрыть (cVOResumeButt::Process). Набор 0 (клавиша 1) — 6 копейщиков (как hk69-spread): 1 → x → Backspace — пока окно ' +
+      'открыто, люди не идут (кадров нет), после Resume — расходятся.',
+    build(start: GameState) {
+      const s = startNewGame(start);
+      mark(hk69SpreadSets(s).crowd.map(i => byIndex(s, i)), 0);
+      return finish(s);
+    },
+  },
+  {
+    id: 'hk69-battle',
+    title: 'w — кнопка боя (cVOBattleButton): мигает после удара по своему, w — камера к бою',
+    description: 'Как fight-1v1 этапа 8 (провинция 25 без своих, свой мечник (118, 240) и мечник племени 1 (126, 241)). В 25: первый ' +
+      'удар по своему («battleonposition», FUN_08097860 → FUN_080c1860) — кнопка боя (610, 2) в верхней полосе на 100 кадров, мигает ' +
+      '(3 кадра из 5); w или щелчок — камера к клетке раненого (0xc4 → FUN_081e74d0). Камеру увести стрелками — w возвращает.',
+    build: (s, env) => battle(s, env, [['Swordsman', 118, 240, 2]], [['Swordsman', 126, 241, 4]]), // число: клетки B1 (как fight-1v1)
   },
 ];

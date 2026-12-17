@@ -2,8 +2,8 @@
 
 Пометки: ✅ сверено с эталоном (в прошлых этапах, ссылка), 📖 только по коду оригинала, ❓ предположение / проверить.
 Статус «до этапа» — по дереву `2dcbb086` (до правок этапа 69). «Стало» и «тест» — g / u (коммит 61198029) и пачка 1 (ввод);
-пустые — клавиши не менялись или в пачку 1 не входят (x, w, c, Backspace, F8, F5, Shift+F1, Realm l). Допущения пачки 1 —
-`assumptions-keys.md`, конфликты с браузером — `differences.md`.
+пачка 2 — x, Backspace (и далее по списку §8); пустые — клавиши не менялись. Допущения пачек — `assumptions-keys.md`,
+конфликты с браузером — `differences.md`, что не влезло — `proposed-stages.md`.
 
 **Общее правило (этап 69):** клавиши кнопок боковой панели работают и когда панель **скрыта** (как у оригинала: `cVObject::ProcessTree`
 без проверки видимости 📖, `assumptions-g.md`) — `port/src/app/panels/input.ts panelInputRegions`.
@@ -35,7 +35,7 @@
 | Клавиша | Справка | Код оригинала 📖 / ✅ | Расхождение справки с кодом | Порт до этапа | Стало | Тест |
 |---|---|---|---|---|---|---|
 | F1 (0x26) | normal view | FUN_081e2330 case 0x26: без Shift — FUN_081d8970 (ближний вид); ✅ звук/смена вида `views-1` (этап 21) | — | работает: `app/province-input.ts provKey` (KEY_F1) | | |
-| Shift+F1 | help | case 0x26 + Shift (Intuition +0x73/+0x74): не сетевая — FUN_08131400 (экран Help) | — | **не работает**: экрана Help в порте нет (`provKey` только отсекает Shift) | | |
+| Shift+F1 | help | case 0x26 + Shift (Intuition +0x73/+0x74): не сетевая — FUN_08131400 (экран Help) | — | **не работает**: экрана Help в порте нет (`provKey` только отсекает Shift) | не сделано: экран Help — предложенный этап (`proposed-stages.md` П1); Shift+F1 по-прежнему ничего не делает | — |
 | F2 (0x27) | bird's-eye view | case 0x27 FUN_081d8c30 (дальний) | — | работает: `provKey` | | |
 | F3 (0x28) | strategic view | case 0x28 FUN_081d8ed0 (карта) | — | работает: `provKey` | | |
 | t (0x1f) | team handler | case 0x1f FUN_081e71e0 (окно построений) | — | работает: `app/shell.ts` TEAM_KEY → `teamOpen` (этап 32) | | |
@@ -48,8 +48,8 @@
 | s (0x1e) | stop | кнопка stop командной панели FUN_080c6dc0 `+0x12c = 0x1e` (у одного и у группы; «труба» 0x14) | — | работает: `view/panels/province/man.ts` MAN_BUTTONS.stop | как было (кнопка); теперь и при скрытой панели | `tests/hotkeys-69-keys.test.ts` «s — стоп кнопкой скрытой панели» |
 | h (0x13) | hold position | кнопка holdpos `+0x21c = 0x13` **и** FUN_081e2330 case 0x13 → «труба» 0x16 (без кнопки, любым выделенным) | — | **иначе**: только кнопкой (`man.ts`, есть только у бойцов); у не-бойцов h молчит ❓ | работает: кнопка holdpos + обработчик карты (`keygroups.ts` hold → menOrder holdpos 0x16 всем выделенным; с кнопкой — две «трубы», как у оригинала) | `tests/hotkeys-69-keys.test.ts` «hk69-hold», юнит маршрута; состояние `hk69-hold` |
 | p (0x1b) | patrol | кнопка patrol `+0x30c = 0x1b` (режим мыши 1, затем правый щелчок) | — | работает: `man.ts` patrol (только у бойцов — как кнопка) | как было (только кнопка — так и в оригинале); теперь и при скрытой панели | `tests/hotkeys-69-keys.test.ts` (регионы скрытой панели) |
-| x (0x23) | spread | кнопка spread `+0x3fc = 0x23` создаётся, но в дерево не добавлена (InitTree — 3 кнопки); работает case 0x23 → «труба» 0x13 FUN_081c2b90 (разбежаться: до 3×Rnd на человека) | кнопки нет, клавиша есть | **не работает**: ни клавиши, ни команды 0x13 в порте | | |
-| c (0xe) | character info | кнопка `+0x458 = 0xe` в FUN_080c7f40 (панель одного) → cVOManInfo::Notify → окно cVOCharPanel (закрыть — Escape, `+0xbc = 1`) | — | **не работает**: окна Character Info (cVOCharPanel) в порте нет | | |
+| x (0x23) | spread | кнопка spread `+0x3fc = 0x23` создаётся, но в дерево не добавлена (InitTree — 3 кнопки); работает case 0x23 → «труба» 0x13 FUN_081c2b90 (разбежаться: до 3×Rnd на человека) | кнопки нет, клавиша есть | **не работает**: ни клавиши, ни команды 0x13 в порте | работает (пачка 2): `keygroups.ts` spread → команда симуляции `menSpread` («труба» 0x13; `combat/orders.ts spreadMen` — центр, шаг 5, ГСЧ trunc(3·Rnd − 1) по коду 📖, эталоном не сверено ❓ `assumptions-keys.md`) | `tests/hotkeys-69-keys2.test.ts` (формула, ГСЧ, командир, команда, ввод, hk69-spread, hk69-spread-squad); e2e `hotkeys-69-keys2-game.spec.ts` |
+| c (0xe) | character info | кнопка `+0x458 = 0xe` в FUN_080c7f40 (панель одного) → cVOManInfo::Notify → окно cVOCharPanel (закрыть — Escape, `+0xbc = 1`) | — | **не работает**: окна Character Info (cVOCharPanel) в порте нет | не сделано: окно Character Info — предложенный этап (`proposed-stages.md` П2) | — |
 | Insert / Delete / Home / End / PgUp / PgDn (0x61, 0x62, 0x46, 0x47, 0x5f, 0x60) | spell 1…6 | case 0x61/0x62/0x46/0x47/0x5f/0x60 → «труба» 0x20, слоты 0…5; ✅ этап 9/30 (Delete = кнопка 1) | — | работает: `man-extra.ts` SPELL_HOTKEYS | как было; теперь и при скрытой панели (кнопки панели жреца) | `tests/hotkeys-69-keys.test.ts` (регионы скрытой панели) |
 | f (0x11) | focuses on selected unit | case 0x11: FUN_081c4790 — центр камеры на среднем по выделенным; никого — на выбранной постройке (+0x1039d) | «unit» — на самом деле среднее группы / постройка | **не работает** (нет обработчика) | работает: `keygroups.ts focusCell` + `cycleScroll` (FUN_081e74d0) | `tests/hotkeys-69-keys.test.ts` «focusCell», «hk69-focus»; e2e `hotkeys-69-keys-game.spec.ts` |
 | Alt+Space (0x51) | selects all previously selected types | FUN_081e1aa0 case 0x51: только если выделен ровно один — «труба» 0xc: все этой касты (без Clear) | «previously selected types» — на деле только при одном выделенном | работает: `app/keygroups.ts` sameCaste (этап 32) | | |
@@ -60,20 +60,20 @@
 | Ctrl+Tab | jumps backward | FUN_081e2120 case 0x45: FUN_081bffc0 (счётчик −1) → FUN_081e74d0 | — | работает: `keygroups.ts` cycle (cycleStep/cycleScroll); **браузер Ctrl+Tab не отдаёт** (§7) | как было | `tests/hotkeys-69-keys.test.ts` «hk69-tab» (Ctrl + Tab назад) |
 | Enter (0x48) | — | case 0x48: FUN_081bfd00 — человек под текущим счётчиком Tab → прокрутка к нему | нет в справке | **не работает** | работает: `keygroups.ts enterCell` + `cycleScroll` | `tests/hotkeys-69-keys.test.ts` «enterCell», «hk69-tab» |
 | Ctrl+d (0xf) | kills selected | FUN_081e2120 case 0xf → «труба» 0x25 FUN_081c2ac0 (Man_Die выделенным) | — | работает: `keygroups.ts` kill → menKill | | |
-| Ctrl+правый щелчок | forces command off | FUN_081e0510 событие 2: «труба» 0x12 (идти) с флагом «forced» = левый Ctrl не нажат (и флагом левого Shift) | только левый Ctrl | **не работает**: `manMove.flag` есть, ввод его не передаёт (всегда true) ❓ | работает: `shell.ts forcedOff` — с левым Ctrl `flag: false` у manMove / manToBuilding / manAttack (`main.ts`: поле `lctrl`); второй байт (левый Shift) и 0x19 — нет ❓ `assumptions-keys.md` | `tests/hotkeys-69-keys.test.ts` «Ctrl + правый щелчок» |
+| Ctrl+правый щелчок | forces command off | FUN_081e0510 событие 2: «труба» 0x12 (идти) с флагом «forced» = левый Ctrl не нажат (и флагом левого Shift) | только левый Ctrl | **не работает**: `manMove.flag` есть, ввод его не передаёт (всегда true) ❓ | работает: `shell.ts forcedOff` — с левым Ctrl `flag: false` у manMove / manToBuilding / manAttack (`main.ts`: поле `lctrl`); пачка 2: с левым Shift «идти» без рекурсии (`manMove.recursion = false`, `main.ts`: поле `lshift`) — байт +0xc трубы 0x12 = 4-й аргумент FUN_080a85d0; Shift у «в здание» / «атаковать» и флаг 0x19 — нет ❓ `assumptions-keys.md` | `tests/hotkeys-69-keys.test.ts` «Ctrl + правый щелчок»; `tests/hotkeys-69-keys2.test.ts` «Shift + правый щелчок» |
 | Ctrl+1…9, 0 (2…11) | selects a team (запомнить) | FUN_081e2120: FUN_081d0ed0 → «труба» 6 (набор := выделенные) | справка «1-9», код и 0 (10 наборов) | работает: `keygroups.ts` store; e2e `keys-layout-game.spec.ts`; **Ctrl+цифра — вкладки браузера** (§7) | | |
 | 1…9, 0 | selects the previously selected team | FUN_081e2330 до switch: vslot18 (Clear) + FUN_081d0e20 (набор) | то же (и 0) | работает: `keygroups.ts` pick (этап 34) | | |
 | Alt+1…9, 0 | selects more teams | FUN_081e1aa0: FUN_081d0e20 без Clear | то же | работает: `keygroups.ts` recall; **Alt+цифра — вкладки в Firefox/Linux** (§7) | | |
-| w (0x22) | shows the battle in the province | кнопка боя cVOBattleButton (610, 2) `+0x12efc = 0x22`; сообщение 0xc4 → камера к месту боя (+0x12f38); кнопка мигает 100 кадров после события (FUN_080c1860) | работает, только пока кнопка видна | **не работает**: кнопки боя в порте нет | | |
+| w (0x22) | shows the battle in the province | кнопка боя cVOBattleButton (610, 2) `+0x12efc = 0x22`; сообщение 0xc4 → камера к месту боя (+0x12f38); кнопка мигает 100 кадров после события (FUN_080c1860) | работает, только пока кнопка видна | **не работает**: кнопки боя в порте нет | работает (пачка 2): `app/battle-button.ts` + `BATTLE_BUTTON` (`view/province/panel.ts`): удар по человеку игрока (событие `manHit` с клеткой жертвы) — кнопка (610, 2) battle0.raw на 100 кадров провинции, мигает (кадр % 5 < 3), в дереве только пока счётчик идёт; w или щелчок — камера к клетке (как Tab: `cycleScroll`) | `tests/hotkeys-69-keys2.test.ts` (шаг счётчика, мигание, hk69-battle: кнопка, регион, w → скорость прокрутки) |
 | g (0x12) | group | кнопка GROUP панели группы FUN_080cdb10 `+0xac0 = 0x12` | — | **не работает** (замечание 36; у кнопки нет hotkey) — чинит реализатор G | работает: hotkey 0x12 у GROUP (`men.ts`, коммит 61198029); при скрытой панели — тоже (`panels/input.ts`) | `tests/group-g.test.ts`; e2e `hotkeys-69-g-game.spec.ts`, e2e `hotkeys-69-keys-game.spec.ts` (скрытая панель) |
 | u (0x20) | ungroup | кнопка UNGROUP группы `+0xc44 = 0x20`; одного — FUN_080c7f40 `+0x3274 = 0x20` | — | **иначе**: у одного работает (`man-extra.ts` KEY_U), у группы — нет hotkey | работает: hotkey 0x20 у UNGROUP группы (коммит 61198029); при скрытой панели — тоже | `tests/group-g.test.ts`; e2e `hotkeys-69-g-game.spec.ts` |
 | F9…F12 (0x2e…0x31) | formation 1…4 | переключатели строя FUN_080de8d0 `+0x314/+0x404/+0x4f4/+0x5e4 = 0x2e…0x31` (сообщения 9…0xc → «труба» 0x2f); панель — у одного ведущего | только когда открыта панель строя | **не работает**: у `FORMATION_SWITCHES` нет hotkey | работает: hotkey у `FORMATION_SWITCHES` (`man-extra.ts`); и при скрытой панели | `tests/hotkeys-69-keys.test.ts` «hk69-formation», юнит кнопок; состояние `hk69-formation`; e2e `hotkeys-69-keys-game.spec.ts` |
 | = (0x44) | turns formation right | кнопка j FUN_080de8d0 `+0x134 = 0x44` (сообщение 4 → «труба» 0x31) | то же | **не работает** (нет hotkey у `form-j`) | работает: hotkey 0x44 у `form-j` | `tests/hotkeys-69-keys.test.ts` «hk69-formation»; e2e `hotkeys-69-keys-game.spec.ts` |
 | - (0x43) | turns formation left | кнопка b `+0x224 = 0x43` (сообщение 5 → «труба» 0x32) | то же | **не работает** (нет hotkey у `form-b`) | работает: hotkey 0x43 у `form-b` | `tests/hotkeys-69-keys.test.ts` «hk69-formation»; e2e `hotkeys-69-keys-game.spec.ts` |
 | \ (0x4c) | reorganises formation | case 0x4c: один выделен, ведущий строя → «труба» 0x2e + 0x33 | — | работает: `keygroups.ts` relayout | | |
-| F8 (0x2d) | screenshot | case 0x2d: `scr%04d.bmp`, ScreenShot(); с Shift — FUN_08073520 ❓ | Shift+F8 не в справке | **не работает** | | |
-| F5 (0x2a) | — | case 0x2a: «Scroll Type» DAT_0865a974 0→1→2 по кругу (режим прокрутки мышью; по умолчанию 1) | нет в справке | **не работает** | | |
-| Backspace (0x36) | pause | case 0x36 (не сетевая): FUN_080ff010 — окно паузы cPausePanel (кнопка Resume) | — | **не работает**: окна паузы в провинции нет | | |
+| F8 (0x2d) | screenshot | case 0x2d: `scr%04d.bmp`, ScreenShot(); с Shift — FUN_08073520 ❓ | Shift+F8 не в справке | **не работает** | работает (пачка 2), иначе: F8 — PNG кадра на скачивание `scr%04d.png` (`session.ts` действие `screenshot` → `main.ts` canvas.toBlob); Shift+F8 (дамп карты FUN_08073520) — только счётчик +1, файла нет ❓ (`differences.md`) | `tests/hotkeys-69-keys2.test.ts` «F8» |
+| F5 (0x2a) | — | case 0x2a: «Scroll Type» DAT_0865a974 0→1→2 по кругу (режим прокрутки мышью; по умолчанию 1) | нет в справке | **не работает** | работает (пачка 2): `ProvInput.scrollType` (`province-input.ts`), F5 — 1 → 2 → 0 → 1, вход в провинцию — 1; классика: 1 — край ∓S/2, 0 — у края скорость мыши ×2, 2 — края нет; веб: 0 и 2 — без прокрутки у края (`differences.md`) | `tests/hotkeys-69-keys2.test.ts` «F5» |
+| Backspace (0x36) | pause | case 0x36 (не сетевая): FUN_080ff010 — окно паузы cPausePanel (кнопка Resume) | — | **не работает**: окна паузы в провинции нет | работает (пачка 2): окно `view/panels/windows/pause.ts` (cPausePanel: pausepanel.raw по центру, pause_title, Resume) — модально, такты партии стоят; закрыть — Resume, BackSpace, Return (`cVOResumeButt::Process`) | `tests/hotkeys-69-keys2.test.ts` (окно, hk69-pause: кадры стоят, три способа закрыть); e2e `hotkeys-69-keys2-game.spec.ts` |
 | Esc (1) | back to Realm View | case 1 FUN_081e72f0: чужие есть — окно cVOProvExit, нет — в Realm; ✅ этап 14 | — | работает: `shell.ts` provExit | | |
 | Стрелки (0x32…0x35) | — | матрица клавиш cIntuition (не обработчик), при любом квалификаторе | нет в справке | работает: `province-input.ts` isArrowKey | | |
 | Alt+c (0xe) | console | обработчика в FUN_081e1aa0 **нет**; Alt+C — клавиша **закрытия** консоли разработчика (SetExitKey 0xe, 2); открыть её в одиночной игре нечем ✅ `stages/0-oracle/out/console.md` | справка неверна | вне цели (консоль разработчика) | | |
@@ -89,7 +89,7 @@
 | o (0x1a) | game settings | `+0xac0 = 0x1a` (3.raw); ✅ key-o | — | работает | | |
 | d (0xf) | diplomacy panel | `+0x9d0 = 0xf` (1.raw); ✅ key-d | — | работает | | |
 | F5 (0x2a) | save (только справка игры) | `+0x8e0 = 0x2a` (кнопка Save) | в ReadME нет | работает: REALM_HOTKEYS save | | |
-| l (0x17) | message history | cVOMsgBar::cVOLetterButton `+0xbc = 0x17` (кнопка письма gomb.raw полосы сообщений) | — | **не работает**: кнопки письма / окна писем в порте нет ❓ | | |
+| l (0x17) | message history | cVOMsgBar::cVOLetterButton `+0xbc = 0x17` (кнопка письма gomb.raw полосы сообщений) | — | **не работает**: кнопки письма / окна писем в порте нет ❓ | сделано этапом 68 (в `main`: `shell.ts LETTER_HOTKEY = 0x17`, `view/panels/realm/msghist.ts`); в ветке этапа 69 — после слияния с `main`, здесь не дублируется | этап 68 |
 | Shift+F1 | help | cBigMap::vslot2 case 0x26 + Shift → FUN_08131400 | — | **не работает** (нет экрана Help) | | |
 | B / N / M (0xd, 0x19, 0x18) | timeslider | cBigMap::vslot2: FUN_081f9390 (1 / 0x32 / 0x64), если FUN_081fcb40 = 0 | — | работает: `shell.ts` REALM_SPEED_KEYS | | |
 | Backspace (0x36) | pause | cVOTime FUN_081ae4d0 `+0x138 = 0x36` | — | работает: REALM_HOTKEYS pause | | |
@@ -113,7 +113,7 @@
 | Save / Load (cVOLoadSaveReq), строка имени (cVOEditRow) | Cancel — Escape; ←/→, Home/End, BackSpace, Delete, Insert, Return | работает: `windows-editrow.test.ts` |
 | Титры | Space, Escape | работает: `app/credits.ts` |
 | Главное меню | Help — Shift+H (`+0xbc = 0x13`, `+0xc0 = 1`) | Help — пункт вне цели (не работает по правилам, замечание 28) |
-| Окно паузы провинции (cPausePanel, Resume) | ❓ не разбирал | нет окна |
+| Окно паузы провинции (cPausePanel, Resume) | Resume — BackSpace (0x36) или Return (0x48) (cVOResumeButt::Process 0x82d0460), щелчок | нет окна. **Стало (этап 69, пачка 2):** окно `windows/pause.ts`, клавиши BackSpace / Return |
 
 ## 6. Отладка и читы (вне цели)
 Работают только при флагах, которые ставит консоль разработчика (`allcheat` / `onlycheat`, cProvinceShell) или режим
@@ -163,16 +163,16 @@
 | 4 | Enter (провинция) | FUN_081bfd00: прокрутка к человеку под текущим счётчиком | ввод `app/keygroups.ts` | мало |
 | 5 | f | FUN_081c4790 + центр камеры (как case 0x11: (X−(c−1))·0x10, (X+c−1)·10 → FUN_081e74d0) | ввод `app/shell.ts` / `keygroups.ts` | мало–средне |
 | 6 | h без кнопки | case 0x13 → «труба» 0x16 любым выделенным (не только бойцу с кнопкой) | ввод | мало (проверить дубль с кнопкой ❓) |
-| 7 | x (spread) | «труба» 0x13 FUN_081c2b90 — **нужна команда симуляции** (смещения по Rnd) + клавиша | симуляция `combat/` + ввод | средне |
-| 8 | Ctrl+правый щелчок | флаг forced = !левый Ctrl (и флаг левого Shift) в «трубе» 0x12/0x1a/0x1e | ввод `app/combat-orders.ts` (поле `flag` уже есть) | мало–средне |
+| 7 ✅ пачка 2 | x (spread) | «труба» 0x13 FUN_081c2b90 — **нужна команда симуляции** (смещения по Rnd) + клавиша | симуляция `combat/` + ввод | средне |
+| 8 ✅ пачка 1 (+ Shift у «идти» — пачка 2) | Ctrl+правый щелчок | флаг forced = !левый Ctrl (и флаг левого Shift) в «трубе» 0x12/0x1a/0x1e | ввод `app/combat-orders.ts` (поле `flag` уже есть) | мало–средне |
 | 9 | Diplomacy Escape | Escape закрывает (как d); проверить Return/Escape в SureBox/JewelBox | ввод `app/panels/realm.ts` | мало |
-| 10 | w | кнопка боя cVOBattleButton (610, 2): появление по событию боя, мигание, сообщение 0xc4 — камера к бою | вид + ввод, событие от симуляции | средне |
-| 11 | c | окно Character Info (cVOCharPanel) — нет аспекта | вид (новое окно) | много |
-| 12 | Backspace (провинция) | окно паузы cPausePanel / Resume | вид + ввод | средне |
-| 13 | F8 | снимок кадра (в вебе — скачать PNG); Shift+F8 ❓ | платформа | мало (своё порта — отличие) |
-| 14 | F5 (провинция) | Scroll Type — режим прокрутки мышью (DAT_0865a974) | ввод/вид прокрутки | средне ❓; не в справке — по решению менеджера |
-| 15 | Shift+F1 (провинция и Realm), Help в меню | экран справки FUN_08131400 (тексты `data/help`, разделы, картинки) — нет аспекта | вид (новый экран) | много — кандидат в отдельный этап |
-| 16 | Realm l | кнопка письма и окно истории сообщений Realm — нет аспекта ❓ | вид + ввод | много–средне |
+| 10 ✅ пачка 2 | w | кнопка боя cVOBattleButton (610, 2): появление по событию боя, мигание, сообщение 0xc4 — камера к бою | вид + ввод, событие от симуляции | средне |
+| 11 → П2 | c | окно Character Info (cVOCharPanel) — нет аспекта | вид (новое окно) | много |
+| 12 ✅ пачка 2 | Backspace (провинция) | окно паузы cPausePanel / Resume | вид + ввод | средне |
+| 13 ✅ пачка 2 | F8 | снимок кадра (в вебе — скачать PNG); Shift+F8 ❓ | платформа | мало (своё порта — отличие) |
+| 14 ✅ пачка 2 | F5 (провинция) | Scroll Type — режим прокрутки мышью (DAT_0865a974) | ввод/вид прокрутки | средне ❓; не в справке — по решению менеджера |
+| 15 → П1 | Shift+F1 (провинция и Realm), Help в меню | экран справки FUN_08131400 (тексты `data/help`, разделы, картинки) — нет аспекта | вид (новый экран) | много — кандидат в отдельный этап |
+| 16 ✅ этап 68 | Realm l | кнопка письма и окно истории сообщений Realm — нет аспекта ❓ | вид + ввод | много–средне |
 
 **Сделать нельзя / вне цели:**
 - Alt+c, Alt+v, Alt+b — консоль разработчика и чат (сетевая игра); консоль в одиночной игре не открывается — вне цели.

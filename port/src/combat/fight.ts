@@ -176,7 +176,7 @@ export function canRetaliate(c: MoveCtx, v: Man, a: Man | null): boolean {
 export function takeMeleeHit(c: MoveCtx, v: Man | null, a: Man): void {
   if (!v || !isAlive(v)) return;
   const r = meleeHit(fighterFor(c, v), fighterFor(c, a), c.env, c.world);
-  if (r) c.emit?.({ type: 'manHit', province: c.province, attacker: a.index, victim: v.index, damage: r.damage, kind: 'melee', killed: r.killed });
+  if (r) c.emit?.({ type: 'manHit', province: c.province, attacker: a.index, victim: v.index, damage: r.damage, kind: 'melee', killed: r.killed, x: v.x, y: v.y });
   if (!GUARD_DEFAULT || !isAlive(v)) return;
   const l = c.leaderOf(v);
   if (!IS_LEADER_CASTE[v.caste] && l && isFormationLeader(l)) return;

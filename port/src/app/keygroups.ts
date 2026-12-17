@@ -24,6 +24,7 @@ import { selAdd, selCompact, type SelSlots } from './selection.ts';
 const DIGIT_FIRST = 2, DIGITS = 10; // число: eKeyCode 2…11 — цифры 1…9, 0 (KeyTableConvert); набор = код − 2
 const KEY_I = 0x14, KEY_SPACE = 0x51, KEY_D = 0xf, KEY_TAB = 0x45, KEY_BACKSLASH = 0x4c; // число: eKeyCode (KeyTableConvert: i, пробел, d, Tab, обратная косая черта)
 const KEY_RETURN = 0x48, KEY_F = 0x11, KEY_H = 0x13; // число: eKeyCode (KeyTableConvert: Return, f, h) — этап 69, FUN_081e2330 case 0x48 / 0x11 / 0x13
+const KEY_X = 0x23; // число: eKeyCode x (KeyTableConvert) — этап 69, FUN_081e2330 case 0x23 → «труба» 0x13
 const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing — не живой (FUN_081d0b30: +0x11c ≠ 2, ≠ 10)
 
 export type GroupKey =
@@ -38,7 +39,8 @@ export type GroupKey =
   | { kind: 'tab' }
   | { kind: 'enter' }
   | { kind: 'focus' }
-  | { kind: 'hold' };
+  | { kind: 'hold' }
+  | { kind: 'spread' };
 
 /** Что делает клавиша с квалификатором (null — не клавиша групп). */
 export function groupKeyOf(code: number, qualifier: number): GroupKey | null {
@@ -61,6 +63,9 @@ export function groupKeyOf(code: number, qualifier: number): GroupKey | null {
   if (route === 'plain' && code === KEY_RETURN) return { kind: 'enter' };
   if (route === 'plain' && code === KEY_F) return { kind: 'focus' };
   if (route === 'plain' && code === KEY_H) return { kind: 'hold' };
+  // этап 69: x — «труба» 0x13 (FUN_081c2b90, рассыпаться — combat/orders.ts spreadMen); кнопка spread панели в дерево не
+  // добавлена (cVOCommandPanel InitTree — 3 кнопки), работает только клавиша
+  if (route === 'plain' && code === KEY_X) return { kind: 'spread' };
   // этап 34 (замечание 5): FUN_081e2330 (без Alt/Ctrl, до switch): eKeyCode 2…11 — cProvince::vslot18 («труба» 0xf, Clear
   // выделения FUN_081c0840), затем FUN_081d0e20 — набор (как Alt + цифра): выделены ровно члены набора. Shift не проверяется.
   if (route === 'plain' && digit >= 0) return { kind: 'pick', set: digit };

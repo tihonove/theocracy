@@ -181,7 +181,9 @@ export interface ProvinceCombat {
 declare module '../core/command.ts' {
   interface EventMap {
     /** Удар или попадание (Man_TakeMeleeHit / Man_TakeMissileHit). */
-    manHit: { province: number; attacker: number; victim: number; damage: number; kind: 'melee' | 'missile' | 'spell'; killed: boolean };
+    manHit: { province: number; attacker: number; victim: number; damage: number; kind: 'melee' | 'missile' | 'spell'; killed: boolean;
+      /** Клетка жертвы при ударе (+0xeb, +0xed) — «battleonposition» кнопки боя (этап 69, app/battle-button.ts). */
+      x: number; y: number };
     /** Смерть (FUN_080974d0). */
     manDied: { province: number; man: number; tribe: number };
     /** У убитого были предметы (FUN_080a83b0 — выпадают cMitemObj, событие itemDropped на каждый). */

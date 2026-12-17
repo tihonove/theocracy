@@ -46,6 +46,9 @@ export const TOP_BUTTONS: PanelButton[] = [
   { id: 'build', x: 0x168, y: 3, img: `${U}build.raw`, pressedImg: `${U}buildb.raw`, hotkey: 0xd }, // число: (0x168, 3) — refs.md ✅ (360, 3); клавиша b (DAT_085a75fc = 0xd)
   { id: 'sp', x: 0x26f, y: 0, img: `${U}sp.raw`, pressedImg: `${U}spb.raw`, dim: false, hotkey: 0x51 }, // число: (0x26f, 0); +0xb4 = 0; пробел (+0x130f0 = 0x51)
 ];
+/** Этап 69: кнопка боя cVOBattleButton (0x262, 2), сообщение 0xc4, клавиша w (+0x12efc = 0x22) — в дереве, только пока идёт
+ *  счётчик после урона человеку игрока (app/battle-button.ts); рисуется мигая. */
+export const BATTLE_BUTTON: PanelButton = { id: 'battle', x: 0x262, y: 2, img: 'data/panel/battle0.raw', pressedImg: 'data/panel/battle1.raw', dim: false, hotkey: 0x22 }; // число: FUN_080bc060 (0x262, 2); eKeyCode w
 export const VIEW_BUTTONS = ['near', 'far', 'provmap'] as const;
 export const DATE_BOX: Rect = { x: 0x19d, y: 7, w: 0x48, h: 0x14 }; // число: cVODate (0x19d, 7), cTextBox 0x48×0x14
 export const JEWEL_AT = { x: 0x20d + 0x19, y: 5 + 2 }; // число: cVOJewel (0x20d, 5) + PutText (+0x19, +2)
@@ -85,7 +88,7 @@ function blitStrip(f: Frame, img: Image, x: number, y: number, mode: 'copy' | 'k
 }
 
 export function panelFiles(): string[] {
-  return [SCREEN_PALETTE, TOP_BAR, BOTTOM_BAR, FONT_SMALL, JUG_BG, ...JUG_SPRITES, ...TOP_BUTTONS.flatMap(b => [b.img, b.pressedImg]), ...CORNERS.map(c => c.img)];
+  return [SCREEN_PALETTE, TOP_BAR, BOTTOM_BAR, FONT_SMALL, JUG_BG, ...JUG_SPRITES, ...[...TOP_BUTTONS, BATTLE_BUTTON].flatMap(b => [b.img, b.pressedImg]), ...CORNERS.map(c => c.img)];
 }
 
 /** Уровень кувшина 0…11: FUN_0815a0a0 = (1 − G/(G + мана))·11, G = MANA_GRADIENT; приведение к целому — отбрасыванием
@@ -103,6 +106,8 @@ export interface TopBarData {
   /** Недоступные кнопки (cVOAButton::CreateDPal): по умолчанию — «mo» (кнопка миссий: в кампании доступна, только
    *  если у обработчика миссий есть что показать, FUN_0820f1f0 — ❓ в порте не считается; ✅ в кадрах — недоступна). */
   disabled?: ReadonlySet<string>;
+  /** Этап 69: кнопка боя видна в этом кадре (в дереве и мигание «вкл»). */
+  battle?: boolean;
 }
 
 /** Цвет недоступной кнопки cVOAButton (+0x9b = 0x60, 0x60, 0x60): картинка поверх вычитается этим цветом
@@ -134,6 +139,10 @@ export function paintTopBar(f: Frame, res: Resources, d: TopBarData, params: Pic
     const img = res.image(on ? b.pressedImg : b.img), x = b.x + barShift(b.x, dx);
     blit(f, img, x, b.y, img.pal, 'copy');
     if (st.disabled.has(b.id) && b.dim !== false) { const n = res.image(b.img); blit(f, n, x, b.y, DPAL, 'sub'); }
+  }
+  if (d.battle && res.has(BATTLE_BUTTON.img)) { // этап 69: подключена последней (InitTree при подключении) — поверх полосы
+    const img = res.image(st.pressed.has(BATTLE_BUTTON.id) ? BATTLE_BUTTON.pressedImg : BATTLE_BUTTON.img);
+    blit(f, img, BATTLE_BUTTON.x + barShift(BATTLE_BUTTON.x, dx), BATTLE_BUTTON.y, img.pal, 'copy');
   }
   const font = res.font(FONT_SMALL);
   const date = formatDay(d.day);

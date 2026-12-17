@@ -14,7 +14,7 @@
 //   0x13, 0x14, 0x16, 0x23, 0x24 (menOrder), 0x2c (leaveSquad); cVOManPanel → cProvince::vslot25/26 — 0x29 / 0x2a (menGroup);
 //   cVOFormationPanel 0x80df470 — 0x2f, 0x31, 0x32 (formation); cVOSpellPanel 0x80d1c80 — 0x20 (cast); окно построений
 //   FUN_08180230 и его клиенты — 0x2b (teamAdd), 0x2c (leaveSquad), 0x2d (teamPlace), 0x2e (teamLayout), 0x30 (teamCopy), 0x33
-//   (teamAssemble); клавиши FUN_081e2120 / FUN_081e2330 — 6 (manSetStore), 0x25 (menKill), 0x2e + 0x33 (teamLayout,
+//   (teamAssemble); клавиши FUN_081e2120 / FUN_081e2330 — 6 (manSetStore), 0x25 (menKill), 0x13 (menSpread, этап 69), 0x2e + 0x33 (teamLayout,
 //   teamAssemble); правая кнопка по карте FUN_081e0510 → cProvince::vslot27…31 — приказы (действие оболочки с `pipe`).
 // Мимо трубы (сразу) 📖: постановка постройки (FUN_081e0510 case 5: FUN_0813bbf0 и vtable+0x30 прямо в обработчике), снос
 //   (cVOBldPanel::Notify 0xc4 / 0x29a: vtable+0xf8 прямо), радио строя окна построений (teamSetGrid) и «своя» сетка
@@ -32,7 +32,7 @@ import type { Command } from '../core/index.ts';
  *  economy-panels.ts / magic-orders.ts). Приказы правой кнопкой помечает сама оболочка (`pipe` действия). */
 export const PIPE_COMMANDS: ReadonlySet<string> = new Set([
   'assignMen', 'leaveBuilding', 'manLeave', 'menOrder', 'menGroup', 'formation', 'cast', 'leaveSquad',
-  'teamAdd', 'teamPlace', 'teamLayout', 'teamCopy', 'teamAssemble', 'manSetStore', 'menKill',
+  'teamAdd', 'teamPlace', 'teamLayout', 'teamCopy', 'teamAssemble', 'manSetStore', 'menKill', 'menSpread',
 ]);
 
 /** Приказы выделенным: сообщение несёт только цель, людей берёт SelectedMen при исполнении (FUN_081c0fb0 0x12, FUN_081c0d60
@@ -40,7 +40,7 @@ export const PIPE_COMMANDS: ReadonlySet<string> = new Set([
  *  0x29/0x2a FUN_081c4f40/FUN_081c5500; 6 FUN_081bf900 — «нет выделенных — ничего»; 0x25 FUN_081c2ac0). */
 export const BY_SELECTION: ReadonlySet<string> = new Set([
   'manMove', 'manToBuilding', 'manAttack', 'manPickUp', 'manPatrol', 'manStop', 'manGuard', 'cast',
-  'menOrder', 'menGroup', 'manSetStore', 'menKill',
+  'menOrder', 'menGroup', 'manSetStore', 'menKill', 'menSpread',
 ]);
 
 /** Команда идёт трубой: тип команды панели или пометка оболочки (`pipe`: приказ правой кнопкой, выделение). */

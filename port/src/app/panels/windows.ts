@@ -15,7 +15,7 @@ import { listEmpty } from '../../view/panels/province/hostiles.ts';
 import type { Region } from '../../input/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
 import { paintPanel, panelRegions, panelUiIdle, settingsPanel, settingsPressed, STUB_VALUES, type Panel, type PanelCtx, type SettingsUi } from '../../view/panels/index.ts';
-import { battleStatPanel, confirmPanel, provExitPanel, type BattleStatData, type ConfirmKind } from '../../view/panels/windows/index.ts';
+import { battleStatPanel, confirmPanel, pausePanel, provExitPanel, type BattleStatData, type ConfirmKind } from '../../view/panels/windows/index.ts';
 import type { Action } from '../shell.ts';
 
 /** Открытые окна оболочки (сериализуемо; в .tsg не попадает). */
@@ -30,14 +30,18 @@ export interface WindowsState {
   battleStat?: BattleStatData | null;
   /** Game Settings из провинции (кнопка sound / o; этап 16, В2 — prov-settings.ts): модально, времени не запирает. */
   settings?: SettingsUi | null;
+  /** Окно паузы провинции cPausePanel (этап 69: Backspace — FUN_080ff010): свой цикл — партия стоит; Resume (кнопка,
+   *  BackSpace, Return) — закрыть. */
+  pause?: boolean;
 }
-export const windowsOpen = (w: WindowsState | undefined): boolean => !!(w && (w.menuExit || w.provExit || w.confirm || w.battleStat || w.settings));
+export const windowsOpen = (w: WindowsState | undefined): boolean => !!(w && (w.menuExit || w.provExit || w.confirm || w.battleStat || w.settings || w.pause));
 
 /** Окна в порядке отрисовки (последнее — верхнее, ему ввод). */
 export function windowStack(w: WindowsState | undefined): Panel[] {
   const out: Panel[] = [];
   if (w?.battleStat) out.push(battleStatPanel(w.battleStat));
   if (w?.settings) out.push(settingsPanel(w.settings));
+  if (w?.pause) out.push(pausePanel());
   if (w?.menuExit) out.push(confirmPanel('menu'));
   if (w?.confirm) out.push(confirmPanel(w.confirm.kind));
   if (w?.provExit) {
@@ -75,6 +79,7 @@ export function windowsFired(w: WindowsState, fired: readonly string[], who: Pro
   let s: WindowsState = { ...w };
   const actions: Action[] = [];
   for (const id of fired) {
+    if (s.pause && !s.menuExit && !s.confirm && !s.provExit) { if (id === 'pause-resume') s = { ...s, pause: false }; continue; } // этап 69: cPausePanel::Notify
     if (s.battleStat && !s.menuExit && !s.confirm && !s.provExit) { if (id === 'bstat-ok') s = { ...s, battleStat: null }; continue; } // этап 8
     if (s.menuExit) { if (id === 'confirm-yes' || id === 'confirm-no') s = { ...s, menuExit: false }; continue; } // Yes — выхода из программы нет
     if (s.confirm) { // Yes (0x29a → 0xc4): FUN_080fa880 убирает подпанели, снос vtable+0xf8 — команда ядра; No — закрыть
