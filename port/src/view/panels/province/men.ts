@@ -264,6 +264,10 @@ export function canUngroup(c: PanelCtx, men: readonly Man[]): boolean {
 
 const GROUP_BTN = { x: 0xd, y: 0x109, labelY: 7 }; // число: FUN_080cdb10 — cVOTextedButton (0xd, 0x109), подпись cTextBox (0, 7, w, h − 7)
 const MSG_GROUP = 6, MSG_UNGROUP = 7; // число: сообщения кнопок GROUP / UNGROUP
+/** Этап 69 (замечание 36): горячие клавиши кнопок — поле +0xbc cVOAButton, FUN_080cdb10: `+0xac0 = 0x12` (GROUP, кнопка
+ *  +0xa04) и `+0xc44 = 0x20` (UNGROUP, кнопка +0xb88); eKeyCode 0x12 — g, 0x20 — u (ReadME.txt, V. HOTKEYS: g — group,
+ *  u — ungroup). Своего case в обработчике клавиш карты (FUN_081e2330) у g/u нет — только кнопки 📖. */
+export const KEY_GROUP = 0x12, KEY_UNGROUP = 0x20; // число: eKeyCode g / u (FUN_080cdb10)
 
 function groupButton(c: PanelCtx, men: readonly Man[], params: SumLineParams): Element[] | null {
   const pr = params as unknown as Partial<Record<string, number>>;
@@ -272,6 +276,7 @@ function groupButton(c: PanelCtx, men: readonly Man[], params: SumLineParams): E
   const x = GROUP_AT.x + GROUP_BTN.x, y = GROUP_AT.y + GROUP_BTN.y, key = kind === 'group' ? 'BLDTEXT_gGROUP' : 'BLDTEXT_gUNGROUP';
   return [
     { kind: 'button', id: `men-${kind}`, x, y, img: GUG.img, pressedImg: GUG.pressedImg, msg: kind === 'group' ? MSG_GROUP : MSG_UNGROUP,
+      hotkey: kind === 'group' ? KEY_GROUP : KEY_UNGROUP, // этап 69: g / u (cVOAButton +0xbc, FUN_080cdb10)
       help: x2 => x2.res.str(kind === 'group' ? 'HTLE_GT_Groupper' : 'HTLE_GT_Ungroupper'), // этап 24, кусок В2: cVOManPanel::vslot2 0x80c18a0 +0x4d28 / +0x4eac
       command: x2 => ({ type: 'menGroup', tribe: x2.tribe, province: x2.province, men: men.map(m => m.index), group: kind === 'group' }) },
     { kind: 'custom', files: () => [FONT, GUG.img], paint: (f, x2, at) => {

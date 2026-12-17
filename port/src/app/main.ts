@@ -63,6 +63,14 @@ async function main(): Promise<void> {
   // этап 52: режим — ?classic / ?web, иначе VITE_PLAY_MODE сборки (e2e прежних этапов — classic), иначе веб (web-mode.ts)
   const app = await AppSession.open(files, modules, snd.registry, saves, mus.player, { mode: modeOf(location.search, env.VITE_PLAY_MODE) });
   const canvas = document.getElementById('screen') as HTMLCanvasElement;
+  // этап 69: F8 в провинции — снимок кадра (у оригинала ScreenShot() пишет scr%04d.bmp рядом с игрой; в браузере — PNG холста
+  // на скачивание; холст — кадровый буфер, в веб-режиме — широкий кадр)
+  app.onScreenshot = name => canvas.toBlob(b => {
+    if (!b) return;
+    const a = document.createElement('a'), url = URL.createObjectURL(b);
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000); // число: мс — ссылка живёт, пока браузер забирает файл
+  }, 'image/png');
   const ctx = canvas.getContext('2d')!;
   let img = ctx.createImageData(SCREEN_W, SCREEN_H);
   const state = document.getElementById('state')!;
@@ -233,7 +241,7 @@ async function main(): Promise<void> {
     if (vid?.mouseDown(e.button)) return; // этап 61: щелчок во время ролика игре не идёт
     const m = lockDown(lk, e.button);
     if (m === 'relock') { requestLock(); return; }
-    send({ kind: 'down', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e) });
+    send({ kind: 'down', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e), lctrl: shiftSide.ControlLeft && e.ctrlKey, lshift: shiftSide.ShiftLeft && e.shiftKey });
   });
   window.addEventListener('mouseup', e => {
     if (vid?.mouseUp(e.button)) return;
@@ -241,9 +249,9 @@ async function main(): Promise<void> {
     if (m !== 'swallow') send({ kind: 'up', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e) });
   });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  const shiftSide = { ShiftLeft: false, ShiftRight: false }; // матрица клавиш cIntuition +0x73 / +0x74 — левый / правый Shift
+  const shiftSide = { ShiftLeft: false, ShiftRight: false, ControlLeft: false }; // матрица клавиш cIntuition +0x73 / +0x74 — левый / правый Shift; +0x75 — левый Ctrl (этап 69)
   const pk = createPageKeys(); // этап 53: клавиши страницы (Alt+Enter — полный экран; page-keys.ts)
-  window.addEventListener('blur', () => { shiftSide.ShiftLeft = shiftSide.ShiftRight = false; pageKeysBlur(pk); lockBlur(lk); });
+  window.addEventListener('blur', () => { shiftSide.ShiftLeft = shiftSide.ShiftRight = shiftSide.ControlLeft = false; pageKeysBlur(pk); lockBlur(lk); });
   window.addEventListener('keydown', e => {
     if (web) {
       const c = pageKeyDown(pk, e);
@@ -251,7 +259,7 @@ async function main(): Promise<void> {
     }
     if (e.key === 'Escape') lockEscape(lk, msNow()); // настоящий Escape (идёт игре ниже): потеря захвата рядом — без синтеза
     if (vid?.keyDown(e)) { e.preventDefault(); return; } // этап 61: нажатие во время ролика игре не идёт
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftSide[e.code] = true;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'ControlLeft') shiftSide[e.code] = true;
     const code = keyCodeOf(e.key, e.code);
     if (!code) return;
     e.preventDefault();
@@ -260,7 +268,7 @@ async function main(): Promise<void> {
   window.addEventListener('keyup', e => {
     if (pageKeyUp(pk, e)) return; // отпускание забранного страницей нажатия
     if (vid?.keyUp(e, msNow())) { e.preventDefault(); return; } // этап 61: отпускание Escape — пропуск ролика
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftSide[e.code] = false;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'ControlLeft') shiftSide[e.code] = false;
     const code = keyCodeOf(e.key, e.code);
     if (code) send({ kind: 'keyup', code });
   });

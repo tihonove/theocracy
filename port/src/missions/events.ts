@@ -11,7 +11,7 @@ declare module '../core/command.ts' {
     missionsFailAll: { tribe: number };
     /** Идти в клетку людей (FUN_080a85d0, userCmd 1; исполняет модуль боя — то же объявление, что в src/combat/orders.ts).
      *  Миссия ведёт вора М3 по пути (Check 0x8219320). */
-    manMove: { tribe: number; province: number; men: number[]; x: number; y: number; flag?: boolean };
+    manMove: { tribe: number; province: number; men: number[]; x: number; y: number; flag?: boolean; /** «Рекурсия» FUN_080a85d0 (этап 69). */ recursion?: boolean };
   }
   interface EventMap {
     /** Окно cVOMissionInfo (MissionInfo_Show 0x820e7f0 / FUN_0820f500): текст — ключ english.sdb (имя файла

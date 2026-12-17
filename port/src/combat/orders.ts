@@ -27,7 +27,11 @@ declare module '../core/command.ts' {
   interface CommandMap {
     /** Идти в клетку людей (FUN_080a85d0, userCmd 1). `men` — номера людей (Man.index) племени `tribe`. Командиру отряда —
      *  строевому — подчинённым PrepareTeamMove (Follow), нестроевому — тот же MoveTo (5.4). */
-    manMove: { tribe: number; province: number; men: number[]; x: number; y: number; flag?: boolean };
+    manMove: { tribe: number; province: number; men: number[]; x: number; y: number; flag?: boolean;
+      /** «Рекурсия» FUN_080a85d0 (4-й аргумент; труба 0x12, байт +0xc = левый Shift не нажат — FUN_081e0510 событие 2; этап 69).
+       *  Нет — true (щелчок без Shift). false: подчинённым нестроевого командира — ничего, строевого — каждому MoveTo в его
+       *  клетку строя у цели (orderMove), а не PrepareTeamMove 📖. */
+      recursion?: boolean };
     /** В здание (Man_CmdToBuilding 0x80a89b0, userCmd 2): `building` — хэндл (Building.index). */
     manToBuilding: { tribe: number; province: number; men: number[]; building: number; flag?: boolean };
     /** Выйти из здания (FUN_080a8b60, userCmd 5). */
@@ -47,6 +51,9 @@ declare module '../core/command.ts' {
      *  (cProvince 0x81c0430…0x81c053b: posFlags +0xf8 |= 0x80). Выделение — состояние интерфейса, но оригинал читает его в
      *  симуляции (охрана колдуна, fight.ts guardIdle), поэтому ввод шлёт его командой. */
     manSelect: { tribe: number; province: number; men: number[] };
+    /** «Труба» 0x13 — рассыпаться (клавиша x, FUN_081e2330 case 0x23 → FUN_081c2b90; этап 69): выделенные `men` (и
+     *  невыделенные подчинённые выделенных командиров) идут на 5 клеток от своей средней точки — spreadMen. */
+    menSpread: { tribe: number; province: number; men: number[] };
   }
 }
 
@@ -94,7 +101,10 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
       // подчинённому в атаке (mode 4) MoveTo к месту строя у цели (командир «временно в клетке цели»), прочим PrepareTeamMove
       // (userCmd 6); нестроевой — тот же MoveTo в ту же клетку
       for (const x of group) {
-        if (!man.formationLeading) order(x, { ...u });
+        if (c.recursion === false) { // этап 69: Shift + правый щелчок — orderMove без рекурсии
+          if (man.formationLeading && mc) { const p = formPos(mc, x, { x: c.x, y: c.y }); order(x, { ...u, x: p.x, y: p.y }); }
+        }
+        else if (!man.formationLeading) order(x, { ...u });
         else if (liveOf(x).rt.mode === MODE.attack && mc) { const p = formPos(mc, x, { x: c.x, y: c.y }); order(x, { ...u, x: p.x, y: p.y }); }
         else order(x, { cmd: CMD.team, flag: true });
       }
@@ -161,6 +171,13 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
     if (!l) return reject('нет людей племени');
     for (const m of menOf(l)) m.unkF8 &= ~SELECTED;
     for (const m of selected(s, c.province, c.tribe, c.men)) m.unkF8 |= SELECTED;
+    return true;
+  }
+  if (isCommand(c, 'menSpread')) { // этап 69: «труба» 0x13 FUN_081c2b90 — по SelectedMen в момент исполнения
+    if (!inProvince(c.province)) return reject('провинция не открыта');
+    const mc = ctxFor(s, c.province, ctx);
+    if (!mc) return reject('нет карты провинции');
+    spreadMen(mc, selected(s, c.province, c.tribe, c.men));
     return true;
   }
   if (isCommand(c, 'manPatrol')) { // FUN_081c3910 (труба 0x18, mouseState 1) — patrol.ts
@@ -279,6 +296,36 @@ export function orderMove(c: MoveCtx, m: Man, at: { x: number; y: number }, flag
     else liveOf(x).mv.userCmd = { cmd: CMD.team, flag: true };
   }
   liveOf(m).mv.userCmd = { cmd: CMD.move, x: at.x, y: at.y, flag };
+}
+
+const SPREAD_STEP = 5; // число: FUN_081c2b90 — lea (%edx,%edx,4): смещение ×5 / длина (≈ 5 клеток людей от центра)
+const SPREAD_RND = 3, SPREAD_FROM = -1; // число: trunc(3·Rnd − 1) (.rodata 0x8388c08 = 3.0, 0x8388c10 = −1.0; RC=11 — к нулю)
+
+/** Подчинённые командира `m`, которые сами не выделены (+0xf8 & 0x80 = 0) — их рассыпает FUN_081c2b90 вместе с командиром. */
+const spreadInferiors = (c: MoveCtx, m: Man): Man[] =>
+  IS_LEADER_CASTE[m.caste] ? (groupOf(c, m)?.members ?? []).filter(x => !(x.unkF8 & SELECTED)) : [];
+
+/** «Труба» 0x13 — рассыпаться (клавиша x; FUN_081c2b90, этап 69) 📖. Пусто — ничего. Центр — средняя клетка (+0xeb, +0xed;
+ *  сумма / число, деление C) выделенных и невыделенных подчинённых выделенных командиров (DAT_084c7740 — командирская каста).
+ *  Затем по SelectedMen по порядку — сам человек, за ним (командир) его невыделенные подчинённые: смещение от центра
+ *  (dx, dy); если dx = 0 и dy / 2 = 0 (стоит в центре) — заново, пока не (0, 0): dx = trunc(3·Rnd − 1), dy = 2·trunc(3·Rnd − 1)
+ *  (ГСЧ RandomServer); длина d = trunc(√(dx² + (dy² >> 2))) (клетка людей вдвое ниже по y); цель — клетка
+ *  (x + 5·dx / d, y + 5·dy / d) (деление C); приказ FUN_080a85d0(человек, цель, флаг 1, без рекурсии) — orderMove (строевой
+ *  командир заодно ставит подчинённых по строю — их невыделенных тут же переписывает их собственное «рассыпаться»). */
+export function spreadMen(c: MoveCtx, sel: readonly Man[]): void {
+  if (!sel.length) return;
+  let sx = 0, sy = 0, n = 0;
+  for (const m of sel) for (const x of [m, ...spreadInferiors(c, m)]) { sx += x.x; sy += x.y; n++; }
+  const cx = Math.trunc(sx / n), cy = Math.trunc(sy / n);
+  const one = (m: Man) => {
+    let dx = m.x - cx, dy = m.y - cy;
+    if (dx === 0 && Math.trunc(dy / 2) === 0) { // число: dy / 2 (деление C)
+      do { dx = rndScaled(c.rng, SPREAD_RND, SPREAD_FROM); dy = 2 * rndScaled(c.rng, SPREAD_RND, SPREAD_FROM); } while (dx === 0 && dy === 0); // число: dy = 2·r
+    }
+    const d = Math.trunc(Math.sqrt(dx * dx + ((dy * dy) >> 2))); // число: dy² >> 2 (sar 2), fsqrt → fistpll с RC=11
+    orderMove(c, m, { x: m.x + Math.trunc((dx * SPREAD_STEP) / d), y: m.y + Math.trunc((dy * SPREAD_STEP) / d) }, true, false);
+  };
+  for (const m of sel) { one(m); for (const x of spreadInferiors(c, m)) one(x); }
 }
 
 /** FUN_0809c070 «отойти с места выхода» (из FUN_081b4360 cBuilding::GetLeavingPos: первое по порядку место выхода, где стоит

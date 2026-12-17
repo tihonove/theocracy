@@ -37,7 +37,7 @@ import type { Resources } from '../view/resources.ts';
 import { buildingAtMapCell, uvCell } from './combat-orders.ts';
 import { selAdd, selAlive, selCompact, selRemove, selSet, selSlotsOf, type SelSlots } from './selection.ts';
 import {
-  boundView, CELL_H, CELL_W, FAR, farToNear, manAtFar, manAtNear, manToCell, mapWindow, menInSelection, menInSelectionFar, nearToFar, TOP_BUTTONS, VIEW_FAR, VIEW_MAP,
+  boundView, CELL_H, CELL_W, FAR, farToNear, manAtFar, manAtNear, manToCell, mapWindow, menInSelection, menInSelectionFar, nearToFar, TOP_BUTTONS, BATTLE_BUTTON, VIEW_FAR, VIEW_MAP,
   VIEW_NEAR, worldPx, type Grid, type Pt, type Rect, type ViewId,
 } from '../view/province/index.ts';
 import { SCREEN_H, SCREEN_W } from '../view/frame.ts';
@@ -72,7 +72,18 @@ export interface ProvInput {
   mouse: 0 | 1 | 2 | 3; // число: mouseState 0…3 (FUN_081e0510)
   /** Этап 52: плавная камера веб-режима (provSmoothFrame); в классическом режиме нет. */
   smooth?: SmoothCam;
+  /** Этап 69: режим прокрутки мышью «Scroll Type» DAT_0865a974 (F5 — FUN_081e2330 case 0x2a: 0 → 1 → 2 → 0); нет — 1 (RealMode
+   *  ставит 1 при каждом входе в провинцию — у порта ProvCam входа новая). FUN_081e76e0, кадр (0x40): 1 — курсор в столбце 0 /
+   *  последнем, строке 0 / 599 — скорость края ∓S/2; 0 — там же скорость мыши удваивается (без перебега за край — остаётся 0);
+   *  2 — края нет. Перебег за край (сообщение 2: в 0 и 2 — скорость += перебег·S/400) в браузере не приходит ❓. */
+  scrollType?: ScrollType;
 }
+export type ScrollType = 0 | 1 | 2; // число: значения DAT_0865a974
+export const SCROLL_TYPE_EDGE: ScrollType = 1; // число: DAT_0865a974 = 1 (RealMode)
+const EDGE_SHIFT = 1; // число: FUN_081e76e0 режим 0 — shl 1 (скорость у края удваивается)
+const SCROLL_TYPES = 3; // число: 0…2 по кругу (case 0x2a: > 2 → 0)
+/** F5 (case 0x2a): следующий режим прокрутки. */
+export const nextScrollType = (t: ScrollType | undefined): ScrollType => (((t ?? SCROLL_TYPE_EDGE) + 1) % SCROLL_TYPES) as ScrollType;
 
 /** Этап 52: состояние плавной камеры (веб-режим) — оболочка, не симуляция и не .tsg. Камера `view` остаётся целой. */
 export interface SmoothCam {
@@ -117,7 +128,7 @@ const half = (v: number) => Math.trunc(v / 2); // число: деление C �
 
 /** Прямоугольники кнопок верхней полосы провинции (картинки загружены). */
 export function provinceBarRegions(res: Resources): Region[] {
-  return TOP_BUTTONS.filter(b => res.has(b.img)).map(b => { const i = res.image(b.img); return { id: `prov-${b.id}`, rect: { x: b.x, y: b.y, w: i.width, h: i.height }, hotkey: b.hotkey }; });
+  return [...TOP_BUTTONS, BATTLE_BUTTON].filter(b => res.has(b.img)).map(b => { const i = res.image(b.img); return { id: `prov-${b.id}`, rect: { x: b.x, y: b.y, w: i.width, h: i.height }, hotkey: b.hotkey }; });
 }
 
 /** Окно карты камеры: панель, выезд и ширина кадра (этап 53). */
@@ -311,10 +322,18 @@ export function provScrollFrame<T extends ProvCamLike>(c: T, pointer: Pt, ctx: P
   if (down) kv.y += Math.trunc(S / KEY_Y_DIV);
   let view = c.view;
   if ((up || right || down || left) && c.viewId !== VIEW_MAP) view = bound(c, view, ctx);
-  if (pointer.x === 0) mv.x = -half(S);
-  if (pointer.y === 0) mv.y = -half(S);
-  if (pointer.x === rightEdge(c)) mv.x = half(S);
-  if (pointer.y === SCREEN_H - 1) mv.y = half(S);
+  const st = i.scrollType ?? SCROLL_TYPE_EDGE;
+  if (st === SCROLL_TYPE_EDGE) {
+    if (pointer.x === 0) mv.x = -half(S);
+    if (pointer.y === 0) mv.y = -half(S);
+    if (pointer.x === rightEdge(c)) mv.x = half(S);
+    if (pointer.y === SCREEN_H - 1) mv.y = half(S);
+  } else if (st === 0) { // этап 69: FUN_081e76e0 — режим 0: у края скорость мыши << 1 (каждое условие отдельно)
+    if (pointer.x === 0) mv.x <<= EDGE_SHIFT;
+    if (pointer.x === rightEdge(c)) mv.x <<= EDGE_SHIFT;
+    if (pointer.y === 0) mv.y <<= EDGE_SHIFT;
+    if (pointer.y === SCREEN_H - 1) mv.y <<= EDGE_SHIFT;
+  }
   if (c.viewId !== VIEW_MAP) view = bound(c, { x: view.x + kv.x + mv.x, y: view.y + kv.y + mv.y }, ctx);
   return { ...c, view, input: { ...i, kv: { x: half(kv.x), y: half(kv.y) }, mv: { x: half(mv.x), y: half(mv.y) } } };
 }
@@ -362,8 +381,9 @@ export function provSmoothFrame<T extends ProvCamLike>(c: T, pointer: Pt, dtUs: 
     d += g0 - g;
     return { kv, mv, g, d };
   };
-  const ax = axis(left, right, sm.kv.x, sm.mv.x, glide0.x, SCROLL.arrowsPxPerSec.x, pointer.x === 0, pointer.x === rightEdge(c));
-  const ay = axis(up, down, sm.kv.y, sm.mv.y, glide0.y, SCROLL.arrowsPxPerSec.y, pointer.y === 0, pointer.y === SCREEN_H - 1);
+  const edge = (i.scrollType ?? SCROLL_TYPE_EDGE) === SCROLL_TYPE_EDGE; // этап 69: F5 — режимы 0 и 2 без скорости края (перебега нет)
+  const ax = axis(left, right, sm.kv.x, sm.mv.x, glide0.x, SCROLL.arrowsPxPerSec.x, edge && pointer.x === 0, edge && pointer.x === rightEdge(c));
+  const ay = axis(up, down, sm.kv.y, sm.mv.y, glide0.y, SCROLL.arrowsPxPerSec.y, edge && pointer.y === 0, edge && pointer.y === SCREEN_H - 1);
   const tx = sm.sub.x + ax.d, ty = sm.sub.y + ay.d;
   const want = { x: c.view.x + whole(tx), y: c.view.y + whole(ty) };
   const view = bound(c, want, ctx);

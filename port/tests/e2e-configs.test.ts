@@ -46,7 +46,11 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.fb63.config.ts', // этапа 63 (ролик в классике 1:1; точечный прогон спеков 61/62/63)
   'playwright.privacy64.config.ts', // этапа 64 (privacy.html на дев-сервере)
   'playwright.fb66.config.ts', // этапа 66 (поля экрана итогов боя; точечный прогон спеков 60/62/66)
-  'playwright.re68.config.ts']; // этапа 68 (сообщения на Realm; точечный прогон своего спека)
+  'playwright.re68.config.ts', // этапа 68 (сообщения на Realm; точечный прогон своего спека)
+  'playwright.hk69.config.ts', // этапа 69 (клавиши g / u)
+  'playwright.hk69k.config.ts', // этапа 69 (остальные клавиши, пачка 1)
+  'playwright.hk69x.config.ts', // этапа 69 (остальные клавиши, пачка 2: x, Backspace)
+  'playwright.fb69c.config.ts']; // этапа 69 (замечание 37: тусклые кружки членов отряда)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -95,6 +99,10 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.image59.config.ts', ['build-user-image59.spec.ts', 'image59-perf.spec.ts']],
       ['playwright.pages58.config.ts', ['pages-site.spec.ts']], // этап 58: три проекта (браузеры) — один спек
       ['playwright.k50.config.ts', ['feedback-50-game.spec.ts', 'feedback-50-n-game.spec.ts', 'feedback-50-t-game.spec.ts']],
+      ['playwright.hk69.config.ts', ['hotkeys-69-g-game.spec.ts']], // этап 69
+      ['playwright.hk69k.config.ts', ['hotkeys-69-keys-game.spec.ts']], // этап 69 (пачка 1)
+      ['playwright.hk69x.config.ts', ['hotkeys-69-keys2-game.spec.ts']], // этап 69 (пачка 2)
+      ['playwright.fb69c.config.ts', ['feedback-69-circles-game.spec.ts']], // этап 69 (замечание 37)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк

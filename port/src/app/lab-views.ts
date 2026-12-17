@@ -44,7 +44,7 @@ export async function shellLabFrame(files: FileSource, view: ShellLabView, t = 0
 }
 
 // ---------------------------------------------------------------- кусок Б: Realm и экраны Load/Save по состоянию каталога
-import { MS_PER_DAY_AT_SCALE_1, saveTitle, type GameState } from '../core/index.ts';
+import { menOf, MS_PER_DAY_AT_SCALE_1, saveTitle, type GameState } from '../core/index.ts';
 import { realmViewOf, SAVE_SLOTS, renderShell, type ShellView } from '../view/index.ts';
 
 export type StateLabView = 'realm' | 'save' | 'load';
@@ -92,12 +92,17 @@ export type ProvinceLabView = 'province' | 'panels' | 'minimap';
 /** Параметры адреса вида провинции: prov — номер провинции (по умолчанию 25); v — 0 ближний / 1 дальний / 2 карта (нет — как в
  *  сохранении); x, y — камера (нет — из сохранения или пересчёт при смене вида); panel — 0/1 боковая панель;
  *  px, py — курсор (по умолчанию 700, 590 — как кадры эталона, frames.py PARK). */
-export interface ProvinceLabOpts { prov?: number; v?: number; x?: number; y?: number; panel?: number; px?: number; py?: number }
+export interface ProvinceLabOpts {
+  prov?: number; v?: number; x?: number; y?: number; panel?: number; px?: number; py?: number;
+  /** Этап 69: выделенные люди — `selmen=f8` (у кого бит 0x80 поля +0xf8, как пишет его оригинал в .tsg) или `selmen=i,j,…` (номера). */
+  selmen?: 'f8' | number[];
+}
 export const PROVINCE_PARK = { x: 700, y: 590 }; // число: frames.py PARK — курсор на нижней полосе (кадры province-*)
 
 export function provinceLabOpts(q: URLSearchParams): ProvinceLabOpts {
   const n = (k: string) => { const v = q.get(k); return v === null || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v); };
-  return { prov: n('prov'), v: n('v'), x: n('x'), y: n('y'), panel: n('panel'), px: n('px'), py: n('py') };
+  const sq = q.get('selmen'), sel = sq === 'f8' ? 'f8' as const : sq ? sq.split(',').map(Number).filter(Number.isInteger) : undefined;
+  return { prov: n('prov'), v: n('v'), x: n('x'), y: n('y'), panel: n('panel'), px: n('px'), py: n('py'), ...(sel ? { selmen: sel } : {}) };
 }
 
 /** Экран провинции по состоянию и параметрам адреса (файлы загружаются). */
@@ -109,8 +114,16 @@ export async function provinceLabScreen(app: AppSession, state: GameState, o: Pr
   if (o.panel !== undefined) sc = { ...sc, panel: o.panel !== 0 };
   if (o.v === 0 || o.v === 1 || o.v === 2) sc = switchView(app.res, sc, o.v); // число: виды 0, 1, 2 (cProvince+0x40b30)
   if (o.x !== undefined || o.y !== undefined) sc = { ...sc, view: { x: o.x ?? sc.view.x, y: o.y ?? sc.view.y } };
+  if (o.selmen) sc = { ...sc, people: { ...sc.people, selected: labSelection(sc.province, o.selmen) } };
   return sc;
 }
+
+/** Выделенные адреса `selmen` (этап 69): f8 — люди с битом 0x80 поля +0xf8 (SelectedMen.Add 0x81c053b ставит его 📖). */
+export function labSelection(p: ProvinceScreen['province'], sel: 'f8' | number[]): Set<number> {
+  if (sel !== 'f8') return new Set(sel);
+  return new Set(p.men.flatMap(menOf).filter(m => m.unkF8 & SEL_BIT).map(m => m.index));
+}
+const SEL_BIT = 0x80; // число: бит «выделен» поля +0xf8 (SelectedMen.Add 0x81c053b)
 
 /**
  * Кадр вида провинции (не меняет состояние): province — экран провинции целиком (карта, постройки, люди, полосы,
