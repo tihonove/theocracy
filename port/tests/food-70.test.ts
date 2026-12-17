@@ -16,7 +16,7 @@ import { chooseFood, foodBalance, MSG } from '../src/economy/index.ts';
 import { REGISTRY } from '../src/registry.ts';
 import { parseManifest } from '../src/platform/files.ts';
 import { repoRoot } from '../src/platform/node/gamedir.ts';
-import { buildFood70, FOOD70_PROV as PROV, FOOD70_SCENES, FOOD70_STATES } from '../states/built/food-70.ts';
+import { buildFood70, FOOD70_PROV as PROV, FOOD70_SCENES, FOOD70_STATES, lamaStats } from '../states/built/food-70.ts';
 import { gameFile, workDir } from './lib/data.ts';
 import { compareEconomy, newbornsSeen, runDaysWithBirths, selapParams, showDiff } from './lib/economy-oracle.ts';
 
@@ -125,6 +125,7 @@ describe('сцены пищи против эталона: вехи (поля э
     expect(meta.err).toBeNull();
     const before = bytes(join(dir, 'before.tsg'));
     const s = loadGame(before);
+    lamaStats(s); // эталон при Load ставит ламам (рабам с правленой кастой) характеристики касты — то же делает и сборка сцены
     const afters = meta.saves.map(sv => readSave(bytes(join(dir, sv.file))));
     const seen = newbornsSeen(readSave(before), afters);
     const at = new Map(afters.map(a => [a.game.realm.day, a]));
@@ -133,11 +134,19 @@ describe('сцены пищи против эталона: вехи (поля э
       .map(l => JSON.parse(l) as { day: number } & ReturnType<typeof watch>).map(o => [o.day, { stock: o.stock, men: o.men }]));
     const out: string[] = [];
     let traceBad = 0, traceN = 0;
+    const bad: string[] = [], births: string[] = [];
     for (const [k, after] of afters.entries()) {
       while (s.save.game.realm.day < after.game.realm.day) {
-        runDaysWithBirths(s, s.save.game.realm.day + 1, seen, params, [], at);
+        const born = runDaysWithBirths(s, s.save.game.realm.day + 1, seen, params, [], at);
         const o = trace.get(s.save.game.realm.day);
         if (!o) continue;
+        // начальная сытость новорождённого — ГСЧ эталона (не восстановить по сохранению, этап 7): берётся из трассы суток
+        // рождения — разница Σ сытости людей (остальные совпадают); без трассы — выбор runDaysWithBirths по вехе
+        if (born.length === 1) {
+          const nb = menOf(s.save.game.realm.provinces.items[PROV].men[0]).find(m => m.index === born[0].index)!;
+          nb.food += o.men.people[1] - watch(s).men.people[1];
+          births.push(`№${nb.index} ${formatDay(s.save.game.realm.day)}: сытость ${nb.food}`);
+        }
         traceN++;
         const p = watch(s);
         if (JSON.stringify(p) !== JSON.stringify(o)) { if (traceBad++ < 3) out.push(`сутки ${formatDay(s.save.game.realm.day)}: порт ${JSON.stringify(p)} эталон ${JSON.stringify(o)}`); }
@@ -146,10 +155,12 @@ describe('сцены пищи против эталона: вехи (поля э
       const w = watch(s);
       out.push(`${meta.saves[k].file} ${formatDay(after.game.realm.day)}: кукуруза ${w.stock[0]}, мясо ${w.stock[1]}, ${JSON.stringify(w.men)}; разница ${Object.keys(d).length}`);
       if (Object.keys(d).length) out.push(showDiff(d, 8));
-      expect(showDiff(d), `${id} ${meta.saves[k].file}`).toBe('');
+      bad.push(...Object.keys(d).map(x => `${meta.saves[k].file}${x}`));
     }
+    out.push(`рождения (сытость из трассы эталона): ${births.join(', ') || 'нет'}`);
     out.push(`трасса: сверено суток ${traceN}, расходятся ${traceBad}`);
     console.log(`${id}: ${FOOD70_SCENES[id].desc}\n` + out.join('\n'));
+    expect(bad).toEqual([]);
     expect(traceN).toBeGreaterThan(0);
     expect(traceBad).toBe(0);
   });

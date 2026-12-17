@@ -7,7 +7,7 @@
 // start/t01 этапа 12 — записи work/70-food/scenes/<сцена>/, сверка — tests/food-70.test.ts. Числа сцен — свои (не баланс).
 // Модуль `states` — слой sim: знает только ядро; модуль экономики приходит через env.
 import {
-  BUILDING_TYPES, CASTES, createRunner, startNewGame, type Building, type Command, type GameState, type ModuleSet, type Params,
+  BUILDING_TYPES, CASTE_PROPS, CASTES, createRunner, menOf, startNewGame, type Building, type Command, type GameState, type ModuleSet, type Params,
 } from '../../src/core/index.ts';
 import type { BuildEnv, BuiltState } from './index.ts';
 
@@ -53,6 +53,7 @@ export function buildFood70(s: GameState, sc: Food70Scene, modules: ModuleSet, p
   if (bad.length) throw new Error(`food70: команда не исполнена: ${JSON.stringify(bad)}`);
   const free = p.men[TRIBE].singles.filter(m => m.caste === SLAVE && !m.workBuilding && !m.building);
   for (const m of free.slice(free.length - sc.lamas)) { delete m.workBuilding; m.caste = LAMA; m.casteField = LAMA; }
+  lamaStats(s);
   for (const [res, n0] of [[CORN, sc.corn], [MEAT, sc.meat]] as const) {
     if (n0 === null) continue;
     for (const b of p.buildings) b.stock[res] = 0;
@@ -65,6 +66,14 @@ export function buildFood70(s: GameState, sc: Food70Scene, modules: ModuleSet, p
     if (n > 0) throw new Error(`food70: в склады не влезло ${n} (ресурс ${res})`);
   }
   return s;
+}
+
+/** Ламам — HP/ST/ATT/DEF новичка своей касты (cur и max): так их ставит эталон при Load сохранения, где раб стал ламой
+ *  правкой касты (✅ work/70-food/scenes/human/t1.tsg: у лам 120/25000/0/0 = CASTE_PROPS[Lama].novice, опыт 0). */
+export function lamaStats(s: GameState): void {
+  const st = CASTE_PROPS[LAMA]!.novice;
+  for (const m of menOf(s.save.game.realm.provinces.items[FOOD70_PROV].men[TRIBE]))
+    if (m.casteField === LAMA && m.max.some((x, i) => x !== st[i])) { m.max = [...st]; m.cur = [...st]; }
 }
 
 /** Пустить время Realm на `days` суток (сутки за кадр). */
