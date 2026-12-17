@@ -29,7 +29,8 @@ const doc = [join(OUT, 'panels.md'), join(repoRoot, 'stages/16-panels-rest/out/p
 /** Источник: функция/адрес оригинала, класс вида или файл данных. */
 const SOURCE = /FUN_[0-9a-f]{8}|0x[0-9a-f]{5,}|DAT_[0-9a-f]+|\bc[A-Z][A-Za-z0-9]+(::\w+)?|\.c:\d+/;
 /** Действия приложения (не команды ядра): кнопки шлют их тем же путём. */
-const APP_ACTIONS = new Set(['settings', 'quitGame']);
+// enterProvince — действие оболочки (этап 68: строка окна Message History ведёт в свою провинцию), не команда такта
+const APP_ACTIONS = new Set(['settings', 'quitGame', 'enterProvince']);
 
 interface Row { line: number; cells: string[] }
 /** Строки таблиц, у которых шапка начинается с `head`. */
