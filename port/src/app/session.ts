@@ -72,6 +72,10 @@ import { CdMusic, musicInit, musicScreenOf, muteMusicPlayer, type MusicPlayer, t
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
 import { sidePlaced, type SettingsUi } from '../view/panels/index.ts';
 import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, msgBarVisible, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
+import { msgEventOf, MsgInterval, realmMsgOf } from './realm-msg.ts';
+import { FONT_RED, msgFont } from '../view/panels/index.ts';
+import { LETTER_IMG, letterRect, paintLetterButton } from '../view/index.ts';
+import { msgCurrent, type BarMsg } from '../core/index.ts';
 import { manUnderPointer, provinceHelp } from './hover-help.ts';
 import { realmHelpAt, realmWindowHelpAt, realmHoverIdle, realmHoverLit, realmHoverStep, type RealmHover } from './realm-help.ts';
 import { charinfoIdle, charinfoStep, type Charinfo } from './charinfo.ts';
@@ -245,15 +249,59 @@ export class AppSession {
   /** Экран Realm для вида: + текст полосы cRealm (этап 40, кусок Б). */
   private realmScreenView(): RealmView | null {
     const v = this.realmView();
-    return v && this.res.has(LETTER_BUTTON) ? { ...v, bar: f => paintMsgBar(f, this.res, this.realmBar) } : v; // этап 34: выделенный отряд — select.raw (FUN_0812cc80, +0x4d)
+    if (!v || !this.res.has(LETTER_BUTTON)) return v; // этап 34: выделенный отряд — select.raw (FUN_0812cc80, +0x4d)
+    const bar = this.realmBarNow();
+    return { ...v, bar: f => { // этап 68: текст полосы (сообщения очереди ядра) и кнопка письма — ребёнок полосы, поверх fopanel3.raw
+      if (bar.letter && this.res.has(LETTER_IMG)) {
+        const rp = this.shell.realmPanels, open = !!(rp && realmPanelOpen(rp));
+        paintLetterButton(f, this.res, !open && pressedOf(this.shell.buttons) === 'letter', open ? rp?.frozen?.realm === 'letter' : this.shell.buttons.focus === 'letter');
+      }
+      paintMsgBar(f, this.res, bar);
+    } };
   }
 
   /** Этап 40, кусок Б: подсветка провинции под курсором (FUN_081f9300, app/realm-help.ts) — не в сохранении: новая партия / загрузка — сброс. */
   realmHover: RealmHover = realmHoverIdle();
   /** Часы пульса подсветки (FUN_081f8ff0 берёт микросекунды системного времени; у порта — сумма dtUs тактов). */
   realmUs = 0;
-  /** Полоса Realm (сам cRealm — cVOProvMsgBar, FUN_081fc4b0): сообщений Realm порт в неё не кладёт ❓, только подсказку. */
+  /** Полоса Realm (сам cRealm — cVOProvMsgBar, FUN_081fc4b0): подсказка под курсором (+0x78…+0x84) и часы; сообщения (этап 68) —
+   *  очередь ядра realm.msgBar (core/msgbar.ts), сюда — их вид на каждый Process (realmBarOf). */
   realmBar: MsgBar = msgBarEmpty();
+  /** Этап 68: часы сообщений, по которые очередь ядра уже состарена (realmMsgAge): после провинции разница больше 10 — часы общие. */
+  private msgAgedAt = 0;
+  /** Этап 68: интервал между сообщениями одного номера (60 с системного времени — шов «время»: сумма dt кадров оболочки). */
+  readonly msgInterval = new MsgInterval();
+  /** Этап 68: время оболочки, мкс (сумма dt кадров) — для интервала сообщений. */
+  wallUs = 0;
+  /** Этап 68: номера сообщений очереди ядра для «та же строка» (+0x80 сравнивает указатели) — по объекту сообщения. */
+  private msgIds = new WeakMap<object, number>();
+  private msgNextId = 1;
+  /** Полоса Realm с сообщениями очереди ядра (вид: id — по объекту, срок не считается — его убирает ядро). */
+  private realmBarNow(): MsgBar {
+    const r = this.game?.state.save.game.realm;
+    if (!r) return this.realmBar;
+    const msgs = (r.msgBar.lists[0] ?? []).map(m => {
+      let id = this.msgIds.get(m);
+      if (id === undefined) { id = this.msgNextId++; this.msgIds.set(m, id); }
+      return { id, key: '', text: m.text, red: msgFont(m) === FONT_RED, expire: Number.MAX_SAFE_INTEGER };
+    });
+    return { ...this.realmBar, msgs, current: msgCurrent(r), letter: r.msgBar.letterButton !== 0 };
+  }
+  /** Этап 68: события такта → сообщения (FUN_0806a170 / FUN_08069fd0 → FUN_08069f40): интервал номера, готовый текст; в Realm — в
+   *  очередь ядра (realmMsgPost), в провинции — в её полосу (текущая полоса DAT_084c912c; research.md §1.7). */
+  private realmMessages(from: number): void {
+    const g = this.game;
+    if (!g || !this.res.has(LOCALE_SDB)) return;
+    for (let k = from; k < this.log.length; k++) {
+      const ev = msgEventOf(this.log[k] as GameEvent);
+      if (!ev) continue;
+      let m: BarMsg | null;
+      try { m = realmMsgOf(ev, g.state, this.res); } catch { continue; } // нет строки в .sdb — сообщения нет
+      if (!m || !this.msgInterval.pass(ev.code, this.wallUs)) continue;
+      if (g.state.screen.kind === 'province') this.msgBar = msgBarPost(this.msgBar, '', m.left, msgFont(m) === FONT_RED, m.text);
+      else g.runner.send({ type: 'realmMsgPost', msg: m });
+    }
+  }
   /** Строка карты cBigMap +0x50: провинция под курсором в последнем событии указателя над картой (сообщение 1; окно открыто —
    *  не обновляется). null — HTLE_RealmMap. */
   realmMapProv: number | null = null;
@@ -281,7 +329,7 @@ export class AppSession {
   }
   /** Кадр цикла Realm FUN_081a67a0: сообщение 0x40 карте (cBigMap::vslot2 0x81a96f0) — пока окна Realm нет (окна модальны). */
   private realmFrame(): void {
-    if (this.game !== this.realmFor) { this.realmFor = this.game; this.realmHover = realmHoverIdle(); this.realmBar = msgBarEmpty(this.msgBar.clock); this.realmPtr = null; }
+    if (this.game !== this.realmFor) { this.realmFor = this.game; this.realmHover = realmHoverIdle(); this.realmBar = msgBarEmpty(this.msgBar.clock); this.msgAgedAt = this.realmBar.clock; this.realmPtr = null; }
     const rp = this.shell.realmPanels;
     if (!this.game || this.shell.screen !== 'realm') return;
     const v = this.realmView(), p = this.shell.pointer;
@@ -292,7 +340,14 @@ export class AppSession {
     if (!open && onMap) this.realmMapProv = v ? realmProvinceAt(this.res, v, p.x, p.y) : null; // сообщение 1 карте (модальное окно его не пускает)
     if (!(rp && (rp.info !== null || rp.tradeInfo != null))) { // Province Info — свой экран и своя полоса (FUN_0807b7e0): цикл Realm стоит
       // окно открыто — Process полосы (0x40, ProcessTree) не доходит: +0x84 стоит ✅ память c1-t0; подсказка (цикл) — ставится
-      this.realmBar = msgBarHover(open ? this.realmBar : msgBarTick(this.realmBar), this.realmHelp(), moved);
+      // этап 68: сообщения — из очереди ядра; часы общие (после провинции — её часы); Process — команда realmMsgAge ядру
+      if (!open) this.realmBar = { ...this.realmBar, clock: Math.max(this.realmBar.clock, this.msgBar.clock) };
+      const b = msgBarHover(open ? this.realmBarNow() : msgBarTick(this.realmBarNow()), this.realmHelp(), moved);
+      this.realmBar = { ...b, msgs: [], current: -1 };
+      if (!open && this.game.state.screen.kind === 'realm' && this.realmBar.clock !== this.msgAgedAt) {
+        this.game.runner.send({ type: 'realmMsgAge', by: this.realmBar.clock - this.msgAgedAt });
+        this.msgAgedAt = this.realmBar.clock;
+      }
       this.realmPtr = { ...p };
     }
     if (open) return;
@@ -317,6 +372,7 @@ export class AppSession {
       provPointer: s => this.provPointerOf(s),
       orders: (c, x, y) => this.ordersOf(c, x, y),
       placeError: (type, cell) => this.placeErrorAt(type, cell),
+      letter: () => (this.shell.screen === 'realm' && this.game && this.game.state.save.game.realm.msgBar.letterButton !== 0 && this.res.has(LETTER_IMG) ? letterRect(this.res) : null), // этап 68
     };
   }
 
@@ -659,7 +715,7 @@ export class AppSession {
         // команды панелей → команды экономики (economy-panels.ts, этап 15; на заглушке экономики — как есть)
         // этап 9: кнопка панели заклинаний (cast без заклинателя) — выбор заклинания выделенным, без цели — приказ (magic-orders.ts)
         if (this.game) {
-          const i = this.shell.province, spell = magicReal(this.game.runner.modules) && i !== null
+          const i = this.shell.province, spell = magicReal(this.game.runner.modules) && i !== null && a.command.type === 'cast' // этап 68: не cast — null без контекста (окно истории: timeUnlock при входе, карты ещё нет)
             ? panelSpellCommand(a.command, this.orderCtx(i), this.shell.prov?.selectedMen ?? [], this.spellSel) : null;
           // этап 12: «бежать» окна выхода (0x7c0) — сначала MissionList_FailAll (провал активных миссий провинции с текстом провала)
           if (a.command.type === 'provinceEscape' && missionsReal(this.game.runner.modules)) this.game.runner.send({ type: 'missionsFailAll', tribe: a.command.tribe });
@@ -737,7 +793,7 @@ export class AppSession {
       let prov = at ? entryCamera(cam, sc.viewId, at, { ...pctx, framed: false }) : provBoundCam(cam, pctx);
       if (this.shell.screen === 'game' && this.shell.province === province) this.shell = { ...this.shell, prov };
       this.helpPointer = null; // кусок В: прошлого положения курсора нет — первый кадр ставит подсказку
-      this.msgBar = msgBarEmpty(this.msgBar.clock); // этап 24: cVOProvince при входе — новая полоса (FUN_0818c8f0), часы DAT_08646880 общие
+      this.msgBar = msgBarEmpty(Math.max(this.msgBar.clock, this.realmBar.clock)); // этап 24: cVOProvince при входе — новая полоса (FUN_0818c8f0), часы DAT_08646880 общие (этап 68: и с полосой Realm)
       // этап 21: вход — нажатие кнопки текущего вида (FUN_080befe0 по 0x2d функции вида при входе, cProvince ~0x81c… 📖) —
       // у эталона дважды за кадр входа (тот же AO: ch 0, затем ch 1 was=0 ✅ enter-22, enter-31, views-1); второй вызов ❓
       // этап 40: cProvince::vslot1 0x81c81d0 — функция вида входа (FUN_081d8970 / 8c30 / 8ed0) шлёт 0x2d, только если вид меняется
@@ -809,6 +865,7 @@ export class AppSession {
 
   private tickFrame(dtUs: number): void {
     this.realmUs = (this.realmUs + Math.max(0, Math.trunc(dtUs))) % 1000000; // число: мкс в секунде (cDayTime tv_usec)
+    this.wallUs += Math.max(0, Math.trunc(dtUs)); // этап 68: время оболочки (интервал сообщений)
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
     this.repeatActions(shellBoxFrame(this.shell, this.lay, this.hit())); // этап 38, М2: разгон зажатой стрелки ящика — кадр оболочки
     if (this.credits) return; // этап 30: титры — свой цикл, партия стоит
@@ -840,6 +897,7 @@ export class AppSession {
       }
       const work = this.workBefore(); // этап 24: назначения до кадра — предупреждения наместника (FUN_081d86d0)
       const ev = this.game.runner.stepBy(dtUs);
+      this.realmMessages(from); // этап 68: сообщения о событиях — в полосу Realm (очередь ядра) или провинции
       // этап 38, М1: повтор зажатой кнопки — кадр провинции (0x40); этап 50 (п. 12): после кадра ядра — его сообщение (команда
       // трубы) выбирает «кого» по состоянию после этого кадра (и после разобранной в его начале трубы), исполнится в следующем
       this.msgFrame(f0, from, work);
@@ -1012,6 +1070,8 @@ export class AppSession {
       // этап 40: «Battle situation begin» (FUN_081d7e40 0x81d7f…) — FUN_081e0460(0x2c) в открытой провинции: cVOProvince::Notify 0xc2
       // → кнопки build/sator отпущены, рука пуста, FUN_080befe0 — нажатие кнопки вида (звук) 📖 ✅ c2, b32 этапа 30 (pf 1)
       if (e.type === 'battleBegin' && this.shell.screen === 'game' && e.province === this.shell.province) this.placeMessage();
+      // этап 68: FUN_081fa470 после цикла провинции — FUN_0818d5f0(полоса Realm, провинция): её сообщения прочитаны
+      if (e.type === 'leftProvince' && this.game) this.game.runner.send({ type: 'realmMsgRead', province: e.province });
       if (e.type === 'leftProvince' && this.shell.screen === 'game') {
         // сама вышла (конец боя): выход снимает выделение (cProvince::vslot2 → FUN_081c0300 — Clear наборов) — этап 24, кусок Е
         if (this.shell.prov?.selectedMen.length && this.game) this.game.runner.send(manSelectOf(playerTribeOf(this.game.state), e.province, []));
@@ -1291,7 +1351,7 @@ export class AppSession {
         s.save.game.realm.msPerDay, s.save.game.settings51, this.idOf(s.settings)] : 0,
       go ? [this.idOf(go), go.scroll.scroll, go.scroll.running, go.pressed] : 0, this.credits?.index ?? -1,
       this.infoBar && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.infoBar.bar) : 0, // этап 31, кусок Б: только нарисованное (текст, шрифт, сдвиг)
-      realmHoverLit(this.realmHover), this.realmPulseKey(), this.shell.screen === 'realm' && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.realmBar) : 0, // этап 40, кусок Б: подсветка под курсором, полоса Realm
+      realmHoverLit(this.realmHover), this.realmPulseKey(), this.shell.screen === 'realm' && this.res.has(LETTER_BUTTON) ? [msgBarVisible(this.res, this.realmBarNow()), s?.save.game.realm.msgBar.letterButton, s?.save.game.realm.msgBar.lists[0]?.length] : 0, // этап 40, кусок Б: подсветка под курсором, полоса Realm; этап 68: кнопка письма, очередь
       [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
     ]) + shellKey(this.shell) + (this.fw === SCREEN_W ? '' : `|${this.fw}|${this.realmFill}|${this.quiltStone ? 1 : 0}`); // этап 53: ширина кадра; этап 57: заполнитель Realm
   }

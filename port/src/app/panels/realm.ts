@@ -31,7 +31,10 @@ import {
   STORAGE_AT, TRADE_AT, tradeClick, tradeFiles, tradePanel, tradePressed, tradeUiOf, type TradeUi,
   inUnitReq, unitReqDragTo, unitReqThumbAt, unitCmdFiles, unitCmdPanel, unitReqFiles, unitReqPanel, unitReqRowAt, UNITCMD_KINDS, type UnitCmdKind, type UnitCmdUi, type UnitReqUi,
   type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi, trashCommands, trashStep,
+  msgHistFiles, msgHistPanel, msgHistRowAt, MSGHIST_KEYS, realmBarMsgs,
 } from '../../view/panels/index.ts';
+import { BAR_MSG, PROV_EXTRA, UNIT_EXTRA } from '../../core/index.ts';
+import { letterFiles } from '../../view/index.ts';
 import { exitFiles, realmExitPanel } from '../../view/panels/windows/index.ts';
 import { msgBarFiles } from '../../view/province/index.ts';
 
@@ -68,10 +71,12 @@ export interface RealmPanelsState {
   exit?: boolean;
   /** Trash открытого Province Info (info / tradeInfo) — значения окна по работам (этап 16, В2; view trashStep). */
   trash?: number[] | null;
+  /** Этап 68: окно Message History открыто (кнопка письма / l; FUN_0818f030). */
+  msgHist?: boolean;
 }
 export const realmPanelsIdle = (): RealmPanelsState => ({ mode: 0, settings: null, diplomacy: null, info: null, storage: null });
 export const realmPanelOpen = (r: RealmPanelsState): boolean =>
-  !!(r.settings || r.diplomacy || r.info !== null || r.storage || r.trade || r.exit || r.unitReq || r.unitCmd || r.tradeInfo != null || r.tradeStorage);
+  !!(r.settings || r.diplomacy || r.info !== null || r.storage || r.trade || r.exit || r.unitReq || r.unitCmd || r.tradeInfo != null || r.tradeStorage || r.msgHist);
 
 /** Что панелям нужно от приложения: состояние партии (только чтение), ресурсы, провинция под точкой карты. */
 export interface RealmPanelCtx {
@@ -93,7 +98,9 @@ export interface RealmPanelsResult { state: RealmPanelsState; actions: RealmActi
 /** Что делает приложение: команда ядра (в такт) или запись настроек (Settings — не правила игры: .gamesettings, Д-20). */
 export type RealmAction = { type: 'command'; command: Command } | { type: 'settings'; settings: GameSettings; write: boolean }
   /** Yes окна выхода: флаг «игра идёт» = 0 (bigmap+0x4f4) → главное меню — действие оболочки, не команда правил. */
-  | { type: 'quitGame' };
+  | { type: 'quitGame' }
+  /** Этап 68: щелчок по строке Message History о своей провинции — cProvMsg::vslot6 → FUN_081fa470 (вход). */
+  | { type: 'enterProvince'; province: number };
 
 const cmd = (command: Command): RealmAction => ({ type: 'command', command });
 const RIGHT = 2, MIDDLE = 1; // число: кнопки мыши (MouseEvent.button); у cUnitReq средняя (1) не считается (Process: ≠ 1, 3, 5)
@@ -123,6 +130,7 @@ export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: 
   if (r.tradeInfo != null) out.push({ panel: INFO_PANEL, province: r.tradeInfo, pressed: [], ...tr });
   if (r.tradeStorage) out.push({ panel: storagePanel(r.tradeStorage, { x: TRADE_AT.x + STORAGE_AT.x, y: TRADE_AT.y + STORAGE_AT.y }), province: r.tradeStorage.province, pressed: [] }); // FUN_081ac4b0: ребёнок окна торговли
   if (r.unitCmd) out.push({ panel: unitCmdPanel(r.unitCmd), province: 0, pressed: [] });
+  if (r.msgHist) out.push({ panel: msgHistPanel(), province: 0, pressed: [] }); // этап 68
   if (r.exit) out.push({ panel: realmExitPanel(), province: 0, pressed: [] });
   return out;
 }
@@ -170,7 +178,7 @@ export function paintModePointer(f: Frame, res: Resources, r: RealmPanelsState, 
 export function realmPanelFiles(): string[] {
   return [...new Set([...exitFiles(), ...storageFiles(), ...diplomacyFiles(), ...tradeFiles(), ...infoFiles(), ...unitCmdFiles(), ...unitReqFiles(), ...Object.values(MODE_POINTER),
     'data/realm/panel/options.raw', 'data/realm/trade/csik.raw', 'data/panel/opt/gomboc.raw', 'data/realm/panel/gombpi.raw',
-    'data/realm/panel/gomb6b.raw', 'data/realm/panel/gomb6k.raw', ...msgBarFiles()])]; // этап 31, кусок Б: полоса Province Info
+    'data/realm/panel/gomb6b.raw', 'data/realm/panel/gomb6k.raw', ...msgBarFiles(), ...msgHistFiles(), ...letterFiles()])]; // этап 31, кусок Б: полоса Province Info; этап 68: окно истории, кнопка письма
 }
 /** Файлы конкретного окна по состоянию (проверка полноты realmPanelFiles в тестах). */
 export const realmStackFiles = (r: RealmPanelsState, c: RealmPanelCtx): string[] =>
@@ -188,6 +196,8 @@ export function realmTopButton(r: RealmPanelsState, id: string, c: RealmPanelCtx
     case 'info': return { state: { ...r, mode: MODE_INFO }, actions: [], handled: true }; // cBigMap::Notify 0xa43a
     case 'exit': // cRealmMenu::Notify 0x458: FUN_081a7ec0(bigmap, 0) — режим 0; cVOExit — timeLock (конструктор)
       return { state: { ...r, mode: 0, exit: true }, actions: [LOCK], handled: true };
+    case 'letter': // этап 68: cVOLetterButton → FUN_0818f030 — окно Message History, timeLock (FUN_081f93f0); режим карты не трогает
+      return { state: { ...r, msgHist: true }, actions: [LOCK], handled: true };
   }
   return r;
 }
@@ -295,6 +305,7 @@ function panelsInput(r: RealmPanelsState, e: InputEvent, fired: readonly string[
   if (e.kind === 'key' && !fired.length) s = panelKey(s, e.code, c, actions);
   if (top.panel.id === 'unitreq' && s.unitReq) s = unitReqSlide(s, e); // этап 40: бегунок ползунка списка (cVODragBox)
   if (top.panel.id === 'unitreq' && s.unitReq && e.kind === 'down') s = unitReqDown(s, e, c, actions);
+  if (top.panel.id === 'msghist' && e.kind === 'down' && !fired.length) s = msgHistDown(s, e, c, actions); // этап 68
   // Settings: перетаскивание бегунка (cVODragBox)
   if (s.settings && top.panel.id === 'settings') {
     const st = s.settings;
@@ -363,6 +374,29 @@ function unitReqDown(s: RealmPanelsState, e: InputEvent & { kind: 'down' }, c: R
   return { ...s, unitReq: null, sel: sel.includes(unit) ? sel.filter(x => x !== unit) : [...sel, unit] };
 }
 
+/** Этап 68: нажатие мыши в окне Message History (cMessageHistory::Process 0x82d3650, событие 4, кроме средней кнопки): строка
+ *  под курсором — vslot6 сообщения и закрыть (~cMessageHistory: timeUnlock). cProvMsg своей провинции — вход в неё (FUN_081fa470;
+ *  режим и x/y здания порт не передаёт ❓ assumptions.md), чужой — ничего; cUnitMsg — выделить отряд (FUN_0812de40 + FUN_0812ddd0);
+ *  cMsg — ничего. Мимо строк — окно остаётся. */
+function msgHistDown(s: RealmPanelsState, e: InputEvent & { kind: 'down' }, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
+  if (e.button === MIDDLE) return s;
+  const msgs = realmBarMsgs(c.state), k = msgHistRowAt(c.res, msgs, e.x, e.y);
+  if (k === null) return s;
+  const m = msgs[k]!;
+  actions.push(UNLOCK);
+  const closed = { ...s, msgHist: false };
+  if (m.type === BAR_MSG.prov) {
+    const p = m.extra[PROV_EXTRA.province] ?? -1;
+    if (c.state.save.game.realm.provinces.items[p]?.owner === c.tribe) actions.push({ type: 'enterProvince', province: p });
+    return closed;
+  }
+  if (m.type === BAR_MSG.unit) {
+    const u = m.extra[UNIT_EXTRA.unit] ?? -1;
+    if (c.state.save.game.realm.realmUnits.items[u]) return { ...closed, sel: [u], mode: MODE_UNIT }; // режим 3 — как выделение щелчком ❓
+  }
+  return closed;
+}
+
 /** Действие оболочки кнопки окна (ui из элемента панели). */
 function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPanelCtx, actions: RealmAction[], n = 1): RealmPanelsState {
   const ip = s[infoKey(s)];
@@ -390,6 +424,7 @@ function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPan
     // cVOExit::Notify 0x823b400: Yes — флаг «игра идёт» = 0 (в меню), обе — timeUnlock и закрыть
     case 'exit-yes': actions.push(UNLOCK, { type: 'quitGame' }); return { ...s, exit: false };
     case 'exit-no': actions.push(UNLOCK); return { ...s, exit: false };
+    case 'msghist-close': actions.push(UNLOCK); return { ...s, msgHist: false }; // этап 68: Exit окна истории (Notify → +0x4c = 1)
     case 'trade-click': { const n = s.trade ? tradeClick(s.trade, id) : null; return n ? { ...s, trade: n } : s; }
     case 'trade-exit': // Exit (сообщение 1, cTradeVOCore::Notify 0x82d4a80); команда маршрута — у кнопки; ~cTradeVOCore — timeUnlock
       if (!s.trade) return s;
@@ -440,6 +475,7 @@ function panelKey(s: RealmPanelsState, code: number, c: RealmPanelCtx, actions: 
   if (top === 'storage' && (code === STORAGE_HOTKEY || code === KEY_ESCAPE || code === KEY_RETURN)) return closeStorage(s, c, actions, true);
   if (top === 'diplomacy' && code === DIP_HOTKEY) return { ...s, diplomacy: null };
   if (top === 'unitreq' && code === KEY_ESCAPE) { actions.push(UNLOCK); return { ...s, unitReq: null }; } // cUnitReq::Process: событие 8, код 1
+  if (top === 'msghist' && MSGHIST_KEYS.includes(code)) { actions.push(UNLOCK); return { ...s, msgHist: false }; } // этап 68: l, Escape, Return
   return s;
 }
 

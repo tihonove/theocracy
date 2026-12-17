@@ -14,23 +14,25 @@ export const LETTER_BUTTON = 'data/realm/msg/gomb.raw';
 export const FONT_RED = 'data/fonts/small_red.mft';
 const BAR_X0 = 0x96; // число: cVOMsgBar::Paint — DAT_085bef00 + 0x96 (без кнопки письма)
 const BAR_W = 0x1e0; // число: Paint — local_c = 0x1e0 − DAT_085bef00
+const BAR_X0_LETTER = 0xaf; // число: Paint — DAT_085bef00 + 0xaf, если кнопка письма +0xb8 видна (этап 68, полоса Realm)
+const BAR_W_LETTER = 0x1c7; // число: Paint — local_c = 0x1c7 − DAT_085bef00 при кнопке письма
 const TEXT_DY = 2; // число: Paint — y + 2
 const NULL_TEXT = 'NULL'; // строка «нет текста» (cMsg::vslot7, Paint)
 
 export const msgBarFiles = (): string[] => [LETTER_BUTTON, FONT_RED, FONT_SMALL, BOTTOM_BAR, LOCALE_SDB];
 
-/** Окно текста полосы: x0 и ширина (для прокрутки и отсечения). */
-export function msgBarWindow(res: Resources): { x: number; w: number } {
+/** Окно текста полосы: x0 и ширина (для прокрутки и отсечения); letter — кнопка письма видна (этап 68). */
+export function msgBarWindow(res: Resources, letter = false): { x: number; w: number } {
   const g = res.image(LETTER_BUTTON).width;
-  return { x: BOTTOM_AT.x + g + BAR_X0, w: BAR_W - g };
+  return { x: BOTTOM_AT.x + g + (letter ? BAR_X0_LETTER : BAR_X0), w: (letter ? BAR_W_LETTER : BAR_W) - g };
 }
 
 /** Ширина строки для прокрутки (small_black). */
 export const msgBarTextWidth = (res: Resources, text: string): number => textLength(res.font(FONT_SMALL), text);
 
 /** Нарисовать строку полосы: `dx` — сдвиг (msgBarScroll), red — шрифт предупреждения. */
-export function paintMsgBarText(f: Frame, res: Resources, text: string, red: boolean, dx: number): void {
+export function paintMsgBarText(f: Frame, res: Resources, text: string, red: boolean, dx: number, letter = false): void {
   if (text === NULL_TEXT) return;
-  const w = msgBarWindow(res), bar = res.image(BOTTOM_BAR);
+  const w = msgBarWindow(res, letter), bar = res.image(BOTTOM_BAR);
   putText(f, res.font(red ? FONT_RED : FONT_SMALL), text, w.x + dx, BOTTOM_AT.y + TEXT_DY, { x: w.x, y: BOTTOM_AT.y, w: w.w, h: bar.height });
 }

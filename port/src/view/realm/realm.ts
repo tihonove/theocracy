@@ -178,7 +178,7 @@ export function realmViewOf(s: GameState, o: RealmViewOpts): RealmView {
   return {
     provinces: r.provinces.items.map((p, i) => ({
       owner: p.owner, town: crosses[p.town] ?? null,
-      highlight: (p.underAttack !== 0 ? 2 : p.unk40aa8 !== 0 ? 1 : i === o.lit ? 3 : 0) as ProvPalEfx, // число: FUN_081d6300 (+0x40a31 → 2, +0x40aa8 → 1, +0x40aac под курсором → 3, этап 40)
+      highlight: (p.underAttack !== 0 ? 2 : p.msgCount !== 0 ? 1 : i === o.lit ? 3 : 0) as ProvPalEfx, // число: FUN_081d6300 (+0x40a31 → 2, +0x40aa8 → 1, +0x40aac под курсором → 3, этап 40)
     })),
     units: r.realmUnits.items.map((u, i) => ({
       x: u.fields[UNIT_X], y: u.fields[UNIT_Y], tribe: u.fields[UNIT_TRIBE],
