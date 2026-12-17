@@ -120,3 +120,69 @@ test('строка 39 (веб-режим, сохранение человека 
   }
   expect(errors).toEqual([]);
 });
+
+// Второй заход (замечание 39, слово человека: «ювелиры, которые стоят в главной провинции, почему-то не считаются моими
+// юнитами»): в столице 25 его сохранения 1475 г. (save02) на земле 16 предметов (cMitemObj, каста 5, «племя» 9). Порт рисовал
+// их фигуркой человека в белом (magicitem_stand.spn) — их и не выделить; у оригинала — подставка и вращающийся предмет
+// (cMitemObj::vslot46 📖). Путь человека: /play.html (веб) → Load → его сохранение → Realm → 25 → F1 над предметами. На кадре
+// у каждого видимого предмета — бирюзовое свечение предмета (mitem.sp0 сложением), белой фигурки нет; щелчок по предмету
+// никого не выделяет; щелчок по своему человеку — выделяет.
+const HUMAN_SAVE02 = `${process.env.HOME}/workspace/theocracy/work/human-saves/save02.tsg`;
+type Seen9 = { index: number; sx: number; sy: number; fx: number; fy: number; unk: number };
+/** Предметы на земле в 25 (список «племени» 9): точка ближнего вида на кадре и точка дальнего вида. Только чтение. */
+const items25 = (page: Page): Promise<{ items: Seen9[]; viewId: number; view: { x: number; y: number }; selected: number[] }> => page.evaluate(() => {
+  type M = { index: number; caste: number; x: number; y: number; building: number; mitem?: { unk: number } };
+  const t = (window as never as { theo: { shell: { prov: { view: { x: number; y: number }; viewId: number; selectedMen: number[] } };
+    game: { state: { save: { game: { realm: { provinces: { items: { men: { groups: { leader: M; members: M[] }[]; singles: M[] }[] }[] } } } } } } } }).theo;
+  const pr = t.shell.prov, l = t.game.state.save.game.realm.provinces.items[25].men[9];
+  const its = [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles].filter(m => m.caste === 5 && m.building === 0 && m.x !== 0xffff);
+  return {
+    items: its.map(m => ({ index: m.index, unk: m.mitem?.unk ?? 0,
+      sx: m.x * 32 - (m.y & 1 ? 16 : 0) + 16 - pr.view.x, sy: m.y * 10 + 30 - pr.view.y, // число: клетка людей 32 × 20 (центр), окно карты с y = 30
+      fx: m.x * 6 - (m.y & 1 ? 3 : 0) + 3 - pr.view.x, fy: m.y * 2 + 30 - pr.view.y })), // число: дальний вид — клетка 6 × 4 (FUN_080992d0)
+    viewId: pr.viewId, view: { ...pr.view }, selected: [...pr.selectedMen],
+  };
+});
+/** Пиксели кадра игры (RGB565) в квадрате вокруг точки — бирюзовые (свечение предмета) и белые (одежда фигурки). */
+const glowAt = (page: Page, x: number, y: number) => page.evaluate(([x, y]) => {
+  const f = (window as never as { theo: { render: () => { width: number; height: number; px: Uint16Array } } }).theo.render();
+  let cyan = 0, white = 0;
+  for (let yy = y - 30; yy <= y + 6; yy++) for (let xx = x - 14; xx <= x + 14; xx++) { // число: квадрат над точкой
+    if (xx < 0 || yy < 0 || xx >= f.width || yy >= f.height) continue;
+    const v = f.px[yy * f.width + xx]!, r = (v >> 11) << 3, g = ((v >> 5) & 63) << 2, b = (v & 31) << 3; // число: RGB565
+    if (g >= 150 && b >= 150 && r <= 140) cyan++; // число: бирюзовое свечение
+    if (r >= 200 && g >= 200 && b >= 200) white++; // число: белое
+  }
+  return { cyan, white };
+}, [x, y]);
+
+test('строка 39 (веб-режим, сохранение человека save02, столица 25): предметы на земле — предметы, не «ювелиры»; не выделяются', async ({ page }, info) => {
+  test.skip(!existsSync(HUMAN_SAVE02), 'нет сохранения человека');
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await loadAndEnter(page, info, '', true, HUMAN_SAVE02, HOME, PROV_AT);
+  let a = await items25(page);
+  expect(a.items.length).toBe(16); // число: предметов на земле в 25 у человека
+  if (a.viewId !== 0) { // дальний вид (камера сохранения) — F1 над первым предметом
+    const it = a.items.find(m => m.fx > 20 && m.fy > 40) ?? a.items[0]!;
+    await page.mouse.move(...Object.values(await framePt(page, Math.max(20, it.fx), Math.max(60, it.fy))) as [number, number]);
+    await page.waitForTimeout(200); // число: мс
+    await page.keyboard.press('F1');
+    await untilFrames(page, 12);
+    a = await items25(page);
+  }
+  expect(a.viewId).toBe(0);
+  const W = await canvasW(page);
+  const vis = a.items.filter(m => m.sx > 20 && m.sx < W - 300 && m.sy > 70 && m.sy < 560); // число: окно карты без панели
+  expect(vis.length).toBeGreaterThanOrEqual(5); // число: видимых из 16
+  for (const m of vis) {
+    const g = await glowAt(page, m.sx, m.sy);
+    expect.soft(g.cyan, `№${m.index}: свечение предмета`).toBeGreaterThan(20); // число: пикселей
+    await clickPage(page, await framePt(page, m.sx, m.sy - 6)); // число: середина предмета
+    await untilFrames(page, 3);
+    expect.soft((await items25(page)).selected, `№${m.index}: щелчок по предмету`).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});

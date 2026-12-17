@@ -13,6 +13,15 @@
   `~/workspace/theocracy/work/human-saves/`); e2e: `E2E_PORT=5240 npx playwright test -c playwright.fb71.config.ts`.
 - Эталон: `~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/71-feedback-15/src/oracle39.py run` (касты) и
   `… oracle39.py human` (сохранение человека save02); кадры — `~/workspace/theocracy/work/71-feedback-15/oracle39/`.
+- Второй заход — «ювелиры» в столице, которые не свои, это предметы на земле: лаборатория
+  `?view=play&state=built/fb71-mitem&modules=…(как выше)&cmd=enterProvince:province=25` — у пирамиды три предмета (подставка и
+  вращающийся бирюзовый предмет) и свой ювелир рядом; щелчок по предмету никого не выделяет, по ювелиру — выделяет. Игра:
+  `/play.html` → Load → save02 человека → 25 → у пирамиды столбик из 16 предметов (раньше — белые фигурки).
+  Тесты: `cd port && npx vitest run tests/feedback-71-mitem.test.ts tests/feedback-71-mitem-game.test.ts`; e2e:
+  `E2E_PORT=5244 npx playwright test -c playwright.fb71.config.ts -g "столица 25"`.
+  Скан выделения по тактам и путём `/play.html` без браузера: `cd stages/71-feedback-15/src && node --import ./register.mjs
+  scan39.ts save01:43:2000:10` и `… scan39-app.ts web 1422 save01:43 save01:6` (`ALL=1` — все люди на земле; `FAR=1` — дальний
+  вид); кадры порта по камере — `… frames39.ts save02:25:3:3560:2140`. Эталон: `… oracle39.py items save02` (под блокировкой).
 
 ## Замечание 40 (звёзды жреца звёзд, Stars1)
 

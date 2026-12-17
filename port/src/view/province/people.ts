@@ -25,6 +25,11 @@
 //      кадр = idx[шаг +0x120]·8 + направление +0xf7 (FUN_08099990); палитра — племя +0xb2 (не больше 7);
 //      сдвиг идущего между клетками (FUN_080997e0) — от шага +0x120/+0x121/+0x168 (поза: step, endFrame, stepAcc);
 //   4. магический предмет (+0xd8 ≠ 0) — data/8/jel.raw в (центр − (5, 45)), ключ 0.
+// Предмет на земле (cMitemObj, каста 5, «племя» 9) — тоже cMan, но его vslot46/47 свои (cMitemObj::vslot46 0x8242240 /
+//   vslot47 0x8242620 📖, замечание 39): не анимация касты (magicitem_stand.spn — фигурка человека в белом, у оригинала она
+//   только загружается), а подставка data/8/mipic.sp0, кадр 0, палитра mipic.raw (cGD +0x34 ключ; скрытый — +0x3c Alfa), и
+//   поверх — сам предмет data/8/mitem.sp0, кадр (+0x210 mod 20), палитра mitem.raw, сложением (cGD +0x40) — в точке рисования
+//   (центр клетки + сдвиг), со смещением кадра. +0x210 — счётчик кадров предмета (cMitemObj::vslot53: +1, после 19 — 0).
 // Видимость (этап 33, замечания 9 и 10; cMan::Paint 0x8099c00, uVar3 = Man_IsVisibleToPlayer, fog.ts manSight): 2 — человек
 //   не рисуется вовсе (и знак, и предмет); 0 — картинка vslot46 (cGD +0x34, ключ); 1 — vslot47 (cGD +0x3c, Alfa:
 //   (экран + источник) >> 1). Человек в лесу (+0xe8 — клетка карты под ним == 3, cProvince::Appear) рисуется не своей
@@ -66,6 +71,10 @@ const ITEM_OFF: Pt = { x: 5, y: 45 }; // число: cMan::Paint — jel.raw в 
 const EXTRA_ROWS = 3; // число: FUN_08148720 — запас обхода вниз 3·MAN_H
 const FIRST_ROW = 2, FIRST_COL = 1; // число: FUN_08148720 — обход от строки −2 и клетки −1 угловой клетки окна
 const FAR_SHIFT_DIV = 5; // число: FUN_0809b6e0 — сдвиг идущего дальнего вида: /5 (idiv)
+/** Предмет на земле (cMitemObj): подставка и предмет со своими палитрами (FUN_08243150 — статическая инициализация cMitemObj.c). */
+export const MITEM_FILES = { base: 'data/8/mipic.sp0', basePal: 'data/8/mipic.raw', item: 'data/8/mitem.sp0', itemPal: 'data/8/mitem.raw' } as const;
+const CASTE_MITEM = 5; // число: каста cMitemObj
+const MITEM_FRAMES = 20; // число: cMitemObj::vslot46 — кадр mitem.sp0 = +0x210 % 0x14
 const PRIEST_CASTES = new Set([0, 21, 22, 23, 24]); // число: JudasPriest…JudasPriest5 — vslot33 = isHighPriest (+0x210)
 
 /** Анимация человека: .spn и .idx для касты, варианта, действия (действия нет — стоит ❓). */
@@ -84,7 +93,10 @@ export function menOnMap(p: Province): Man[] {
 
 export function peopleFiles(p: Province): string[] {
   const s = new Set<string>([SELECT_RAW, SELECT_DK_RAW, ITEM_RAW, SCREEN_PALETTE, FLAG_SPN, FLAG_C_SPN, ...SPHERE_GLYPHS]);
-  for (const m of menOnMap(p)) { const a = manAnim(m); if (a) { s.add(a.spn); s.add(a.idx); } }
+  for (const m of menOnMap(p)) {
+    if (m.caste === CASTE_MITEM) { for (const f of Object.values(MITEM_FILES)) s.add(f); continue; }
+    const a = manAnim(m); if (a) { s.add(a.spn); s.add(a.idx); }
+  }
   return [...s];
 }
 
@@ -189,6 +201,8 @@ export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, 
       const s = res.sprite(file), fr = s.sprite.frames[k];
       if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, s.pal[Math.min(m.tribe, MAX_TRIBE_PAL)] ?? s.pal[0], mode, win);
     }
+  } else if (m.caste === CASTE_MITEM) {
+    paintMitem(f, res, m, c, mode, win);
   } else {
     const a = manAnim(m), k = manFrame(res, m, pose?.step ?? 0, pose?.dir ?? m.dir);
     if (a && k !== null && res.has(a.spn)) {
@@ -197,6 +211,20 @@ export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, 
     }
   }
   if (m.items.length && res.has(ITEM_RAW)) { const img = res.image(ITEM_RAW); blit(f, img, c.x - ITEM_OFF.x, c.y - ITEM_OFF.y, img.pal, 'key', win); }
+}
+
+/** Предмет на земле — cMitemObj::vslot46 / vslot47 (см. шапку): подставка mipic.sp0 кадр 0 (ключ; скрытый — Alfa), затем
+ *  предмет mitem.sp0 кадр (+0x210 mod 20) сложением; точка `c` — центр клетки со сдвигом, кадры — со своим смещением. */
+function paintMitem(f: Frame, res: Resources, m: Man, c: Pt, mode: 'key' | 'alfa', win: Rect): void {
+  const F = MITEM_FILES;
+  if (res.has(F.base) && res.has(F.basePal)) {
+    const fr = res.sprite(F.base).sprite.frames[0];
+    if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, res.image(F.basePal).pal, mode, win);
+  }
+  if (res.has(F.item) && res.has(F.itemPal)) {
+    const fr = res.sprite(F.item).sprite.frames[((m.mitem?.unk ?? 0) >>> 0) % MITEM_FRAMES];
+    if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, res.image(F.itemPal).pal, 'add', win);
+  }
 }
 
 /** Клетка матрицы людей под точкой мира, как её находит FUN_08148720: полуклетки по x и y (деление на MAN_W/2, MAN_H/2),

@@ -146,6 +146,16 @@ const STUCK_GUARD = 0x32; // число: unk_17f := 50 — «застрял» в
 const DOING_DYING_ANIM = 2; // число: doing 2 — анимация смерти
 const C_SHADOW = 3, C_CHPRIEST = 27; // число: касты cMan_Shadow, cMan_ChPriest (свои vslot52/53, этап 9)
 const C_LAMA = 28; // число: каста cMan_Lama (0x1c), свой vslot52 0x8240240 (этап 48)
+const C_MITEM = 5; // число: каста cMitemObj (предмет на земле)
+const MITEM_FRAMES = 20; // число: cMitemObj::vslot53 0x8242a00 — +0x210 после 0x13 снова 0
+
+/** cMitemObj::vslot53 0x8242a00 📖 (замечание 39): счётчик кадра предмета +0x210 (Man.mitem.unk) +1, после 19 — 0; вернёт 1 —
+ *  cMan::Process (0x80a1164) на этом и кончается (у предмета нет ни анимации касты, ни автомата). */
+export function mitemTick(m: Pick<Man, 'mitem'>): void {
+  if (!m.mitem) return;
+  const k = m.mitem.unk >>> 0;
+  m.mitem.unk = k + 1 >= MITEM_FRAMES ? 0 : k + 1;
+}
 
 /** Таймеры живого (cMan::Process 0x80a0d00…0x80a12cf) 📖: усталость, невидимость (бит 18 «виден»), vslot53, яд (бит 19
  *  «не отравлен»), findRouteCounter, перезарядка, attackers (раз в 100 кадров), unk_17f, unk_122, слепота. */
@@ -154,7 +164,8 @@ function liveTick(c: MoveCtx, m: Man, frame: number): void {
   const f = fighterFor(c, m);
   if (rt.blindTimer !== 0 && isAlive(m)) c.emit?.({ type: 'manBlind', province: c.province, man: m.index, timer: rt.blindTimer, x: m.x, y: m.y }); // этап 21: звук para.wav
   frameTick(f, frame, m.building ? null : cellType(c.g, m), c.env, x => (isHero(x) ? heroRegen(x, c.env) // vslot53 по классу
-    : x.man.caste === C_SHADOW ? shadowRegen(x, c.env) : x.man.caste === C_CHPRIEST ? chPriestTimer(x) : regenTick(x, c.env)));
+    : x.man.caste === C_SHADOW ? shadowRegen(x, c.env) : x.man.caste === C_CHPRIEST ? chPriestTimer(x)
+      : x.man.caste === C_MITEM ? mitemTick(x.man) : regenTick(x, c.env)));
   ft.visible = !(rt.hideTime !== 0 && rt.revealTime === 0);
   ft.clean = !m.poisoned;
   // tribeMask +0x1a0 — поле человека (пишется в .tsg): бит 18 «виден» и бит 19 (+0x1a2 & 8) «не отравлен» — cMan::Process
@@ -216,6 +227,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   // findRouteCounter == 0) не исполняется — зажатый «−» находил того же ✅ эталон inside (4 внутри → 5 «−» → 0 внутри)
   if (mv.seenFrame >= 0 && c.frame !== undefined) { mv.findRouteCounter = Math.max(0, mv.findRouteCounter - Math.max(0, c.frame - mv.seenFrame - 1)); mv.seenFrame = c.frame; }
   if (isAlive(m)) liveTick(c, m, frame);
+  if (m.caste === C_MITEM) return; // vslot53 предмета вернул 1 — cMan::Process окончен (mitemTick в liveTick)
   if (m.items.length && c.world) itemsTick(fighterFor(c, m), c.env, c.world);
   if (!animate(c, m)) return;
   if (m.doing === DOING_DYING_ANIM) { vaporize(c, m); return; } // Man_Vaporize
