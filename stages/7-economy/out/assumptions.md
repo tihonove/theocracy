@@ -190,7 +190,6 @@
 - `port/src/economy/events.ts` — `noResource: 6,       // число: стройке нечего взять, и ресурс никто не производит ❓`
 - `port/src/economy/events.ts` — `noProduction: 7,     // число: стройке нечего взять ❓`
 - `port/src/economy/events.ts` — `noSlaves: 8,         // число: стройке нечего взять, рабов нет ❓`
-- `port/src/economy/food.ts` — `/** Что ест (cMan vslot 0x100): лама — только кукуруза, ягуар — только мясо, остальные — оба 📖 food.md (собака ❓). */`
 - `port/src/economy/food.ts` — `// эталон держит призраков со ссылками (этап 20, Р-4); держатели ссылок, которых порт не ведёт (ИИ боя), — ❓`
 - `port/src/economy/food.ts` — `p.owner = NEUTRAL_TRIBE; // Province_ChangeOwner — остальное (Realm, ИИ) не делается ❓ (этапы 10, 12)`
 - `port/src/economy/food.ts` — `*  если отряд пуст ❓ (смерть лидера с живыми членами — модуль людей, этап 8). */`
