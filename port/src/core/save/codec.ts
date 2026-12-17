@@ -87,12 +87,12 @@ function barMsg(io: Io, v?: BarMsg): BarMsg {
   const type = io.u8(v?.type);
   io.check(type <= 5, `неизвестный тип сообщения ${type}`);
   const flag = type !== 0 ? io.u8(v?.flag, X) : 0;
-  const day = io.u32(v?.day);
-  const kind = io.u8(v?.kind, X);
+  const left = io.u32(v?.left);
+  const history = io.u8(v?.history, X);
   const text = msgString(io, v?.text);
   const sizes = MSG_EXTRA[type] ?? [];
   const extra = list(io, sizes.length, v?.extra, (x, i) => sizes[i] === 1 ? io.u8(x, X) : io.u32(x, X));
-  return { type, flag, day, kind, text, extra };
+  return { type, flag, left, history, text, extra };
 }
 
 // ---------------------------------------------------------------- люди
@@ -293,7 +293,7 @@ export function province(io: Io, v?: Province): Province {
   p.enterPositions = list(io, en, v?.enterPositions, x => enterPosition(io, x));
   p.unk40a30 = io.u8(v?.unk40a30, X);
   p.underAttack = io.u8(v?.underAttack, X);
-  p.unk40aa8 = io.u32(v?.unk40aa8, X);
+  p.msgCount = io.u32(v?.msgCount, X);
   p.owner = io.u8(v?.owner);
   p.viewX = io.u32(v?.viewX); p.viewY = io.u32(v?.viewY); p.enterView = io.u32(v?.enterView);
   p.lastEmulateDay = io.u32(v?.lastEmulateDay); p.lastEatDay = io.u32(v?.lastEatDay); p.birthAccumulator = io.u32(v?.birthAccumulator);
@@ -378,13 +378,13 @@ function realmColl<T>(io: Io, want: readonly string[], v: Coll<T> | undefined, i
 
 function realm(io: Io, h: Shape, v?: Realm): Realm {
   const mb = v?.msgBar;
-  const letterButton = io.u8(mb?.letterButton, X), unkB0 = io.u32(mb?.unkB0, X), unkB4 = io.u8(mb?.unkB4, X);
+  const letterButton = io.u8(mb?.letterButton, X), current = io.u32(mb?.current, X), newLetter = io.u8(mb?.newLetter, X);
   const lists = list(io, 2, mb?.lists, l => {
     const n = io.u32(l?.length, S);
     io.check(n < 10000, `msgBar: n ${n}`);
     return list(io, n, l, x => barMsg(io, x));
   });
-  const r: Partial<Realm> = { msgBar: { letterButton, unkB0, unkB4, lists } };
+  const r: Partial<Realm> = { msgBar: { letterButton, current, newLetter, lists } };
   r.spellStat = io.bytes(SPELLSTAT_SIZE, v?.spellStat, 'opaque');
   r.campaignDir = msgString(io, v?.campaignDir);
   r.unk5c0 = io.u32(v?.unk5c0, X);

@@ -10,4 +10,5 @@ export * from './credits.ts';
 export * from './shell.ts';
 export * from './realm/map.ts';
 export * from './realm/realm.ts';
+export * from './realm/letter.ts';
 export * from './saveload/saveload.ts';

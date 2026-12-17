@@ -46,6 +46,7 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.fb63.config.ts', // этапа 63 (ролик в классике 1:1; точечный прогон спеков 61/62/63)
   'playwright.privacy64.config.ts', // этапа 64 (privacy.html на дев-сервере)
   'playwright.fb66.config.ts', // этапа 66 (поля экрана итогов боя; точечный прогон спеков 60/62/66)
+  'playwright.re68.config.ts', // этапа 68 (сообщения на Realm; точечный прогон своего спека)
   'playwright.hk69.config.ts', // этапа 69 (клавиши g / u)
   'playwright.hk69k.config.ts', // этапа 69 (остальные клавиши, пачка 1)
   'playwright.hk69x.config.ts', // этапа 69 (остальные клавиши, пачка 2: x, Backspace)

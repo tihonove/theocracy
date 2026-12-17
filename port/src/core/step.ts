@@ -37,6 +37,7 @@ import { addDays } from './calendar.ts';
 import { aiManaOnProvinceEnter } from './newgame.ts';
 import { placeEntryMen, placeVoidMen, type EnterHooks } from './placemen.ts';
 import { realmGameEnd } from './gameend.ts';
+import { realmMsgAge, realmMsgPost, realmMsgRead } from './msgbar.ts';
 
 /** Племена с ИИ державы: 0…7 кроме игрока (FUN_081f94a0: `bVar7 < 8`). */
 export const AI_TRIBES = 8; // число: FUN_081f94a0, цикл bVar7 < 8
@@ -134,6 +135,9 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
     case 'timeLock': lockRealm(s, ctx); return;
     case 'timeUnlock': unlockRealm(s, ctx); return;
     case 'timeScale': setMsPerDay(s, msPerDayForScale(clampTimeScale(c.value)), ctx); return;
+    case 'realmMsgPost': realmMsgPost(s, c.msg); return; // этап 68: очередь полосы Realm (core/msgbar.ts)
+    case 'realmMsgAge': realmMsgAge(s, c.by); return;
+    case 'realmMsgRead': realmMsgRead(s, c.province); return;
     case 'speedKey': { // FUN_081f9390
       const v = Math.trunc(c.value);
       if (!timerLocked(s.timer)) {
