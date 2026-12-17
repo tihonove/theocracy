@@ -24,6 +24,9 @@ const squad = (page: Page): Promise<number[]> => page.evaluate(h => {
   const l = (window as never as Theo).theo.game!.state.save.game.realm.provinces.items[25]!.men[0]!; // число: провинция, племя
   return (l.groups.find(g => g.leader.index === h)?.members ?? []).map(m => m.index).sort((a, b) => a - b);
 }, HERO);
+/** Выделение дошло до партии: «труба» разобрана кадром провинции (manSelect), панель показывает новых выделенных
+ *  (AppSession: труба пуста, selShown = null) — как у оригинала, клавиша кнопки в том же кадре, что цифра, нажала бы кнопку старой панели. */
+const selDone = (page: Page) => expect.poll(() => page.evaluate(() => { const t = (window as never as { theo: { selShown: unknown; pipe: unknown[] } }).theo; return t.selShown === null && !t.pipe.length; })).toBe(true);
 const prov = (page: Page) => page.evaluate(() => { const p = (window as never as Theo).theo.shell.prov!; return { sel: [...p.selectedMen].sort((a, b) => a - b), open: !!p.panels?.side.open }; });
 
 let tsg = '';
@@ -58,11 +61,13 @@ for (const mode of ['classic', 'web'] as const) {
     await expect.poll(async () => (await prov(page)).open).toBe(true);
     await page.keyboard.press('1');
     await expect.poll(async () => (await prov(page)).sel.length).toBe(5); // число: герой + 4 бойца
+    await selDone(page);
     const men = (await prov(page)).sel.filter(i => i !== HERO);
     await page.keyboard.press('g');
     await expect.poll(() => squad(page)).toEqual(men);
     await page.keyboard.press('2');
     await expect.poll(async () => (await prov(page)).sel).toEqual([HERO]);
+    await selDone(page);
     await page.keyboard.press('u');
     await expect.poll(() => squad(page)).toEqual([]);
     expect(errors).toEqual([]);

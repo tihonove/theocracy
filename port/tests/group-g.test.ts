@@ -128,12 +128,17 @@ describe('страница игры: состояние → Load → 25 → на
     expect(squads(app)[g.driver]).toEqual([]);
   }, 120_000);
 
-  it('панель скрыта (пробел): g не действует — кнопок скрытой панели нет (как прочие клавиши кнопок панели, этап 24) ❓', async () => {
+  it('панель скрыта: g и u действуют — клавиши кнопок скрытой панели работают (ProcessTree без проверки видимости, этап 69)', async () => {
+    const { set1 } = g69Singles(await fresh());
     const app = await enter(await build('g69-singles'));
     expect(app.shell.prov!.panels!.side.open).toBe(false); // после входа панель скрыта
     await press(app, D('1'));
     expect(app.shell.prov!.panels!.side.open).toBe(false);
     await press(app, K('g'));
+    expect(squads(app)[G69_HERO]).toEqual(sorted(set1.filter(i => i !== G69_HERO)));
+    await press(app, D('2'));
+    await press(app, K('u'));
     expect(squads(app)[G69_HERO]).toEqual([]);
+    expect(app.shell.prov!.panels!.side.open).toBe(false); // панель так и не показалась
   }, 120_000);
 });
