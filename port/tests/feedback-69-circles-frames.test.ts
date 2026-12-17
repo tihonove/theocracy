@@ -1,5 +1,5 @@
-// Этап 69, замечание 37: тусклые кружки членов отряда против кадров эталона (запись x69-circles,
-// stages/69-hotkeys/src/circles_oracle.py; кадры — work/69-hotkeys/circles/*.png, манифест stages/69-hotkeys/out/manifest-circles.sha256;
+// Этап 69, замечание 37: тусклые кружки членов отряда против кадров эталона (записи x69-circles и x69-extra,
+// stages/69-hotkeys/src/circles_oracle.py и x69_oracle.py; кадры — work/69-hotkeys/circles/*.png, манифест stages/69-hotkeys/out/manifest-circles.sha256;
 // клетки, отряды и выделение каждого кадра — из памяти эталона, tests/data/feedback-69-circles.json).
 // Состояние: новая партия → вход в 25 (как province-new этапа 6), затем клетки, действие, отряды племени 0 и камера — как в
 // памяти эталона в момент кадра; выделены — у кого +0xf8 бит 0x80. Сверка — tests/lib/province-frames.ts verdict (позы
@@ -22,10 +22,14 @@ const D = JSON.parse(readFileSync(new URL('./data/feedback-69-circles.json', imp
 const HOME = 25, TRIBE = 0; // число: провинция и племя игрока
 const DIR = join(workDir(), '69-hotkeys/circles');
 const png = (n: string) => join(DIR, `${n}.png`);
-/** Остаток окна карты (без боковой панели) — прогон 2026-12-17. Без ветки отряда — lead-a 223, g-after 238 (тусклые кольца 11
- *  членов не нарисованы); с веткой — 56…58: lead-a и member-a — птица cBird у (310, 105), g-after — НЛО у (40, 545) (склейка verdict их не рисует, как
- *  province-new/near-a этапа 6); в рамках кружков отличий нет. */
-const MAP_RESIDUAL: Record<string, number> = { 'g-after': 58, none: 0, 'lead-a': 56, 'member-a': 56 }; // число: записанные остатки кадров
+/** Остаток окна карты (без боковой панели). Прогон 2026-12-17 04:13 (g-after, none, lead-a, member-a): без ветки отряда — lead-a
+ *  223, g-after 238 (тусклые кольца 11 членов не нарисованы); с веткой — 56…58: lead-a и member-a — птица cBird у (310, 105),
+ *  g-after — НЛО у (40, 545) (склейка verdict их не рисует, как province-new/near-a этапа 6); в рамках кружков отличий нет.
+ *  Прогон 2026-12-17 06:14 (x69_oracle.py: two, alone, lead-far): two — 0 (без ветки на 332 больше: кольца 22 членов двух
+ *  отрядов); alone — 80, птица cBird у (360, 240) (у командира без отряда кружок только свой, без ветки — то же); lead-far — 69:
+ *  командир 756 и член 759 шли во время снимка (x69_oracle.py: «двигались во время кадра [756, 759]»), дальний вид веткой не
+ *  меняется. */
+const MAP_RESIDUAL: Record<string, number> = { 'g-after': 58, none: 0, 'lead-a': 56, 'member-a': 56, two: 0, alone: 80, 'lead-far': 69 }; // число: записанные остатки кадров
 const SEL_OFF = { x: 12, y: 24 }, SEL_W = 24, SEL_H = 32; // число: select.raw 24×32 в центр − (0xc, 0x18) (cMan::Paint)
 
 /** Состояние кадра `name`: init → вход → клетки/действие/направление/отряды/камера из памяти эталона. */
@@ -74,8 +78,8 @@ describe('кружки отряда против кадров эталона x69
     }, 300_000); // число: подбор поз людей
   }
 
-  it('lead-a и g-after: в рамках select.raw членов отряда кадр порта = кадру эталона (кроме фигур соседей и НЛО)', async () => {
-    for (const name of ['lead-a', 'g-after']) {
+  it('lead-a, g-after, two: в рамках select.raw членов отряда кадр порта = кадру эталона (кроме фигур соседей и НЛО)', async () => {
+    for (const name of ['lead-a', 'g-after', 'two']) {
       const a = await screenOf(name);
       const { frame } = await verdict(a.sc, 'x69', name, png(name));
       const ref = decodePng(new Uint8Array(readFileSync(png(name))));
@@ -96,7 +100,7 @@ describe('кружки отряда против кадров эталона x69
 });
 
 it('запись x69-circles: кадры на месте и те же (sha256; иначе — stages/69-hotkeys/src/circles_oracle.py run)', () => {
-  expect(Object.keys(D.shots).sort()).toEqual(['g-after', 'lead-a', 'member-a', 'none']); // two, alone, lead-far — не сняты (эталон был занят; research-circles.md)
+  expect(Object.keys(D.shots).sort()).toEqual(['alone', 'g-after', 'lead-a', 'lead-far', 'member-a', 'none', 'two']); // two, alone, lead-far — x69_oracle.py
   for (const n of Object.keys(D.shots)) {
     expect(existsSync(png(n)), `нет ${png(n)}`).toBe(true);
     expect(createHash('sha256').update(readFileSync(png(n))).digest('hex'), `${n}.png — не тот кадр`).toBe(D.shots[n].sha256);

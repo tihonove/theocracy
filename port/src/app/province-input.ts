@@ -104,6 +104,8 @@ export interface ProvCamLike {
   view: Pt; viewId: ViewId; panel: boolean; selectedMen: number[]; selectedBuilding: number | null; input?: ProvInput;
   /** Ячейки набора SelectedMen с дырами (app/selection.ts); нет или не согласованы с selectedMen — по selectedMen. */
   selSlots?: SelSlots;
+  /** Счётчик Tab (cProvince +0x40e40; shell.ts ProvCam.tabIdx): SelectedMen.Add сбрасывает его (поле убирается). */
+  tabIdx?: number;
   /** Выезд боковой панели (этап 24): окно карты — 640 + сдвиг. */
   slide?: { off: number };
   /** Этап 53 (веб): ширина кадра провинции — окно карты на fw − 800 шире, край прокрутки — столбец fw − 1. Нет — 800. */
@@ -264,7 +266,7 @@ export function provMouseUpHit<T extends ProvCamLike>(c: T, p: Pt, button: numbe
   if (c.viewId === VIEW_MAP || i.mouse !== 0 || !i.drag) return { cam: withInput(c, x => ({ ...x, drag: null })), bldClick: false };
   const r = selRect(c, p)!, thr = c.viewId === VIEW_FAR ? DRAG_MIN_FAR : DRAG_MIN_NEAR;
   const add = (qualifier & SHIFT) !== 0, far = c.viewId === VIEW_FAR, prov = ctx.province, pose = { pose: combatPose, sight: ctx.sight };
-  let slots = selSlotsOf(c), bld = c.selectedBuilding, bldClick = false;
+  let slots = selSlotsOf(c), bld = c.selectedBuilding, bldClick = false, added = false; // added — был SelectedMen.Add (FUN_081c03f0: счётчик Tab := −1)
   // этап 40: команды «трубы» со звуком выбора (FUN_081de5d0: 0xb/0xd рамки, 0xf «снять» — всегда; 8/10 — если человек жив) 📖
   let cmds: number;
   if (r.w >= thr && r.h >= thr) {
@@ -274,6 +276,7 @@ export function provMouseUpHit<T extends ProvCamLike>(c: T, p: Pt, button: numbe
     const got = far ? menInSelectionFar(r, prov, ctx.playerTribe, pose) : menInSelection(r, prov, ctx.playerTribe, pose);
     if (!add) slots = [];
     for (const m of got) slots = selAdd(slots, m, prov);
+    added = got.length > 0;
   } else {
     // щелчок: человек под курсором (+0x40e44: ближний — рамка касты, дальний — FUN_081dd990) своего племени — команда 8
     // (Clear + Add), с Shift — 10 (снять, если выделен, иначе Add); иначе своя постройка в клетке карты под точкой
@@ -285,7 +288,7 @@ export function provMouseUpHit<T extends ProvCamLike>(c: T, p: Pt, button: numbe
     if (m && m.tribe === ctx.playerTribe) {
       // cProvince::vslot14 0x81d0f80: без Shift — vslot18 (команда 0xf, звук) и команда 8 (звук, если жив); с Shift — 10 (то же)
       cmds = (add ? 0 : 1) + (selAlive(m) ? 1 : 0);
-      if (selAlive(m)) slots = add ? (slots.includes(m.index) ? selRemove(slots, m.index) : selAdd(slots, m, prov)) : selSet([m], prov);
+      if (selAlive(m)) { added = !add || !slots.includes(m.index); slots = add ? (slots.includes(m.index) ? selRemove(slots, m.index) : selAdd(slots, m, prov)) : selSet([m], prov); }
       else if (!add) slots = [];
     } else {
       const bd = buildingAtMapCell(prov, nearClickCell(w));
@@ -296,7 +299,9 @@ export function provMouseUpHit<T extends ProvCamLike>(c: T, p: Pt, button: numbe
   }
   const men = selCompact(slots);
   const same = men.length === c.selectedMen.length && men.every((x, k) => x === c.selectedMen[k]);
-  return { cam: withInput({ ...c, selectedMen: same ? c.selectedMen : men, selSlots: slots, selectedBuilding: bld, selCmds: (c.selCmds ?? 0) + cmds }, x => ({ ...x, drag: null })), bldClick };
+  const cam = { ...c, selectedMen: same ? c.selectedMen : men, selSlots: slots, selectedBuilding: bld, selCmds: (c.selCmds ?? 0) + cmds };
+  if (added) delete cam.tabIdx;
+  return { cam: withInput(cam, x => ({ ...x, drag: null })), bldClick };
 }
 
 /** Клетка карты под точкой мира ближнего вида (FUN_081e0510, начало: клетка людей ⌊(8Y ± 5X)/160⌋, клетка карты — таблица

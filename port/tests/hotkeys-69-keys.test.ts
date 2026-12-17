@@ -1,10 +1,10 @@
-// Этап 69, «остальные клавиши, пачка 1» (stages/69-hotkeys/out/hotkeys.md, assumptions-keys.md): клавиши кнопок скрытой
+// Этап 69, «остальные клавиши, пачка 1» (stages/69-hotkeys/out/hotkeys.md, assumptions.md): клавиши кнопок скрытой
 // боковой панели; F9…F12, «=», «-» (панель строя); Tab / Return / f (камера к выделенным); h без кнопки; Ctrl + правый щелчок
 // (приказ без «forced»); Escape / Return в Diplomacy. Юниты (клавиша → действие) и цепочка страницы игры (AppSession, модули
 // игры): состояние каталога hk69-* / g69-* → Load → вход в 25 → набор (1 / 2) → клавиша → партия / камера.
 import { describe, expect, it } from 'vitest';
 import { AppSession, slotPath } from '../src/app/session.ts';
-import { forcedOff } from '../src/app/shell.ts';
+import { forcedOff, TAB_IDX_NONE } from '../src/app/shell.ts';
 import { cycleScroll, enterCell, focusCell, groupKeyOf, tabStep } from '../src/app/keygroups.ts';
 import { camWindow, type ProvInput } from '../src/app/province-input.ts';
 import { panelFired, panelInputRegions, panelsIdle } from '../src/app/panels.ts';
@@ -170,13 +170,14 @@ describe('страница игры: состояние → Load → 25 → на
     expect(app.shell.prov!.panels!.side.open).toBe(false);
   }, 120_000);
 
-  it('hk69-tab: 1 → Tab — к следующему (счётчик 1, 2, 3, 0), Return — к текущему, Ctrl + Tab — к предыдущему; скорость — FUN_081e74d0', async () => {
+  it('hk69-tab: 1 → счётчик −1 (Add); Tab — 0, 1, 2, 3, 0; Return — к текущему; Ctrl + Tab — к предыдущему; снова 1 — опять −1', async () => {
     const st = await build('hk69-tab'), set = hk69Spread(await fresh());
     const app = await enter(st);
     await press(app, D('1'));
     expect(sorted(app.shell.prov!.selectedMen)).toEqual(sorted(set));
+    expect(app.shell.prov!.tabIdx ?? TAB_IDX_NONE).toBe(-1); // число: FUN_081c03f0 — +0x5c := 0xffffffff ✅ x69_oracle.py cam-0
     const cells = () => app.shell.prov!.selectedMen.map(i => ({ x: man(app, i).x, y: man(app, i).y }));
-    for (const want of [1, 2, 3, 0]) { // число: n = 4 — по кругу
+    for (const want of [0, 1, 2, 3, 0]) { // число: n = 4 — по кругу, первый Tab — первый выделенный ✅ (cam-1: счётчик 0)
       const exp = scrollTo(app, cells()[want]!);
       expect(mvAfter(app, TAB)).toEqual(exp);
       expect(app.shell.prov!.tabIdx).toBe(want);
@@ -189,6 +190,10 @@ describe('страница игры: состояние → Load → 25 → на
     const back = scrollTo(app, cells()[3]!);
     expect(mvAfter(app, TAB, CTRL)).toEqual(back); // Ctrl + Tab — назад: 0 → n − 1
     expect(app.shell.prov!.tabIdx).toBe(3);
+    app.tick(FRAME);
+    await press(app, D('1')); // Clear + Add — счётчик снова −1: Return — к первому, Ctrl + Tab — к последнему
+    expect(app.shell.prov!.tabIdx ?? TAB_IDX_NONE).toBe(-1); // число: −1
+    expect(mvAfter(app, RET)).toEqual(scrollTo(app, cells()[0]!));
   }, 120_000);
 
   it('hk69-focus: 1 → f — к средней клетке четверых; выделение снято, выбрана постройка → f — к постройке; ничего — камера стоит', async () => {

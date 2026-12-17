@@ -1,6 +1,6 @@
 // Окно паузы провинции cPausePanel (этап 69: Backspace в провинции — FUN_081e2330 case 0x36, не сетевая игра → FUN_080ff010).
 // Чистый код. Источник — theocracy.real 📖 (FUN_080ff010 cProvince.c; статическая инициализация 0x811…: pause_btn, pause_title,
-// data/realm/panel/pausepanel.raw; cPausePanel.c, cVOResumeButt.c), кадром эталона не сверено ❓:
+// data/realm/panel/pausepanel.raw; cPausePanel.c, cVOResumeButt.c); ✅ кадр эталона x69_oracle.py pause.png — tests/hotkeys-69-pause-frame.test.ts:
 //   окно cVOBitmap pausepanel.raw (+0x74 = 1 — AMask), размер — картинки (DAT_085a6a80/84: 199×116), MoveToCenter (дважды) —
 //     по центру экрана (место из конструктора (0x84, 0x84) центровка переписывает);
 //   cTextBox (0, 0x23, ширина окна, 0x1e) — строка pause_title, big_black.mft, по центру (FUN_0816d6b0(…, 0));
