@@ -31,7 +31,8 @@ npx playwright test -c playwright.cloud67.config.ts     # e2e облака: де
 npx playwright test -c playwright.pages58.config.ts     # сайт под /theocracy/ (тяжёлый; блок облака — в полном пути Chromium)
 npm run check -- --maxWorkers=2                         # полный набор; покрытие облака ≥ 90 % строк — порог в vitest.config.ts
 ```
-Тесты облака на боевой сервер не ходят.
+Тесты облака на боевой сервер не ходят. Тесты на настоящих сохранениях человека (`~/workspace/theocracy/work/human-saves/`, не в
+git) — vitest «настоящие сохранения человека» и e2e «настоящее сохранение 2,66 МБ»; без каталога (CI) пропускаются.
 
 ## 4. Шаги для человека (настоящий Google)
 **Google Console** (проект с Client ID `936100227183-…`, «APIs & Services → Credentials → OAuth 2.0 Client ID»), раздел
