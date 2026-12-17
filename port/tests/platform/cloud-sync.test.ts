@@ -463,7 +463,7 @@ describe('части клиента', () => {
     ok.remove('a'); expect(ok.get('a')).toBeNull();
     const broken = webKv({ getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('full'); }, removeItem: () => { throw new Error('no'); } });
     broken.set('a', '1'); expect(broken.get('a')).toBe('1'); broken.remove('a'); expect(broken.get('a')).toBeNull();
-    const none = webKv(undefined);
+    const none = webKv(null);
     none.set('k', 'v'); expect(none.get('k')).toBe('v');
     // битое содержимое — как будто входа нет
     const kv = memoryKv({ [CLOUD_KEYS.session]: '{', [CLOUD_KEYS.sync]: '[' });

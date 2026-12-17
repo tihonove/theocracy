@@ -16,8 +16,8 @@ export function memoryKv(init: Record<string, string> = {}): KeyValue & { data: 
 
 interface StorageLike { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 
-/** Над localStorage страницы (или переданным Storage); ошибки хранилища — в запасную память. */
-export function webKv(storage: StorageLike | undefined = (globalThis as { localStorage?: StorageLike }).localStorage): KeyValue {
+/** Над localStorage страницы (или переданным Storage; null — нет хранилища); ошибки хранилища — в запасную память. */
+export function webKv(storage: StorageLike | null = (globalThis as { localStorage?: StorageLike }).localStorage ?? null): KeyValue {
   const mem = memoryKv();
   return {
     get(k) { try { return storage?.getItem(k) ?? mem.get(k); } catch { return mem.get(k); } },
