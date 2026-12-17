@@ -53,7 +53,7 @@ import { ghostFiles, VIEW_MAP, type Ghost } from '../view/province/index.ts';
 import { combatFiles, combatPose } from './combat-view.ts';
 import { hasDragon } from './dragon-view.ts';
 import { hasPunt } from './punt-view.ts';
-import { fogEyes, spellFiles, ufoSprites } from './magic-view.ts';
+import { fogEyes, manSpellLooks, spellFiles, ufoSprites } from './magic-view.ts';
 import { ordersAt, type OrderCtx } from './combat-orders.ts';
 import { battleStatOf } from './combat-stat.ts';
 import {
@@ -1317,7 +1317,8 @@ export class AppSession {
     const mo = objectivesEnabled(this.game.state, this.game.runner.modules, i); // этап 12: кнопка целей (FUN_0820f1f0)
     return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, ...this.wideOf(c), top: { ...sc.top, view: c.viewId, pressed, battle: battleBlinkOn(c.battle, provinceFrames(this.game.state)), ...(mo ? { disabled: new Set<string>() } : {}) },
       bar: f => paintMsgBar(f, this.res, this.msgBar), // этап 24: полоса сообщений (предупреждения cWarningMsg)
-      people: { ...sc.people, selected: new Set(this.shownProv(c).selectedMen), pose: combatPose, sight: this.sightOf(sc) }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: ufoSprites(sc.province, undefined, this.sightOf(sc)), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
+      people: { ...sc.people, selected: new Set(this.shownProv(c).selectedMen), pose: combatPose, sight: this.sightOf(sc), spell: manSpellLooks(sc.province, this.params) }, // этап 71: эффект заклинания на людях
+       fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: ufoSprites(sc.province, undefined, this.sightOf(sc)), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
   }
 
   /** Этап 32, кусок Б: окно построений TeamHandler (FUN_08180230 — свой экран): вид и строка полосы под курсором. */
