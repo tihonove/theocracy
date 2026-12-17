@@ -353,6 +353,4 @@
 - `port/src/view/panels/realm/trade.ts` — `*  команды cUCMDTrade(subject), cUCMDTrade(destination), cUnitCMDLast) — заготовка ❓ имя; исполнит этап 10. */`
 - `port/src/view/panels/realm/trade.ts` — `const ptr = (v: number) => v - 1; // указатель на провинцию в .tsg — номер + 1, 0 — нет ❓ (✅ кадр unit-click2: 1 → provincename_0)`
 - `port/src/view/panels/realm/trade.ts` — `const k = { x: r.x + KNOB.x, y: r.y + KNOB.y, w: kw, h: kh }; // ❓ положение бегунка при прокрутке ≠ 0 не разобрано (cVOSlider::Notify)`
-- `port/src/view/panels/windows/pause.ts` — `// data/realm/panel/pausepanel.raw; cPausePanel.c, cVOResumeButt.c), кадром эталона не сверено ❓:`
-- `port/src/view/panels/windows/pause.ts` — `//     0x24), после — средняя прежних L/R (у порта не приглушается ❓ — out/differences.md этапа 69).`
 <!-- ❓ в коде: конец -->
