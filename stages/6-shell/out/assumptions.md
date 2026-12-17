@@ -199,7 +199,6 @@
 - `port/src/app/province-input.ts` — `// с карты (вид 2) ближний/дальний — по точке на пергаменте (радар +0x13c…+0x150, не разобран ❓): камера та же`
 - `port/src/app/province-input.ts` — `* радару — не разобран ❓) — камера та же. ✅ эталон c2 этапа 13: «Set View 1», «Change View to 1 from 2», «Coord1 0;3714»,`
 - `port/src/app/session.ts` — `/** Провинция, в которой наполнялась труба (вход в другую — остаток отброшен, app/pipe.ts pipeOnEnter ❓). */`
-- `port/src/app/session.ts` — `/** Полоса Realm (сам cRealm — cVOProvMsgBar, FUN_081fc4b0): сообщений Realm порт в неё не кладёт ❓, только подсказку. */`
 - `port/src/app/session.ts` — `// полоса: Process 0x40, затем подсказка фокуса (цикл FUN_081a67a0: курсор сдвинулся или сообщений нет) ❓ порядок — как провинция`
 - `port/src/app/session.ts` — `/** Этап 50 (п. 12): новая партия (старт, загрузка) — остаток трубы прошлой отброшен ❓ (у оригинала труба глобальная и её`
 - `port/src/app/session.ts` — `// FUN_081f93f0) 📖, точная цепочка вызовов ❓`
@@ -209,6 +208,7 @@
 - `port/src/app/session.ts` — `// её поставленной постройке командой setEducation (экономика: educate) — в следующем такте ❓`
 - `port/src/app/session.ts` — `/** Ввод окна конца партии: Ok (Return) — в главное меню ❓ (у оригинала после кода 0/1 — не разобрано; код 2 — FUN_08145920,`
 - `port/src/app/shell.ts` — `*  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */`
+- `port/src/app/shell.ts` — `*  порт не передаёт (полей в командах нет) ❓ — assumptions-keys.md. */`
 - `port/src/app/shell.ts` — `*  ограничителя кадра (Realm FUN_081a67a0, Province Info) 📖, у порта — кадр оболочки (такт приложения, кадр браузера) ❓`
 - `port/src/app/shell.ts` — `const live = new Map(pc.province.men.flatMap(menOf).map(m => [m.index, m])); // в постройке — остаётся (снимает только смерть ❓)`
 - `port/src/app/video-cues.ts` — `//   • звук ролика — канал микшера cVolume(100, 100) из 256 под мастером Soundfx (п. 9 📖 ❓);`

@@ -45,13 +45,15 @@ const AT = { x: 0, y: 0x89 }; // число: cVOSelectedMan в панели лю
 export const FORMATION_AT = { x: AT.x, y: AT.y + 0xff }; // число: FUN_080c7f40 — FUN_080de8d0(+0x498, {0, 0xff, 0xa0, 0xa0})
 export const FKER = 'data/panel/fker.raw';
 const P = (n: string) => `data/panel/${n}.raw`;
-/** Кнопки панели строя (FUN_080de8d0): место, картинки, сообщение, код трубы (Notify 0x80df470). */
+export const FORMATION_KEY_F9 = 0x2e; // число: eKeyCode F9 — клавиша переключателя строя 1 (FUN_080de8d0 +0x314)
+/** Кнопки панели строя (FUN_080de8d0): место, картинки, сообщение, код трубы (Notify 0x80df470), горячая клавиша (+0xbc). */
 export const FORMATION_BUTTONS = [
-  { id: 'form-j', x: 0x53, y: 0xf, img: P('j'), pressedImg: P('jb'), msg: 4, code: 0x31, turn: 'j' as const }, // число: (0x53, 0xf), сообщение 4, труба 0x31
-  { id: 'form-b', x: 0x21, y: 0xf, img: P('b'), pressedImg: P('bb'), msg: 5, code: 0x32, turn: 'b' as const }, // число: (0x21, 0xf), 5, 0x32
+  { id: 'form-j', x: 0x53, y: 0xf, img: P('j'), pressedImg: P('jb'), msg: 4, code: 0x31, turn: 'j' as const, hotkey: 0x44 }, // число: (0x53, 0xf), сообщение 4, труба 0x31; клавиша «=» (+0x134 = 0x44, этап 69)
+  { id: 'form-b', x: 0x21, y: 0xf, img: P('b'), pressedImg: P('bb'), msg: 5, code: 0x32, turn: 'b' as const, hotkey: 0x43 }, // число: (0x21, 0xf), 5, 0x32; клавиша «-» (+0x224 = 0x43, этап 69)
 ] as const;
 export const FORMATION_SWITCHES = [8, 0x2d, 0x52, 0x77].map((x, i) => ({ // число: x переключателей (FUN_080de8d0), y 0x45
   id: `form-${i}`, x, y: 0x45, img: P(`${i + 1}gombk`), pressedImg: P(`${i + 1}gombb`), msg: 9 + i, code: 0x2f, // число: сообщения 9…0xc, труба 0x2f
+  hotkey: FORMATION_KEY_F9 + i, // этап 69: F9…F12 (+0x314 / +0x404 / +0x4f4 / +0x5e4 = 0x2e…0x31, модификатор 0)
 }));
 export const FORMATION_FILES: readonly string[] = [FKER, ...FORMATION_BUTTONS.flatMap(b => [b.img, b.pressedImg]), ...FORMATION_SWITCHES.flatMap(b => [b.img, b.pressedImg])];
 
@@ -60,13 +62,13 @@ export function formationElements(m: Man): Element[] {
   const o = FORMATION_AT;
   const out: Element[] = [{ kind: 'image', x: o.x, y: o.y, img: FKER, mode: 'key' }];
   for (const b of FORMATION_BUTTONS) {
-    out.push({ kind: 'button', id: b.id, x: o.x + b.x, y: o.y + b.y, img: b.img, pressedImg: b.pressedImg, msg: b.msg,
+    out.push({ kind: 'button', id: b.id, x: o.x + b.x, y: o.y + b.y, img: b.img, pressedImg: b.pressedImg, msg: b.msg, hotkey: b.hotkey,
       command: c => ({ type: 'formation', tribe: c.tribe, province: c.province, man: m.index, turn: b.turn, code: b.code }),
       help: c => c.res.str(b.turn === 'j' ? 'HTLE_TurnRight45degree' : 'HTLE_TurnLeft45degree') }); // этап 24, кусок В2: FUN_080de8d0 +0xc8 (j — вправо) / +0x1b8 (b — влево)
   }
   FORMATION_SWITCHES.forEach((s, i) => {
     const on = m.unk1bc === i; // FUN_080df830: нажат строй Man+0x1bc
-    out.push({ kind: 'button', id: s.id, x: o.x + s.x, y: o.y + s.y, img: on ? s.pressedImg : s.img, pressedImg: s.pressedImg, msg: s.msg,
+    out.push({ kind: 'button', id: s.id, x: o.x + s.x, y: o.y + s.y, img: on ? s.pressedImg : s.img, pressedImg: s.pressedImg, msg: s.msg, hotkey: s.hotkey,
       command: c => ({ type: 'formation', tribe: c.tribe, province: c.province, man: m.index, formation: i, code: s.code }),
       help: c => c.res.str(`HTLE_Formation${i + 1}`) }); // этап 24, кусок В2: FUN_080de8d0 +0x2a8 / +0x398 / +0x488 / +0x578
   });

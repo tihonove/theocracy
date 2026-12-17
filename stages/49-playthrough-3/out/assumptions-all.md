@@ -88,7 +88,7 @@
 
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
-| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 150 | 44 | 26 |
+| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 148 | 44 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 100 | 9 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 129 | 54 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 155 | 44 | 43 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1637 | 649 | 676 |
+| **всего** | 46 документов | 1635 | 649 | 676 |
 
 <a id="этап-5-core"></a>
 
@@ -333,7 +333,6 @@
 - `port/src/core/save/types.ts` — `tail?: number;               // u16 только S4, S6 ❓`
 - `port/src/core/save/types.ts` — `export interface MissionTimer { day: number; flags: number[] /* 3 × u8 ❓ */; extra: number[] /* Spain +4, S5_0 +1, S7_0 +2 байт ❓ */ }`
 - `port/src/core/save/types.ts` — `export interface Mission { day: number; flags: number[] /* 5 × u8 ❓ */; extra: number[] /* WallChecker +1 ❓ */ }`
-- `port/src/core/save/types.ts` — `kind: number;                // u8 ❓`
 - `port/src/core/save/types.ts` — `unk5c0: number;              // u32 ❓ (счётчик осад, structs.md cProvince+0x40a31)`
 - `port/src/core/save/types.ts` — `unk5c4: number[];            // 3 × u8 ❓`
 - `port/src/core/save/types.ts` — `unk838: number;              // u32 ❓`
@@ -342,7 +341,6 @@
 - `port/src/core/save/types.ts` — `storageLimit: number[];      // 7 × u32 +0x40f4c ❓ «Storage Limit» по ресурсам`
 - `port/src/core/save/types.ts` — `unk40a30: number;            // u8 ❓`
 - `port/src/core/save/types.ts` — `underAttack: number;         // u8 +0x40a31 ❓`
-- `port/src/core/save/types.ts` — `unk40aa8: number;            // u32 ❓`
 - `port/src/core/save/types.ts` — `voidPosReason: number;       // u8 → +0xfc ❓ (int в объекте: 0 родился, 1 из Realm, 2 из здания, 3 нет)`
 - `port/src/core/save/types.ts` — `unk100: number;              // u16 +0x100 ❓ хэндл`
 - `port/src/core/save/types.ts` — `patrol: number[];            // u8 +0x189, u8, 16 байт (+0x18b, +0x194) 📖 патруль между двумя точками ❓ раскладка`
@@ -622,7 +620,6 @@
 - `port/src/app/province-input.ts` — `// с карты (вид 2) ближний/дальний — по точке на пергаменте (радар +0x13c…+0x150, не разобран ❓): камера та же`
 - `port/src/app/province-input.ts` — `* радару — не разобран ❓) — камера та же. ✅ эталон c2 этапа 13: «Set View 1», «Change View to 1 from 2», «Coord1 0;3714»,`
 - `port/src/app/session.ts` — `/** Провинция, в которой наполнялась труба (вход в другую — остаток отброшен, app/pipe.ts pipeOnEnter ❓). */`
-- `port/src/app/session.ts` — `/** Полоса Realm (сам cRealm — cVOProvMsgBar, FUN_081fc4b0): сообщений Realm порт в неё не кладёт ❓, только подсказку. */`
 - `port/src/app/session.ts` — `// полоса: Process 0x40, затем подсказка фокуса (цикл FUN_081a67a0: курсор сдвинулся или сообщений нет) ❓ порядок — как провинция`
 - `port/src/app/session.ts` — `/** Этап 50 (п. 12): новая партия (старт, загрузка) — остаток трубы прошлой отброшен ❓ (у оригинала труба глобальная и её`
 - `port/src/app/session.ts` — `// FUN_081f93f0) 📖, точная цепочка вызовов ❓`
@@ -632,6 +629,7 @@
 - `port/src/app/session.ts` — `// её поставленной постройке командой setEducation (экономика: educate) — в следующем такте ❓`
 - `port/src/app/session.ts` — `/** Ввод окна конца партии: Ok (Return) — в главное меню ❓ (у оригинала после кода 0/1 — не разобрано; код 2 — FUN_08145920,`
 - `port/src/app/shell.ts` — `*  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */`
+- `port/src/app/shell.ts` — `*  порт не передаёт (полей в командах нет) ❓ — assumptions-keys.md. */`
 - `port/src/app/shell.ts` — `*  ограничителя кадра (Realm FUN_081a67a0, Province Info) 📖, у порта — кадр оболочки (такт приложения, кадр браузера) ❓`
 - `port/src/app/shell.ts` — `const live = new Map(pc.province.men.flatMap(menOf).map(m => [m.index, m])); // в постройке — остаётся (снимает только смерть ❓)`
 - `port/src/app/video-cues.ts` — `//   • звук ролика — канал микшера cVolume(100, 100) из 256 под мастером Soundfx (п. 9 📖 ❓);`

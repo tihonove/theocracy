@@ -29,9 +29,9 @@ import { slideFrame, slideToggle, type SideSlide, type SlideSound } from './side
 import { FOOTPRINTS } from '../economy/index.ts';
 import { selAlive, selCompact, selPrune, selSlotsOf, type SelSlots } from './selection.ts';
 import { keySelect, keySelectOf, provKeyRoute } from './keysel.ts';
-import { cycleScroll, cycleStep, groupKeyOf, recallSlots, relayoutCommands, sameCasteSlots, workersSlots } from './keygroups.ts';
+import { cycleScroll, cycleStep, enterCell, focusCell, groupKeyOf, recallSlots, relayoutCommands, sameCasteSlots, tabStep, workersSlots } from './keygroups.ts';
 import { TEAM_KEY, teamCloseSelection, teamInput, teamOpen, teamViewOf, type TeamWin } from './teamhandler.ts';
-import { panelRegions, sidePanelOf } from '../view/panels/index.ts';
+import { MAN_BUTTONS, panelRegions, sidePanelOf } from '../view/panels/index.ts';
 import { teamPanel } from '../view/panels/windows/index.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, realmPanelsRepeat, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
@@ -170,7 +170,11 @@ export function regionsOf(s: ShellState, lay: ShellLayouts, hit?: ShellHit): Reg
     return cx ? shiftRegions(rs, () => cx) : rs;
   }
   if (s.screen === 'realm' && s.realmPanels && realmPanelOpen(s.realmPanels)) { const rc = hit?.realmPanels?.(); return rc ? realmPanelRegions(s.realmPanels, rc) ?? [] : []; }
-  if (s.screen === 'realm') return lay.realm.map(b => ({ id: b.id, rect: b.rect, hotkey: REALM_HOTKEYS[b.id] ?? 0, hotkeyQualifier: 0 }));
+  if (s.screen === 'realm') {
+    const letter = hit?.letter?.() ?? null; // этап 68: кнопка письма — ребёнок полосы, пока видна (клавиша l, +0xbc — допущение этапа 68)
+    return [...lay.realm.map(b => ({ id: b.id, rect: b.rect, hotkey: REALM_HOTKEYS[b.id] ?? 0, hotkeyQualifier: 0 })),
+      ...(letter ? [{ id: 'letter', rect: letter, hotkey: LETTER_HOTKEY, hotkeyQualifier: 0 }] : [])];
+  }
   if (s.screen === 'load' || s.screen === 'save') {
     const sl = lay.saveLoad;
     if (s.saveName !== null) return [{ id: 'name-ok', rect: sl.nameOk, hotkey: KEY_ENTER }, { id: 'name-cancel', rect: sl.nameCancel, hotkey: KEY_ESCAPE }];
@@ -201,6 +205,7 @@ const KEY_ESCAPE = PROV_ESCAPE;
  *  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */
 export const REALM_SPEED_KEYS: Readonly<Record<number, number>> = { 0xd: 1, 0x19: 0x32, 0x18: 0x64 }; // число: eKeyCode → значение (push 1 / 0x32 / 0x64)
 const KEY_ENTER = 0x48; // число: eKeyCode Return (KeyTableConvert)
+const LETTER_HOTKEY = 0x17; // число: eKeyCode l — кнопка письма (этап 68; view/panels/realm/msghist.ts MSGHIST_HOTKEY)
 const RIGHT = 2; // число: правая кнопка мыши (MouseEvent.button)
 
 /** Что оболочке нужно знать о карте Realm (провинция под точкой) — даёт приложение (вид по маске карты). */
@@ -231,6 +236,8 @@ export interface ShellHit {
   /** Код места постройки «в руке» в клетке (cBuilding::vslot5 0x81b3900 — DAT_0865a120; 0 — можно; этап 24, кусок Г). Нет —
    *  проверяет только экономика в такте. */
   placeError?(type: number, cell: { x: number; y: number }): number;
+  /** Этап 68: кнопка письма полосы Realm (cVOLetterButton) — прямоугольник, если видна; null — нет. */
+  letter?(): { x: number; y: number; w: number; h: number } | null;
 }
 
 function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState {
@@ -250,6 +257,16 @@ export const KEY_MISSION_OBJECTIVES = 0x18; // число: eKeyCode m (KeyTableC
 /** Партия сама вышла из провинции (этап 8: конец боя — FUN_081d85d0, флаг +0x40aad): экран Realm; окно итогов остаётся. */
 export function shellToRealm(s: ShellState, cursorFrames: number): ShellState {
   return { ...goto(s, 'realm', cursorFrames), province: null, prov: null, windows: s.windows?.battleStat ? { battleStat: s.windows.battleStat } : undefined };
+}
+
+const CTRL_QUALIFIER = 4; // число: бит Ctrl квалификатора cIntuition +0xb0 (SetQualifierState 0x8d590)
+/** Этап 69: правый щелчок с левым Ctrl — приказ без «forced» (FUN_081e0510, событие 2: байт +0xb «идти» 0x12 / «в здание» 0x1a,
+ *  +5 «атаковать» 0x1e = левый Ctrl не нажат — Intuition +0x75) 📖. Байт «левый Shift не нажат» (+0xc / +6) и «подобрать» 0x19
+ *  порт не передаёт (полей в командах нет) ❓ — assumptions-keys.md. */
+export function forcedOff(c: Command, e: { qualifier?: number; lctrl?: boolean }): Command {
+  const lctrl = e.lctrl ?? !!((e.qualifier ?? 0) & CTRL_QUALIFIER);
+  if (!lctrl || (c.type !== 'manMove' && c.type !== 'manToBuilding' && c.type !== 'manAttack')) return c;
+  return { ...c, flag: false } as Command;
 }
 
 /** Событие ввода → новое состояние и действия. */
@@ -285,6 +302,8 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     st.realmPanels = rr.state;
     actions.push(...rr.actions);
     if (rr.actions.some(a => a.type === 'quitGame')) st = goto(st, 'menu', cursorFrames); // Yes окна выхода cVOExit
+    const ent = rr.actions.find(a => a.type === 'enterProvince'); // этап 68: строка Message History — вход в свою провинцию
+    if (ent && ent.type === 'enterProvince') { st = goto(st, 'game', cursorFrames); st.province = ent.province; }
     if (rr.handled) return { state: st, actions };
   }
   // Realm: правый клик по провинции — вход (сценарий play этапа 0 ✅; cBigMap::vslot2 → FUN_081a9500(…, 1)): только в свою без
@@ -384,6 +403,17 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
           const mv = c && cycleScroll(c.cell, st.prov.view, camWindow(st.prov), st.prov.viewId !== 0, NEAR, FAR);
           if (c) st.prov = { ...st.prov, tabIdx: c.idx, ...(mv ? { input: { ...(st.prov.input ?? provInputIdle()), mv } } : {}) };
         }
+        else if (gk.kind === 'tab' || gk.kind === 'enter' || gk.kind === 'focus') { // этап 69: Tab (FUN_081bfe80), Return (FUN_081bfd00), f (FUN_081c4790) → FUN_081e74d0
+          const idx = st.prov.tabIdx ?? 0;
+          const t = gk.kind === 'tab' ? tabStep(pc.province, pc.playerTribe, cur, idx) : null;
+          const cell = gk.kind === 'tab' ? t?.cell ?? null : gk.kind === 'enter' ? enterCell(pc.province, pc.playerTribe, cur, idx)
+            : focusCell(pc.province, pc.playerTribe, cur, st.prov.selectedBuilding);
+          const mv = cell && cycleScroll(cell, st.prov.view, camWindow(st.prov), st.prov.viewId !== 0, NEAR, FAR);
+          st.prov = { ...st.prov, ...(t ? { tabIdx: t.idx } : {}), ...(mv ? { input: { ...(st.prov.input ?? provInputIdle()), mv } } : {}) };
+        }
+        else if (gk.kind === 'hold') { // этап 69: h — FUN_081e2330 case 0x13: «труба» 0x16 (FUN_081c3640) всем выделенным, без кнопки (и вместе с ней)
+          if (selCompact(cur).length) actions.push({ type: 'command', command: { type: 'menOrder', ...base, men: selCompact(cur), order: 'holdpos', code: MAN_BUTTONS.holdpos.code } });
+        }
         if (next) {
           st.prov = { ...st.prov, selSlots: next, selectedMen: selCompact(next) };
           pn = selectionChanged(pn, null, true);
@@ -402,7 +432,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     else if (e.kind === 'keyup') st.prov = provKeyUp(st.prov, e.code);
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.input?.mouse === MOUSE_PATROL && ph && !covered(e.x, e.y) && inMapWindow(e, camWindow(st.prov))) { const c = patrolCommandAt(st.prov, e, { tribe: ph.ctx.tribe, province: ph.ctx.province }); if (c) { actions.push({ type: 'command', command: c, pipe: true }); st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: 0 } }; } } // mouseState := 0 (LAB_081e107a) // этап 16, В1: patrol
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.viewId !== VIEW_MAP && !covered(e.x, e.y)
-      && inMapWindow(e, camWindow(st.prov))) { for (const c of hit?.orders?.(st.prov, e.x, e.y) ?? []) actions.push({ type: 'command', command: c, pipe: true }); } // этап 8: приказ; этап 24 (кусок Е): и в дальнем виде (FUN_081e0510 событие 2: вид < 2); этап 33: только в окне карты (FUN_081e76a0 — верхняя и нижняя полосы не карта)
+      && inMapWindow(e, camWindow(st.prov))) { for (const c of hit?.orders?.(st.prov, e.x, e.y) ?? []) actions.push({ type: 'command', command: forcedOff(c, e), pipe: true }); } // этап 8: приказ; этап 24 (кусок Е): и в дальнем виде (FUN_081e0510 событие 2: вид < 2); этап 33: только в окне карты (FUN_081e76a0 — верхняя и нижняя полосы не карта)
     else if (e.kind === 'down' && e.button === 0 && !s.buttons.focus && !covered(e.x, e.y) && ph && pn.placing !== null && !pn.choosing && (st.prov.input?.mouse ?? 0) === 0 // этап 31, Г2: выбор касты — mouseState 0
       && st.prov.viewId !== VIEW_MAP && inMapWindow(e, camWindow(st.prov))) {
       // постройка «в руке» (mouseState 5): щелчок по карте — на нажатие, в ближнем и дальнем виде (FUN_081e0510, событие 0, case 5:

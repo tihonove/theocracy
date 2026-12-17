@@ -23,6 +23,7 @@ import { selAdd, selCompact, type SelSlots } from './selection.ts';
 
 const DIGIT_FIRST = 2, DIGITS = 10; // число: eKeyCode 2…11 — цифры 1…9, 0 (KeyTableConvert); набор = код − 2
 const KEY_I = 0x14, KEY_SPACE = 0x51, KEY_D = 0xf, KEY_TAB = 0x45, KEY_BACKSLASH = 0x4c; // число: eKeyCode (KeyTableConvert: i, пробел, d, Tab, обратная косая черта)
+const KEY_RETURN = 0x48, KEY_F = 0x11, KEY_H = 0x13; // число: eKeyCode (KeyTableConvert: Return, f, h) — этап 69, FUN_081e2330 case 0x48 / 0x11 / 0x13
 const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing — не живой (FUN_081d0b30: +0x11c ≠ 2, ≠ 10)
 
 export type GroupKey =
@@ -33,7 +34,11 @@ export type GroupKey =
   | { kind: 'sameCaste' }
   | { kind: 'kill' }
   | { kind: 'cycle' }
-  | { kind: 'relayout' };
+  | { kind: 'relayout' }
+  | { kind: 'tab' }
+  | { kind: 'enter' }
+  | { kind: 'focus' }
+  | { kind: 'hold' };
 
 /** Что делает клавиша с квалификатором (null — не клавиша групп). */
 export function groupKeyOf(code: number, qualifier: number): GroupKey | null {
@@ -50,6 +55,12 @@ export function groupKeyOf(code: number, qualifier: number): GroupKey | null {
     if (code === KEY_TAB) return { kind: 'cycle' };
   }
   if (route === 'plain' && code === KEY_BACKSLASH) return { kind: 'relayout' };
+  // этап 69 (FUN_081e2330, без Alt/Ctrl; Shift не проверяется): Tab — вперёд по выделенным (FUN_081bfe80), Return — к текущему
+  // (FUN_081bfd00), f — к среднему выделенных / выбранной постройке (FUN_081c4790), h — «труба» 0x16 всем выделенным
+  if (route === 'plain' && code === KEY_TAB) return { kind: 'tab' };
+  if (route === 'plain' && code === KEY_RETURN) return { kind: 'enter' };
+  if (route === 'plain' && code === KEY_F) return { kind: 'focus' };
+  if (route === 'plain' && code === KEY_H) return { kind: 'hold' };
   // этап 34 (замечание 5): FUN_081e2330 (без Alt/Ctrl, до switch): eKeyCode 2…11 — cProvince::vslot18 («труба» 0xf, Clear
   // выделения FUN_081c0840), затем FUN_081d0e20 — набор (как Alt + цифра): выделены ровно члены набора. Shift не проверяется.
   if (route === 'plain' && digit >= 0) return { kind: 'pick', set: digit };
@@ -105,6 +116,47 @@ export function cycleStep(p: Province, tribe: number, slots: readonly (number | 
   if (i < 0) i = sel.length - 1;
   const m = menOf(p.men[tribe] ?? { groups: [], singles: [] }).find(x => x.index === sel[i]);
   return m ? { idx: i, cell: { x: m.x, y: m.y } } : { idx: i, cell: { x: -1, y: -1 } };
+}
+
+/** Tab, шаг 1 — FUN_081bfe80(cProvince +0x40de4) 📖: выделенных нет — (−1, −1), счётчик не меняется; иначе счётчик (+0x40e40)
+ *  := счётчик + 1, не меньше числа выделенных (сравнение без знака) — 0; человек — idx-й из непустых ячеек (selCompact). */
+export function tabStep(p: Province, tribe: number, slots: readonly (number | null)[], idx: number): { idx: number; cell: { x: number; y: number } } | null {
+  const sel = selCompact(slots);
+  if (!sel.length) return null;
+  let i = idx + 1;
+  if (i < 0 || i >= sel.length) i = 0;
+  const m = menOf(p.men[tribe] ?? { groups: [], singles: [] }).find(x => x.index === sel[i]);
+  return m ? { idx: i, cell: { x: m.x, y: m.y } } : { idx: i, cell: { x: -1, y: -1 } };
+}
+
+/** Return — FUN_081bfd00 📖: выделенных нет — ничего (null); счётчик Tab в [0, n) — его человек, иначе первый; счётчик не
+ *  меняется. Итог — клетка человека (+0xeb, +0xed). */
+export function enterCell(p: Province, tribe: number, slots: readonly (number | null)[], idx: number): { x: number; y: number } | null {
+  const sel = selCompact(slots);
+  if (!sel.length) return null;
+  const i = idx >= 0 && idx < sel.length ? idx : 0;
+  const m = menOf(p.men[tribe] ?? { groups: [], singles: [] }).find(x => x.index === sel[i]);
+  return m ? { x: m.x, y: m.y } : null;
+}
+
+const BLD_CELL = 3, BLD_HALF_SHIFT = 2; // число: FUN_081e2330 case 0x11 — x·3, (((w + h) >> 2) + y)·3
+/** f — FUN_081e2330 case 0x11 📖: FUN_081c4790 — средняя клетка выделенных (сумма +0xeb / +0xed, деление C на число
+ *  выделенных); никого (или ровно (0, 0)) — выбранная постройка (+0x1039d): (x·3, ((w + h) >> 2) + y)·3) по полям +0x98…+0xa4;
+ *  нет и её — null (камера стоит). */
+export function focusCell(p: Province, tribe: number, slots: readonly (number | null)[], building: number | null): { x: number; y: number } | null {
+  const all = menOf(p.men[tribe] ?? { groups: [], singles: [] });
+  const men = selCompact(slots).map(i => all.find(m => m.index === i)).filter((m): m is Man => !!m);
+  let x = 0, y = 0;
+  if (men.length) {
+    for (const m of men) { x += m.x; y += m.y; }
+    x = Math.trunc(x / men.length); y = Math.trunc(y / men.length);
+  }
+  if (x === 0 && y === 0) {
+    const b = building === null ? undefined : p.buildings.find(q => q.index === building);
+    if (!b) return null;
+    x = b.x * BLD_CELL; y = (((b.w + b.h) >>> BLD_HALF_SHIFT) + b.y) * BLD_CELL;
+  }
+  return x === 0 && y === 0 ? null : { x, y };
 }
 
 const TAB_PX_X = 0x10, TAB_PX_Y = 10; // число: FUN_081e2120 case 0x45 — (X − (c − 1))·0x10, (X + c − 1)·10

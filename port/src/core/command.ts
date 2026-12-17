@@ -28,6 +28,13 @@ export interface CoreCommands {
    *  у оригинала она живёт в самой cProvince (+0x40dc0/+0x40dc4 положение, +0x40dd0 вид, +0x400f9 боковая панель) и при
    *  следующем входе та же ✅ этап 30 (c3: prespell.tsg после визита — камера визита; второй вход — без смены камеры). */
   leaveProvince: { camera?: { x: number; y: number; view: number; panel: boolean } };
+  /** Этап 68: сообщение в полосу Realm (FUN_08069f40 → FUN_0818d720; core/msgbar.ts). Готовое сообщение (текст, тип, поля) даёт
+   *  оболочка по событию realmMessage / economyMessage (app/realm-msg.ts): локали и интервала 60 с симуляция не знает. */
+  realmMsgPost: { msg: import('./save/index.ts').BarMsg };
+  /** Этап 68: Process полосы Realm (0x818c640): часы сообщений прошли `by` — убрать истёкшие и прочитанные (core/msgbar.ts). */
+  realmMsgAge: { by: number };
+  /** Этап 68: FUN_0818d5f0 — сообщения провинции прочитаны (выход из неё в Realm, FUN_081fa470). */
+  realmMsgRead: { province: number };
 }
 
 /** Действия племени — те, что доступны игроку; их же отдаёт ИИ. ЗАГОТОВКИ: поля уточняют этапы 6–11
