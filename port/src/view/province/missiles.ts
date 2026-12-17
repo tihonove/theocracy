@@ -31,6 +31,9 @@ export interface MissileSprite {
   /** Рисовать, только если клетка карты под точкой в карте и видна (u32 [4] & 0x1fff ≠ 0 — счётчик глаз) — как
    *  cMapAnim::vslot3 (anim.ts paintMapAnims); у звёзд Stars1 (cSpell_Stars1::vslot9 0x8266fa0, этап 71). */
   onCell?: boolean;
+  /** Точка проверки клетки (`onCell`), если не точка рисования: у Moon1 — цель (+0x361, +0x365 − 15), а рисуется — posX/posY
+   *  (cSpell_Moon1::vslot9 0x8262120, этап 71). */
+  cellAt?: { x: number; y: number };
 }
 
 /** Клетка карты под точкой мира в карте и видна (cSpell_Stars1::vslot9 0x8266fa0: клетка людей ⌊(8y ± 5x)/0xa0⌋ → клетка
@@ -49,7 +52,7 @@ export function onVisibleCell(x: number, y: number, grid: Grid | undefined, vis:
 export function paintMissiles(f: Frame, res: Resources, list: readonly MissileSprite[], view: Pt, win: Rect, grid?: Grid, vis?: Visibility): void {
   for (const u of list) {
     if (!res.has(u.file)) continue;
-    if (u.onCell && !onVisibleCell(u.x, u.y, grid, vis)) continue;
+    if (u.onCell && !onVisibleCell((u.cellAt ?? u).x, (u.cellAt ?? u).y, grid, vis)) continue;
     const sx = u.x - view.x + win.x, sy = u.y - view.y + win.y;
     if (u.file.endsWith('.raw')) { const img = res.image(u.file); blit(f, img, sx, sy, img.pal, 'key', win); continue; }
     const s = res.sprite(u.file), fr = s.sprite.frames[u.frame];

@@ -13,8 +13,8 @@ describe('Stars3: два спрайта (vslot9 0x8268cc0)', () => {
   it('фаза 2: stars3b ключом, затем stars3s сложением — в той же точке; кадр по модулю числа кадров своего файла', () => {
     const f = 47; // число: кадр объекта больше числа кадров (30) — по модулю
     expect(spellSprites(vortex(PHASE.act, f))).toEqual([
-      { file: 'data/spell/stars3b.sp0', frame: f % spriteFrames('stars3b').length, x: 300, y: 200, pal: 'data/spell/stars3b.raw', mode: 'key' },
-      { file: 'data/spell/stars3s.sp0', frame: f % spriteFrames('stars3s').length, x: 300, y: 200, pal: 'data/spell/stars3s.raw', mode: 'add' },
+      { file: 'data/spell/stars3b.sp0', frame: f % spriteFrames('stars3b').length, x: 300, y: 200, pal: 'data/spell/stars3b.raw', mode: 'key', onCell: true }, // этап 71: проверка клетки карты под вихрем (vslot9) 📖
+      { file: 'data/spell/stars3s.sp0', frame: f % spriteFrames('stars3s').length, x: 300, y: 200, pal: 'data/spell/stars3s.raw', mode: 'add', onCell: true },
     ]);
   });
   it('другие фазы — ничего (vslot9: +0x3c4 ≠ 2 → выход)', () => {

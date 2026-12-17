@@ -648,7 +648,8 @@ def scene(name, reprep=False):
         meta['globLoad'] = s.mem.glob()
         tr = MagicTracer(s.mem)
         s.to_province()
-        sh = Shooter(s, lambda: any(u['no'] == STARS1_NO for u in (tr.last_spells() if tr else [])))
+        no = sc.get('no', STARS1_NO)   # этап 71, пачка S: скриншоты, пока жив объект своего класса
+        sh = Shooter(s, lambda: any(u['no'] == no for u in (tr.last_spells() if tr else [])))
         c.ev('province')
         sc['act'](c, tr)
         s.live('sleep 0.5')
@@ -802,7 +803,7 @@ def slice_():
 def manifest():
     lines = []
     for p in sorted(OUT.rglob('*')):
-        if p.is_file() and '/in/' not in str(p):
+        if p.is_file() and '/in/' not in str(p) and 'no' not in SCENES.get(p.relative_to(OUT).parts[0], {}):   # пачка S — manifest-spells.txt
             lines.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(MAIN / "work")}')
     (REPO / 'stages/71-feedback-15/out/manifest-40.txt').write_text('\n'.join(lines) + '\n')
     log(len(lines), 'файлов')
@@ -811,9 +812,10 @@ def manifest():
 def check():
     """Сверить work/27-verify-magic/spells/ с out/manifest-magic.sha256: нет файла / другой sha256 / файл вне манифеста."""
     want = {}
-    for line in (REPO / 'stages/71-feedback-15/out/manifest-40.txt').read_text().splitlines():
-        h, path = line.split('  ', 1)
-        want[path] = h
+    for mf in ('manifest-40.txt', 'manifest-spells.txt'):   # пачка S (сцены <сцена>r) — свой манифест
+        for line in (REPO / 'stages/71-feedback-15/out' / mf).read_text().splitlines():
+            h, path = line.split('  ', 1)
+            want[path] = h
     bad = []
     for path, h in want.items():
         p = MAIN / 'work' / path
@@ -827,7 +829,19 @@ def check():
     return not bad
 
 
+SCENES27 = SCENES   # сцены этапа 27 (выше) — их приказы для повторов пачки S
+
+
+def _rep27(name, no):
+    """Этап 71, пачка S: повтор сцены этапа 27 (старт и приказы те же) со скриншотами, пока жив объект класса `no`."""
+    b = SCENES27[name]
+    return dict(base=b['base'], start27=name, act=b['act'], no=no,
+                desc=f'Этап 71, пачка S: повтор {name} этапа 27 со скриншотами (класс {no}) — ' + b['desc'])
+
+
 SCENES = {
+    **{f'{n}r': _rep27(n, no) for n, no in (('sun6', 6), ('stars5', 17), ('stars6', 18), ('moon6', 12), ('nature1', 19),
+                                             ('sun2', 2), ('moon1', 7), ('vampire1', 31))},
     'stars1r': dict(base='stars', start27='stars1', act=act_guard_n(3),
                     desc='Этап 71: повтор stars1 этапа 27 (охрана, 3 всадника прижаты) с записью звёзд и скриншотами'),
     'stars1x3': dict(base='stars', start27='stars1', act=act_stars_x3(2, 3),
