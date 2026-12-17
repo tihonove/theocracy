@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { decodePng } from '@loaders/node/pngread.ts';
 import {
   BAR_MSG, loadGame, msgCurrent, NO_CURRENT, readSave, realmMsgAge, realmMsgPost, realmMsgRead, realmMsgUnitGone, writeSave, type BarMsg,
-  type GameState, timerLocked,
+  type GameState, newGame, saveGame, timerLocked, TIME_SCALE_MAX,
 } from '../src/core/index.ts';
 import { AppSession } from '../src/app/session.ts';
 import { regionsOf, shellToRealm, type ShellHit } from '../src/app/shell.ts';
@@ -234,6 +234,38 @@ describe.skipIf(!HAS)('оболочка: поток сообщений, окно
     expect(lines.map(l => l.text).join('')).toBe(long);
     expect(lines[1]!.text.startsWith(' ')).toBe(true); // причуда FUN_082d41a0: следующая строка — с пробела разрыва
     expect(wrapLines(font, 'x'.repeat(200), 458).length).toBeGreaterThan(1); // без пробела — не зацикливается
+  });
+});
+
+describe.skipIf(!HAS)('живой путь: событие такта → очередь (без ручного realmMsgPost)', () => {
+  it('новая партия из init.dat, время пущено: экономика сама даёт сообщения — текст english.sdb, счётчик, кнопка письма, мерцание', { timeout: 120_000 }, async () => {
+    // миссии — заглушка: окно брифинга первой миссии держит партию (свой цикл), к сообщениям оно не относится
+    const app = await AppSession.open(diskFiles(), 'economy=original,combat=original,magic=original,realm=original', REGISTRY);
+    await app.res.load([LOCALE_SDB]);
+    app.startGame(saveGame(newGame(gameFile('data/campaign/init.dat')))); await app.settled(); // как startProphecy (core/newgame.ts)
+    app.shell = shellToRealm(app.shell, app.frames);
+    app.tick(0); await app.settled(); app.tick(0);
+    const st = () => app.game!.state;
+    expect(st().save.game.realm.msgBar.lists[0], 'в начале очередь пуста').toHaveLength(0);
+    app.game!.runner.send({ type: 'timeScale', value: TIME_SCALE_MAX });
+    app.game!.runner.send({ type: 'resume' });
+    const player = st().save.game.playerTribe;
+    let seen: BarMsg | undefined, count = 0, button = 0, lit = false;
+    for (let i = 0; i < 6000 && !seen; i++) { // число: кадров Realm (~100 с) — с запасом до первого сообщения провинции игрока
+      app.tick(16_667);
+      const r = st().save.game.realm;
+      seen = r.msgBar.lists[0]!.find(m => m.type === BAR_MSG.prov && r.provinces.items[m.extra[1]!]!.owner === player);
+      if (seen) { count = r.provinces.items[seen.extra[1]!]!.msgCount; button = r.msgBar.letterButton; lit = !!app.realmView()!.provinces[seen.extra[1]!]!.highlight; }
+    }
+    expect(seen, 'сообщение о провинции игрока пришло само').toBeDefined();
+    // первое сообщение у эталона — то же: «Halls of Freedom: Unemployed workers» ✅ (research.md §2, журнал e68-realm)
+    expect(seen!.extra[1]).toBe(PROV);
+    expect(seen!.text).toBe(sprintf(app.res.str(MSG_KINDS[5]!.key), [app.res.str(`provincename_${PROV}`)])); // число: код 5 — message_manrest
+    expect(seen!.text).toBe('Halls of Freedom: Unemployed workers');
+    expect(seen!.history).toBe(1);
+    expect(count, 'счётчик провинции > 0').toBeGreaterThan(0);
+    expect(button, 'кнопка письма').toBe(1);
+    expect(lit, 'провинция мерцает').toBe(true);
   });
 });
 
