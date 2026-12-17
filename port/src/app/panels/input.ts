@@ -97,10 +97,14 @@ export function panelUi(p: PanelsState, sel: { selectedMen: readonly number[]; s
 export function panelInputRegions(p: PanelsState, c: PanelCtx, panels: SidePanels, off = 0, fw = SCREEN_W): Region[] {
   if (p.storage) return panelRegions(storagePanel(p.storage), c); // верхнее окно — ему ввод
   if (p.info) return panelRegions(INFO_PANEL, c);
-  const sp = sidePanelOf(p.side, panels);
-  if (!sp) return [];
-  const rs = panelRegions(sp, c);
-  return off ? rs.map(r => ({ ...r, rect: { ...r.rect, x: r.rect.x + off } })).filter(r => r.rect.x < fw) : rs;
+  const rs = panelRegions(panels[p.side.child], c);
+  // этап 69: скрытая (или уехавшая за край) панель — только горячие клавиши её кнопок, без места на экране. Клавишу кнопке
+  // отдаёт cVObject::ProcessTree (libmvos 0x8cb80) по маске событий +0x54, без проверки видимости; cVOAButton::Process
+  // (0x472f0, событие 8) смотрит только код +0xbc, модификатор +0xc0 и блокировку +0xb5; скрытие панели (FUN_080bf160) —
+  // флаги выезда, из дерева панель не снимается (cVOSidePanel::vslot2 0x80fd1e0) 📖
+  const keysOnly = (r: Region): Region => ({ ...r, rect: { x: r.rect.x, y: r.rect.y, w: 0, h: 0 } });
+  if (!p.side.open) return rs.filter(r => r.hotkey).map(keysOnly);
+  return off ? rs.map(r => ({ ...r, rect: { ...r.rect, x: r.rect.x + off } })).flatMap(r => (r.rect.x < fw ? [r] : r.hotkey ? [keysOnly(r)] : [])) : rs;
 }
 
 /** Точка занята панелью (клик не идёт на карту). */
@@ -129,7 +133,7 @@ export function panelRightUp(p: PanelsState, c: PanelCtx, panels: SidePanels, x:
 /** Сработала кнопка панели (id элемента) → новое состояние и команды ядра. n — шаг ящика cVOValueBox за кадр разгона
  *  зажатой стрелки (этап 38, М2: app/shell.ts shellBoxFrame); щелчок — 1. */
 export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: string, n = 1): PanelResult {
-  const panel = p.storage ? storagePanel(p.storage) : p.info ? INFO_PANEL : sidePanelOf(p.side, panels);
+  const panel = p.storage ? storagePanel(p.storage) : p.info ? INFO_PANEL : panels[p.side.child]; // этап 69: и скрытой панели — по горячей клавише
   const a = panel ? panelAction(panel, c, id, n) : null;
   if (!a) return { state: p, commands: [] };
   let s = p;

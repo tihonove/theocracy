@@ -34,8 +34,8 @@
 - Запись g / u на эталоне (`src/g_oracle.py`: состояния g69-* → Load → 25 → 1, g при скрытой панели → пробел → 1, g → 2, u;
   подчинённые — из памяти игры, cMan +0xc) **не снята**: эталон был занят полным e2e и полным check другой сессии.
   Повторить: `cd port && node ../stages/69-hotkeys/src/g_saves.ts && cd .. && python3 -I stages/69-hotkeys/src/g_oracle.py`
-  → `~/workspace/theocracy/work/69-hotkeys/oracle-g/<id>/result.json`. Открытый вопрос — действует ли g при скрытой панели
-  (см. `assumptions-g.md`). Всё остальное — 📖 по коду.
+  → `~/workspace/theocracy/work/69-hotkeys/oracle-g/<id>/result.json`. Действует ли g при скрытой панели — по коду
+  оригинала да (📖, `assumptions-g.md`); порт исправлен (этап 69, пачка 1). Всё остальное — 📖 по коду.
 
 ## Порт: было → стало
 - Было: кнопка GROUP/UNGROUP панели группы (`port/src/view/panels/province/men.ts`, `groupButton`) без `hotkey` — g и u
@@ -43,6 +43,8 @@
   в оригинале (CanFormSquad, AddInferior с пределом, FUN_081c5500).
 - Стало: `hotkey: KEY_GROUP (0x12)` у GROUP, `KEY_UNGROUP (0x20)` у UNGROUP (`men.ts`). Модификатор — 0 (Shift/Alt/Ctrl + g
   кнопку не жмут; Alt + u — по-прежнему выбор рабов по касте, `app/keysel.ts`).
+- Этап 69, пачка 1: клавиши кнопок **скрытой** боковой панели работают, как у оригинала (`app/panels/input.ts
+  panelInputRegions` / `panelFired`, `assumptions-g.md`). До этого g после входа в провинцию (панель скрыта) молчала.
 - Классика и веб-режим — одна цепочка (KeyboardEvent → eKeyCode по месту клавиши, этап 34): русская раскладка «п»/«г» = g/u.
 
 ## Проверки
