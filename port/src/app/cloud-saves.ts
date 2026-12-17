@@ -54,6 +54,7 @@ export function shortTime(iso: string | null): string {
 }
 
 const btn = (act: string, text: string, slot?: number) => `<button type="button" data-act="${act}"${slot === undefined ? '' : ` data-slot="${slot}"`}>${text}</button>`;
+// размер — несжатый (как файл .tsg): у конфликта версия облака скачана и распакована для сравнения (sync.ts)
 const version = (v: { label: string | null; size: number }, when: string | null) =>
   `«${esc(v.label ?? 'без имени')}», ${formatBytes(v.size)}, ${shortTime(when)}`;
 
@@ -68,7 +69,11 @@ function issueHtml(i: SlotIssue): string {
     return `<li data-slot="${i.slot}" class="cloud-deleted">Слот ${n}: <b>удалён в облаке</b> (на другом устройстве); здесь он остался: ${here}. ` +
       `${btn('keep', 'Отправить заново', i.slot)}</li>`;
   }
-  return `<li data-slot="${i.slot}" class="cloud-big">Слот ${n}: сохранение больше предела облака — хранится только здесь (${here}).</li>`;
+  if (i.kind === 'broken') {
+    return `<li data-slot="${i.slot}" class="cloud-broken">Слот ${n}: <b>в облаке повреждён</b> (не распаковывается); здесь: ${here}. ` +
+      `${btn('keep', 'Заменить моей', i.slot)}</li>`;
+  }
+  return `<li data-slot="${i.slot}" class="cloud-big">Слот ${n}: сохранение даже сжатым больше предела облака — хранится только здесь (${here}).</li>`;
 }
 
 /** Разметка блока «Облачные сохранения» по состоянию синхронизации; gis — что с кнопкой Google (идёт загрузка, ошибка). */

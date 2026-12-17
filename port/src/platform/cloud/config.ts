@@ -17,6 +17,8 @@ export interface CloudConfig {
   requestTimeoutMs: number;
   /** Сверка при открытии окна Load — не чаще, чем раз в столько мс (после сохранения и при входе — всегда). */
   loadSyncMinMs: number;
+  /** Предел слота после распаковки gzip из облака, байт (защита от «бомбы»; сохранения человека — до 2,7 МБ). */
+  maxUnpackedBytes: number;
 }
 
 /** Боевой сервер этапа 65 и Client ID из api.md §2. */
@@ -29,6 +31,7 @@ export const CLOUD_DEFAULTS: CloudConfig = {
   retryMaxMs: 5 * 60_000,
   requestTimeoutMs: 30_000,
   loadSyncMinMs: 15_000,
+  maxUnpackedBytes: 64 * 1024 * 1024,
 };
 
 /** Настройки из переменных сборки (import.meta.env): VITE_CLOUD_API, VITE_GOOGLE_CLIENT_ID; пусто — боевые. */

@@ -23,6 +23,7 @@ import { REPO_URL } from '../src/platform/site.ts';
 import { GAME_MANIFEST_FILE } from '../src/platform/upload.ts';
 import { MUSIC_MANIFEST_FILE, type MusicManifestJson } from '../src/platform/music.ts';
 import { VIDEO_CLIPS } from '../src/platform/video/manifest.ts';
+import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
 import { privacyProblems } from './lib/privacy.ts';
 
 const BASE = '/theocracy/';
@@ -121,6 +122,16 @@ describe('сборка для GitHub Pages (build:pages)', () => {
     // строки «/game/», «/music/», «/lab-work/» от корня сайта (вне подпути): только musicDir локальной копии (platform/cache.ts —
     // признак ключа дорожки в кэше режима server, не адрес запроса); адреса запросов строятся от BASE_URL
     expect([...js.matchAll(/\w*:?["'`]\/(?:game|music|lab-work|video)\//g)].map(m => m[0])).toEqual(['musicDir:`/music/']); // этап 61: и /video/
+  });
+
+  it('этап 67: облако — боевой адрес и Client ID из config.ts; локальных адресов и отладочного входа нет; блок #cloud', () => {
+    expect(process.env.VITE_CLOUD_API ?? '', 'VITE_CLOUD_API в окружении сборки сайта').toBe('');
+    const js = files.filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8')).join('\n');
+    expect(js).toContain(CLOUD_DEFAULTS.api);
+    expect(js).toContain(CLOUD_DEFAULTS.clientId);
+    expect(js).toContain(CLOUD_DEFAULTS.gisUrl);
+    for (const bad of ['localhost:5192', '127.0.0.1:5193', 'VITE_CLOUD_DEV_IDP', 'Отладочный вход', '/token?sub=']) expect(js, bad).not.toContain(bad);
+    expect(readFileSync(join(out, 'index.html'), 'utf8')).toContain('<div id="cloud" hidden>');
   });
 });
 

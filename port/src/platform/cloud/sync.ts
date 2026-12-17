@@ -13,13 +13,19 @@
 //  - сбои (сеть, 5xx, 507, 429) — слот остаётся dirty, повтор с нарастающей задержкой (429 — не раньше Retry-After), при
 //    событии online и при следующем сохранении; 413 — слот помечен «слишком большой», пока байты не сменятся;
 //  - 401 — забыть токен, «войдите снова»; локальные сохранения не трогаются;
-//  - без токена — ни одного запроса.
+//  - без токена — ни одного запроса;
+//  - сжатие (pack.ts): в облако уходит gzip (предел сервера — на сжатый размер), из облака gzip распознаётся по сигнатуре и
+//    распаковывается, несжатое (записанное клиентом до сжатия) берётся как есть. Всё остальное — sha256 базовой копии, «те же
+//    байты», резерв, запись в локальное хранилище — только на несжатых байтах; сжатое в локальные слоты не попадает. Слот,
+//    который в облаке не распаковался, — пометка «повреждён в облаке», локальное не трогается. Локальный слот в gzip (его мог
+//    скачать открытый клиент без сжатия) при сверке распаковывается на месте.
 // Платформа не знает игры: слоты — номера 0…count−1, байты и метка (метку даёт LocalSlots — слой app).
 
 import { sha256Hex } from '../files.ts';
-import { CloudApi, CloudError, type FetchFn, type Limits, type PutCondition, type SlotMeta } from './api.ts';
+import { CloudApi, CloudError, type FetchFn, type Limits, type PutCondition, type SlotData, type SlotMeta } from './api.ts';
 import { CLOUD_KEYS, type CloudConfig } from './config.ts';
 import type { KeyValue } from './kv.ts';
+import { isGzip, pack, PackError, unpack } from './pack.ts';
 
 /** Локальные слоты (слой app: хранилище сохранений порта). write — без отправки в облако. */
 export interface LocalSlots {
@@ -48,15 +54,17 @@ interface SlotRec {
   savedAt?: string | null;
   /** Когда сохранён резерв слота (null — резерва нет). */
   backupAt?: string | null;
-  /** sha256 байтов, на которые сервер ответил 413: их не отправляем снова. */
+  /** sha256 (несжатых) байтов, на которые сервер ответил 413: их не отправляем снова. */
   tooLarge?: string | null;
 }
 interface SyncFile { userId: string; lastSync: string | null; slots: SlotRec[] }
 interface Session { token: string; userId: string }
 
-export type IssueKind = 'conflict' | 'deleted' | 'too_large';
+export type IssueKind = 'conflict' | 'deleted' | 'too_large' | 'broken';
 export interface LocalInfo { size: number; label: string | null; savedAt: string | null }
-/** Слот, который требует внимания игрока: конфликт версий, удалён в облаке, слишком большой. */
+/** Слот, который требует внимания игрока: конфликт версий, удалён в облаке, слишком большой (и сжатым), повреждён в облаке
+ *  (не распаковался). cloud.size у конфликта — несжатый размер (версия облака скачана для сравнения); у «повреждён» — сжатый,
+ *  как его знает сервер. */
 export interface SlotIssue { slot: number; kind: IssueKind; local: LocalInfo | null; cloud: SlotMeta | null }
 
 export interface CloudStatus {
@@ -273,19 +281,19 @@ export class CloudSync {
     let n = 0;
     try {
       for (; n < this.slots.count; n++) {
-        const rec = f.slots[n], local = await this.slots.read(n);
+        const rec = f.slots[n], local = await this.readLocal(n);
         const hash = local ? await sha256Hex(local) : null;
         const dirty = local !== undefined && hash !== rec.hash;
         const c = cloud.get(n);
         if (c) {
-          if (!local) await this.download(n, f);
-          else if (c.version === rec.base) { if (dirty) await this.push(n, f, local, hash!, { ifMatch: c.version }, issues); }
-          else if (!dirty) await this.download(n, f);
-          else {
-            // облако изменилось, а локальная копия тоже: те же байты (сохранение уже там) — принять версию, иначе конфликт
-            const d = await this.api.read(n);
-            if (d && sameBytes(d.bytes, local)) { rec.base = d.version; rec.hash = hash; }
-            else issues.set(n, this.issue(n, d ? 'conflict' : 'deleted', local, rec, d ? { slot: n, size: d.bytes.length, version: d.version, label: d.label, updatedAt: d.updatedAt ?? c.updatedAt } : null));
+          try {
+            if (!local) await this.download(n, f);
+            else if (c.version === rec.base) { if (dirty) await this.push(n, f, local, hash!, { ifMatch: c.version }, issues); }
+            else if (!dirty) await this.download(n, f);
+            else await this.reconcile(n, rec, local, hash!, issues, c); // облако изменилось, а локальная копия тоже
+          } catch (e) {
+            if (!(e instanceof PackError)) throw e;
+            issues.set(n, this.issue(n, 'broken', local, rec, c)); // в облаке не распаковалось: локальное не тронуто
           }
         } else if (rec.base !== null) {
           if (local) issues.set(n, this.issue(n, 'deleted', local, rec, null)); // удалён на другом устройстве: локальный не трогаем
@@ -305,22 +313,56 @@ export class CloudSync {
     return { slot: n, kind, cloud, local: local ? { size: local.length, label: this.slots.label(local), savedAt: rec.savedAt ?? null } : null };
   }
 
+  /** Локальный слот; в gzip (скачан клиентом без сжатия) — распаковать и записать на место несжатым. Не распаковался — как есть. */
+  private async readLocal(n: number): Promise<Uint8Array | undefined> {
+    const b = await this.slots.read(n);
+    if (!b || !isGzip(b)) return b;
+    let raw: Uint8Array;
+    try { raw = await unpack(b, this.cfg.maxUnpackedBytes); } catch (e) { if (e instanceof PackError) return b; throw e; }
+    await this.slots.write(n, raw);
+    this.onDownloaded(n);
+    return raw;
+  }
+
+  /** Слот из облака, несжатый; пуст — null; не распаковался — PackError. */
+  private async cloudRead(n: number): Promise<SlotData | null> {
+    const d = await this.api.read(n);
+    return d && { ...d, bytes: await unpack(d.bytes, this.cfg.maxUnpackedBytes) };
+  }
+
+  /** Облако не совпадает с базовой копией, локальная изменена: те же (несжатые) байты — принять версию облака, иначе конфликт
+   *  (размер облачной версии — несжатый), пусто — «удалён». Не распаковалось — PackError. */
+  private async reconcile(n: number, rec: SlotRec, local: Uint8Array, hash: string, issues: Map<number, SlotIssue>, seen: SlotMeta): Promise<void> {
+    const d = await this.cloudRead(n);
+    if (d && sameBytes(d.bytes, local)) { rec.base = d.version; rec.hash = hash; rec.tooLarge = null; return; }
+    issues.set(n, this.issue(n, d ? 'conflict' : 'deleted', local, rec,
+      d ? { slot: n, size: d.bytes.length, version: d.version, label: d.label, updatedAt: d.updatedAt ?? seen.updatedAt } : null));
+  }
+
   private async push(n: number, f: SyncFile, local: Uint8Array, hash: string, cond: PutCondition, issues: Map<number, SlotIssue>): Promise<void> {
     const rec = f.slots[n];
-    if (rec.tooLarge === hash || (this.limits && local.length > this.limits.maxSlotBytes)) { issues.set(n, this.issue(n, 'too_large', local, rec, null)); return; }
+    if (rec.tooLarge === hash) { issues.set(n, this.issue(n, 'too_large', local, rec, null)); return; }
+    const body = await pack(local);
+    if (this.limits && body.length > this.limits.maxSlotBytes) { issues.set(n, this.issue(n, 'too_large', local, rec, null)); return; }
     try {
-      const m = await this.api.write(n, local, this.slots.label(local), cond);
+      const m = await this.api.write(n, body, this.slots.label(local), cond);
       rec.base = m.version; rec.hash = hash; rec.tooLarge = null;
     } catch (e) {
       if (!(e instanceof CloudError)) throw e;
-      if (e.code === 'version_mismatch') issues.set(n, this.issue(n, e.slot ? 'conflict' : 'deleted', local, rec, e.slot ?? null));
+      if (e.code === 'version_mismatch' && e.slot) {
+        // облако изменилось: скачать и сравнить несжатое (сжатые байты разных клиентов не сравнимы)
+        try { await this.reconcile(n, rec, local, hash, issues, e.slot); } catch (x) {
+          if (!(x instanceof PackError)) throw x;
+          issues.set(n, this.issue(n, 'broken', local, rec, e.slot));
+        }
+      } else if (e.code === 'version_mismatch') issues.set(n, this.issue(n, 'deleted', local, rec, null));
       else if (e.status === 413) { rec.tooLarge = hash; issues.set(n, this.issue(n, 'too_large', local, rec, null)); }
       else throw e;
     }
   }
 
   private async download(n: number, f: SyncFile): Promise<void> {
-    const d = await this.api.read(n);
+    const d = await this.cloudRead(n);
     if (!d) return; // удалили между списком и чтением — в следующую сверку
     await this.slots.write(n, d.bytes);
     const rec = f.slots[n];
@@ -329,12 +371,13 @@ export class CloudSync {
   }
 
   // ------------------------------------------------------------------ решения игрока
-  /** «Оставить мою» (конфликт) или «отправить заново» (удалён в облаке): записать локальную поверх того, что в облаке сейчас. */
+  /** «Оставить мою» (конфликт, повреждён в облаке) или «отправить заново» (удалён в облаке): записать локальную поверх того,
+   *  что в облаке сейчас. */
   keepMine(n: number): Promise<void> {
     return this.run(async () => {
       const s = this.session(), is = this.issues.get(n);
       if (!s || !is) return;
-      const f = this.syncFile(s.userId), local = await this.slots.read(n);
+      const f = this.syncFile(s.userId), local = await this.readLocal(n);
       const issues = new Map(this.issues);
       issues.delete(n);
       try {
@@ -349,9 +392,13 @@ export class CloudSync {
       const s = this.session(), is = this.issues.get(n);
       if (!s || !is) return;
       const f = this.syncFile(s.userId), rec = f.slots[n];
-      const d = await this.api.read(n);
+      let d: SlotData | null;
+      try { d = await this.cloudRead(n); } catch (e) {
+        if (!(e instanceof PackError)) throw e;
+        this.issues.set(n, { ...is, kind: 'broken' }); return; // локальное не тронуто
+      }
       if (!d) { this.issues.set(n, { ...is, kind: 'deleted', cloud: null }); return; }
-      const local = await this.slots.read(n);
+      const local = await this.readLocal(n);
       if (local) { await this.slots.writeBackup(n, local); rec.backupAt = new Date(this.timers.now()).toISOString(); }
       await this.slots.write(n, d.bytes);
       rec.base = d.version; rec.hash = await sha256Hex(d.bytes); rec.savedAt = d.updatedAt; rec.tooLarge = null;

@@ -62,13 +62,14 @@ describe('блок «Облачные сохранения» (разметка)'
     expect(cloudPanelHtml({ ...base, needLogin: true }, noGis)).toContain('войдите снова');
     expect(cloudPanelHtml({ ...base, error: 'Google не подтвердил' }, noGis)).toContain('id="cloud-error">Google не подтвердил');
   });
-  it('вход выполнен: время синхронизации, ошибка, кнопки; конфликты, «удалён в облаке», слишком большой, резервы', () => {
+  it('вход выполнен: время синхронизации, ошибка, кнопки; конфликты, «удалён в облаке», слишком большой, повреждён в облаке, резервы', () => {
     const s: CloudStatus = { ...base, signedIn: true, lastSync: '2026-12-17T10:05:00.000Z', error: 'сервер облака недоступен',
       issues: [
         { slot: 2, kind: 'conflict', local: { size: 2048, label: 'Mine <b>', savedAt: '2026-12-17T10:00:00.000Z' }, cloud: { slot: 2, size: 1000, version: 'v', label: null, updatedAt: '2026-12-17T09:00:00.000Z' } },
         { slot: 5, kind: 'deleted', local: { size: 10, label: 'Five', savedAt: null }, cloud: null },
         { slot: 7, kind: 'too_large', local: null, cloud: null },
         { slot: 8, kind: 'conflict', local: null, cloud: null },
+        { slot: 9, kind: 'broken', local: { size: 2_663_479, label: 'Big', savedAt: null }, cloud: { slot: 9, size: 230_000, version: 'w', label: 'Big', updatedAt: '2026-12-17T09:00:00.000Z' } },
       ], backups: [{ slot: 2, savedAt: '2026-12-17T10:06:00.000Z' }] };
     const h = cloudPanelHtml(s, noGis);
     expect(h).toContain('<span id="cloud-state">вход выполнен</span>');
@@ -83,7 +84,9 @@ describe('блок «Облачные сохранения» (разметка)'
     expect(h).toContain('data-act="take" data-slot="2">Взять из облака');
     expect(h).toContain('Слот 6: <b>удалён в облаке</b>');
     expect(h).toContain('data-act="keep" data-slot="5">Отправить заново');
-    expect(h).toContain('Слот 8: сохранение больше предела облака');
+    expect(h).toContain('Слот 8: сохранение даже сжатым больше предела облака');
+    expect(h).toContain('Слот 10: <b>в облаке повреждён</b> (не распаковывается); здесь: «Big», 2,5 МБ');
+    expect(h).toContain('data-act="keep" data-slot="9">Заменить моей');
     expect(h).toContain('Здесь: нет; в облаке: нет');
     expect(h).toContain('data-act="backup" data-slot="2">слот 3');
     expect(cloudPanelHtml({ ...s, busy: true }, noGis)).toContain('синхронизация…');
