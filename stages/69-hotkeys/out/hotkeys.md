@@ -1,7 +1,12 @@
 # Этап 69 — все горячие клавиши: справка игры, код оригинала, порт
 
 Пометки: ✅ сверено с эталоном (в прошлых этапах, ссылка), 📖 только по коду оригинала, ❓ предположение / проверить.
-Статус «до этапа» — по дереву `2dcbb086` (до правок этапа 69). Столбец «стало» и «тест» заполняет менеджер.
+Статус «до этапа» — по дереву `2dcbb086` (до правок этапа 69). «Стало» и «тест» — g / u (коммит 61198029) и пачка 1 (ввод);
+пустые — клавиши не менялись или в пачку 1 не входят (x, w, c, Backspace, F8, F5, Shift+F1, Realm l). Допущения пачки 1 —
+`assumptions-keys.md`, конфликты с браузером — `differences.md`.
+
+**Общее правило (этап 69):** клавиши кнопок боковой панели работают и когда панель **скрыта** (как у оригинала: `cVObject::ProcessTree`
+без проверки видимости 📖, `assumptions-g.md`) — `port/src/app/panels/input.ts panelInputRegions`.
 
 ## 1. Источники справки
 
@@ -40,31 +45,31 @@
 | l (0x17) | place tent | кнопка sator `DAT_085a76fc = 0x17` (FUN_080bc060); ✅ c0 pf 108 (этап 40) | — | работает: TOP_BUTTONS sator | | |
 | b (0xd) | building panel | кнопка build `DAT_085a75fc = 0xd` | — | работает: TOP_BUTTONS build | | |
 | Space (0x51) | side panel | кнопка sp `+0x130f0 = 0x51` | — | работает: TOP_BUTTONS sp; `tests/panels-commands.test.ts` | | |
-| s (0x1e) | stop | кнопка stop командной панели FUN_080c6dc0 `+0x12c = 0x1e` (у одного и у группы; «труба» 0x14) | — | работает: `view/panels/province/man.ts` MAN_BUTTONS.stop | | |
-| h (0x13) | hold position | кнопка holdpos `+0x21c = 0x13` **и** FUN_081e2330 case 0x13 → «труба» 0x16 (без кнопки, любым выделенным) | — | **иначе**: только кнопкой (`man.ts`, есть только у бойцов); у не-бойцов h молчит ❓ | | |
-| p (0x1b) | patrol | кнопка patrol `+0x30c = 0x1b` (режим мыши 1, затем правый щелчок) | — | работает: `man.ts` patrol (только у бойцов — как кнопка) | | |
+| s (0x1e) | stop | кнопка stop командной панели FUN_080c6dc0 `+0x12c = 0x1e` (у одного и у группы; «труба» 0x14) | — | работает: `view/panels/province/man.ts` MAN_BUTTONS.stop | как было (кнопка); теперь и при скрытой панели | `tests/hotkeys-69-keys.test.ts` «s — стоп кнопкой скрытой панели» |
+| h (0x13) | hold position | кнопка holdpos `+0x21c = 0x13` **и** FUN_081e2330 case 0x13 → «труба» 0x16 (без кнопки, любым выделенным) | — | **иначе**: только кнопкой (`man.ts`, есть только у бойцов); у не-бойцов h молчит ❓ | работает: кнопка holdpos + обработчик карты (`keygroups.ts` hold → menOrder holdpos 0x16 всем выделенным; с кнопкой — две «трубы», как у оригинала) | `tests/hotkeys-69-keys.test.ts` «hk69-hold», юнит маршрута; состояние `hk69-hold` |
+| p (0x1b) | patrol | кнопка patrol `+0x30c = 0x1b` (режим мыши 1, затем правый щелчок) | — | работает: `man.ts` patrol (только у бойцов — как кнопка) | как было (только кнопка — так и в оригинале); теперь и при скрытой панели | `tests/hotkeys-69-keys.test.ts` (регионы скрытой панели) |
 | x (0x23) | spread | кнопка spread `+0x3fc = 0x23` создаётся, но в дерево не добавлена (InitTree — 3 кнопки); работает case 0x23 → «труба» 0x13 FUN_081c2b90 (разбежаться: до 3×Rnd на человека) | кнопки нет, клавиша есть | **не работает**: ни клавиши, ни команды 0x13 в порте | | |
 | c (0xe) | character info | кнопка `+0x458 = 0xe` в FUN_080c7f40 (панель одного) → cVOManInfo::Notify → окно cVOCharPanel (закрыть — Escape, `+0xbc = 1`) | — | **не работает**: окна Character Info (cVOCharPanel) в порте нет | | |
-| Insert / Delete / Home / End / PgUp / PgDn (0x61, 0x62, 0x46, 0x47, 0x5f, 0x60) | spell 1…6 | case 0x61/0x62/0x46/0x47/0x5f/0x60 → «труба» 0x20, слоты 0…5; ✅ этап 9/30 (Delete = кнопка 1) | — | работает: `man-extra.ts` SPELL_HOTKEYS | | |
-| f (0x11) | focuses on selected unit | case 0x11: FUN_081c4790 — центр камеры на среднем по выделенным; никого — на выбранной постройке (+0x1039d) | «unit» — на самом деле среднее группы / постройка | **не работает** (нет обработчика) | | |
+| Insert / Delete / Home / End / PgUp / PgDn (0x61, 0x62, 0x46, 0x47, 0x5f, 0x60) | spell 1…6 | case 0x61/0x62/0x46/0x47/0x5f/0x60 → «труба» 0x20, слоты 0…5; ✅ этап 9/30 (Delete = кнопка 1) | — | работает: `man-extra.ts` SPELL_HOTKEYS | как было; теперь и при скрытой панели (кнопки панели жреца) | `tests/hotkeys-69-keys.test.ts` (регионы скрытой панели) |
+| f (0x11) | focuses on selected unit | case 0x11: FUN_081c4790 — центр камеры на среднем по выделенным; никого — на выбранной постройке (+0x1039d) | «unit» — на самом деле среднее группы / постройка | **не работает** (нет обработчика) | работает: `keygroups.ts focusCell` + `cycleScroll` (FUN_081e74d0) | `tests/hotkeys-69-keys.test.ts` «focusCell», «hk69-focus»; e2e `hotkeys-69-keys-game.spec.ts` |
 | Alt+Space (0x51) | selects all previously selected types | FUN_081e1aa0 case 0x51: только если выделен ровно один — «труба» 0xc: все этой касты (без Clear) | «previously selected types» — на деле только при одном выделенном | работает: `app/keygroups.ts` sameCaste (этап 32) | | |
 | Alt+u / s / w / y / p / t / f / l / m / d / j / a / h / n (0x20, 0x1e, 0x22, 0x24, 0x1b, 0x1f, 0x11, 0x17, 0x18, 0xf, 0x15, 0xc, 0x13, 0x19) | выбор по касте (рабы без работы, рабы, работники, разведчики, жрецы, торговцы и погонщики, бойцы, командиры, военные, wonderbow, ягуары, все, герои, бойцы < 50 % HP) | FUN_081e1aa0 → «труба» 0xe, наборы 2, 0xb, 3, 6, 10, 9, 7, 1, 0xc, 5, 4, 0, 8, 0xd (`app/keysel.ts` KEY_SETS); ✅ эталон `tests/keysel-oracle.test.ts` (этап 31) | Alt+n — HP ≤ max/2 (не «< 50 %»); Alt+l — все командиры (герои — Alt+h) | работает: `app/keysel.ts`, `shell.ts` keySelectOf | | |
 | Shift+Alt+буква | «more people can be selected» | байт Shift: набор **переключается** — уже выделенные этой касты снимаются (флаг 0x80 → Remove), прочие добавляются; Alt+a Shift не смотрит | справка: «добавить», код: «переключить» | работает: `keySelect(toggle)` ✅ этап 31 | | |
 | Alt+i (0x14) | people assigned to a building | case 0x14 (не сетевая, выбрана постройка): работники постройки, не внутри; только правый Shift — сначала Clear | — | работает: `keygroups.ts` workers (rshift) | | |
-| Tab (0x45) | jumps on selected men forward | FUN_081e2330 case 0x45: FUN_081bfe80 (счётчик +1) → прокрутка к человеку (FUN_081e74d0) | — | **не работает**: обработан только Ctrl+Tab | | |
-| Ctrl+Tab | jumps backward | FUN_081e2120 case 0x45: FUN_081bffc0 (счётчик −1) → FUN_081e74d0 | — | работает: `keygroups.ts` cycle (cycleStep/cycleScroll); **браузер Ctrl+Tab не отдаёт** (§7) | | |
-| Enter (0x48) | — | case 0x48: FUN_081bfd00 — человек под текущим счётчиком Tab → прокрутка к нему | нет в справке | **не работает** | | |
+| Tab (0x45) | jumps on selected men forward | FUN_081e2330 case 0x45: FUN_081bfe80 (счётчик +1) → прокрутка к человеку (FUN_081e74d0) | — | **не работает**: обработан только Ctrl+Tab | работает: `keygroups.ts tabStep` + `cycleScroll` | `tests/hotkeys-69-keys.test.ts` «tabStep», «hk69-tab»; e2e `hotkeys-69-keys-game.spec.ts` |
+| Ctrl+Tab | jumps backward | FUN_081e2120 case 0x45: FUN_081bffc0 (счётчик −1) → FUN_081e74d0 | — | работает: `keygroups.ts` cycle (cycleStep/cycleScroll); **браузер Ctrl+Tab не отдаёт** (§7) | как было | `tests/hotkeys-69-keys.test.ts` «hk69-tab» (Ctrl + Tab назад) |
+| Enter (0x48) | — | case 0x48: FUN_081bfd00 — человек под текущим счётчиком Tab → прокрутка к нему | нет в справке | **не работает** | работает: `keygroups.ts enterCell` + `cycleScroll` | `tests/hotkeys-69-keys.test.ts` «enterCell», «hk69-tab» |
 | Ctrl+d (0xf) | kills selected | FUN_081e2120 case 0xf → «труба» 0x25 FUN_081c2ac0 (Man_Die выделенным) | — | работает: `keygroups.ts` kill → menKill | | |
-| Ctrl+правый щелчок | forces command off | FUN_081e0510 событие 2: «труба» 0x12 (идти) с флагом «forced» = левый Ctrl не нажат (и флагом левого Shift) | только левый Ctrl | **не работает**: `manMove.flag` есть, ввод его не передаёт (всегда true) ❓ | | |
+| Ctrl+правый щелчок | forces command off | FUN_081e0510 событие 2: «труба» 0x12 (идти) с флагом «forced» = левый Ctrl не нажат (и флагом левого Shift) | только левый Ctrl | **не работает**: `manMove.flag` есть, ввод его не передаёт (всегда true) ❓ | работает: `shell.ts forcedOff` — с левым Ctrl `flag: false` у manMove / manToBuilding / manAttack (`main.ts`: поле `lctrl`); второй байт (левый Shift) и 0x19 — нет ❓ `assumptions-keys.md` | `tests/hotkeys-69-keys.test.ts` «Ctrl + правый щелчок» |
 | Ctrl+1…9, 0 (2…11) | selects a team (запомнить) | FUN_081e2120: FUN_081d0ed0 → «труба» 6 (набор := выделенные) | справка «1-9», код и 0 (10 наборов) | работает: `keygroups.ts` store; e2e `keys-layout-game.spec.ts`; **Ctrl+цифра — вкладки браузера** (§7) | | |
 | 1…9, 0 | selects the previously selected team | FUN_081e2330 до switch: vslot18 (Clear) + FUN_081d0e20 (набор) | то же (и 0) | работает: `keygroups.ts` pick (этап 34) | | |
 | Alt+1…9, 0 | selects more teams | FUN_081e1aa0: FUN_081d0e20 без Clear | то же | работает: `keygroups.ts` recall; **Alt+цифра — вкладки в Firefox/Linux** (§7) | | |
 | w (0x22) | shows the battle in the province | кнопка боя cVOBattleButton (610, 2) `+0x12efc = 0x22`; сообщение 0xc4 → камера к месту боя (+0x12f38); кнопка мигает 100 кадров после события (FUN_080c1860) | работает, только пока кнопка видна | **не работает**: кнопки боя в порте нет | | |
-| g (0x12) | group | кнопка GROUP панели группы FUN_080cdb10 `+0xac0 = 0x12` | — | **не работает** (замечание 36; у кнопки нет hotkey) — чинит реализатор G | | |
-| u (0x20) | ungroup | кнопка UNGROUP группы `+0xc44 = 0x20`; одного — FUN_080c7f40 `+0x3274 = 0x20` | — | **иначе**: у одного работает (`man-extra.ts` KEY_U), у группы — нет hotkey | | |
-| F9…F12 (0x2e…0x31) | formation 1…4 | переключатели строя FUN_080de8d0 `+0x314/+0x404/+0x4f4/+0x5e4 = 0x2e…0x31` (сообщения 9…0xc → «труба» 0x2f); панель — у одного ведущего | только когда открыта панель строя | **не работает**: у `FORMATION_SWITCHES` нет hotkey | | |
-| = (0x44) | turns formation right | кнопка j FUN_080de8d0 `+0x134 = 0x44` (сообщение 4 → «труба» 0x31) | то же | **не работает** (нет hotkey у `form-j`) | | |
-| - (0x43) | turns formation left | кнопка b `+0x224 = 0x43` (сообщение 5 → «труба» 0x32) | то же | **не работает** (нет hotkey у `form-b`) | | |
+| g (0x12) | group | кнопка GROUP панели группы FUN_080cdb10 `+0xac0 = 0x12` | — | **не работает** (замечание 36; у кнопки нет hotkey) — чинит реализатор G | работает: hotkey 0x12 у GROUP (`men.ts`, коммит 61198029); при скрытой панели — тоже (`panels/input.ts`) | `tests/group-g.test.ts`; e2e `hotkeys-69-g-game.spec.ts`, e2e `hotkeys-69-keys-game.spec.ts` (скрытая панель) |
+| u (0x20) | ungroup | кнопка UNGROUP группы `+0xc44 = 0x20`; одного — FUN_080c7f40 `+0x3274 = 0x20` | — | **иначе**: у одного работает (`man-extra.ts` KEY_U), у группы — нет hotkey | работает: hotkey 0x20 у UNGROUP группы (коммит 61198029); при скрытой панели — тоже | `tests/group-g.test.ts`; e2e `hotkeys-69-g-game.spec.ts` |
+| F9…F12 (0x2e…0x31) | formation 1…4 | переключатели строя FUN_080de8d0 `+0x314/+0x404/+0x4f4/+0x5e4 = 0x2e…0x31` (сообщения 9…0xc → «труба» 0x2f); панель — у одного ведущего | только когда открыта панель строя | **не работает**: у `FORMATION_SWITCHES` нет hotkey | работает: hotkey у `FORMATION_SWITCHES` (`man-extra.ts`); и при скрытой панели | `tests/hotkeys-69-keys.test.ts` «hk69-formation», юнит кнопок; состояние `hk69-formation`; e2e `hotkeys-69-keys-game.spec.ts` |
+| = (0x44) | turns formation right | кнопка j FUN_080de8d0 `+0x134 = 0x44` (сообщение 4 → «труба» 0x31) | то же | **не работает** (нет hotkey у `form-j`) | работает: hotkey 0x44 у `form-j` | `tests/hotkeys-69-keys.test.ts` «hk69-formation»; e2e `hotkeys-69-keys-game.spec.ts` |
+| - (0x43) | turns formation left | кнопка b `+0x224 = 0x43` (сообщение 5 → «труба» 0x32) | то же | **не работает** (нет hotkey у `form-b`) | работает: hotkey 0x43 у `form-b` | `tests/hotkeys-69-keys.test.ts` «hk69-formation»; e2e `hotkeys-69-keys-game.spec.ts` |
 | \ (0x4c) | reorganises formation | case 0x4c: один выделен, ведущий строя → «труба» 0x2e + 0x33 | — | работает: `keygroups.ts` relayout | | |
 | F8 (0x2d) | screenshot | case 0x2d: `scr%04d.bmp`, ScreenShot(); с Shift — FUN_08073520 ❓ | Shift+F8 не в справке | **не работает** | | |
 | F5 (0x2a) | — | case 0x2a: «Scroll Type» DAT_0865a974 0→1→2 по кругу (режим прокрутки мышью; по умолчанию 1) | нет в справке | **не работает** | | |
@@ -79,7 +84,7 @@
 
 | Клавиша | Справка | Код оригинала 📖 / ✅ | Расхождение | Порт до этапа | Стало | Тест |
 |---|---|---|---|---|---|---|
-| p (0x1b) | storage limit | cRealmMenu `+0x700 = 0x1b` (кнопка 4.raw → режим карты); ✅ `hotkeys-s2-days/key-p` (этап 14) | — | работает: `shell.ts` REALM_HOTKEYS | | |
+| p (0x1b) | storage limit | cRealmMenu `+0x700 = 0x1b` (кнопка 4.raw → режим карты); ✅ `hotkeys-s2-days/key-p` (этап 14) | — | работает: `shell.ts` REALM_HOTKEYS | как было (только кнопка — так и в оригинале); теперь и при скрытой панели | `tests/hotkeys-69-keys.test.ts` (регионы скрытой панели) |
 | i (0x14) | province info | `+0x7f0 = 0x14` (5.raw); ✅ key-i | — | работает | | |
 | o (0x1a) | game settings | `+0xac0 = 0x1a` (3.raw); ✅ key-o | — | работает | | |
 | d (0xf) | diplomacy panel | `+0x9d0 = 0xf` (1.raw); ✅ key-d | — | работает | | |
@@ -97,8 +102,8 @@
 | Province Info | OK — Enter, Escape, i (FUN_0807b7e0) | работает: `view/panels/province/info.ts` |
 | Game Settings (провинция и Realm) | o / Escape / Return (cOptionsPanel Process 0x816a930) | работает: `prov-settings.ts`, `app/panels/realm.ts` |
 | Storage Limit | p / Escape / Return (cPricesPanel::Process 0x82d86a0) | работает |
-| Diplomacy | d (Process 0x815d750); Close — cCloseButton, но конструктор cVODiplomacy переписывает `+0xcb4 = 1` → **Escape** | **иначе**: только d; Escape не закрывает |
-| Diplomacy: SureBox / JewelBox | cYesButton / cOKButton — Return, cNoButton / cCancelButton — Escape (конструкторы 0x8161…) | проверить ❓ (кнопки есть, hotkey не найден в `realm/diplomacy.ts`) |
+| Diplomacy | d (Process 0x815d750); Close — cCloseButton, но конструктор cVODiplomacy переписывает `+0xcb4 = 1` → **Escape** | **иначе**: только d; Escape не закрывает. **Стало (этап 69):** Close — Escape (`realm/diplomacy.ts`), d — как было; тест `tests/hotkeys-69-keys.test.ts` «Diplomacy» |
+| Diplomacy: SureBox / JewelBox / ответ | cYesButton / cOKButton — Return, cNoButton / cCancelButton — Escape (конструкторы 0x8161…); OK ответа cDipTextBox — cOKButton, Return | **не работало** (hotkey не было). **Стало (этап 69):** Yes / OK — Return, No / Cancel — Escape, OK ответа — Return; тест `tests/hotkeys-69-keys.test.ts` «Diplomacy» |
 | Список отрядов (cUnitReq) | Escape | работает |
 | Выход Realm (cVOExit), выход провинции (cVOProvExit), cConfirmVO | Yes / Emulate — Return, No / Cancel — Escape (cVOProvExit `+0x220`, `+0x130` = 0x48, `+0x4f0` = 1) | работает: `windows-exit.test.ts` ✅ этап 14 |
 | Окно построений (TeamHandler) | Escape или t (цикл FUN_08180230) | работает: `app/teamhandler.ts` |

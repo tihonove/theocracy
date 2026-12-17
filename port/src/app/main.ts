@@ -233,7 +233,7 @@ async function main(): Promise<void> {
     if (vid?.mouseDown(e.button)) return; // этап 61: щелчок во время ролика игре не идёт
     const m = lockDown(lk, e.button);
     if (m === 'relock') { requestLock(); return; }
-    send({ kind: 'down', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e) });
+    send({ kind: 'down', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e), lctrl: shiftSide.ControlLeft && e.ctrlKey });
   });
   window.addEventListener('mouseup', e => {
     if (vid?.mouseUp(e.button)) return;
@@ -241,9 +241,9 @@ async function main(): Promise<void> {
     if (m !== 'swallow') send({ kind: 'up', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e) });
   });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  const shiftSide = { ShiftLeft: false, ShiftRight: false }; // матрица клавиш cIntuition +0x73 / +0x74 — левый / правый Shift
+  const shiftSide = { ShiftLeft: false, ShiftRight: false, ControlLeft: false }; // матрица клавиш cIntuition +0x73 / +0x74 — левый / правый Shift; +0x75 — левый Ctrl (этап 69)
   const pk = createPageKeys(); // этап 53: клавиши страницы (Alt+Enter — полный экран; page-keys.ts)
-  window.addEventListener('blur', () => { shiftSide.ShiftLeft = shiftSide.ShiftRight = false; pageKeysBlur(pk); lockBlur(lk); });
+  window.addEventListener('blur', () => { shiftSide.ShiftLeft = shiftSide.ShiftRight = shiftSide.ControlLeft = false; pageKeysBlur(pk); lockBlur(lk); });
   window.addEventListener('keydown', e => {
     if (web) {
       const c = pageKeyDown(pk, e);
@@ -251,7 +251,7 @@ async function main(): Promise<void> {
     }
     if (e.key === 'Escape') lockEscape(lk, msNow()); // настоящий Escape (идёт игре ниже): потеря захвата рядом — без синтеза
     if (vid?.keyDown(e)) { e.preventDefault(); return; } // этап 61: нажатие во время ролика игре не идёт
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftSide[e.code] = true;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'ControlLeft') shiftSide[e.code] = true;
     const code = keyCodeOf(e.key, e.code);
     if (!code) return;
     e.preventDefault();
@@ -260,7 +260,7 @@ async function main(): Promise<void> {
   window.addEventListener('keyup', e => {
     if (pageKeyUp(pk, e)) return; // отпускание забранного страницей нажатия
     if (vid?.keyUp(e, msNow())) { e.preventDefault(); return; } // этап 61: отпускание Escape — пропуск ролика
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftSide[e.code] = false;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'ControlLeft') shiftSide[e.code] = false;
     const code = keyCodeOf(e.key, e.code);
     if (code) send({ kind: 'keyup', code });
   });

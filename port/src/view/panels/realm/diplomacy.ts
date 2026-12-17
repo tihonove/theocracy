@@ -150,7 +150,7 @@ export function diplomacyPanel(u: DiplomacyUi): Panel {
         out.push({ kind: 'image', x: ROW.headX + ROW.flag.x, y: hy + ROW.flag.y, img: FLAGS[i], mode: 'key' });
       }
       if (!u.tribes.length) out.push(textBox('diplomacy_no_tribes', { x: 40, y: 150, w: DIP_SIZE.w - 80, h: 130 }, SMALL_BLACK, -1)); // число: cTextBox (40, 150, w − 80, 130)
-      out.push(...button('dip-close', 208, 330, 'diplomacy_button_close', 0xf)); // число: cCloseButton (208, 330)
+      out.push(...button('dip-close', 208, 330, 'diplomacy_button_close', 0xf, DIP_ESCAPE)); // число: cCloseButton (208, 330)
       out.push(textBox('diplomacy_main', { x: 40, y: 13, w: DIP_SIZE.w - 80, h: 30 }, BIG_BLACK, 0)); // число: cTextBox (40, 13, w − 80, 30)
       // кнопки действий (вставляются позже — по выбору)
       for (const a of visibleActions(u.sel < 0 ? null : relationTo(c.state, c.tribe, u.sel))) {
@@ -231,19 +231,23 @@ export function dialogPanel(u: DiplomacyUi): Panel | null {
         out.push({ kind: 'button', id: 'dip-j-up', x: FIELD.x + 0x31, y: FIELD.y + 4, img: PLUS[0], pressedImg: PLUS[1] }); // число: FUN_0816f7f0 (0x31, 4)
         out.push({ kind: 'button', id: 'dip-j-down', x: FIELD.x + 0x31, y: FIELD.y + 0xd, img: MINUS[0], pressedImg: MINUS[1] }); // число: (0x31, 0xd)
         out.push(textBox('', { x: FIELD.x + 2, y: FIELD.y + 5, w: 0x2c, h: 0x14 }, SMALL_BLACK, 1, () => String(d.jewels))); // число: cTextBox (2, 5, 0x2c, 0x14), FUN_0816d6b0(…, 1)
-        out.push(...button('dip-ok', 122, 226, 'diplomacy_button_ok', 0x11)); // число: OK (122, 226)
-        out.push(...button('dip-cancel', 231, 226, 'diplomacy_button_cancel', 0x12)); // число: Cancel (231, 226)
+        out.push(...button('dip-ok', 122, 226, 'diplomacy_button_ok', 0x11, DIP_RETURN)); // число: OK (122, 226)
+        out.push(...button('dip-cancel', 231, 226, 'diplomacy_button_cancel', 0x12, DIP_ESCAPE)); // число: Cancel (231, 226)
       } else {
-        out.push(...button('dip-ok', 72, 78, 'diplomacy_button_yes', 0x13)); // число: Yes (72, 78)
-        out.push(...button('dip-cancel', 139, 78, 'diplomacy_button_no', 0x14)); // число: No (139, 78)
+        out.push(...button('dip-ok', 72, 78, 'diplomacy_button_yes', 0x13, DIP_RETURN)); // число: Yes (72, 78)
+        out.push(...button('dip-cancel', 139, 78, 'diplomacy_button_no', 0x14, DIP_ESCAPE)); // число: No (139, 78)
       }
       return out;
     },
   };
 }
 /** cTextButton (butt0/butt1 55×25, small_black): кнопка и надпись (paintTextButtonLabel). */
-const button = (id: string, x: number, y: number, key: string, msg: number): Element[] => [
-  { kind: 'button', id, x, y, img: BUTT[0], pressedImg: BUTT[1], msg, ui: id },
+// этап 69: горячие клавиши кнопок (cVOAButton +0xbc, модификатор +0xc0 = 0): cYesButton / cOKButton / cCloseButton — Return
+// (0x48), cNoButton / cCancelButton — Escape (1) (конструкторы); Close окна — Escape: конструктор cVODiplomacy переписывает
+// +0xcb4 := 1 (cCloseButton +0xbf8) 📖
+const DIP_RETURN = 0x48, DIP_ESCAPE = 1; // число: eKeyCode Return / Escape (KeyTableConvert)
+const button = (id: string, x: number, y: number, key: string, msg: number, hotkey?: number): Element[] => [
+  { kind: 'button', id, x, y, img: BUTT[0], pressedImg: BUTT[1], msg, ui: id, ...(hotkey ? { hotkey } : {}) },
   { kind: 'custom', paint: (f, c, at) => { const i = c.res.image(BUTT[0]); paintTextButtonLabel(f, c.res.font(SMALL_BLACK), c.res.str(key), at.x + x, at.y + y, i.width, i.height); } },
 ];
 /** Часть ключа вопроса по действию (diplomacy_<…>_question_N). */
@@ -281,7 +285,7 @@ function answerPanel(key: string): Panel {
       { kind: 'image', x: 0, y: 0, img: ANSWER.img, mode: 'key' },
       textBox('diplomacy_messagebox', { x: 40, y: 13, w: 325, h: 30 }, BIG_BLACK, 0), // число: cDipTextBox — заголовок
       textBox(key, { x: 40, y: 50, w: 325, h: 200 }, SMALL_BLACK, 0, c => { try { return c.res.str(key); } catch { return ''; } }), // число: текст
-      ...button('dip-answer-ok', 181, 225, 'diplomacy_button_ok', 0x11), // число: OK (181, 225)
+      ...button('dip-answer-ok', 181, 225, 'diplomacy_button_ok', 0x11, DIP_RETURN), // число: OK (181, 225)
     ],
   };
 }
