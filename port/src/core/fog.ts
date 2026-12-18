@@ -329,9 +329,9 @@ function* allMen(p: Pick<Province, 'men'>): Generator<Man> { for (const l of p.m
 export function fogSync(prev: LiveFog | undefined, inp: FogCount, frame: number, order: Iterable<Man> = allMen(inp.province)): LiveFog {
   const base = baseKey(inp);
   if (!prev || prev.frame !== frame - 1 || prev.base !== base) return liveFogNew(inp, frame, order);
-  const lf = prev, ops = fogOps(lf, inp), seen = new Set<string>();
+  const lf = prev, ops = fogOps(lf, inp), seen = new Set<number>(); // этап 72: номер числом (ключ записи lf.men — тот же)
   for (const m of order) {
-    const k = String(m.index), e = eyeOf(inp, m), o = lf.men[k];
+    const k = m.index, e = eyeOf(inp, m), o = lf.men[k];
     seen.add(k);
     if (o && e) {
       const ca = manToCell(o[0], o[1]), cb = manToCell(e[0], e[1]);
@@ -346,7 +346,7 @@ export function fogSync(prev: LiveFog | undefined, inp: FogCount, frame: number,
     if (o) { ops.see(o[0], o[1], o[2], -1); delete lf.men[k]; } // cProvince::vslot33 — снятие
     if (e) { ops.see(e[0], e[1], e[2], 1); lf.men[k] = e; } // cProvince::vslot32 Appear — постановка
   }
-  for (const k of Object.keys(lf.men)) if (!seen.has(k)) { const o = lf.men[k]; ops.see(o[0], o[1], o[2], -1); delete lf.men[k]; }
+  for (const k of Object.keys(lf.men)) if (!seen.has(Number(k))) { const o = lf.men[k]; ops.see(o[0], o[1], o[2], -1); delete lf.men[k]; }
   const eyes = inp.eyes ?? [];
   for (let i = 0; i < Math.max(eyes.length, lf.eyes.length); i++) {
     const a = lf.eyes[i], b = eyes[i];
