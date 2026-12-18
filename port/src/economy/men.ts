@@ -3,7 +3,7 @@
 // Здание человек знает по хэндлу (Man.workBuilding = Building.index, cWorker +0x20c) 📖 structs.md.
 
 import { menOf, type Building, type GameState, type Man, type ManList, type Province, type SaveData, type SimContext,
-  rnd, extAdd, extFromInt, extMul, extTrunc, CASTE_PROPS, IS_LEADER_CASTE, manExtraOf, SPHERES, recalcStats } from '../core/index.ts';
+  rnd, extAdd, extFromInt, extMul, extTrunc, CASTE_PROPS, IS_LEADER_CASTE, isWorkerCaste, manExtraOf, SPHERES, recalcStats } from '../core/index.ts';
 import { C, DOING, R } from './ids.ts';
 import { isDemolished, masterCasteOf, specOf, roomOf } from './buildings.ts';
 import { FOOD_MAX } from './formulas.ts';
@@ -13,8 +13,9 @@ import { addToSlots, removeFromSlots } from '../core/index.ts';
 /** Жив: HP > 0 и не «умирает» (2) и не призрак (10) — проверка, повторённая всюду в коде (Man_AddHP 0x80988c0 и др.) 📖. */
 export const alive = (m: Man): boolean => m.cur[0] > 0 && m.doing !== DOING.dying && m.doing !== DOING.ghost;
 
-/** Работник (cWorker: есть workBuilding; vslot 0xf4) 📖. */
-export const isWorker = (m: Man): boolean => m.workBuilding !== undefined;
+/** Работник (cWorker и наследники, vslot59 +0xf4 = 1) — по классу касты, не по формату сохранения: у жрецов места работы в
+ *  файле нет, а в памяти есть (isWorkerCaste ядра) 📖 этап 76, замечание 45. */
+export const isWorker = (m: Man): boolean => isWorkerCaste(m.caste);
 
 /** Обход списка племени как в оригинале: каждый отряд — члены, потом лидер; затем одиночки (Province_EatHealBirth,
  *  Province_RecountResources) 📖. Порядок членов — модели после загрузки (Д-1 этапа 5). */
@@ -213,7 +214,7 @@ export function createMan(st: GameState, p: Province, caste: number, tribe: numb
     poisonImmune: POISON_IMMUNE.has(caste) ? 1 : 0, building: 0, x: NO_POS, y: NO_POS, unkF8: 0, unkFa: 0, unk1bc: 0, unk1bd: 0,
     unk1be: new Array<number>(UNK1BE).fill(0), unk28: 0, unk1fe: new Array<number>(UNK1FE_BYTES).fill(BYTE_FF), grids: null,
   };
-  if (extra === 'worker') m.workBuilding = 0;
+  if (extra === 'worker' || extra === 'priest') m.workBuilding = 0; // жрецы — тоже cWorker (isWorkerCaste, этап 76) 📖
   if (extra === 'priest') m.isHighPriest = 0;
   if (leader) m.formationLeading = 1;
   if (extra === 'hero') m.heroId = caste === C.Comm1 ? TROOP_CASTE_COMM1 : 0;
