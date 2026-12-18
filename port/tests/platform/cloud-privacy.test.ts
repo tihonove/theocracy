@@ -28,7 +28,7 @@ interface Sent { method: string; url: string; headers: string; body: string }
 
 function device() {
   const sent: Sent[] = [], kv = memoryKv(), data = new Map<number, Uint8Array>();
-  const slots: LocalSlots = { count: 10, read: async n => data.get(n), write: async (n, b) => { data.set(n, b); }, label: () => 'Метка', writeBackup: async () => {} };
+  const slots: LocalSlots = { count: 10, read: async n => data.get(n), replace: async (n, _e, b) => { data.set(n, b); return { ok: true, now: b }; }, label: () => 'Метка', writeBackup: async () => {} };
   const f: FetchFn = async (url, init) => {
     const body = init?.body === undefined ? '' : typeof init.body === 'string' ? init.body : new TextDecoder().decode(init.body as Uint8Array);
     sent.push({ method: init?.method ?? 'GET', url, headers: JSON.stringify(init?.headers ?? {}), body });

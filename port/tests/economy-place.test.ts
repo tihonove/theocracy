@@ -18,7 +18,8 @@ import { provinceTerrain } from '../src/app/terrain.ts';
 import { REGISTRY } from '../src/registry.ts';
 import { BUILDING_GFX, PASSABLE, screenFiles, screenFromState } from '../src/view/province/index.ts';
 import { provRes } from './lib/province-frames.ts';
-import { allTsg, gameFile, workDir } from './lib/data.ts';
+import { gameFile, workDir } from './lib/data.ts';
+import { manifestFiles } from './lib/save-manifest.ts';
 
 const params = paramsFromSelap(gameFile(SELAP_PATH));
 const P25 = 25; // число: Halls of Freedom (провинция игрока)
@@ -93,14 +94,17 @@ describe('след на карте: флаг 0x40 — только от пост
 });
 
 describe('✅ постройки, поставленные в игре (не картой), проходят проверку на своих клетках', () => {
-  it('все .tsg эталона в work/: Hut (24, 75) и Store1 (33, 103) провинции 25 — игра их приняла; порт — тоже', async () => {
+  // этап 74: не все .tsg под work/ (набор рос с каждым прогоном эталона), а сохранения эталона из перечня tests/save-manifest.json
+  // (те же корни, что раньше: 0-oracle/, 3-cross-check/; файлы с Hut и Store1 закреплены — PINNED в tests/lib/save-manifest.ts)
+  it('сохранения эталона из перечня (tests/save-manifest.json): Hut (24, 75) и Store1 (33, 103) провинции 25 — игра их приняла; порт — тоже', async () => {
     const start = fresh(), seen = new Map<string, number>();
-    for (const f of allTsg()) {
+    for (const { entry, bytes } of manifestFiles(e => /^(0-oracle|3-cross-check)\//.test(e.path))) {
+      const f = entry.path;
       // сцены t-fogwalk* этапа 51 (кусок Т): две Mstore вплотную вписаны в .tsg правкой файла (edit-tsg.ts), игра их
       // на проверку места не принимала — к «поставленным в игре» не относятся
       if (/t-fogwalk/.test(f)) continue; // число: имя сцены (прогоны эталона work/0-oracle/runs/s27-t-fogwalk*)
       let s: GameState;
-      try { s = fromFile(f); } catch { continue; }
+      try { s = loadGame(bytes); } catch { continue; }
       for (const [i, p] of s.save.game.realm.provinces.items.entries()) {
         const fp = start.save.game.realm.provinces.items[i];
         if (!fp || fp.mapFile !== p.mapFile) continue;
@@ -114,11 +118,11 @@ describe('✅ постройки, поставленные в игре (не к�
       }
     }
     // мышью поставлены Hut (24, 75) и Store1 (33, 103); прочие — консолью `building` (этап 7 В3 e7-jewel, разведка этапа 14) —
-    // игра их тоже приняла: все проходят проверку (0); набор зависит от того, что лежит в work/
+    // игра их тоже приняла: все проходят проверку (0); набор — перечень tests/save-manifest.json
     const got = Object.fromEntries(seen);
     expect(got).toMatchObject({ 'p25 Hut (24,75)': 0, 'p25 Store1 (33,103)': 0 });
     expect(Object.entries(got).filter(([, v]) => v !== 0)).toEqual([]);
-  }, 600_000); // число: мс — сплошной проход по всем сохранениям work/
+  }, 300_000); // число: мс — проход по сохранениям эталона из перечня (замер — research.md этапа 74, «3»)
 });
 
 describe('📖 cBuilding::vslot5 и Hut/Boathouse: коды ошибок на карте провинции 25 (новая партия)', async () => {

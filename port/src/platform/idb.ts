@@ -1,6 +1,6 @@
 // Только браузер: хранилище загруженных файлов игры в IndexedDB (интерфейс FileStore — store.ts). Покрывается Playwright.
 
-import type { FileStore, StoreMeta } from './store.ts';
+import { sameContent, type FileStore, type PutIfResult, type StoreMeta } from './store.ts';
 
 const FILES = 'files', META = 'meta', META_KEY = 'state';
 
@@ -20,11 +20,25 @@ export async function idbStore(name = 'theocracy-game-files', idb: IDBFactory = 
   };
   const db = await req(open);
   const tx = (stores: string[], mode: IDBTransactionMode) => db.transaction(stores, mode);
+  const bytes = (v: Uint8Array | ArrayBuffer | undefined) => (v === undefined ? undefined : v instanceof Uint8Array ? v : new Uint8Array(v));
   return {
     kind: `IndexedDB ${name}`,
     async get(p) {
-      const v = await req(tx([FILES], 'readonly').objectStore(FILES).get(p)) as Uint8Array | ArrayBuffer | undefined;
-      return v === undefined ? undefined : v instanceof Uint8Array ? v : new Uint8Array(v);
+      return bytes(await req(tx([FILES], 'readonly').objectStore(FILES).get(p)) as Uint8Array | ArrayBuffer | undefined);
+    },
+    // этап 74: get → сравнить → put в одной транзакции readwrite — запись игры (putMany) не вклинится между сравнением и записью
+    async putIf(p, expected, b) {
+      const t = tx([FILES], 'readwrite'), fin = done(t), s = t.objectStore(FILES), r = s.get(p);
+      const res = new Promise<PutIfResult>((ok, fail) => {
+        r.onerror = () => fail(r.error);
+        r.onsuccess = () => {
+          const now = bytes(r.result as Uint8Array | ArrayBuffer | undefined);
+          if (!sameContent(now, expected)) { ok({ ok: false, now }); return; }
+          s.put(b, p); // в той же транзакции, синхронно в обработчике — транзакция ещё активна
+          ok({ ok: true, now: b });
+        };
+      });
+      return (await Promise.all([res, fin]))[0];
     },
     async putMany(fs) {
       const t = tx([FILES], 'readwrite');
