@@ -228,8 +228,8 @@ const hostiles = (st: GameState, province: number, ctx: SimContext): boolean => 
 /** Building_DispatchCarriers 0x81b6d70 (кадр здания): внутри остаются первые (рабов − q) назначенных рабов, остальные
  *  идут носить 📖. При тревоге (prov vslot43 — первым делом) — ничего: новых носильщиков нет 📖 ✅ этап 73 (a-newgame, a-visits:
  *  за тревогу ни один раб не вышел носить). */
-function dispatchCarriers(st: GameState, province: number, p: Province, b: Building, ctx: SimContext, all: () => Map<number, Man>): void {
-  if (isDemolished(b) || hostiles(st, province, ctx)) return;
+function dispatchCarriers(p: Province, b: Building, ctx: SimContext, all: () => Map<number, Man>, alarm: () => boolean): void {
+  if (isDemolished(b) || alarm()) return;
   const n = b.assignedMen[C.Slave];
   let q = stayQuota(b, ctx);
   for (const idx of [...b.workers]) {
@@ -253,8 +253,9 @@ function menOfProvince(p: Province): Map<number, Man> {
 }
 /** Этап 72 (замечание 42, скорость): счётчики словаря людей провинции — сколько раз построен и сколько в нём людей всего
  *  (страж сложности tests/perf72-guard.test.ts: на кадр — не больше одного построения на кадр зданий и одного на приход). */
-const menMapStats = { builds: 0, inserts: 0 };
-export const menMapCounters = (): { builds: number; inserts: number } => ({ ...menMapStats });
+const menMapStats = { builds: 0, inserts: 0, alarms: 0 };
+/** …и сколько раз кадр зданий спросил тревогу (шов battleOps — пересчёт занятости сетки боя). */
+export const menMapCounters = (): { builds: number; inserts: number; alarms: number } => ({ ...menMapStats });
 /** Словарь людей провинции, построенный при первом обращении: внутри кадра зданий списки людей не меняются (sendCarrier
  *  пишет только живые поля человека и +0xb1), поэтому один словарь на кадр — те же люди под теми же номерами, что словарь,
  *  построенный заново на каждого работника (этап 72: было O(работники × люди) за кадр). */
@@ -460,7 +461,12 @@ export function workersFrame(st: GameState, province: number, ctx: SimContext): 
 export function buildingsCarriersFrame(st: GameState, province: number, ctx: SimContext): void {
   const p = st.save.game.realm.provinces.items[province];
   const all = lazyMen(p); // этап 72: один словарь людей на кадр зданий (был — на каждого работника каждой постройки)
-  for (const b of p.buildings) dispatchCarriers(st, province, p, b, ctx, all);
+  // этап 72: тревога — один раз на кадр зданий (при первой неснесённой постройке, как раньше первый вызов). Флаг hostilesPresent
+  // пишет кадр боя (шаг 4), рассылка носильщиков его не меняет и людей не двигает, а каждый вызов шва battleOps пересчитывал
+  // занятость сетки (gridFor) — 99 построек × все люди за кадр; повторные вызовы дали бы то же
+  let alarm: boolean | null = null;
+  const alarmOnce = () => (alarm ??= (menMapStats.alarms++, hostiles(st, province, ctx)));
+  for (const b of p.buildings) dispatchCarriers(p, b, ctx, all, alarmOnce);
 }
 
 /** Вход в провинцию: живые поля людей и зданий — заново (у оригинала конструктор/ChangeToEmuMode сбрасывает команды рабов,

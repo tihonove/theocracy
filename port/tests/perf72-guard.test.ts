@@ -1,5 +1,6 @@
 // Этап 72 (замечание 42, скорость; stages/72-perf/STAGE.md, критерий 5): стражи алгоритмической сложности, не зависящие от
-// скорости машины — счётчики операций на кадр провинции на состояниях perf72-crowd-500/1000/2000 (states/built/perf-72.ts).
+// скорости машины — счётчики операций на кадр провинции на состояниях perf72-crowd-* (бой) и perf72-calm-* (спокойно, носильщики)
+// (states/built/perf-72.ts).
 // Было (stages/72-perf/out/research.md §4): словарь людей провинции строился на каждого работника каждой постройки (≈ 160–430
 // построений × все люди за кадр). Стало — один на кадр зданий и по одному на приход носильщика к своей постройке.
 import { describe, expect, it } from 'vitest';
@@ -9,7 +10,7 @@ import { PLAY_MODULES } from '../src/registry.ts';
 import { menMapCounters } from '../src/economy/index.ts';
 import { occupancyCounters, tdGraphCounters } from '../src/combat/index.ts';
 import { terrainCounters } from '../src/app/terrain.ts';
-import { PERF72_PROVINCE, PERF72_STATES } from '../states/built/perf-72.ts';
+import { PERF72_CALM_STATES, PERF72_PROVINCE, PERF72_STATES } from '../states/built/perf-72.ts';
 import { cat, src } from './lib/perf72.ts';
 
 const FRAME_US = 83_333; // число: кадр провинции
@@ -30,17 +31,26 @@ describe('этап 72: стражи сложности кадра провинц
   it('экономика: словарь людей — не больше нескольких построений на кадр (не на каждого работника), вставок — линейно по людям', async () => {
     const r: { mean: number; max: number; people: number }[] = [];
     const ins: number[] = [];
-    for (const b of PERF72_STATES) {
+    // спокойная провинция: при враге (тревога, этап 73) новых носильщиков нет — словарь не нужен вовсе
+    for (const b of PERF72_CALM_STATES) {
       r.push(await perFrame(b.id, () => menMapCounters().builds));
       ins.push((await perFrame(b.id, () => menMapCounters().inserts)).mean);
     }
     for (const x of r) {
+      expect(x.mean).toBeGreaterThanOrEqual(1); // число: кадр зданий строит словарь — страж не пустой
       expect(x.mean).toBeLessThan(3); // число: один на кадр зданий + приходы (было ≈ 160 — по работнику)
       expect(x.max).toBeLessThan(12); // число: запас на приходы носильщиков в одном кадре
     }
     // вставок на кадр ≈ люди × построения: при удвоении людей — не больше чем в 2,5 раза (линейно, с запасом)
     for (let i = 1; i < ins.length; i++) expect(ins[i] / ins[i - 1]).toBeLessThan(2.5); // число: запас линейности
     expect(ins.at(-1)! / r.at(-1)!.people).toBeLessThan(3); // число: вставок на человека за кадр — константа
+  }, 600_000);
+  it('кадр зданий спрашивает тревогу (шов battleOps — пересчёт занятости) не больше раза за кадр, а не на каждую постройку', async () => {
+    for (const b of [...PERF72_STATES, ...PERF72_CALM_STATES]) {
+      const r = await perFrame(b.id, () => menMapCounters().alarms);
+      expect(r.max, b.id).toBeLessThanOrEqual(1); // число: один раз на кадр зданий (было — на каждую неснесённую постройку)
+      expect(r.mean, b.id).toBeGreaterThan(0); // число: спрашивает — страж не пустой
+    }
   }, 600_000);
   it('бой: занятость сетки пересчитывается на каждый шаг, но словарь людей (manByIndex) строится заново реже раза за кадр', async () => {
     for (const b of PERF72_STATES) {

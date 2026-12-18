@@ -1,6 +1,7 @@
 // Этап 72 (замечание 42, скорость): журнал хэшей поведения на состояниях каталога — до и после правок ускорения должен
 // совпасть (тот же ввод — то же состояние и тот же кадр). Значения «до» сняты на коде до правок (stages/72-perf/src/
-// states-hashes.ts → tests/data/perf72-before.json), сравнивает tests/perf72-states.test.ts.
+// states-hashes.ts → tests/data/perf72-before.json), сравнивает tests/perf72-states.test.ts. База «до» — port/src из main
+// 7877d1e0 (уже с тревогой этапа 73: при враге новых носильщиков нет) + состояния и скрипты этапа 72, без его правок port/src.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRunner, resolveModules, saveGame, type GameState } from '../../src/core/index.ts';
@@ -12,7 +13,7 @@ import { readOracleDescs, workFileStatus } from '../../src/lab/node/work-plugin.
 import { diskFiles } from '../../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../../src/registry.ts';
 import { provinceLabFrame } from '../../src/app/lab-views.ts';
-import { PERF72_PROVINCE, PERF72_STATES } from '../../states/built/perf-72.ts';
+import { PERF72_CALM_STATES, PERF72_PROVINCE, PERF72_STATES } from '../../states/built/perf-72.ts';
 
 export const src: StateSource = {
   files: diskFiles(),
@@ -27,7 +28,7 @@ export const FRAMES = 120, EVERY = 40; // число: своё (регресси
 /** Суток Realm и точка журнала. */
 export const DAYS = 30, DAYS_EVERY = 10; // число: своё (регрессия)
 /** Состояния журнала: perf72-* (вход + кадры, сутки) и имеющиеся состояния экономики (сутки). */
-export const PROVINCE_IDS = PERF72_STATES.map(b => b.id);
+export const PROVINCE_IDS = [...PERF72_STATES, ...PERF72_CALM_STATES].map(b => b.id);
 export const REALM_IDS = [...PERF72_STATES.map(b => b.id), 'econ-governor', 'econ-farms', 'econ-crowd'];
 
 const sha = (b: Uint8Array | string) => createHash('sha256').update(b).digest('hex').slice(0, 16);
