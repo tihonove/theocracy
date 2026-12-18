@@ -115,7 +115,7 @@ function buildType(t: ProvinceTerrain): Uint8Array {
 
 function gridOf(t: ProvinceTerrain, type: Uint8Array): MenGrid {
   const w = t.w * MX, h = t.h * MX;
-  return { W: t.w, H: t.h, map: t.flags, w, h, type, occ: new Int32Array(type.length), used: [], byIndex: new Map() };
+  return { W: t.w, H: t.h, map: t.flags, w, h, type, occ: new Int32Array(type.length), used: [], byIndex: new ManIndex() };
 }
 
 /** Сетка людей из карты, построенная заново (свои массивы — их можно менять). */
@@ -151,19 +151,63 @@ const DOING_GHOST = 10; // число: cMan.doing 10 — призрак (Man_Vap
 /** На карте (в сетке): есть место, не в здании, не призрак. */
 export const onMap = (m: Man): boolean => m.x !== NO_POS && m.building === 0 && m.doing !== DOING_GHOST;
 
+/** Люди провинции по номеру (manByIndex) с учётом правок: этап 72 — пересчёт занятости (на каждый шаг по пути) не строит
+ *  словарь заново, если с прошлого построения в нём ничего не меняли (version) и обход людей дал ту же последовательность
+ *  (те же люди с теми же номерами в том же порядке): тогда новый словарь был бы тем же — те же пары в том же порядке вставки. */
+export class ManIndex extends Map<number, Man> {
+  version = 0;
+  /** version на момент последнего построения пересчётом и последовательность обхода (люди и их номера). */
+  builtVersion = -1;
+  readonly seqMen: Man[] = [];
+  readonly seqIdx: number[] = [];
+  override set(k: number, v: Man): this { this.version++; return super.set(k, v); }
+  override delete(k: number): boolean { this.version++; return super.delete(k); }
+  override clear(): void { this.version++; super.clear(); }
+}
+
 /** Занятость заново по местам людей (Man_PlaceOnMap / cProvince::Step пишут индекс человека в клетку) 📖. */
 export function refreshOccupancy(g: MenGrid, p: Province): void {
-  for (const i of g.used) g.occ[i] = 0;
-  g.used.length = 0;
-  g.byIndex.clear();
-  for (const { man } of menOfFrame(p)) {
-    g.byIndex.set(man.index, man);
-    if (!onMap(man) || !inMen(g, man.x, man.y)) continue;
+  const occ = g.occ, used = g.used, by = g.byIndex;
+  for (let k = 0; k < used.length; k++) occ[used[k]] = 0;
+  used.length = 0;
+  occStats.refreshes++;
+  const tracked = by instanceof ManIndex ? by : null;
+  if (!tracked) by.clear();
+  const seqMen = tracked?.seqMen ?? [], seqIdx = tracked?.seqIdx ?? [], before = seqMen.length;
+  let same = tracked !== null && tracked.version === tracked.builtVersion, n = 0;
+  // порядок — как menOfFrame (племена 0…10: командиры → одиночки → подчинённые); здесь списки не меняются, поэтому обход
+  // массивов по номеру — тот же, что linked, но без генераторов и объекта на человека (этап 72: зовётся на каждый шаг по пути)
+  const place = (man: Man): void => {
+    if (tracked) {
+      if (same && (seqMen[n] !== man || seqIdx[n] !== man.index)) same = false;
+      seqMen[n] = man; seqIdx[n] = man.index; n++;
+    } else by.set(man.index, man);
+    if (!onMap(man) || !inMen(g, man.x, man.y)) return;
     const i = menIndex(g, man.x, man.y);
-    g.occ[i] = man.index;
-    g.used.push(i);
+    occ[i] = man.index;
+    used.push(i);
+  };
+  for (let t = 0; t < p.men.length; t++) {
+    const l = p.men[t], groups = l.groups, singles = l.singles;
+    for (let k = 0; k < groups.length; k++) place(groups[k].leader);
+    for (let k = 0; k < singles.length; k++) place(singles[k]);
+    for (let k = 0; k < groups.length; k++) { const ms = groups[k].members; for (let j = 0; j < ms.length; j++) place(ms[j]); }
   }
+  if (tracked) {
+    seqMen.length = n; seqIdx.length = n;
+    if (!same || n !== before) { // словарь заново — как раньше: clear и set по порядку обхода
+      tracked.clear();
+      for (let k = 0; k < n; k++) tracked.set(seqIdx[k], seqMen[k]);
+      occStats.rebuilds++;
+    }
+    tracked.builtVersion = tracked.version;
+  } else occStats.rebuilds++;
+  occStats.people += n || by.size;
 }
+/** Этап 72 (замечание 42, скорость): счётчики пересчёта занятости — сколько раз, сколько раз словарь людей строился заново
+ *  и сколько людей обойдено (страж сложности). */
+const occStats = { refreshes: 0, rebuilds: 0, people: 0 };
+export const occupancyCounters = (): { refreshes: number; rebuilds: number; people: number } => ({ ...occStats });
 
 /** Перенести человека в клетку (cProvince::Step vslot34 0x81d20c0: снять со старой, поставить в новую) 📖. */
 export function moveInGrid(g: MenGrid, m: Man, to: Cell): void {
@@ -280,7 +324,9 @@ export function gridFor(s: GameState, province: number, terrain: ((p: number) =>
     if (old && old.occ.length === type.length) { // та же величина: занятость с нуля, как у новой сетки
       g = old;
       g.W = t.w; g.H = t.h; g.w = t.w * MX; g.h = t.h * MX; g.map = t.flags; g.type = type;
-      g.occ.fill(0);
+      // занятость с нуля: ненулевые клетки занятости — только из used (каждая запись номера в occ кладёт клетку в used:
+      // refreshOccupancy, moveInGrid, drop.ts, orders.ts, tactics-ops.ts), поэтому обнулить их = fill(0) (этап 72)
+      for (let k = 0; k < g.used.length; k++) g.occ[g.used[k]] = 0;
       g.used.length = 0;
     } else g = gridOf(t, type);
     c = { key, grid: g };

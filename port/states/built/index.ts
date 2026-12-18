@@ -69,6 +69,7 @@ import { TAILS3_STATES } from './tails3.ts';
 import { SOUND40_STATES } from './sound-40.ts';
 import { TAILS3_MAGIC_STATES } from './tails3-magic.ts';
 import { VERIFY41G_STATES } from './verify-41g.ts';
+import { PERF72_CALM_STATES, PERF72_STATES } from './perf-72.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -410,6 +411,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FB71_STARS1_STATES, // этап 71, замечание 40: там же (жрецы звёзд у врагов — Charge of the Stars веером)
   ...FB71_SPELLS_S_STATES, // этап 71, критерий 3, пачка S: там же (по состоянию на каждое исправленное заклинание)
   ...FB71_SPELLS_MEN_STATES, // этап 71, критерий 3, пачка «эффект на людях»: там же (по состоянию на каждое исправленное заклинание)
+  ...PERF72_STATES, ...PERF72_CALM_STATES, // этап 72, замечание 42: states/built/perf-72.ts (500 / 1000 / 2000 людей в 25 и враги — скорость такта)
   ...FB71_SPELLS_FX_STATES, // этап 71, критерий 3, пачка «частицы и большие»: там же (по состоянию на каждое исправленное заклинание)
   ...SA73_STATES, // этап 73, замечание 44: states/built/slaves-attack.ts (рабы при нападении на провинцию: тревога, захват, испанцы)
 ];

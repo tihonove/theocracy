@@ -154,19 +154,30 @@ const KEEP_INSIDE: ReadonlySet<number> = new Set(['Tent', 'RoadStone_N', 'RoadSt
 
 /** cJobHandler::IsFreeWorker 0x80b9080: жив; не в Tent/RoadStone; работник; не жрец; при anyAssigned = false — ещё и не
  *  назначен (vslot 0xf0 = 0) 📖. Проверка «идёт в Tent/RoadStone» (mode 1, +0x174) — поля нет в сохранении ❓ (не делается). */
-export function isFreeWorker(p: Province, m: Man, anyAssigned: boolean): boolean {
+export function isFreeWorker(p: Province, m: Man, anyAssigned: boolean, bld: BldOf = i => buildingByIndex(p, i)): boolean {
   if (!alive(m)) return false;
-  const inside = buildingByIndex(p, m.building);
+  const inside = bld(m.building);
   if (inside && KEEP_INSIDE.has(inside.type)) return false;
   if (!isWorker(m) || PRIEST.has(m.casteField)) return false;
-  return anyAssigned || !workBuildingOf(p, m);
+  return anyAssigned || !bld(m.workBuilding ?? 0); // = workBuildingOf (работник — проверено выше)
 }
 
 /** cJobHandler::CountFreeMen 0x80b9180: свободные (не назначенные) одиночки владельца по кастам (+0xb3) 📖. */
-export function countFreeMen(p: Province): number[] {
+export function countFreeMen(p: Province, bld?: BldOf): number[] {
   const n = new Array<number>(C.none).fill(0);
-  for (const m of p.men[p.owner]?.singles ?? []) if (isFreeWorker(p, m, false)) n[m.casteField]++;
+  for (const m of p.men[p.owner]?.singles ?? []) if (isFreeWorker(p, m, false, bld)) n[m.casteField]++;
   return n;
+}
+
+/** Постройка по хэндлу (как buildingByIndex: 0 — нет, иначе первая в списке с этим хэндлом). */
+type BldOf = (index: number) => Building | undefined;
+/** Этап 72 (замечание 42, скорость): словарь хэндл → первая постройка списка на один Governor_Run. Внутри прохода наместника
+ *  список построек и их хэндлы не меняются (назначение, снятие, «на работу», «скучающие» трогают только людей и слоты построек),
+ *  поэтому ответ тот же, что у buildingByIndex (поиск по списку на каждого человека — было люди × постройки). */
+function buildingsOf(p: Province): BldOf {
+  const by = new Map<number, Building>();
+  for (const b of p.buildings) if (!by.has(b.index)) by.set(b.index, b);
+  return i => (i === 0 ? undefined : by.get(i));
 }
 
 // ------------------------------------------------------------------ раздача (Governor_Run)
@@ -185,7 +196,7 @@ const isSchoolClass = (b: Building): boolean => ['school', 'animal', 'pyramid'].
 /** Состояние раздачи — глобалы оригинала: DAT_085a5b08 (есть Education Centre), DAT_085a5a60 (учатся по касте),
  *  курсоры списка людей DAT_085a5a4c (рабы) и DAT_085a5a48 (мастера). */
 interface Run { st: GameState; p: Province; index: number; params: Params; ctx: SimContext; edu: boolean; taught: number[];
-  men: Man[]; slaveCur: number; masterCur: number }
+  men: Man[]; slaveCur: number; masterCur: number; bld: BldOf }
 
 /** School_SlavesNeeded 0x81b9420 с записью: у пирамид count = min(count, рабов) пишется в здание (+0x228) 📖. */
 export function slavesNeededOf(b: Building): number {
@@ -199,8 +210,8 @@ export function slavesNeededOf(b: Building): number {
  *  единственный в пределах квоты касты; со стройки, снесённых и прочих — снимают всегда 📖. */
 function unassignSlaves(r: Run): void {
   for (const m of r.men) {
-    if (m.casteField !== C.Slave || !isFreeWorker(r.p, m, true)) continue;
-    const b = workBuildingOf(r.p, m);
+    if (m.casteField !== C.Slave || !isFreeWorker(r.p, m, true, r.bld)) continue;
+    const b = r.bld(m.workBuilding ?? 0); // = workBuildingOf (работник — isFreeWorker)
     if (!b) continue;
     if (!keepSlave(r, b)) unassign(r.p, m);
   }
@@ -223,7 +234,7 @@ function keepSlave(r: Run, b: Building): boolean {
 /** Governor_UnassignMasters 0x80b9470: снять всех годных мастеров каст 20/14/15/19/8 📖. */
 function unassignMasters(r: Run): void {
   const masters = new Set([C.Miner, C.Kezmuves, C.Farmer, C.Woodc, C.Builder]);
-  for (const m of r.men) if (isFreeWorker(r.p, m, true) && masters.has(m.casteField)) unassign(r.p, m);
+  for (const m of r.men) if (isFreeWorker(r.p, m, true, r.bld) && masters.has(m.casteField)) unassign(r.p, m);
 }
 
 /** Назначить (cProvince::vslot60) и отправить на работу (Man_GoToWork 0x80a02b0) 📖. */
@@ -237,7 +248,7 @@ function sendTo(r: Run, m: Man, b: Building): boolean {
 function nextFreeSlave(r: Run): Man | null {
   for (; r.slaveCur < r.men.length; r.slaveCur++) {
     const m = r.men[r.slaveCur];
-    if (m.casteField === C.Slave && isFreeWorker(r.p, m, false)) return m;
+    if (m.casteField === C.Slave && isFreeWorker(r.p, m, false, r.bld)) return m;
   }
   return null;
 }
@@ -319,7 +330,7 @@ function assignMasters(r: Run, b: Building, k: number): number {
     const m = r.men[r.masterCur];
     const fits = b.underConstruction ? m.casteField === C.Builder
       : !isDemolished(b) && m.casteField === (MASTER_BY_RESOURCE[producedOf(b)] ?? C.none);
-    if (fits && isFreeWorker(r.p, m, false)) {
+    if (fits && isFreeWorker(r.p, m, false, r.bld)) {
       if (!sendTo(r, m, b)) return n;
       n++;
     }
@@ -333,7 +344,7 @@ function assignSlaves(r: Run, b: Building, k: number): number {
   for (; r.slaveCur < r.men.length; r.slaveCur++) {
     if (n >= k) return n;
     const m = r.men[r.slaveCur];
-    if (isFreeWorker(r.p, m, false) && m.casteField === C.Slave) {
+    if (isFreeWorker(r.p, m, false, r.bld) && m.casteField === C.Slave) {
       if (!sendTo(r, m, b)) return n;
       n++;
     }
@@ -399,7 +410,7 @@ function boringMen(r: Run): void {
   const cell = t ? specialCell(t) : null;
   if (open && !cell) return;
   for (const m of r.men) {
-    if (!isFreeWorker(r.p, m, false)) continue;
+    if (!isFreeWorker(r.p, m, false, r.bld)) continue;
     if (cell) { sendToCell(r.st, r.index, m, cell); continue; }
     if (m.building !== 0) leaveBuildingClosed(r.p, m);
     m.voidPosReason = VOID_REASON.born; m.unk100 = 0; m.x = NO_POS; m.y = NO_POS;
@@ -421,13 +432,13 @@ export function governorRun(st: GameState, index: number, ctx: SimContext): numb
     for (let c = 0; c < C.none; c++) if (!taught.has(c)) p.eduQuota[c] = 0;
   }
   const r: Run = { st, p, index, params: ctx.params, ctx, edu, taught: new Array<number>(C.none).fill(0),
-    men: [...(p.men[p.owner]?.singles ?? [])], slaveCur: 0, masterCur: 0 };
+    men: [...(p.men[p.owner]?.singles ?? [])], slaveCur: 0, masterCur: 0, bld: buildingsOf(p) };
   unassignSlaves(r);
   unassignMasters(r);
   sendToSchools(r);
   updateEnabled(p);
   normalizeJobs(p);
-  const free = countFreeMen(p);
+  const free = countFreeMen(p, r.bld);
   if (!free.some(n => n > 0)) return [];
   calcJobQuotas(p, free);
   return sendMen2Buildings(r);
