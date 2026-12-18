@@ -29,6 +29,7 @@ export const CI_SET: readonly string[] = [
   'tests/economy-panels-targets.test.ts',
   'tests/feedback-48-oracle.test.ts',
   'tests/feedback-50-mut-place.test.ts',
+  'tests/feedback-71-mitem.test.ts',
   'tests/feedback-71-save-io.test.ts',
   'tests/feedback-71-spells-fx.test.ts',
   'tests/feedback-71-spells-men.test.ts',
