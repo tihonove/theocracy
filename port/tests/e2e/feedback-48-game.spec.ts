@@ -59,10 +59,12 @@ async function loadToRealm(page: Page, info: TestInfo, state: string) {
   await ready(page, 'realm', 30_000);
   await settled(page);
 }
-/** Пуск времени клавишей m до условия, затем пауза кнопкой (как feedback-47-game). */
+/** Пуск времени клавишей n (шкала 50) до условия, затем пауза кнопкой (как feedback-47-game). Этап 75: было m — на шкале 100
+ *  страница теперь даёт до 100 суток/с (как оригинал) вместо 60, и за время между опросом (100 мс) и щелчком паузы отряд
+ *  съедал больше «суток еды» (146 из 180 при пороге 150); на шкале 50 — 50 суток/с, не быстрее прежнего. */
 async function runUntil(page: Page, ok: (l: Look) => boolean, timeout: number): Promise<Look> {
   const p = await pt(page, 760, 300); await page.mouse.move(p.x, p.y); // число: курсор в сторону
-  await page.keyboard.press('m');
+  await page.keyboard.press('n');
   await expect.poll(() => locked(page)).toBe(false);
   await expect.poll(async () => ok(await look(page)), { timeout, intervals: [100] }).toBe(true);
   await clickAt(page, PAUSE.x, PAUSE.y);
