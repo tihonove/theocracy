@@ -120,7 +120,7 @@ export const SA73_STATES: readonly BuiltState[] = [
   },
   {
     id: 'sa73-spain', title: 'Испанцы: 3 мушкетёра и 2 всадника племени 6',
-    description: `${setup} В 25 — Musketas ×3 и Lovas ×2 племени 6 (как консоль эталона h-spain \`man musketas 6 3\`, \`man lovas 6 2\`): ` +
+    description: `${setup} В 25 — Musketas ×3 и Lovas ×2 племени 6 (как консоль эталона h-spain \`man musketeer 6 3\`, \`man knight 6 2\`): ` +
       `испанцы — любое племя ≠ игрока и ≠ 9, флаг тот же 📖. ${look}`,
     build: (s, env) => build(s, env, { work: true, foes: [['Musketas', SPAIN, SPAIN_AT.slice(0, 3)], ['Lovas', SPAIN, SPAIN_AT.slice(3)]] }), // число: 3 мушкетёра, затем всадники
   },
