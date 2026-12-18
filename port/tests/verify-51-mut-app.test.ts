@@ -47,7 +47,7 @@ async function loaded(bytes: Uint8Array): Promise<AppSession> {
 function stars2(caster: number): ActiveSpell {
   return { id: 777, no: STARS2, sphere: 0, tribe: 1, caster, target: 0, startX: 100, startY: 50, targetX: 0, targetY: 0, dirX: 0, dirY: 0, posX: 100, posY: 50,
     flightMode: 0, flightSteps: 0, flightAccel: 0, flightSpeed: 0, flightProgress: 0, flightFromX: 0, flightFromY: 0, spTurn: 0, spX: 0, spY: 0,
-    spLeg: 0, spStep: 0, spDir: 0, cost: 0, phase: PHASE.act, frame: 3, animFrames: 9, cancelled: false, totalDamage: 0, inserted: true, men: [], data: {} }; // число: подмостки
+    spLeg: 0, spStep: 0, spDir: 0, cost: 0, phase: PHASE.act2, frame: 3, animFrames: 9, cancelled: false, totalDamage: 0, inserted: true, men: [], data: {} }; // число: подмостки; фаза 3 — Stars2 рисует только в ней (vslot9 0x8267fb0, этап 71)
 }
 
 describe('видимость доходит до рисования Stars2 и подсказки: игра (AppSession) и лаборатория', () => {

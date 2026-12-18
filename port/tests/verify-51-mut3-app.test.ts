@@ -154,7 +154,7 @@ describe('лаборатория (provinceLabScreen): снаряды и закл
     const o = p.men.flatMap(menOf).find(m => m.tribe === 0 && m.building === 0 && m.cur[0] > 0 && sight(m) === SIGHT_SEEN)!;
     const sp = { id: 777, no: 14, sphere: 0, tribe: 0, caster: o.index, target: 0, startX: 100, startY: 50, targetX: 0, targetY: 0, dirX: 0, dirY: 0, posX: 100, posY: 50, // число: класс Stars2 (0xe), подмостки
       flightMode: 0, flightSteps: 0, flightAccel: 0, flightSpeed: 0, flightProgress: 0, flightFromX: 0, flightFromY: 0, spTurn: 0, spX: 0, spY: 0,
-      spLeg: 0, spStep: 0, spDir: 0, cost: 0, phase: PHASE.act, frame: 3, animFrames: 9, cancelled: false, totalDamage: 0, inserted: true, men: [], data: {} } as ActiveSpell; // число: подмостки
+      spLeg: 0, spStep: 0, spDir: 0, cost: 0, phase: PHASE.act2, frame: 3, animFrames: 9, cancelled: false, totalDamage: 0, inserted: true, men: [], data: {} } as ActiveSpell; // число: подмостки; фаза 3 — Stars2 рисует только в ней (vslot9 0x8267fb0, этап 71)
     (p as { magic?: { spells: ActiveSpell[] } }).magic = { ...p.magic, spells: [...(p.magic?.spells ?? []), sp] };
     (p as { combat?: { ufos: unknown[] } }).combat = { ...p.combat, ufos: [...(p.combat?.ufos ?? []), { spell: sp.id }] } as never;
     const game = app.provinceScreen()!.missiles!.length;
