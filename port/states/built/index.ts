@@ -59,6 +59,7 @@ import { FB38B_STATES } from './feedback-38b.ts';
 import { FB47_STATES } from './feedback-47.ts';
 import { FB48_STATES } from './feedback-48.ts';
 import { FB66_STATES } from './feedback-66.ts';
+import { SA73_STATES } from './slaves-attack.ts';
 import { FB69_STATES } from './feedback-69.ts';
 import { G69_STATES } from './group-g.ts';
 import { HK69_STATES } from './hotkeys-69.ts';
@@ -409,6 +410,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FB71_STARS1_STATES, // этап 71, замечание 40: там же (жрецы звёзд у врагов — Charge of the Stars веером)
   ...FB71_SPELLS_S_STATES, // этап 71, критерий 3, пачка S: там же (по состоянию на каждое исправленное заклинание)
   ...FB71_SPELLS_MEN_STATES, // этап 71, критерий 3, пачка «эффект на людях»: там же (по состоянию на каждое исправленное заклинание)
+  ...SA73_STATES, // этап 73, замечание 44: states/built/slaves-attack.ts (рабы при нападении на провинцию: тревога, захват, испанцы)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */
