@@ -30,7 +30,7 @@ function terrainFlags(src: Uint8Array, g: { w: number; h: number }, framed: bool
     let same = true;
     for (let k = 0, j = 0; k < buildings.length && same; k++, j += BLD_KEY) {
       const b = buildings[k];
-      same = e.blds[j] === b.type && e.blds[j + 1] === b.x && e.blds[j + 2] === b.y;
+      same = e.blds[j] === b.type && e.blds[j + 1] === b.x && e.blds[j + 2] === b.y; // число: поля ключа тип, x, y
     }
     if (!same || !sameBytes(e.src, src)) continue;
     if (i) { memo.splice(i, 1); memo.unshift(e); }
