@@ -240,7 +240,12 @@ export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, 
     const g = res.sprite(SPHERE_GLYPHS[m.sphere]), fr = g.sprite.frames[0];
     blit(f, fr, c.x + fr.x, c.y - GLYPH_DY + fr.y, g.pal[0] ?? res.image(SCREEN_PALETTE).pal, 'add', win); // палитра — своя у .sp1 ✅ кадр v1-hp/hp этапа 16 (палитрой экрана — 3 из 1209 пикс.)
   }
-  if (o.forest?.(m)) { // +0xe8: флажок вместо человека (cMan::Paint, ветка unk_e8 ≠ 0)
+  if (m.caste === CASTE_MITEM) {
+    // свои vslot46/47 у cMitemObj (0x8242240 / 0x8242620): cMan::Paint зовёт их и в лесу (+0xe8 ≠ 0, стр. «+0xc0/+0xc4» с
+    // картинкой флажка и его кадром в параметрах 3–4) — предмет их не читает, рисует подставку и предмет в той же точке 📖
+    // ✅ кадр эталона items-save02 (предмет в лесной клетке — предмет, не флажок). Заклинание на предмет не накладывается.
+    paintMitem(f, res, m, c, own, win);
+  } else if (o.forest?.(m)) { // +0xe8: флажок вместо человека (cMan::Paint, ветка unk_e8 ≠ 0)
     const file = IS_LEADER_CASTE[m.caste] ? FLAG_C_SPN : FLAG_SPN;
     // под заклинанием кадр — DAT_084c76e4 как есть (cMan::Paint передаёт его в vslot13 без (адрес >> 4))
     const k = m.doing === DOING_DYING ? (pose?.step ?? 0) + FLAG_FRAMES : ((look ? 0 : m.index) + (o.tick ?? 0)) % FLAG_FRAMES;
@@ -249,8 +254,6 @@ export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, 
       const s = res.sprite(file), fr = s.sprite.frames[k];
       if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, pal(s), mode, win);
     }
-  } else if (m.caste === CASTE_MITEM) {
-    paintMitem(f, res, m, c, own, win); // свои vslot46/47 у cMitemObj; заклинание на предмет не накладывается
   } else {
     const a = manAnim(m), k = manFrame(res, m, pose?.step ?? 0, pose?.dir ?? m.dir), mode = look ? look.man : own;
     if (mode && a && k !== null && res.has(a.spn)) {
