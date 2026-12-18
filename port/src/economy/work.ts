@@ -223,12 +223,12 @@ function sendCarrier(p: Province, b: Building, m: Man): boolean {
 
 /** Building_DispatchCarriers 0x81b6d70 (кадр здания): внутри остаются первые (рабов − q) назначенных рабов, остальные
  *  идут носить 📖. */
-function dispatchCarriers(p: Province, b: Building, ctx: SimContext): void {
+function dispatchCarriers(p: Province, b: Building, ctx: SimContext, all: () => Map<number, Man>): void {
   if (isDemolished(b)) return;
   const n = b.assignedMen[C.Slave];
   let q = stayQuota(b, ctx);
   for (const idx of [...b.workers]) {
-    const m = menOfProvince(p).get(idx);
+    const m = all().get(idx);
     if (!m || m.caste !== C.Slave || m.workBuilding !== b.index || workOf(m).cmd || workOf(m).leave) continue;
     if (q < n) { q++; continue; }
     sendCarrier(p, b, m);
@@ -243,7 +243,19 @@ function menOfProvince(p: Province): Map<number, Man> {
     for (const g of l.groups) { for (const m of g.members) all.set(m.index, m); all.set(g.leader.index, g.leader); }
     for (const m of l.singles) all.set(m.index, m);
   }
+  menMapStats.builds++; menMapStats.inserts += all.size;
   return all;
+}
+/** Этап 72 (замечание 42, скорость): счётчики словаря людей провинции — сколько раз построен и сколько в нём людей всего
+ *  (страж сложности tests/perf72-guard.test.ts: на кадр — не больше одного построения на кадр зданий и одного на приход). */
+const menMapStats = { builds: 0, inserts: 0 };
+export const menMapCounters = (): { builds: number; inserts: number } => ({ ...menMapStats });
+/** Словарь людей провинции, построенный при первом обращении: внутри кадра зданий списки людей не меняются (sendCarrier
+ *  пишет только живые поля человека и +0xb1), поэтому один словарь на кадр — те же люди под теми же номерами, что словарь,
+ *  построенный заново на каждого работника (этап 72: было O(работники × люди) за кадр). */
+function lazyMen(p: Province): () => Map<number, Man> {
+  let all: Map<number, Man> | null = null;
+  return () => (all ??= menOfProvince(p));
 }
 
 /** Выйти из здания (cProvince::LeaveBuilding vslot36 0x81d2ca0 в открытой провинции): место — FUN_081b4360 (предпочтение —
@@ -308,8 +320,9 @@ function arrive(p: Province, m: Man, b: Building, ctx: SimContext): void {
   if (m.caste === C.Slave && b.index === m.workBuilding) { // FUN_08250d40 → Building_DispatchCarriersFor 0x81b7110
     w.cmd = null; m.unkB1 = SHAPE[RES_NONE];
     let q = stayQuota(b, ctx);
+    const all = lazyMen(p); // этап 72: словарь один на приход (в цикле списки людей не меняются), а не на каждого работника
     for (const idx of b.workers) {
-      const x = menOfProvince(p).get(idx);
+      const x = all().get(idx);
       if (x && x.caste === C.Slave && x.workBuilding === b.index && q < b.assignedMen[C.Slave]) q++;
     }
     // команда есть (FUN_08250d40 → 1) — TryStep → Man_GoToWork: простой, к цели пойдёт по vslot52 в кадр ворот (этап 50, п. 13 ✅
@@ -435,7 +448,8 @@ export function workersFrame(st: GameState, province: number, ctx: SimContext): 
 /** Кадр зданий (FUN_0813c1b0 → FUN_081b5ba0): носильщики (стадия шахты — frame.ts) 📖. */
 export function buildingsCarriersFrame(st: GameState, province: number, ctx: SimContext): void {
   const p = st.save.game.realm.provinces.items[province];
-  for (const b of p.buildings) dispatchCarriers(p, b, ctx);
+  const all = lazyMen(p); // этап 72: один словарь людей на кадр зданий (был — на каждого работника каждой постройки)
+  for (const b of p.buildings) dispatchCarriers(p, b, ctx, all);
 }
 
 /** Вход в провинцию: живые поля людей и зданий — заново (у оригинала конструктор/ChangeToEmuMode сбрасывает команды рабов,
