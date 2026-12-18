@@ -15,8 +15,8 @@ import { bloodThirst, defend, FST, isFormationLeader, lookAround } from './fight
 import { formReset } from './formation-fight.ts';
 import { manToMapCell, mapCellCenter, moveInGrid, step, type Cell } from './grid.ts';
 import { liveOf, MODE, STATUS } from './live.ts';
-import { goToWork, speedNow, walkToTarget, type MoveCtx } from './move.ts';
-import { clearRoute, dequeue, dropDest, postRequest } from './requests.ts';
+import { goToWork, requestRoute, speedNow, walkToTarget, type MoveCtx } from './move.ts';
+import { clearRoute, dequeue, dropDest } from './requests.ts';
 import { freePositions, waveMap } from './route.ts';
 import { groupOf } from './squad.ts';
 
@@ -61,7 +61,7 @@ export function patrolMode(c: MoveCtx, m: Man, formBusy: () => boolean): void {
   if (st === STATUS.stand) {
     if (speedNow(c, m) === 0) return; // Man_UpdateSpeed
     if (mv.findRouteCounter === 0) { mv.findRouteCounter = PATROL_RETRY; flip(m); }
-    if (!mv.route || mv.routePos + 1 === 0) { postRequest(c.g, c.p, m, patrolTarget(m)); return; } // FUN_0809c660
+    if (!mv.route || mv.routePos + 1 === 0) { requestRoute(c, m, patrolTarget(m)); return; } // FUN_0809c660
     rt.status = STATUS.walk;
     if (IS_LEADER_CASTE[m.caste]) {
       const subs = groupOf(c, m)?.members ?? [];

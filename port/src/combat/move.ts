@@ -405,6 +405,15 @@ export function walkToTarget(c: MoveCtx, m: Man, stepper: (m: Man) => boolean = 
   return 0;
 }
 
+/** FUN_0809c660 (к точке) / FUN_0809c7b0 (к постройке) → FUN_08153360 📖: третий аргумент «проверять соседей» = 0, если
+ *  человек — строевой командир (vtable +0x98: cFormationLeader::vslot36 0x80b3b50 — байт +0x20c, у cMan::vslot36 — 0), каста
+ *  командирская (FUN_080acb10: DAT_084c7740[каста]) и список подчинённых (+0x10) не пуст; иначе 1. Командира, стоящего в
+ *  кольце своего отряда, проверка «зажат» не отсекает (этап 77, замечание 47: до правки — отказ пути, командир стоял). */
+export function requestRoute(c: MoveCtx, m: Man, to: { x: number; y: number } | { building: Building }): void {
+  const team = !!m.formationLeading && IS_LEADER_CASTE[m.caste] && (c.p.men[m.tribe]?.groups.find(g => g.leader === m)?.members.length ?? 0) > 0;
+  postRequest(c.g, c.p, m, to, !team);
+}
+
 /** Запросить путь к точке/зданию, если пути нет и таймер вышел (mode 0 status 1, mode 1 status 3: раз в 10 кадров) 📖.
  *  Возврат: путь есть. */
 const RETRY = 10; // число: findRouteCounter := 10 (cMan::Process, mode 0/1)
@@ -413,8 +422,8 @@ export function needRoute(c: MoveCtx, m: Man): boolean {
   if (mv.route && mv.routeLen) return true;
   if (mv.findRouteCounter === 0) {
     const b = mv.destBuilding ? c.building(mv.destBuilding) : null;
-    if (liveOf(m).rt.mode === MODE.toBuilding) { if (b) postRequest(c.g, c.p, m, { building: b }); }
-    else postRequest(c.g, c.p, m, { x: mv.destX, y: mv.destY });
+    if (liveOf(m).rt.mode === MODE.toBuilding) { if (b) requestRoute(c, m, { building: b }); }
+    else requestRoute(c, m, { x: mv.destX, y: mv.destY });
     mv.findRouteCounter = RETRY;
   }
   return false;

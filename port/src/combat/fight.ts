@@ -14,8 +14,8 @@ import { heroRange } from './heroes.ts';
 import { dirTo, manAt, manDistance, removeFromGrid, step } from './grid.ts';
 import { DOING, MODE, SELECTED, STATUS, fightOf, liveOf, provLive, selectedCount, type ManFight } from './live.ts';
 import { FLAGS, MAXRAD, dropLook, foundOf, lookQueued, postEnemyLook, postFollowLook, seeNow, serviceOne, takeReady } from './look.ts';
-import { animOf, cellType, fighterFor, goToWork, setDoing, walkToTarget, type MoveCtx } from './move.ts';
-import { clearRoute, dequeue, dropDest, inQueue, postRequest } from './requests.ts';
+import { animOf, cellType, fighterFor, goToWork, requestRoute, setDoing, walkToTarget, type MoveCtx } from './move.ts';
+import { clearRoute, dequeue, dropDest, inQueue } from './requests.ts';
 import { launch } from './missiles.ts';
 import { dropItems } from './drop.ts';
 import { groupOf, removeFromTeam, unassignWork } from './squad.ts';
@@ -128,7 +128,7 @@ export function chase(c: MoveCtx, m: Man, x: number, y: number): boolean {
   if (mv.findRouteCounter === 0 || (left() === 0 && !inQueue(mv))) {
     dequeue(c.p, m, true);
     clearRoute(mv);
-    postRequest(c.g, c.p, m, { x, y });
+    requestRoute(c, m, { x, y });
     mv.findRouteCounter = WAIT_ROUTE;
   }
   const n = left();
@@ -523,7 +523,7 @@ function guardIdle(c: MoveCtx, m: Man): void {
     postEnemyLook(pc, m, engageRange(c, m), c.env, LOOK_DELAY);
     if (!mv.route || mv.routePos + 1 === 0) {
       if ((mv.guardX !== -1 || mv.guardY !== -1) && (m.x !== mv.guardX || m.y !== mv.guardY) && !inQueue(mv))
-        postRequest(c.g, c.p, m, { x: mv.guardX, y: mv.guardY });
+        requestRoute(c, m, { x: mv.guardX, y: mv.guardY });
     } else walkToTarget(c, m);
   }
   if (mv.unk17f === 0) {

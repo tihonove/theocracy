@@ -31,11 +31,11 @@ import { chPriestTimer, heroRegen, isHero, regenTick, shadowRegen } from './hero
 import { gridFor, menOfFrame, onMap, removeFromGrid, type MenGrid } from './grid.ts';
 import { DOING, MODE, STATUS, fightOf, liveOf, provLive, resetLive } from './live.ts';
 import {
-  animOf, animate, cellType, fidget, fighterFor, goToWork, needRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
+  animOf, animate, cellType, fidget, fighterFor, goToWork, needRoute, requestRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
 } from './move.ts';
 import { blindWander, processUserCommand } from './orders.ts';
 import { patrolMode, patrolPlace } from './patrol.ts';
-import { clearRoute, dequeue, inQueue, postRequest, serviceQueue } from './requests.ts';
+import { clearRoute, dequeue, inQueue, serviceQueue } from './requests.ts';
 
 const BIT_VIS = 0x40000, BIT_CLEAN = 0x80000; // число: биты tribeMask 18 «виден», 19 «не отравлен»
 const CHECKSUM_N = 1000001; // число: контрольная сумма сети — trunc(1000001·Rnd) (FUN_081d7770), 1 Rnd каждый кадр
@@ -137,7 +137,7 @@ function gather(c: MoveCtx, m: Man, leader: Man): void {
   // 0x80a48e5: путь есть — status 0xf (идти); нет — запрос пути к dest FUN_0809c660(this, −1, −1) (0x80a6088), остаётся 0x10
   // и в следующий кадр место считается заново 📖, ✅ трасса c2/B1 (16 → 15 через кадр после приказа «сесть»; этап 26)
   if (mv.route && mv.routeLen) liveOf(m).rt.status = 0xf; // число: status 0xf — идёт к месту у командира
-  else postRequest(c.g, c.p, m, { x: mv.destX, y: mv.destY });
+  else requestRoute(c, m, { x: mv.destX, y: mv.destY });
 }
 
 const ATTACKERS_PERIOD = 100; // число: attackers −1 раз в 100 кадров (VM_GetFrameCounter % 100)
