@@ -5,7 +5,15 @@ import {
   BUILDING_TYPES, CASTES, formatDay, menOf, peopleByCaste, provinceStock, readSave, readSaveWithStats, saveTitle, summary,
   writeSave, SaveFormatError, type Man, type SaveData,
 } from '../src/core/index.ts';
-import { allTsg, gameFile, MANA_SAVE, ORACLE_SAVE, readAbs, workFile } from './lib/data.ts';
+import { gameFile, MANA_SAVE, ORACLE_SAVE, readAbs, workDir, workFile } from './lib/data.ts';
+import {
+  allWorkTsg, manifestFiles, portText, readManifest, SAVE_MANIFEST, selectSaves, sha256, type PoolFile,
+} from './lib/save-manifest.ts';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const SAVE_ALL = !!process.env.SAVE_ALL;
+const GEN = process.env.SAVE_MANIFEST === 'gen';
 
 const INIT_DATS = ['data/campaign/init.dat', ...[1, 2, 3, 4, 5, 6, 7, 8].map(i => `data/scenario/scn${i}/init.dat`)];
 
@@ -28,12 +36,42 @@ describe('запись(чтение(байты)) побайтно равна б�
       `без смысла ${stats.unknown} (${pct(stats.unknown, t)}), непрозрачно ${stats.opaque} (${pct(stats.opaque, t)})`);
   });
 
-  it('все .tsg из work/ (прогоны эталона, копии этапа 3)', () => {
-    const files = allTsg();
-    expect(files.length).toBeGreaterThan(0);
-    const bad = files.filter(f => { const b = readAbs(f); return !same(writeSave(readSave(b)), b); });
+  // Этап 74: перечень tests/save-manifest.json (фиксирован — время не растёт с числом прогонов эталона; правило отбора —
+  // tests/lib/save-manifest.ts). Замер (stages/74-tails/out/research.md, «3»): 13–25 с, худший под нагрузкой 35 с; предел 150 с (×4,3).
+  it.skipIf(SAVE_ALL || GEN)('перечень .tsg из work/ (tests/save-manifest.json: сохранения человека, записи этапов, семьи прогонов)', () => {
+    const files = manifestFiles();
+    expect(files.length).toBe(readManifest().entries.length);
+    expect(files.some(f => f.entry.path.startsWith('0-oracle/runs/x39-human/'))).toBe(true);
+    const bad = files.filter(({ bytes }) => !same(writeSave(readSave(bytes)), bytes)).map(f => f.entry.path);
     expect(bad).toEqual([]);
-  }, 300_000);
+  }, 150_000); // число: мс — предел перечня (запас к замеру — research.md этапа 74)
+
+  // Полный перебор всех .tsg под work/ — отдельной командой `npm run test:saves-all` (SAVE_ALL=1).
+  it.runIf(SAVE_ALL)('все .tsg под work/ (SAVE_ALL=1)', () => {
+    const files = allWorkTsg();
+    expect(files.length).toBeGreaterThan(0);
+    const bad: string[] = [];
+    for (const f of files) {
+      const b = readAbs(join(workDir(), f));
+      try { if (!same(writeSave(readSave(b)), b)) bad.push(`${f}: байты не те`); } catch (e) { bad.push(`${f}: ${(e as Error).message.split('\n')[0]}`); }
+    }
+    console.log(`SAVE_ALL: ${files.length} файлов, не сошлись ${bad.length}`);
+    expect(bad).toEqual([]);
+  }, 3_600_000); // число: мс — час на полный перебор (растёт с work/)
+
+  // Пересоздать перечень: `npm run gen:save-manifest` (SAVE_MANIFEST=gen) — пишет tests/save-manifest.json.
+  it.runIf(GEN)('пересоздать tests/save-manifest.json (SAVE_MANIFEST=gen)', () => {
+    const pool: PoolFile[] = allWorkTsg().map(path => {
+      const b = readAbs(join(workDir(), path));
+      let day: number | null = null;
+      try { day = readSave(b).game.realm.day; } catch { /* кодек не читает — в перечень не идёт */ }
+      return { path, sha256: sha256(b), size: b.length, day };
+    });
+    const m = selectSaves(pool, portText());
+    writeFileSync(SAVE_MANIFEST, JSON.stringify(m, null, 1) + '\n');
+    console.log(`перечень: ${m.entries.length} файлов, ${(m.entries.reduce((a, e) => a + e.size, 0) / 1e6).toFixed(0)} МБ; пул ${m.pool.files} файлов, ` +
+      `уникальных ${m.pool.unique}, семей ${m.pool.families}; кодек не читает: ${pool.filter(f => f.day === null).map(f => f.path).join(', ') || 'нет'}`);
+  }, 3_600_000); // число: мс — как полный перебор
 
   it('модель — простые данные: JSON туда-обратно даёт те же байты', () => {
     const b = gameFile('data/campaign/init.dat');

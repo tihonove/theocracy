@@ -1,0 +1,2057 @@
+{
+ "rule": "Пул: все .tsg под work/ (кроме chroot/ и rootfs/); одинаковые по sha256 — один раз (путь человека, закреплённый, со ссылкой из порта, иначе первый по сортировке; пометки — по всем копиям). Семья файла: 0-oracle/runs/<префикс имени прогона до первого «-»> (s8, a3, level2…); 0-oracle/saves; иначе <этап>/<подкаталог>. В перечень идут: (1) сохранения человека — всё под 0-oracle/runs/x39-human/ и human-saves/; (2) записи эталона, на которые ссылается порт: имя каталога прогона 0-oracle/runs/<имя>/ стоит в тексте port/src, port/tests, port/states между разделителями / ' \" ` (имена сцен в каталогах этапов повторяются от этапа к этапу — по ним не отбираем, этапы представлены семьями); (3) от каждой семьи — самый большой файл, файл с самой поздней и с самой ранней датой игры (realm.day). (4) закреплённые PINNED (файл, на котором держится проверка другого теста; нет в work/ — генератор падает). Файлы, которые кодек не читает, в перечень не идут (их показывает полный перебор).",
+ "pool": {
+  "files": 3770,
+  "unique": 1259,
+  "families": 100,
+  "unreadable": []
+ },
+ "entries": [
+  {
+   "path": "0-oracle/runs/24-hp-bld-a4-s3/save/save00.tsg",
+   "sha256": "9a913fef2d650e61c57f45e4eb2401bd94142b95146907674944cd02ce744dbb",
+   "size": 553174,
+   "why": [
+    "ссылка: 24-hp-bld-a4-s3",
+    "закреплён: economy-place: Hut (24, 75) пров. 25",
+    "0-oracle/runs/24: самый большой",
+    "0-oracle/runs/24: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/24-hp-bld-a4-s6/save/save00.tsg",
+   "sha256": "7cebe80ba32d47873f490dc428f22592d1dbf3600ed02edef5729c85368919fa",
+   "size": 550208,
+   "why": [
+    "0-oracle/runs/24: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/31-pi-a5/save/save00.tsg",
+   "sha256": "567efa1385af185ccb1c87a47def0d2b619b56f77b140f5a6661d996282103d6",
+   "size": 556800,
+   "why": [
+    "0-oracle/runs/31: самый большой",
+    "0-oracle/runs/31: самая поздняя дата",
+    "0-oracle/runs/31: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/32-team/save/save00.tsg",
+   "sha256": "e51f41fb620dd637697fca9e9b7d456d2247b17aef2c52779211c56cc8020a77",
+   "size": 550831,
+   "why": [
+    "0-oracle/runs/32: самый большой",
+    "0-oracle/runs/32: самая поздняя дата",
+    "0-oracle/runs/32: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/69g-g69-limit/save/save00.tsg",
+   "sha256": "ead408385f4ee9278cab85bfe4d9b8beae186301c3f8daca1715a4788bb836bd",
+   "size": 550813,
+   "why": [
+    "0-oracle/runs/69g: самая поздняя дата",
+    "0-oracle/runs/69g: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/69g-g69-members/save/save00.tsg",
+   "sha256": "9c3622dcfd280af307d0cb931cb615618338d272abc89845f09f8654c62ad32e",
+   "size": 550831,
+   "why": [
+    "0-oracle/runs/69g: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/a3-e1-full-1-1112-022115/save/save00.tsg",
+   "sha256": "ad58cabbe5e2492868b321cf18b33f5dd477ba6bae080b9fa3a1b6877d0bb77d",
+   "size": 551632,
+   "why": [
+    "0-oracle/runs/a3: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/a3-e1-full-1-1112-035528/save/save00.tsg",
+   "sha256": "a6bb105e8742865a76a53c8cb8140abf1090e6397dae3be82eb8779bc524e49e",
+   "size": 551634,
+   "why": [
+    "0-oracle/runs/a3: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/a3-e2-F-1112-023116/save/save00.tsg",
+   "sha256": "110402adf90b74d7407c0ec5d929820361ddad14f0eea2fdeabfbc395b9f3dc7",
+   "size": 550831,
+   "why": [
+    "0-oracle/runs/a3: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/ai2-tail/save/save01.tsg",
+   "sha256": "3f7ddefe8e75ec6f76e54d3d69fd0b41872f56385a4ac9d9613bd1e572f512a7",
+   "size": 550831,
+   "why": [
+    "0-oracle/runs/ai2: самый большой",
+    "0-oracle/runs/ai2: самая поздняя дата",
+    "0-oracle/runs/ai2: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/b34-camp/save/save00.tsg",
+   "sha256": "3028b795a9d92540a7e1d278f31e24ea5ebbb787c17d628248c04603390f5422",
+   "size": 551004,
+   "why": [
+    "ссылка: b34-camp",
+    "0-oracle/runs/b34: самая поздняя дата",
+    "0-oracle/runs/b34: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/b34-gov/save/save00.tsg",
+   "sha256": "e27d8dd68a288f11e68fd5230a7dcbfa1bb8a14a542a45fc83f84726496c716b",
+   "size": 551028,
+   "why": [
+    "ссылка: b34-gov",
+    "0-oracle/runs/b34: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/b34-march-esc/save/save00.tsg",
+   "sha256": "f1f66121e7764484111ebf363829debb186778df91a71a3eb5373e85622146b3",
+   "size": 550831,
+   "why": [
+    "ссылка: b34-march-esc"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/b35-tent-own/save/save00.tsg",
+   "sha256": "7cf42f4095f89790c80ff089a663389ee1c6a59789c97b774744737f3ad2a560",
+   "size": 550831,
+   "why": [
+    "0-oracle/runs/b35: самый большой",
+    "0-oracle/runs/b35: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/b35-tent-own2/save/save01.tsg",
+   "sha256": "845962ba8f7f2b38b279310e4bbc11d6d5709a730898ff4835ca53119abcbd7e",
+   "size": 550831,
+   "why": [
+    "0-oracle/runs/b35: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/b36-inside-esc/save/save00.tsg",
+   "sha256": "8ba844f81e5c17ae72f400e99035e4ad3b12f16b9fb5bc07a9a5070309b5a47e",
+   "size": 550831,
+   "why": [
+    "ссылка: b36-inside-esc",
+    "0-oracle/runs/b36: самый большой",
+    "0-oracle/runs/b36: самая поздняя дата",
+    "0-oracle/runs/b36: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/b36-inside-reenter/save/save00.tsg",
+   "sha256": "0c22a7d006791545e89ecec175a5e4062e6d9e5cf246cfe9cd8c85b11989c291",
+   "size": 550831,
+   "why": [
+    "ссылка: b36-inside-reenter"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/b36-march-reenter/save/save00.tsg",
+   "sha256": "9945e6be72a5804e6daf6d57362f673f48080ca4c3964294ce37c19a7056589a",
+   "size": 550831,
+   "why": [
+    "ссылка: b36-march-reenter"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/b36-march0-reenter/save/save00.tsg",
+   "sha256": "80bf26778d918dcd93bed1d5bc227b9d1297cfb40a4914e35e20352131b8474d",
+   "size": 550831,
+   "why": [
+    "ссылка: b36-march0-reenter"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/b36-small-reenter/save/save00.tsg",
+   "sha256": "39b44ac66fe92da3836a4e3cd2b864a630df64956e71a05e3e4898fca889f0c3",
+   "size": 550831,
+   "why": [
+    "ссылка: b36-small-reenter"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/b39-carrier/save/save00.tsg",
+   "sha256": "da3e08b6d69b83fa4695228cb1eaf2c17b65d65eb5867ddc45b249e1140856a8",
+   "size": 551040,
+   "why": [
+    "0-oracle/runs/b39: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/b39-owner-tent/save/save00.tsg",
+   "sha256": "bd6f2611f84fc06c7ed2cdef07d73076f8c69157c8f9cbdc9865b813450adf71",
+   "size": 551064,
+   "why": [
+    "ссылка: b39-owner-tent",
+    "0-oracle/runs/b39: самый большой",
+    "0-oracle/runs/b39: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/b39-owner-tent/save/save01.tsg",
+   "sha256": "c89890bc0ad3ad535a46ba6acb20eae312541ff2488dd7559ba7fd0676bc8527",
+   "size": 551016,
+   "why": [
+    "ссылка: b39-owner-tent"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/c-full-1/save/save00.tsg",
+   "sha256": "d361b56560bfb2153a24de13b2d44c86e7a01057cc1a9cb74adc0e6ec737138b",
+   "size": 551634,
+   "why": [
+    "0-oracle/runs/c: самый большой",
+    "0-oracle/runs/c: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/c-full-1112075601/save/save00.tsg",
+   "sha256": "f95dc3ff96fd8f5c76e80c3abbd294820380e55b5c60a606f5a1908afdea0256",
+   "size": 551634,
+   "why": [
+    "0-oracle/runs/c: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/check-files-230814-1/save/save00.tsg",
+   "sha256": "53a6bf48736925abe70e2f08a5c5e4e5de70171940493b9a0add8312e62c527a",
+   "size": 551634,
+   "why": [
+    "0-oracle/runs/check: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/check-frames-231144/save/save00.tsg",
+   "sha256": "f729636b590c1283c629849a58874da99ee0fa2dcab33e2b09024b2bc830d41f",
+   "size": 551632,
+   "why": [
+    "0-oracle/runs/check: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/check-save2-230534/save/save00.tsg",
+   "sha256": "b13247a7ae3effd5eff88aa601c285d6b6440cca1ee8bd76ce693a1bc5a662ae",
+   "size": 550831,
+   "why": [
+    "0-oracle/runs/check: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/d-live1/save/save00.tsg",
+   "sha256": "b59b21240895b3f0f3cf71e8354e6713a8027fdb08c231c89cc1d70d01e391d6",
+   "size": 551227,
+   "why": [
+    "0-oracle/runs/d: самый большой",
+    "0-oracle/runs/d: самая поздняя дата",
+    "0-oracle/runs/d: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/e35-capture/save/save00.tsg",
+   "sha256": "d75fc88c78c9cc7003b754120431385f6f750fdbe03d0d4cccf0202371391a95",
+   "size": 551031,
+   "why": [
+    "ссылка: e35-capture",
+    "0-oracle/runs/e35: самая поздняя дата",
+    "0-oracle/runs/e35: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/e35-capture/save/save01.tsg",
+   "sha256": "ee171cccea3e1113bec099ac2876e7b69824c9479c01fde2f55ce8670a164e1a",
+   "size": 567548,
+   "why": [
+    "ссылка: e35-capture",
+    "0-oracle/runs/e35: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/e37-plus1/save/save01.tsg",
+   "sha256": "4c0a376302c0fe1b2156d42c8c6a0db3362694aa3c056252538ddde5fcb1c9e0",
+   "size": 551627,
+   "why": [
+    "0-oracle/runs/e37: самый большой",
+    "0-oracle/runs/e37: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/e37-school/save/save00.tsg",
+   "sha256": "d33c0b5561e36924f21327a0ef7081bf2edbcd9951e96a4553cbdb03a5c3151e",
+   "size": 551625,
+   "why": [
+    "ссылка: e37-school"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/e37-school/save/save01.tsg",
+   "sha256": "f114546a2949eb0bcdf37aa2c9fed3e556bc9702f84b378a23e2365af1605a90",
+   "size": 551625,
+   "why": [
+    "ссылка: e37-school"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/e37-school12/save/save00.tsg",
+   "sha256": "6604ab016f2840c4409f4caccbc3f3646905a2cd07b0e9652cd57b1f03ca9f67",
+   "size": 529827,
+   "why": [
+    "0-oracle/runs/e37: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/e40-edu/save/save00.tsg",
+   "sha256": "b72783d95c9ad71cd6c7f1fdc8cec8f7bc70958ce80c240727f3a80dba9cf4d4",
+   "size": 551663,
+   "why": [
+    "0-oracle/runs/e40: самый большой",
+    "0-oracle/runs/e40: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/e40-farspell/save/save00.tsg",
+   "sha256": "6ef714a003e1b8952875299f4731b9b38c368451b89aaac45fd622643838ac28",
+   "size": 551433,
+   "why": [
+    "0-oracle/runs/e40: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/e40b-c0-list-103713/save/save00.tsg",
+   "sha256": "d6c45a1d6cd0e390504587267d2062e0a217b52b53d021e8c83b9f0ba80b3615",
+   "size": 555871,
+   "why": [
+    "0-oracle/runs/e40b: самый большой",
+    "0-oracle/runs/e40b: самая поздняя дата",
+    "0-oracle/runs/e40b: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/e68-save/save/save00.tsg",
+   "sha256": "8c88621bd5898c3530ddc2b79d9013d28ed96841202f7d809102d97f2810ff68",
+   "size": 552424,
+   "why": [
+    "0-oracle/runs/e68: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/e68-save2/save/save00.tsg",
+   "sha256": "d8b8a39c61ce109abb91bf2527b34f10c23eb55b90d888fe1dea3df2cb2d28c4",
+   "size": 552477,
+   "why": [
+    "ссылка: e68-save2",
+    "0-oracle/runs/e68: самый большой",
+    "0-oracle/runs/e68: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/f66-33-slaves-tent/save/save00.tsg",
+   "sha256": "5860e457933580a97c65e547031299dea5640931f48cb17a0801c8152302a007",
+   "size": 551094,
+   "why": [
+    "ссылка: f66-33-slaves-tent",
+    "0-oracle/runs/f66: самый большой",
+    "0-oracle/runs/f66: самая поздняя дата",
+    "0-oracle/runs/f66: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/f66-33-slaves-tent/save/save01.tsg",
+   "sha256": "8781a27285f1f51001ae8a6fd033e3b47232dbaa26a3c1843be643bdd881ca37",
+   "size": 550831,
+   "why": [
+    "ссылка: f66-33-slaves-tent"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/fog33/save/save00.tsg",
+   "sha256": "63257f6f4f20ff9a75d6003570243449f8fcb2b164bdb8aac461396b535e6c39",
+   "size": 551031,
+   "why": [
+    "0-oracle/runs/fog33: самый большой",
+    "0-oracle/runs/fog33: самая поздняя дата",
+    "0-oracle/runs/fog33: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/k6-crash-11/save/save00.tsg",
+   "sha256": "1ed83ff85e3cfbde33e4c1b0ec3dc87375882390e11f8b239cc2495f72878c30",
+   "size": 549134,
+   "why": [
+    "0-oracle/runs/k6: самый большой",
+    "0-oracle/runs/k6: самая поздняя дата",
+    "0-oracle/runs/k6: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/my-loadB/save/save00.tsg",
+   "sha256": "ab56f29165674a8036aaaba4e4dee7a7099385a1f640ffe6be52569114ef1abe",
+   "size": 551634,
+   "why": [
+    "0-oracle/runs/my: самый большой",
+    "0-oracle/runs/my: самая поздняя дата",
+    "0-oracle/runs/my: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s10-a1-sw10-144854/save/save00.tsg",
+   "sha256": "c16ba5021c5ebcf85e70ab857af278a389135e042511d1cac3aa07ef32550fcc",
+   "size": 551235,
+   "why": [
+    "0-oracle/runs/s10: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s10-e1-emulate-151444/save/save01.tsg",
+   "sha256": "04e00819d2c48f2b24a44f45b0447c789468f9d9b8d43b140b1d35bce2552f41",
+   "size": 590128,
+   "why": [
+    "0-oracle/runs/s10: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s10-m1-w-19-143050/save/save00.tsg",
+   "sha256": "b669da6b51f4d79df22be644e9d4017ae33124a4bd48f6e82d4ee44d9293abc1",
+   "size": 554707,
+   "why": [
+    "ссылка: s10-m1-w-19-143050"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s10-m1-w-19-143050/save/save01.tsg",
+   "sha256": "2c432b7fb08b7eb7a7222fbfa959a2179cfd060dfc231b8d318fbfe94aeb13bc",
+   "size": 554758,
+   "why": [
+    "ссылка: s10-m1-w-19-143050"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s10-t1-scale-152053/save/save01.tsg",
+   "sha256": "330aba7d1a9edc3a2757acd030388a50fb061c57815930098c5edfc4c0522334",
+   "size": 533576,
+   "why": [
+    "0-oracle/runs/s10: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s11-attack-player-men-1114-170918/save/save03.tsg",
+   "sha256": "a321e0d7361181941b894ddda57ae802ff12f5251e97d3488bb832643c3ba494",
+   "size": 609029,
+   "why": [
+    "0-oracle/runs/s11: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s11-enter-32-escape-1114-172138/save/save01.tsg",
+   "sha256": "974ff4ccdde6eebe3df60708af0baa198ff68b09b4a8fbf2b09e4a8339758872",
+   "size": 551004,
+   "why": [
+    "0-oracle/runs/s11: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s11-long-1114-165347/save/save09.tsg",
+   "sha256": "7e9331f50a5a20c595f0f73f6846fb582f52548a0030222c410b99020a70c974",
+   "size": 527044,
+   "why": [
+    "0-oracle/runs/s11: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s12-afterwin-1115-054530/save/save00.tsg",
+   "sha256": "511c90d8f948de27ca184898e70828d85a9d95ffd16d92e603fa8c8ac41a6b9f",
+   "size": 579943,
+   "why": [
+    "0-oracle/runs/s12: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s12-enter-11-fail-1115-053950/save/save00.tsg",
+   "sha256": "128da91682fedcce68d96e68e7cb57e73fd43c4204f887fe07256a66bd7ae2e4",
+   "size": 551004,
+   "why": [
+    "0-oracle/runs/s12: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s12-spain-win-1115-045952/save/save06.tsg",
+   "sha256": "526dacb3c200702f877583d30b8b829717cfd1a05681c165bdfebd79b2e071a3",
+   "size": 598297,
+   "why": [
+    "0-oracle/runs/s12: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s13-c0-1115-121333/save/save01.tsg",
+   "sha256": "e7c9f9f95a130ac510fbdcdf9257e74d6bb85edd57d6bd864fbe01be2bfcec5f",
+   "size": 551213,
+   "why": [
+    "0-oracle/runs/s13: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s13-c2-1115-121541/save/save01.tsg",
+   "sha256": "4cf8f2b2baab4b45c4682cc79e8b5a81bbf292489d2d6b7614d78470b20a8531",
+   "size": 557994,
+   "why": [
+    "0-oracle/runs/s13: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s13-c6-1115-122542/save/save08.tsg",
+   "sha256": "3bd1dea324701e9c2f52fd538bffd26d8b48e01ff64e96fe2e3f5ad8a1b8211d",
+   "size": 536344,
+   "why": [
+    "0-oracle/runs/s13: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s14-a5-s6-year-1113-002747/save/save00.tsg",
+   "sha256": "3675e030226108e296b639ac58a87388681b2f8e5850fe609057845aa61b8d95",
+   "size": 554637,
+   "why": [
+    "0-oracle/runs/s14: самый большой",
+    "0-oracle/runs/s14: самая поздняя дата",
+    "0-oracle/runs/s14: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s14a5-new-1/save/save00.tsg",
+   "sha256": "5c2871413cf9d8ac9f2a779e8fb88454f26783f3654481015410b6c4daaccfb8",
+   "size": 556997,
+   "why": [
+    "0-oracle/runs/s14a5: самый большой",
+    "0-oracle/runs/s14a5: самая поздняя дата",
+    "0-oracle/runs/s14a5: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s14r-dipwar-s3-built-1112-223411/save/save02.tsg",
+   "sha256": "731833de011908365482691e99dd50bec8e6e93f8af738382e77482edc3f5d0f",
+   "size": 551634,
+   "why": [
+    "0-oracle/runs/s14r: самый большой",
+    "0-oracle/runs/s14r: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s14r-editrow-s6-year-1112-215113/save/save02.tsg",
+   "sha256": "fe6c3a3166cda3526fe622cd7d0dc3967bab655718723641c501ba974871ec09",
+   "size": 548668,
+   "why": [
+    "0-oracle/runs/s14r: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s15-econ-build-t1-1114-122911/save/save00.tsg",
+   "sha256": "20a99c35dce40acca95f319826f7f3daa957f7d27564c569924b89bf3e8c8c79",
+   "size": 551865,
+   "why": [
+    "ссылка: s15-econ-build-t1-1114-122911",
+    "закреплён: economy-place: Store1 (33, 103) пров. 25",
+    "0-oracle/runs/s15: самый большой",
+    "0-oracle/runs/s15: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s15-econ-jewel-t2-1114-122911/save/save00.tsg",
+   "sha256": "b263b4a6bf3bce8d113de7e029b12c0aac1ecd98e7f78c22ad887ea26a717554",
+   "size": 551255,
+   "why": [
+    "0-oracle/runs/s15: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s16a-a-pyr-1115-015551/save/save00.tsg",
+   "sha256": "a11c960ee948cc00e7c4581c74a3baf1b39e339063f6166f1ef00ae5df070633",
+   "size": 554698,
+   "why": [
+    "0-oracle/runs/s16a: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s16a-a-tent-1115-021341/save/save00.tsg",
+   "sha256": "a7cc99fb7a36556bc5a7aadccfb7dba43ae55c129cf70e21ad2cd3ad665b2505",
+   "size": 555105,
+   "why": [
+    "0-oracle/runs/s16a: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s16a-explore1/save/save00.tsg",
+   "sha256": "331b4120734837d3e8965d8c9a6660b30617912715243764971ee37883cfcf65",
+   "size": 555478,
+   "why": [
+    "0-oracle/runs/s16a: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s16b-trade-c0-1115-014435/save/save01.tsg",
+   "sha256": "5ab1ee0d6d9f4678626789f21aa1e8c1973fcdda2a0ffb0a0fb7fffd7b005f57",
+   "size": 555871,
+   "why": [
+    "0-oracle/runs/s16b: самая поздняя дата",
+    "0-oracle/runs/s16b: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s16b-trade-c0-1115-014435/save/save02.tsg",
+   "sha256": "fc25eed85c70036f4eba8015ade327ba4bcf0b0fddf483c5e394a85a46ed77be",
+   "size": 555922,
+   "why": [
+    "0-oracle/runs/s16b: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s16v1-v1-cur-1115-033727/save/save00.tsg",
+   "sha256": "7030836221fefb32e02f76d334ebd10f0aef84d2f264dd68b75aefb3c8513440",
+   "size": 554994,
+   "why": [
+    "0-oracle/runs/s16v1: самый большой",
+    "0-oracle/runs/s16v1: самая поздняя дата",
+    "0-oracle/runs/s16v1: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s16v2-v2-trash-1115-035547/save/save01.tsg",
+   "sha256": "60063e6bf2d308bac395055203aabea27e67083db1ac1fc1f2e2fbc4d34f8ddc",
+   "size": 555871,
+   "why": [
+    "0-oracle/runs/s16v2: самый большой",
+    "0-oracle/runs/s16v2: самая поздняя дата",
+    "0-oracle/runs/s16v2: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s17-C1-r1/save/save00.tsg",
+   "sha256": "e01b5116b6f64ee2f9611cad3e51fbfcd31408cdd4c5baacaad26b9807992197",
+   "size": 553205,
+   "why": [
+    "0-oracle/runs/s17: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s17-battle-B1/save/save00.tsg",
+   "sha256": "e7e806456ebca28d2f5309cb70d47ba0bc68dc73b3a32e6b30f6baeec5b25487",
+   "size": 551031,
+   "why": [
+    "0-oracle/runs/s17: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s17-rnd-e1-emulate/save/save01.tsg",
+   "sha256": "78e1b5a3ceb59ae0466afdd9da59d81e1acf48a44cc1695475a8226d3bb30000",
+   "size": 590128,
+   "why": [
+    "0-oracle/runs/s17: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s18-D-r1-s0.4/save/save00.tsg",
+   "sha256": "d9c75d9385033a126222071c559067ef89434b418cc63ce602bee909ae8f39ac",
+   "size": 552411,
+   "why": [
+    "0-oracle/runs/s18: самый большой",
+    "0-oracle/runs/s18: самая поздняя дата",
+    "0-oracle/runs/s18: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s21-combat-1-1125190328/save/save00.tsg",
+   "sha256": "cb43796c55d095b09dc14d867fb63451c776841cdcf88cdbf7d155acc7dded94",
+   "size": 551432,
+   "why": [
+    "0-oracle/runs/s21: самая поздняя дата",
+    "0-oracle/runs/s21: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s21-spell-sun1-1-1125190434/save/save00.tsg",
+   "sha256": "c38f3ba95c9d522433e681d46fdb2e03ac3e63c89335ec879afa55004ac4c5c5",
+   "size": 551433,
+   "why": [
+    "0-oracle/runs/s21: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s22-cd-load-015502/save/save00.tsg",
+   "sha256": "9e7dc1b7e9ab4eb0b67f9756e397d84b11dd596d3894252766d73bde07973e69",
+   "size": 550831,
+   "why": [
+    "0-oracle/runs/s22: самый большой",
+    "0-oracle/runs/s22: самая поздняя дата",
+    "0-oracle/runs/s22: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s23-L1-r1/save/save00.tsg",
+   "sha256": "88f8a39d91839cc4b2fea53fcbd7405fed60399150977e874c86e9ec1e730b61",
+   "size": 551638,
+   "why": [
+    "0-oracle/runs/s23: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s23-punt-landing-1125-175638/save/save01.tsg",
+   "sha256": "b33102dad685b4717f458c70303846ede4b67b5ab0e9f85291fa8b1abd048078",
+   "size": 567987,
+   "why": [
+    "0-oracle/runs/s23: самый большой",
+    "0-oracle/runs/s23: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s24-f24-cap-1126-044154/save/save00.tsg",
+   "sha256": "92c9abb01797d801289ac407a17b8eec19d456a2e845f0fce92769f92034b717",
+   "size": 551052,
+   "why": [
+    "0-oracle/runs/s24: самый большой",
+    "0-oracle/runs/s24: самая поздняя дата",
+    "0-oracle/runs/s24: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s24w-noslave-1126-112851/save/save00.tsg",
+   "sha256": "de90a06c3febf2215c6f753a30d79950d0c51963ba4f2054ad719f60dcb2b657",
+   "size": 552924,
+   "why": [
+    "0-oracle/runs/s24w: самый большой",
+    "0-oracle/runs/s24w: самая поздняя дата",
+    "0-oracle/runs/s24w: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s25-anim-f25-1126-052201/save/save00.tsg",
+   "sha256": "07a33db9b59610193d56f7b171015694930c764742047f901a0cb744239e3ae1",
+   "size": 550831,
+   "why": [
+    "0-oracle/runs/s25: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s25-anim-m22-1126-070110/save/save00.tsg",
+   "sha256": "c8d7fc07f05f1c7e7eb86bfa47dfa2cc727e76d9cfcd5f4f55e74fbd605b5cb0",
+   "size": 555127,
+   "why": [
+    "0-oracle/runs/s25: самый большой",
+    "0-oracle/runs/s25: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s26-refs-1125-194435/save/save01.tsg",
+   "sha256": "8e58c8438ed983134586974647d23147f247513540f843541df6d7583c67f9a1",
+   "size": 557994,
+   "why": [
+    "0-oracle/runs/s26: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s26-refs-1125-194435/save/save02.tsg",
+   "sha256": "cf2e77306025f07aaf0f543a8fdc9186d38782f0f804ddcb0c3ecc373ff1b68d",
+   "size": 556011,
+   "why": [
+    "0-oracle/runs/s26: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s26-rng-W0/save/save01.tsg",
+   "sha256": "f8fde8069d7f92af4b6d02445f02e81a720fb577e892d8696ab6e749a3252064",
+   "size": 551004,
+   "why": [
+    "0-oracle/runs/s26: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s27-chpriest/save/save00.tsg",
+   "sha256": "566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa",
+   "size": 551433,
+   "why": [
+    "0-oracle/runs/s27: самая поздняя дата",
+    "0-oracle/runs/s27: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s27-v41-squad-sun4/save/save00.tsg",
+   "sha256": "ba6b0d071ed47cafbaa7721b2bbd5adac7be146f7043d35f25d07e744d5ee2bf",
+   "size": 553415,
+   "why": [
+    "0-oracle/runs/s27: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s28-landing2-run-1126-154926/save/save02.tsg",
+   "sha256": "0d17787386499df80fbfde4175a4402dac0002a72cfe724529cd862e87e01fa3",
+   "size": 573939,
+   "why": [
+    "0-oracle/runs/s28: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s28-lose-aztec-run-1126-153516/save/save00.tsg",
+   "sha256": "722076980b0d286a5c694b7c9c6290be3088cf61c598d8f4d606078f2fd83662",
+   "size": 551235,
+   "why": [
+    "0-oracle/runs/s28: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s28-m10-run-1126-145722/save/save05.tsg",
+   "sha256": "dfaa7875361a1225ddd5c9ff21b4322d636f63f9dcf2aac187fcb831f1bca7ba",
+   "size": 608738,
+   "why": [
+    "0-oracle/runs/s28: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s30-b32-1126-234108/save/save02.tsg",
+   "sha256": "b1066dad25c08de2f3e005283823d4d30f600ab5446a4b5a24ad98f51afc9285",
+   "size": 578936,
+   "why": [
+    "0-oracle/runs/s30: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s30-c0-1126-233250/save/save01.tsg",
+   "sha256": "377e2fa8037344f83c67238f09cdfb45dd85c77a0ca847dbdade36a86ca83423",
+   "size": 551213,
+   "why": [
+    "0-oracle/runs/s30: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s30-c7-1126-234027/save/save01.tsg",
+   "sha256": "76b2480d4f6ea0b31f814648fc0fdad84b009feaccae20a081fe334631a8931d",
+   "size": 535945,
+   "why": [
+    "0-oracle/runs/s30: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s31-f31-all-1126-155440/save/save00.tsg",
+   "sha256": "57d01bc9cf2b0e390f8cddabd24869d5170bd457e6d3988aec2b96f6b8ba47a1",
+   "size": 550206,
+   "why": [
+    "0-oracle/runs/s31: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s31-f31-jag-1126-155108/save/save00.tsg",
+   "sha256": "6e8916f8bcca11e5e5cf9c300bafa3aa040971394950a43c21f1d04cb6f975d9",
+   "size": 551046,
+   "why": [
+    "0-oracle/runs/s31: самый большой",
+    "0-oracle/runs/s31: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s31t-governor2-1126-155009/save/save00.tsg",
+   "sha256": "ceed5a1109675622b2618e6d58c2b1f87bb6e4e4e8c96bd94751daba1c7b92f1",
+   "size": 550208,
+   "why": [
+    "0-oracle/runs/s31t: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s31t-nojewel-1126-154554/save/save01.tsg",
+   "sha256": "04a18b03cb820ff2fd0ace5f85cc916c71f8e133ec9772800c94859fc7a9f605",
+   "size": 554330,
+   "why": [
+    "0-oracle/runs/s31t: самый большой",
+    "0-oracle/runs/s31t: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s39a-s6/save/save01.tsg",
+   "sha256": "e50f779865d81b45be72146d870f8ee292b2cb6fbec61afe8e751e64b283f1f4",
+   "size": 548668,
+   "why": [
+    "0-oracle/runs/s39a: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s39a-school/save/save01.tsg",
+   "sha256": "d96ebc756f667d600dcbdee4c09f02f1a62d9d4d1c8da60437e966317f8bd7ad",
+   "size": 551068,
+   "why": [
+    "0-oracle/runs/s39a: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s39a-school/save/save02.tsg",
+   "sha256": "61aaa3ef97f5868279e1f4882d2cfd4f3404d4fc104577a9a0a7612391ae97fa",
+   "size": 551864,
+   "why": [
+    "0-oracle/runs/s39a: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s39c-esc/save/save01.tsg",
+   "sha256": "dd54df385441dbb583e5c9d839215962a924263966d0d91380e497605ab6475f",
+   "size": 550831,
+   "why": [
+    "0-oracle/runs/s39c: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s39c-walk/save/save01.tsg",
+   "sha256": "8c8971be1b50e20bb7e709043868c19118c5dbd345aca510184cf1d4f73fd746",
+   "size": 551632,
+   "why": [
+    "0-oracle/runs/s39c: самый большой",
+    "0-oracle/runs/s39c: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s41a-a-annex-run-1201-210735/save/save00.tsg",
+   "sha256": "57a9956ff2c36f86da84ad4df8a2ac32c71c7d34c5dda6eb4d07d3f39bb17d75",
+   "size": 551031,
+   "why": [
+    "0-oracle/runs/s41a: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s41a-a-annex-run-1201-210735/save/save02.tsg",
+   "sha256": "27f68c7e1f1524f9ee68ae22175db9d96c693cc6f3d60ec28a49cfd46e8dfa5a",
+   "size": 562095,
+   "why": [
+    "0-oracle/runs/s41a: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s41a-a-annex-run-1201-210735/save/save03.tsg",
+   "sha256": "aef219f0f9a48038929eedea92df4e658aa62de7033a945cf23657fc02a763c1",
+   "size": 562095,
+   "why": [
+    "0-oracle/runs/s41a: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s41b-b-m10-run-1201-210301/save/save01.tsg",
+   "sha256": "1c83e9a1c2f8e46aeb311ad20c930c792ad5894a289119646de1519d4a164e3f",
+   "size": 566657,
+   "why": [
+    "0-oracle/runs/s41b: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s41b-b-m11w-run-1201-210532/save/save00.tsg",
+   "sha256": "bc983966a9affbb3b247283086ff12a99061a62a479d1aef75b41318602d06bc",
+   "size": 551035,
+   "why": [
+    "0-oracle/runs/s41b: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s41b-b-m4-run-1201-210129/save/save01.tsg",
+   "sha256": "d6ebd2ded2b252b187eda7b2e4ff33d8211df2db4f7010ed07bce7f6c04b571e",
+   "size": 553528,
+   "why": [
+    "0-oracle/runs/s41b: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s41d-d-load-run-1201-222200/save/save00.tsg",
+   "sha256": "3aaa226c809e31bc00dc12e02299d0b0bfd3e75775b41d5dfd0c418cb98a7dc7",
+   "size": 554014,
+   "why": [
+    "0-oracle/runs/s41d: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s41d-d-load-run-1201-222200/save/save02.tsg",
+   "sha256": "b5971c12a1c06bbb3892c22438e0d38f5df0632f149f9f09971283a0522530ce",
+   "size": 553619,
+   "why": [
+    "0-oracle/runs/s41d: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s41d-d-wall-run-1201-221731/save/save00.tsg",
+   "sha256": "458308eae9c75a67fe15ba717228ae7b8d01e57db2cb5d3369f0a1b3836b9868",
+   "size": 551035,
+   "why": [
+    "0-oracle/runs/s41d: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s41g-g-m3-run-1201-214224/save/save01.tsg",
+   "sha256": "c14185f8aae4a62278d90a846e9e66eb9852ba8e522d1cf53324a1e8dec99b7d",
+   "size": 539884,
+   "why": [
+    "0-oracle/runs/s41g: самый большой",
+    "0-oracle/runs/s41g: самая поздняя дата",
+    "0-oracle/runs/s41g: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-init-a5/save/save00.tsg",
+   "sha256": "f795b8de314eb729dd242f6c6584dd353b43487ce0508eb95a8fe51bccc10030",
+   "size": 550831,
+   "why": [
+    "ссылка: s5-init-a5",
+    "0-oracle/runs/s5: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s0-start-a5/save/save00.tsg",
+   "sha256": "5a798ac16dcc271bf3ca6756222af9b41f8f705717eda0f71e9338797cb07952",
+   "size": 550831,
+   "why": [
+    "ссылка: s5-load-s0-start-a5",
+    "ссылка: s5-play-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s0-start-a5/save/save01.tsg",
+   "sha256": "17ea2b943b67002bd77e5a6438920b862a33cf7cfd8d428b7988c7e1d3325e25",
+   "size": 550831,
+   "why": [
+    "ссылка: s5-load-s0-start-a5",
+    "ссылка: s5-reload-s0-start-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s0-start-a5/save/save02.tsg",
+   "sha256": "73414475860ee5b8ad3d7c07983e52f8d26a1e1a8cb24d5410e8203b89d89df3",
+   "size": 550831,
+   "why": [
+    "ссылка: s5-load-s0-start-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s1-orders-a5/save/save00.tsg",
+   "sha256": "a48313717f304e3972f2eac9abc56d962cf2c713fba28f192e623b530a811479",
+   "size": 551036,
+   "why": [
+    "ссылка: s5-load-s1-orders-a5",
+    "ссылка: s5-play-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s1-orders-a5/save/save01.tsg",
+   "sha256": "1d7f0ab7a1531d77d40c96bdaf12a7ea668a431914229e69e259af74f2b76286",
+   "size": 551036,
+   "why": [
+    "ссылка: s5-load-s1-orders-a5",
+    "ссылка: s5-reload-s1-orders-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s1-orders-a5/save/save02.tsg",
+   "sha256": "985f44a25fd6d20cf1acf033a2b1c3d0af5843be41aa5ff240e6d96c532e62f3",
+   "size": 551036,
+   "why": [
+    "ссылка: s5-load-s1-orders-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s2-days-a5/save/save00.tsg",
+   "sha256": "1bf98cd9239b3cac810fd1880a75536a9f2c2bc799039cc931a52c8827492601",
+   "size": 551036,
+   "why": [
+    "ссылка: s5-load-s2-days-a5",
+    "ссылка: s5-play-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s2-days-a5/save/save01.tsg",
+   "sha256": "886102a77b4c9b8ef21e055f36d28e287e2c637500b0dde582be5c767ede13e7",
+   "size": 551036,
+   "why": [
+    "ссылка: s5-load-s2-days-a5",
+    "ссылка: s5-reload-s2-days-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s2-days-a5/save/save02.tsg",
+   "sha256": "6a67bd907f9a6bcd8d79eda7915fb5ee89e9c6946f77daae8816f525917d12c5",
+   "size": 551036,
+   "why": [
+    "ссылка: s5-load-s2-days-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s3-built-a5/save/save00.tsg",
+   "sha256": "afa5ad687f733fe0358d703225fcdfef8c6988de54e55ad7e1e506389ede81df",
+   "size": 551634,
+   "why": [
+    "ссылка: s5-load-s3-built-a5",
+    "ссылка: s5-play-a5",
+    "ссылка: s5-settings-a6"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s3-built-a5/save/save01.tsg",
+   "sha256": "48de89421e69e8b6995095be9dd72154366471cc6dd7049b30dc3aaf57c5edac",
+   "size": 551634,
+   "why": [
+    "ссылка: s5-load-s3-built-a5",
+    "ссылка: s5-reload-s3-built-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s3-built-a5/save/save02.tsg",
+   "sha256": "bc46c31696ab27918fcec87b5081102f5deb7732a688e5143b24a9096250dd0b",
+   "size": 551634,
+   "why": [
+    "ссылка: s5-load-s3-built-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s4-console-a5/save/save00.tsg",
+   "sha256": "afe2646a1e60e205e0e7d3e5c5c7fd5e698d4861adf31ac638770b510158ef3d",
+   "size": 555614,
+   "why": [
+    "ссылка: s5-load-s4-console-a5",
+    "ссылка: s5-play-a5",
+    "0-oracle/runs/s5: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s4-console-a5/save/save01.tsg",
+   "sha256": "b401a6584d1949ac16098ead888181bc37285c245f187a73c413ac8c5c9b46cc",
+   "size": 555614,
+   "why": [
+    "ссылка: s5-load-s4-console-a5",
+    "ссылка: s5-reload-s4-console-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s4-console-a5/save/save02.tsg",
+   "sha256": "15a501a4f3fa48a6eb2556e609a201f433981ffdac1f234a7877f99a469f4821",
+   "size": 555614,
+   "why": [
+    "ссылка: s5-load-s4-console-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s5-days-a5/save/save00.tsg",
+   "sha256": "9f4fa19abcd75e00252d7aa4d5563e6ef1870be387fa4c7059fb29edbb2baf8a",
+   "size": 555614,
+   "why": [
+    "ссылка: s5-load-s5-days-a5",
+    "ссылка: s5-play-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s5-days-a5/save/save01.tsg",
+   "sha256": "6f128f409aaa0255c5e72e5491917bacc2b42010c1f68c856a454257f3b1825e",
+   "size": 555614,
+   "why": [
+    "ссылка: s5-load-s5-days-a5",
+    "ссылка: s5-reload-s5-days-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s5-days-a5/save/save02.tsg",
+   "sha256": "d2219ef5d7bde5dc559596092832ab888002e8bc36245946d29a2f923578e3f9",
+   "size": 555614,
+   "why": [
+    "ссылка: s5-load-s5-days-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s6-year-a5/save/save00.tsg",
+   "sha256": "da2fc49793362379ce8b69e23f056408cb2c0bf3f4a8fa6dde142c1790e955f4",
+   "size": 548668,
+   "why": [
+    "ссылка: s5-load-s6-year-a5",
+    "ссылка: s5-play-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s6-year-a5/save/save01.tsg",
+   "sha256": "4bdaed99805fa69e844481ea58bd5a34a3bbfff41cabb59081e1d418413ce6c5",
+   "size": 548668,
+   "why": [
+    "ссылка: s5-load-s6-year-a5",
+    "ссылка: s5-reload-s6-year-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s6-year-a5/save/save02.tsg",
+   "sha256": "e4317ba2da08689f3a6010189ac9ab2db12497de5344abfd6280e28b952e0584",
+   "size": 547874,
+   "why": [
+    "ссылка: s5-load-s6-year-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s7-days-a5/save/save00.tsg",
+   "sha256": "a11e53cab62d50e648307fe6cfc71ac94441bbe0f42c3766f382fe62f63c55b0",
+   "size": 547874,
+   "why": [
+    "ссылка: s5-load-s7-days-a5",
+    "ссылка: s5-play-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s7-days-a5/save/save01.tsg",
+   "sha256": "b374da611040485f0d2249f7edff47db1d1f899ece968166a37e9f6137fef6a9",
+   "size": 547874,
+   "why": [
+    "ссылка: s5-load-s7-days-a5",
+    "ссылка: s5-reload-s7-days-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-load-s7-days-a5/save/save02.tsg",
+   "sha256": "ec36b4477707cf27767d852b18175b4413eb4f99fbbc9348de60cc04ec1e5004",
+   "size": 546480,
+   "why": [
+    "ссылка: s5-load-s7-days-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-play-a3/save/save06.tsg",
+   "sha256": "0408d21efe87e1f5e17dc20387ec61a4ecadcc1cee2bc4b940777198c2d41da8",
+   "size": 547084,
+   "why": [
+    "0-oracle/runs/s5: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-reload-s0-start-a5/save/save01.tsg",
+   "sha256": "4ca1bc2444b818dcc4123f627bd1810f3369ffe509e65acc1e100507a7c00321",
+   "size": 550831,
+   "why": [
+    "ссылка: s5-reload-s0-start-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-reload-s1-orders-a5/save/save01.tsg",
+   "sha256": "60d187e244bf1f7726e8fa3ec195eecc664efcb49e974f38b9b89a999cba2253",
+   "size": 551036,
+   "why": [
+    "ссылка: s5-reload-s1-orders-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-reload-s2-days-a5/save/save01.tsg",
+   "sha256": "40d6d2b7f2c61ebf4c219250e0765f9fd278304788cde11bd57e72a9b9245475",
+   "size": 551036,
+   "why": [
+    "ссылка: s5-reload-s2-days-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-reload-s3-built-a5/save/save01.tsg",
+   "sha256": "4f470c30010a9b4cb47a91a62541e7127d8c14598c67bde90c548168920e1f9f",
+   "size": 551634,
+   "why": [
+    "ссылка: s5-reload-s3-built-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-reload-s4-console-a5/save/save01.tsg",
+   "sha256": "6c9eb0e2113f9df98984a6396c4183a328efeda4fdd83cf72ef70e27332187b6",
+   "size": 555614,
+   "why": [
+    "ссылка: s5-reload-s4-console-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-reload-s5-days-a5/save/save01.tsg",
+   "sha256": "8359b28dd326d159f7abaa81464621934b8ed41b701fb1fd27e34a2d347f49c9",
+   "size": 555614,
+   "why": [
+    "ссылка: s5-reload-s5-days-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-reload-s6-year-a5/save/save01.tsg",
+   "sha256": "f3ddc3a3f050e9bb443b2060a11074386c34f81dd88ea8cdbf5867315528dc1a",
+   "size": 548668,
+   "why": [
+    "ссылка: s5-reload-s6-year-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-reload-s7-days-a5/save/save01.tsg",
+   "sha256": "e66401d3eb7c3d45fbdb8ba2f5224286a2c171d3b553999f9efcf0888a574a9a",
+   "size": 547874,
+   "why": [
+    "ссылка: s5-reload-s7-days-a5"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-settings-a6/save/save01.tsg",
+   "sha256": "726c07855373b89718c07522ddfdb6f832f724f24ec154e9d89203b00b4331da",
+   "size": 551634,
+   "why": [
+    "ссылка: s5-settings-a6"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s5-settings-a6/save/save02.tsg",
+   "sha256": "7b23c964c575a0d9a12aaea41ebc14e8e7a88b92373a75540de4c6a2f905c26d",
+   "size": 554643,
+   "why": [
+    "ссылка: s5-settings-a6"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s50-pipe12/save/save01.tsg",
+   "sha256": "be4f2cce54d5c85f08fab2f4615d5a9eccabcfda0094fd251179c43e869fc8aa",
+   "size": 551627,
+   "why": [
+    "0-oracle/runs/s50: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s50-ranchfull/save/save01.tsg",
+   "sha256": "de53d992d0f75e5af25724c8fdabc2ed4a1c45d59ac6900947970db629ad7ce9",
+   "size": 550831,
+   "why": [
+    "0-oracle/runs/s50: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s50-sqblock2/save/save01.tsg",
+   "sha256": "7fac1701b10128d3a0c6a379380a290596f072e6d10199af485a1ffa775a52c2",
+   "size": 555779,
+   "why": [
+    "0-oracle/runs/s50: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s51k-k-wall-run-1202-152333/save/save01.tsg",
+   "sha256": "d801cddd18d7a82dac7002d6f892fe1ea1e161fab9b228c48a0f5176913ebf32",
+   "size": 555165,
+   "why": [
+    "0-oracle/runs/s51k: самый большой",
+    "0-oracle/runs/s51k: самая поздняя дата",
+    "0-oracle/runs/s51k: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s6-portsave-new-province-1112-194608-r1/save/save00.tsg",
+   "sha256": "88881341d0ba33ad2978c727a2e3638ba6feb5b999f59d652149df4cc36fd3d4",
+   "size": 550831,
+   "why": [
+    "0-oracle/runs/s6: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s6-portsave-s2-days-run-1112-194929/save/save02.tsg",
+   "sha256": "6a37561ff7b3ac164d944e0ab673ef41d0405f15add810337013d6d1f0bd15fe",
+   "size": 551036,
+   "why": [
+    "0-oracle/runs/s6: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s6-portsave-s6-year-enter-1112-194929/save/save08.tsg",
+   "sha256": "4c46ae4d680674ab9392bb52cd04a874a3b96280f4002cb099bdb9dc0b23d1dd",
+   "size": 548668,
+   "why": [
+    "0-oracle/runs/s6: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s7-e7-births-a1/save/save00.tsg",
+   "sha256": "fb1e42a318f08a56542d9d8c609703c659c38c55870e39fa865f29a2c4433523",
+   "size": 568741,
+   "why": [
+    "0-oracle/runs/s7: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s7-e7-famine-a1/save/save03.tsg",
+   "sha256": "1c3da0e3b00aa542472a6b6c43d8ba15e5d72e787b63871357dc1376d13e9e02",
+   "size": 579695,
+   "why": [
+    "0-oracle/runs/s7: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s7-place-s6-year-1112-221610/save/save08.tsg",
+   "sha256": "cefb75a55d75261daeaab8f7a1b7033e0381e13fe6547dd4c8861f2afe2b15fa",
+   "size": 548668,
+   "why": [
+    "0-oracle/runs/s7: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s70-corn-only-1217-074945/save/save00.tsg",
+   "sha256": "3f0298377f89f1ff2cbd1ad219204889bcae32c71e5e4be951ac82fa636f75db",
+   "size": 550831,
+   "why": [
+    "0-oracle/runs/s70: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s70-human-1217-061612/save/save05.tsg",
+   "sha256": "38f0e19bea0b9bf0b12db5dce40bc5c13b9f99f3c88164ae1450c2552aefc652",
+   "size": 552605,
+   "why": [
+    "0-oracle/runs/s70: самый большой",
+    "0-oracle/runs/s70: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s8-B1-r1/save/save01.tsg",
+   "sha256": "22fef6c703f8bd8884acb1c787d596e7f012001d7e7f9d4b9abc37a7bbf3dfe3",
+   "size": 551629,
+   "why": [
+    "0-oracle/runs/s8: самая поздняя дата",
+    "0-oracle/runs/s8: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s8-B4-r2/save/save01.tsg",
+   "sha256": "fb61325b6001e50b3362fb0419d509855b361b6f6724885cf25705a543cc5b6b",
+   "size": 555573,
+   "why": [
+    "0-oracle/runs/s8: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s9-c-nature1-r1/save/save00.tsg",
+   "sha256": "72011b3b9e295c505790f09ea97a5c1f78ac42b35a24a616e5fe7646d685888f",
+   "size": 551433,
+   "why": [
+    "0-oracle/runs/s9: самая поздняя дата",
+    "0-oracle/runs/s9: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/s9-ceremony/save/save00.tsg",
+   "sha256": "8ee204a51be251e27b5214c7b490e0e3ae4393c1607cc392fc895b1f175a9d7d",
+   "size": 553122,
+   "why": [
+    "0-oracle/runs/s9: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/v39-owner-tent/save/save01.tsg",
+   "sha256": "d6edf5b090e9cc6175bdfd2962836d8fa2f172b75af3e88ca31b2025a086f337",
+   "size": 551016,
+   "why": [
+    "0-oracle/runs/v39: самый большой",
+    "0-oracle/runs/v39: самая поздняя дата",
+    "0-oracle/runs/v39: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/x21-a1/save/save00.tsg",
+   "sha256": "6eceb41303c013062a37959714c0cdd46e5ee4cac8911a17650d450761db8315",
+   "size": 551056,
+   "why": [
+    "0-oracle/runs/x21: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/x21-a1/save/save01.tsg",
+   "sha256": "6fbf460a52875e3e17ab295ab9f507ff61eefef215d6ef7203b8db133fd7d54d",
+   "size": 533421,
+   "why": [
+    "0-oracle/runs/x21: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/x21-b10/save/save01.tsg",
+   "sha256": "34848159a35ac17de4635a3da28b4ad79d357f177cac89c36bf3ec087e206397",
+   "size": 555657,
+   "why": [
+    "0-oracle/runs/x21: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/x25-explore/save/save01.tsg",
+   "sha256": "8a3a4d7705e4fa3e1cfae23c9aeb0b8f67896acf83711819f30d675fbc467cc7",
+   "size": 554912,
+   "why": [
+    "0-oracle/runs/x25: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/x25-idle/save/save00.tsg",
+   "sha256": "9a54758f89066c62ceaab5d4188c4b2a6767de00084680042766542cbff27215",
+   "size": 554946,
+   "why": [
+    "0-oracle/runs/x25: самый большой"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/x25-nostore/save/save01.tsg",
+   "sha256": "f009747d1ad41f2a6e3e10f5d09e080799f3d54e4529813cff3f270cec91ac50",
+   "size": 554372,
+   "why": [
+    "0-oracle/runs/x25: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/x39-human/save/save00.tsg",
+   "sha256": "7bc282a63b0248f5396ee19f22de90e6bf45362ce110934bf0aca62fd9cc950a",
+   "size": 2457598,
+   "why": [
+    "человек",
+    "ссылка: x39-human"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/x39-human/save/save01.tsg",
+   "sha256": "f798276f5c6234db45daef2548caf88eb41e5e1fcaac01f2f9205057ed8ae0af",
+   "size": 2663479,
+   "why": [
+    "человек",
+    "ссылка: x39-human",
+    "0-oracle/runs/x39: самый большой",
+    "0-oracle/runs/x39: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "0-oracle/runs/x39-jeweler-bc/save/save00.tsg",
+   "sha256": "820d6e8c6cbdec24bd67de2a45448f2cd18ed48d4b25efd8ba803e7352753098",
+   "size": 551229,
+   "why": [
+    "0-oracle/runs/x39: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "10-realm/scenarios/c1-trade-31/backA.tsg",
+   "sha256": "22184ac37253954e3e75a9908546a68184f3635114c0820e5dc33e55797f9cf5",
+   "size": 556320,
+   "why": [
+    "10-realm/scenarios: самый большой",
+    "10-realm/scenarios: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "10-realm/scenarios/m5-via-ally-33/t518258.tsg",
+   "sha256": "6212fcfd69ab182f7cdd8da32160f0f7d7597d8285bef9668c772c63f5efbac7",
+   "size": 556149,
+   "why": [
+    "10-realm/scenarios: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "11-ai/scenarios/_in/s11-long-1114-165347/save/save00.tsg",
+   "sha256": "27564372047c7a1ee5a4f70abe7d1051c4e964b10289f0c86856de78cd16c454",
+   "size": 550831,
+   "why": [
+    "11-ai/scenarios: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "11-ai/scenarios/long/a365.tsg",
+   "sha256": "7c5eaf9677d027427f962076822a979552bab2045d5d78a23d563fc9d00bcadc",
+   "size": 552026,
+   "why": [
+    "11-ai/scenarios: самый большой",
+    "11-ai/scenarios: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "12-missions/scenarios/spain-win/L1-after.tsg",
+   "sha256": "34f298245fe7d802633cf9ea116550268eacc529fba5e73701b94999046fdaa3",
+   "size": 572763,
+   "why": [
+    "12-missions/scenarios: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "12-missions/scenarios/spain-win/L2-after.tsg",
+   "sha256": "48edcd7efe027017cad18e43cdbf7a5a2c5d0453b6dda9720a07819ce6f243ce",
+   "size": 596282,
+   "why": [
+    "12-missions/scenarios: самый большой"
+   ]
+  },
+  {
+   "path": "12-missions/scenarios/spain-win/L3-pre.tsg",
+   "sha256": "966065d038fde0aa7f85466193583993bfdf98595cb812a6edf42f21c20410ac",
+   "size": 573732,
+   "why": [
+    "12-missions/scenarios: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "14-panels/a5/saves/new-gov/X.tsg",
+   "sha256": "ada65cb3c0966156e9f1aefcae018fe453481951c462018593f8c60854b11fb7",
+   "size": 551028,
+   "why": [
+    "14-panels/a5: самый большой",
+    "14-panels/a5: самая поздняя дата",
+    "14-panels/a5: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "29-feedback-2/repro/entered.tsg",
+   "sha256": "3aa78b736fff699db62f4cbc423cc2c75ca84e7043e7e5bfbdf89e3cb4b7f9a0",
+   "size": 576574,
+   "why": [
+    "29-feedback-2/repro: самый большой",
+    "29-feedback-2/repro: самая поздняя дата",
+    "29-feedback-2/repro: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "3-cross-check/d/live1-s1.tsg",
+   "sha256": "0d0f16a7ae24d4258427c887d7a1ff7f2baf1bccd40bee07ff583350b9f5ec6e",
+   "size": 551029,
+   "why": [
+    "3-cross-check/d: самый большой",
+    "3-cross-check/d: самая поздняя дата",
+    "3-cross-check/d: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "33-feedback-3/e2e/feedback-hit-game-замечани-fd4d9-F2-—-приказы-в-дальнем-виде/built-hit-foe-t0.tsg",
+   "sha256": "a2d68dd273b008deacdb7ea4e43fc5d5b409523f52d3eed49fbb25089fb2b4eb",
+   "size": 527611,
+   "why": [
+    "33-feedback-3/e2e: самый большой",
+    "33-feedback-3/e2e: самая поздняя дата",
+    "33-feedback-3/e2e: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "33-feedback-3/far-land-after/state.tsg",
+   "sha256": "2e29c432870db684b00315ca1eac3de709a5b2d4f7829e6f443670db58fb545e",
+   "size": 551031,
+   "why": [
+    "33-feedback-3/far-land-after: самый большой",
+    "33-feedback-3/far-land-after: самая поздняя дата",
+    "33-feedback-3/far-land-after: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "33-feedback-3/repro-far/state.tsg",
+   "sha256": "40b82ac6052d2da5d2633c3cff3a777d58bb9864b945beecdeddd1b5dc50a957",
+   "size": 526427,
+   "why": [
+    "33-feedback-3/repro-far: самый большой",
+    "33-feedback-3/repro-far: самая поздняя дата",
+    "33-feedback-3/repro-far: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "33-feedback-3/repro-near/state.tsg",
+   "sha256": "28611b6cdd2f9355009c0801c3b6e817a082dfe5d2ce0d36c269ae6abd01d72d",
+   "size": 526427,
+   "why": [
+    "33-feedback-3/repro-near: самый большой",
+    "33-feedback-3/repro-near: самая поздняя дата",
+    "33-feedback-3/repro-near: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "33-feedback-3/validator3-e2e/win-game-late-win-лаборато-22d1c-YOU-WIN-→-Ok-→-титры-→-меню/late-win-t0.tsg",
+   "sha256": "dfb37f99f778c4181d8cd03d037b90dd7e72dc24115df80dce0a6847cc0518d4",
+   "size": 579943,
+   "why": [
+    "33-feedback-3/validator3-e2e: самый большой",
+    "33-feedback-3/validator3-e2e: самая поздняя дата",
+    "33-feedback-3/validator3-e2e: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "35-feedback-5/e2e-base/feedback-35a-game-строка-1-3ef80-и-Pueblo-—-рабы-118-Victory-dev/built-fb35-m1-won-t0.tsg",
+   "sha256": "d648b65c9e1164c842062628b7b387fd393c936542a06053c2dc9126db99134c",
+   "size": 551031,
+   "why": [
+    "35-feedback-5/e2e-base: самый большой",
+    "35-feedback-5/e2e-base: самая поздняя дата",
+    "35-feedback-5/e2e-base: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "39-province-enter/c/hut-miss/exit.tsg",
+   "sha256": "8495e9678b4940ba1e9380889c32d6258f13d255f1a449a13844cc614c999aa8",
+   "size": 550831,
+   "why": [
+    "39-province-enter/c: самый большой",
+    "39-province-enter/c: самая поздняя дата",
+    "39-province-enter/c: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "40-shell-tails-3/failed-e40-team-run1/save/save00.tsg",
+   "sha256": "d11e9fe61f935f37188240d72716d4daa4417a584e78df758996a03fffa0a48d",
+   "size": 550855,
+   "why": [
+    "40-shell-tails-3/failed-e40-team-run1: самый большой",
+    "40-shell-tails-3/failed-e40-team-run1: самая поздняя дата",
+    "40-shell-tails-3/failed-e40-team-run1: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "40-shell-tails-3/failed-e40-unitreq-run1/save/save00.tsg",
+   "sha256": "9b596648f1fe07e0151e0ddcea44cd48ad5ef1154cb18875070fbbe56e99e853",
+   "size": 557162,
+   "why": [
+    "40-shell-tails-3/failed-e40-unitreq-run1: самый большой",
+    "40-shell-tails-3/failed-e40-unitreq-run1: самая поздняя дата",
+    "40-shell-tails-3/failed-e40-unitreq-run1: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "40-shell-tails-3/oracle/e40-team/save/save00.tsg",
+   "sha256": "c20f3aba0dad2ad491663fe6993ccd267daddec4f6c2e5c3ff52b47c68922567",
+   "size": 592331,
+   "why": [
+    "40-shell-tails-3/oracle: самый большой",
+    "40-shell-tails-3/oracle: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "40-shell-tails-3/oracle/e40-unitreq/save/save00.tsg",
+   "sha256": "e6659428e014936416fb8bf1310ae643d7c67168db74aee4aee990a8c3a531f4",
+   "size": 557162,
+   "why": [
+    "40-shell-tails-3/oracle: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/a1/00-prov.tsg",
+   "sha256": "45e6df8ff3c3c6dfc66633840409eb9342a3325b831c6948dcc145f801139f77",
+   "size": 551056,
+   "why": [
+    "47-feedback-9/a1: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/a1/03-realm.tsg",
+   "sha256": "656cba4f3836524e8df5ef47baae18a194eeeea5e79bf3e9d0c188fdeb037971",
+   "size": 551659,
+   "why": [
+    "47-feedback-9/a1: самый большой"
+   ]
+  },
+  {
+   "path": "47-feedback-9/a1/06-prov.tsg",
+   "sha256": "ba749cb280c2c5bd202759a37486ec3f3c641f67a575e4dd158d4530e9bc73d2",
+   "size": 533421,
+   "why": [
+    "47-feedback-9/a1: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/b1/00-prov.tsg",
+   "sha256": "97c0e1e7a8f74b0230f5eaebc82adcdad18fd69bd4882ca52be29613814752ac",
+   "size": 551056,
+   "why": [
+    "47-feedback-9/b1: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/b1/05-realm.tsg",
+   "sha256": "a25a7a80ef5745c36203b02a966a141933a4ac4c04cc7da4a991d07a83929cae",
+   "size": 553429,
+   "why": [
+    "47-feedback-9/b1: самый большой"
+   ]
+  },
+  {
+   "path": "47-feedback-9/b1/06-prov.tsg",
+   "sha256": "f1410fb6c796ff5a0317c5ff270a01df26e024c4d08b822ff425ab23363ad06c",
+   "size": 553429,
+   "why": [
+    "47-feedback-9/b1: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/b10/00-prov.tsg",
+   "sha256": "0be843541b610ec73700837d704bbee517b8e86adb793d5c3aaa9c3a74c24ac2",
+   "size": 551056,
+   "why": [
+    "47-feedback-9/b10: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/b10/06-prov.tsg",
+   "sha256": "d184343bb7a4ab85b0ea2653e098cc78a95fa632e2695b7302643512cb1369b2",
+   "size": 555460,
+   "why": [
+    "47-feedback-9/b10: самый большой",
+    "47-feedback-9/b10: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/b10e/00-realm.tsg",
+   "sha256": "73278d77dfdeed51e519ceb6630ed816548181298c5d3921fb3fe723a0d6c5ae",
+   "size": 553874,
+   "why": [
+    "47-feedback-9/b10e: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/b10e/01-prov.tsg",
+   "sha256": "2ef17e54ece7eb815d40ec275546e6f405e7bea0a500ab14381001c71f3bc7fc",
+   "size": 554470,
+   "why": [
+    "47-feedback-9/b10e: самый большой",
+    "47-feedback-9/b10e: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/b1r/00-prov.tsg",
+   "sha256": "b136ef4fef09c4cbee53cbc474d38e362d06c0e8042826159c19304ed1358145",
+   "size": 553447,
+   "why": [
+    "47-feedback-9/b1r: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/b1r/01-realm.tsg",
+   "sha256": "76ebadf5c7bcc1fdff0e179505a2aad5326a011fcdad76ec29474b3355524a72",
+   "size": 553449,
+   "why": [
+    "47-feedback-9/b1r: самый большой"
+   ]
+  },
+  {
+   "path": "47-feedback-9/b1r/02-prov.tsg",
+   "sha256": "0f0bbd199a903528a29fecef3042e4999cf6d7cc88937637ecdb5c78e6a0f08d",
+   "size": 553449,
+   "why": [
+    "47-feedback-9/b1r: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/bdrv/00-prov.tsg",
+   "sha256": "07afcb1807a95939aa3e09452318aa07e27375c4d8998a662c1dff358280b8c0",
+   "size": 551056,
+   "why": [
+    "47-feedback-9/bdrv: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/bdrv/03-realm.tsg",
+   "sha256": "7da96f5dd828017cef93c07e24af4464dd98b29bde4e79af5d15ac98b1d8c21c",
+   "size": 551460,
+   "why": [
+    "47-feedback-9/bdrv: самый большой",
+    "47-feedback-9/bdrv: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/bdrvb/00-realm.tsg",
+   "sha256": "ba09bc72975bf6490a225be69fd714a97005fd95d6679638b48efef2aea8943b",
+   "size": 551460,
+   "why": [
+    "47-feedback-9/bdrvb: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "47-feedback-9/bdrvb/01-prov.tsg",
+   "sha256": "f92d403d1983885d35094a4882a8f0fa3e023be6d4cd15ccccb3f8ba0334d85d",
+   "size": 551858,
+   "why": [
+    "47-feedback-9/bdrvb: самый большой",
+    "47-feedback-9/bdrvb: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "49-playthrough-3/play/b32/b32.tsg",
+   "sha256": "acd7a3103d3778cc3a0fb813428da43e3db2f41566ca19a82e7c034236dfbd34",
+   "size": 578936,
+   "why": [
+    "49-playthrough-3/play: самый большой"
+   ]
+  },
+  {
+   "path": "49-playthrough-3/play/c0/c0.tsg",
+   "sha256": "7efb34d84a57410c87f3fe1018aee626a113b4be3c296cd53e08ee747746b12a",
+   "size": 551213,
+   "why": [
+    "49-playthrough-3/play: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "49-playthrough-3/play/c7/m2.tsg",
+   "sha256": "b2a4558f7f56993f231f1093dcd5b6059711743ce548a2f85d31107fb9e1189b",
+   "size": 535945,
+   "why": [
+    "49-playthrough-3/play: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "50-province-enter-2/validation/pw-out/feedback-37-game-строка-17-44835-ят-у-неё-панель-школы-пуста/built-fb37-school-built-t0.tsg",
+   "sha256": "61289b636128fa7283dd91be0bf140ff9361605411c85aff13c7aec9195352ed",
+   "size": 551665,
+   "why": [
+    "50-province-enter-2/validation: самый большой",
+    "50-province-enter-2/validation: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "50-province-enter-2/validation/pw-out/feedback-39a-game-строка-9-3d93d-ьщики-на-пути-FUN-081ca040-/built-fb39-hut-carriers-t0.tsg",
+   "sha256": "4deead2f0bb1a81b437a09e7cafa85b46731a281d0f3cb0d191774ddedaa3e00",
+   "size": 550847,
+   "why": [
+    "50-province-enter-2/validation: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "51-verify-tails-2/e/scenarios/e-lose/pre.tsg",
+   "sha256": "9cdd2452a5e05016c361920a1e2757440f7ab97adf44c369137e47bfc06f99c9",
+   "size": 554994,
+   "why": [
+    "51-verify-tails-2/e: самая поздняя дата",
+    "51-verify-tails-2/e: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "51-verify-tails-2/e/scenarios/e-win/pre.tsg",
+   "sha256": "b09c4d7f3163dcd14a373320ebef702de2116ea1cab33c7c447ecb6cd1a7bf0b",
+   "size": 556970,
+   "why": [
+    "51-verify-tails-2/e: самый большой"
+   ]
+  },
+  {
+   "path": "51-verify-tails-2/t/oracle-run-saves/s27-t-fogwalk/save00.tsg",
+   "sha256": "3dc4543582b93e259d8dc04555a1e25eedfc9ec435c3b586417f4cfdf1a2ca92",
+   "size": 551803,
+   "why": [
+    "51-verify-tails-2/t: самый большой",
+    "51-verify-tails-2/t: самая поздняя дата",
+    "51-verify-tails-2/t: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "69-hotkeys/e2e-hk69k/hotkeys-69-keys-game-class-17d57-собран-панель-не-показалась-chromium/hk69-formation.tsg",
+   "sha256": "d8743e89de0e4d0c05d1afca201c0dd35a69dacb7e81e315e398a483c0ea624f",
+   "size": 550831,
+   "why": [
+    "69-hotkeys/e2e-hk69k: самый большой",
+    "69-hotkeys/e2e-hk69k: самая поздняя дата",
+    "69-hotkeys/e2e-hk69k: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "7-economy/full/newgame-1795953891082/s6-year-enter/P.tsg",
+   "sha256": "4a038accbde2de1784034735690e5273d55f54076183fe5f488806f215a10f81",
+   "size": 548668,
+   "why": [
+    "7-economy/full: самый большой",
+    "7-economy/full: самая поздняя дата",
+    "7-economy/full: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "72-perf/scene-save02-p16-f100.tsg",
+   "sha256": "237d9b2ff772e5a996cbe5cede8a1c842ca83aea83e50b008e404b06cfa71f8f",
+   "size": 2477727,
+   "why": [
+    "72-perf: самый большой",
+    "72-perf: самая поздняя дата",
+    "72-perf: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "8-combat/routes/R10/rep1/after.tsg",
+   "sha256": "a6eb7ddb28342bcc4eb67a5def0b87521a7353aaafdf5145d7fae61127b14435",
+   "size": 552411,
+   "why": [
+    "8-combat/routes: самый большой",
+    "8-combat/routes: самая поздняя дата",
+    "8-combat/routes: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "9-magic/ceremony/base.tsg",
+   "sha256": "6ad1e0b817006ddbf4c408d7776e2aefb13f6f4462f90b60208d90c69c362232",
+   "size": 553122,
+   "why": [
+    "9-magic/ceremony: самый большой",
+    "9-magic/ceremony: самая поздняя дата",
+    "9-magic/ceremony: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "9-magic/probe/inflow0.tsg",
+   "sha256": "5020579d51c1beab5c7236e09601e357161cb44d8ee6b71cdbd31cdf26b35761",
+   "size": 553470,
+   "why": [
+    "9-magic/probe: самый большой",
+    "9-magic/probe: самая поздняя дата",
+    "9-magic/probe: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "human-saves/save00.tsg",
+   "sha256": "4ba22da072609b213cfc2c72611f2f7608a82b9f00c01b31ddc8a19b4f57e898",
+   "size": 1091015,
+   "why": [
+    "человек"
+   ]
+  },
+  {
+   "path": "human-saves/save03.tsg",
+   "sha256": "b3e5a4555522570d2a2e7fa85658312ef27051a889850f0876cf15bcf22e1e00",
+   "size": 1033241,
+   "why": [
+    "человек"
+   ]
+  },
+  {
+   "path": "human-saves/save04.tsg",
+   "sha256": "c70c47814f6caf873f8421906e1252ac5ec528b248f034fb3df32087365305b4",
+   "size": 978662,
+   "why": [
+    "человек",
+    "human-saves: самая ранняя дата"
+   ]
+  },
+  {
+   "path": "human-saves/save05.tsg",
+   "sha256": "fdb48e765f24f79b1a2b324b8931ac7fec394a815ed074fbd0f058f697d8ef9b",
+   "size": 1170401,
+   "why": [
+    "человек"
+   ]
+  },
+  {
+   "path": "human-saves/save06.tsg",
+   "sha256": "174af34051b3917c18ca670db88c65395aedf097ad37650e54fb77673ccde0d0",
+   "size": 2313029,
+   "why": [
+    "человек",
+    "human-saves: самый большой",
+    "human-saves: самая поздняя дата"
+   ]
+  },
+  {
+   "path": "human-saves/save07.tsg",
+   "sha256": "b352d906f64531c07aaefbadb4cd307829a73f17318cd9c403b9228cdd6143ef",
+   "size": 2255535,
+   "why": [
+    "человек"
+   ]
+  },
+  {
+   "path": "human-saves/save08.tsg",
+   "sha256": "996ef25912edd179ef4daffe73c7c5765f6ac4d6cadf36e41e917efa028792e6",
+   "size": 1158362,
+   "why": [
+    "человек"
+   ]
+  },
+  {
+   "path": "human-saves/save09.tsg",
+   "sha256": "b3e16dffae39f55b8e43f2b791377e9d8f20b59c4a8e2b12fa66d8b6e1b4e33f",
+   "size": 1182918,
+   "why": [
+    "человек"
+   ]
+  }
+ ]
+}
