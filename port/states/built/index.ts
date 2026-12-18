@@ -59,11 +59,12 @@ import { FB38B_STATES } from './feedback-38b.ts';
 import { FB47_STATES } from './feedback-47.ts';
 import { FB48_STATES } from './feedback-48.ts';
 import { FB66_STATES } from './feedback-66.ts';
+import { SA73_STATES } from './slaves-attack.ts';
 import { FB69_STATES } from './feedback-69.ts';
 import { G69_STATES } from './group-g.ts';
 import { HK69_STATES } from './hotkeys-69.ts';
 import { FOOD70_STATES } from './food-70.ts';
-import { FB71_SPELLS_MEN_STATES, FB71_SPELLS_S_STATES, FB71_STARS1_STATES, FB71_STATES } from './feedback-71.ts';
+import { FB71_SPELLS_FX_STATES, FB71_SPELLS_MEN_STATES, FB71_SPELLS_S_STATES, FB71_STARS1_STATES, FB71_STATES } from './feedback-71.ts';
 import { TAILS3_STATES } from './tails3.ts';
 import { SOUND40_STATES } from './sound-40.ts';
 import { TAILS3_MAGIC_STATES } from './tails3-magic.ts';
@@ -411,6 +412,8 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FB71_SPELLS_S_STATES, // этап 71, критерий 3, пачка S: там же (по состоянию на каждое исправленное заклинание)
   ...FB71_SPELLS_MEN_STATES, // этап 71, критерий 3, пачка «эффект на людях»: там же (по состоянию на каждое исправленное заклинание)
   ...PERF72_STATES, // этап 72, замечание 42: states/built/perf-72.ts (500 / 1000 / 2000 людей в 25 и враги — скорость такта)
+  ...FB71_SPELLS_FX_STATES, // этап 71, критерий 3, пачка «частицы и большие»: там же (по состоянию на каждое исправленное заклинание)
+  ...SA73_STATES, // этап 73, замечание 44: states/built/slaves-attack.ts (рабы при нападении на провинцию: тревога, захват, испанцы)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

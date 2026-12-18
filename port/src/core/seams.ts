@@ -82,6 +82,10 @@ export interface SimContext {
    *  в постройку `b` (склад, потребитель/производитель ресурса, стройка — дерево и камень). Зовёт модуль боя из кадра
    *  человека (cMan::Process, до Man_ProcessUserCommand). Нет — груз остаётся на ламе. */
   readonly lamaUnload?: (m: Man, b: Building) => void;
+  /** Man_GoToWork 0x80a02b0 работнику — часть экономики (шов EconomyModule.workerToWork, этап 73): поход экономики (цель
+   *  +0x174 «в здание» к цели команды раба или к месту работы) снят, человек в простое; следующий кадр логики (cWorker::vslot52)
+   *  выберет цель заново. Зовёт модуль боя в начале боя (FUN_081d7e40 → FUN_081c78c0 всем людям провинции). Нет — поход идёт. */
+  readonly workerToWork?: (s: GameState, province: number, m: Man) => void;
 }
 
 /** Клетка людей. */
@@ -355,6 +359,8 @@ export interface EconomyModule extends SimModule {
   leavingPos?(s: GameState, province: number, b: Building, m: Man, ctx: SimContext, push?: (at: ManCell, dir: number) => void): ManCell | null;
   /** cMan_Lama::vslot52 — лама в постройке сдаёт груз (SimContext.lamaUnload). Нет — шва нет. Этап 48. */
   lamaUnload?(m: Man, b: Building, ctx: SimContext): void;
+  /** Man_GoToWork работнику — снять поход экономики (SimContext.workerToWork). Нет — шва нет. Этап 73. */
+  workerToWork?(s: GameState, province: number, m: Man, ctx: SimContext): void;
   /** Состояние принято прогоном (createRunner — загрузка, новая партия): поля, которые конструкторы-из-потока оригинала
    *  берут из selap.txt, а не из файла (вместимость складов +0xae — Store1_InitCommon 0x82dc480 ✅ B2). Нет — ничего. */
   loaded?(s: GameState, params: Params): void;

@@ -21,7 +21,7 @@ const SPREAD_N = 61, SPREAD_K = -30; // число: trunc(Rnd·61 − 30)
 export const Nature6: SpellClass = {
   sprite: 'nature6', aim: 'none',
   init(sp, w) {
-    sp.data = { beast: [], age: [], count: 0 };
+    sp.data = { beast: [], age: [], count: 0, px: [], py: [] }; // px/py (+0x5a0 + 8i) — точки частиц, только вид (этап 71)
     const c = w.body.man(sp.caster);
     if (c) spiralStart(sp, c.x, c.y); // FUN_082711a0: клетка жреца в момент приказа
   },
@@ -30,15 +30,16 @@ export const Nature6: SpellClass = {
       case PHASE.finished: setPhase(sp, PHASE.act); endConc(sp, w); sp.frame = 0; break;
       case PHASE.act: {
         if (sp.frame === DEAD_CHECK) { setPhase(sp, PHASE.act2); sp.frame = 0; }
-        const age = arr(sp, 'age');
-        for (let i = 0; i < num(sp, 'count'); i++) { // частицы: положение — рисование, ГСЧ — как в оригинале
+        const age = arr(sp, 'age'), px = (sp.data.px ??= []) as number[], py = (sp.data.py ??= []) as number[];
+        for (let i = 0; i < num(sp, 'count'); i++) { // частицы: положение — рисование (этап 71: vslot9 0x8271250), ГСЧ — как в оригинале
           age[i]++;
-          if (age[i] % sp.animFrames === 0) { rndScaled(w.rng, JITTER_N, JITTER_K); rndScaled(w.rng, JITTER_N, JITTER_K); }
+          if (age[i] % sp.animFrames === 0) { const jx = rndScaled(w.rng, JITTER_N, JITTER_K), jy = rndScaled(w.rng, JITTER_N, JITTER_K); px[i] = (px[i] ?? 0) + jx; py[i] = (py[i] ?? 0) + jy; }
         }
         const n = num(sp, 'count');
         if (n <= MAX_PARTICLES && sp.frame <= LAST_NEW && rndScaled(w.rng, NEW_N) !== 0) {
           age[n] = 0;
-          rndScaled(w.rng, SPREAD_N, SPREAD_K); rndScaled(w.rng, SPREAD_N, SPREAD_K);
+          const ox = rndScaled(w.rng, SPREAD_N, SPREAD_K), oy = rndScaled(w.rng, SPREAD_N, SPREAD_K);
+          px[n] = sp.posX + ox; py[n] = sp.posY + oy; // +0x5a0/+0x5a4 := pos + разброс (vslot8 0x8271750)
           sp.data.count = n + 1;
         }
         if (sp.frame === CLOUD) setPhase(sp, PHASE.act2);

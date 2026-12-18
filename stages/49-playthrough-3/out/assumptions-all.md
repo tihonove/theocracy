@@ -89,7 +89,7 @@
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 148 | 44 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 103 | 9 | 16 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 105 | 10 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 128 | 53 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 44 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1637 | 648 | 676 |
+| **всего** | 46 документов | 1639 | 649 | 676 |
 
 <a id="этап-5-core"></a>
 
@@ -611,6 +611,8 @@
 - `port/src/app/magic-view.ts` — `* ❓ — не повторяем, рисуем только фазу 3 (решено без человека: stages/71-feedback-15/out/research-40.md §1).`
 - `port/src/app/magic-view.ts` — `/** Сдвиг кадра эффекта по человеку: у оригинала — адрес объекта cMan (param_9), у порта — номер человека ❓`
 - `port/src/app/magic-view.ts` — `*  поверх, снятие — только своего); в порте — позднее в списке заклинаний провинции ❓. */`
+- `port/src/app/magic-view.ts` — `*  фаза 3 — кадр[i], фаза 4 — min((EndTime + 36 + delay − frame) >> 1 (u32), кадр[i]) (угасание) 📖. Без Params в фазе 4 — кадр[i] ❓.`
+- `port/src/app/magic-view.ts` — `*  пишет его сам, с −5 при рождении); у порта — по кадрам игры: −5 + (frame − кадр рождения) ❓ (рисование каждого кадра). До`
 - `port/src/app/magic-view.ts` — `out.push(...wallSprites(p)); // этап 51: обрушение стены М11 (cWallDestruct — в хвост ufoList при ключе у стены; после лодки ❓ порядок со снарядами)`
 - `port/src/app/magic-view.ts` — `out.push(...animUfoSprites(p.combat?.anims)); // этап 25: cAnimUFO (у оригинала — в ufoList по порядку вставки; здесь — после всех ❓)`
 - `port/src/app/magic-view.ts` — `*  (screen.ts FogContext.eyes → fog.ts computeVisibility). Этап 33: до этапа вид их не читал ❓ — шапка nature1.ts говорила`

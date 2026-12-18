@@ -95,8 +95,10 @@ export function battleFrame(c: MoveCtx, hooks: BattleHooks = {}, enter = false):
     c.emit?.({ type: 'battleBegin', province: c.province });
     for (const l of c.p.men) {
       if (!l) continue;
-      for (const g of l.groups) goToWork(c, g.leader);
-      for (const m of l.singles) goToWork(c, m);
+      // Man_GoToWork (FUN_081c78c0) — и поход работника экономики снят (этап 73 ✅ a-newgame: в кадре начала боя носильщики —
+      // mode 6, цель +0x174 = 0; дальше cWorker::vslot52 ведёт к месту работы)
+      for (const g of l.groups) { goToWork(c, g.leader); c.workerToWork?.(g.leader); }
+      for (const m of l.singles) { goToWork(c, m); c.workerToWork?.(m); }
     }
   }
   if (b.statFrames !== 0) {

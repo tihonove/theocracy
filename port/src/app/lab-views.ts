@@ -110,7 +110,7 @@ export async function provinceLabScreen(app: AppSession, state: GameState, o: Pr
   let sc = screenFromState(state, o.prov ?? PROPHECY_START_PROVINCE);
   await app.res.load([...screenFiles(sc.province), ...combatFiles(sc.province), ...spellFiles(), PROVINCE_POINTER]);
   sc = { ...sc, people: { ...sc.people, pose: combatPose }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: [] }; // этап 8: поза и снаряды из живого состояния боя; этап 9: заклинания (magic-view.ts)
-  sc = { ...sc, missiles: ufoSprites(sc.province, undefined, screenPeople(app.res, sc)?.sight) }; // этап 51: Stars2/Sun2 — только видимый жрец
+  sc = { ...sc, missiles: ufoSprites(sc.province, undefined, screenPeople(app.res, sc)?.sight, app.params) }; // этап 51: Stars2/Sun2 — только видимый жрец; этап 71: Params — угасание Soul1
   sc = { ...sc, people: { ...sc.people, spell: manSpellLooks(sc.province, app.params) } }; // этап 71: эффект заклинания на людях (cMan +0x1b0)
   if (o.panel !== undefined) sc = { ...sc, panel: o.panel !== 0 };
   if (o.v === 0 || o.v === 1 || o.v === 2) sc = switchView(app.res, sc, o.v); // число: виды 0, 1, 2 (cProvince+0x40b30)

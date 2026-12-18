@@ -79,6 +79,8 @@ export interface MoveCtx {
   buildingMask?(b: Building): readonly number[];
   /** cMan_Lama::vslot52 — лама в постройке сдаёт груз (шов SimContext.lamaUnload, экономика; этап 48). */
   lamaUnload?(m: Man, b: Building): void;
+  /** Man_GoToWork работнику — часть экономики: поход экономики снят (шов SimContext.workerToWork; этап 73). */
+  workerToWork?(m: Man): void;
 }
 
 export const fighterFor = (c: MoveCtx, m: Man): Fighter => {
