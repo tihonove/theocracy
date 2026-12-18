@@ -65,6 +65,14 @@
 - «сейчас: unhandled, каста прежняя» — зелёный до правки (при правке удалить);
 - «понизить» лучника → раб — зелёный.
 
+## Сделано (фаза 2, коммит cc9120b3)
+- `port/src/combat/orders.ts` — ветка `promote` (FUN_081c5f50); `port/src/combat/capture.ts` — `promoteOf`, `promoteMan`,
+  `cloneAsCasteTroop` (таблица vslot55 и troopCaste Comm1 — из `tactics-ops.ts`, ИИ — через них).
+- Тесты `port/tests/promote-46.test.ts` (11: таблица у всех каст, три касты → Comm1, отказы, группа выделенных, подчинённый
+  отряда, повысить → понизить, тот же ввод — то же сохранение, «понизить»); e2e `port/tests/e2e/promote-46-game.spec.ts`
+  (классика и веб: новая партия → 25 → пробел (панель) → щелчок по лучнику → «повысить» → Comm1, в панели «Commander»),
+  `E2E_PORT=5294 npx playwright test -c playwright.fb76c.config.ts`. Допущения — `assumptions.md`, раздел «Замечание 46».
+
 ## План правки (фаза 2)
 1. `port/src/combat/capture.ts`: вынести таблицу `PROMOTE` из `tactics-ops.ts:38` (`promoteOf(m)`), функция
    `promoteMan(c, m)` = `cloneAsCaste(c, m, promoteOf(m))` + troopCaste для Comm1 (как `tactics-ops.ts:119–123`);
