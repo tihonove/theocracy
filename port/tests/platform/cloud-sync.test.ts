@@ -391,6 +391,146 @@ describe('сбои: сеть, сервер упал и поднялся, офл�
   }, 30_000);
 });
 
+// Этап 74 (критерий 1): игрок сохраняет в слот, пока клиент ждёт сеть. Свежее сохранение не теряется ни в одной ветке:
+// перед записью в локальный слот клиент перечитывает его и сверяет с тем, по которому решал; отправка запоминает хэш
+// отправленного (а не текущего) — изменённый за время PUT слот остаётся «грязным» и уходит следующей сверкой.
+/** Игрок сохранил в слот n (как игра: запись в хранилище, затем slotSaved) — во время запроса. */
+const freshSave = (d: Device, n: number, text: string) => { d.slots.data.set(n, enc(text)); return d.sync.slotSaved(n); };
+const recOf = (d: Device, n: number) => (JSON.parse(d.kv.get(CLOUD_KEYS.sync)!) as { slots: { base: string | null; hash: string | null }[] }).slots[n];
+
+describe('гонка: сохранение в слот, пока идёт запрос (этап 74)', () => {
+  it('скачивание (локальная не изменена, облако изменилось): сохранение во время GET слота — не теряется, конфликт', async () => {
+    const a = device(), b = device();
+    await signIn(a, 'u-race-dl'); await signIn(b, 'u-race-dl');
+    await save(a, 3, 'общий|v1'); await b.sync.sync();
+    expect(dec(b.slots.data.get(3))).toBe('общий|v1');
+    await save(a, 3, 'A|v2');
+    b.downloaded.length = 0;
+    let queued: Promise<void> | undefined;
+    b.timers.t += 60_000; // число: мс — сохранение игрока позже (время показывается в конфликте)
+    b.hook = async (m, url) => { if (m === 'GET' && url.endsWith('/v1/slots/3')) { b.hook = undefined; queued = freshSave(b, 3, 'B|fresh'); } };
+    await b.sync.sync(); await queued; await b.sync.idle();
+    expect(dec(b.slots.data.get(3))).toBe('B|fresh'); // свежее сохранение на месте
+    expect(b.sync.status().issues).toEqual([{ slot: 3, kind: 'conflict', local: { size: 7, label: 'B', savedAt: new Date(b.timers.t).toISOString() }, cloud: expect.objectContaining({ label: 'A', size: 4 }) }]);
+    expect(b.downloaded).not.toContain(3);
+    expect(await cloudText(a, 3)).toBe('A|v2'); // облако не перезаписано молча
+    await b.sync.keepMine(3); // решение игрока
+    expect(await cloudText(a, 3)).toBe('B|fresh');
+  });
+
+  it('скачивание (слота не было локально): слот появился во время GET — не теряется; те же байты — не конфликт', async () => {
+    const a = device(), b = device();
+    await signIn(a, 'u-race-new'); await signIn(b, 'u-race-new');
+    await save(a, 4, 'A|только в облаке'); await save(a, 5, 'одно|и то же');
+    let queued: Promise<void> | undefined;
+    b.hook = async (m, url) => {
+      if (m === 'GET' && url.endsWith('/v1/slots/4')) queued = freshSave(b, 4, 'B|появился');
+      if (m === 'GET' && url.endsWith('/v1/slots/5')) { b.hook = undefined; b.slots.data.set(5, enc('одно|и то же')); }
+    };
+    await b.sync.sync(); await queued; await b.sync.idle();
+    expect(dec(b.slots.data.get(4))).toBe('B|появился');
+    expect(b.sync.status().issues).toEqual([{ slot: 4, kind: 'conflict', local: expect.objectContaining({ label: 'B' }), cloud: expect.objectContaining({ label: 'A' }) }]);
+    expect(dec(b.slots.data.get(5))).toBe('одно|и то же');
+    expect(recOf(b, 5).base).toBe((await a.sync.api.list()).slots.find(m => m.slot === 5)!.version); // версия принята
+    expect(await cloudText(a, 4)).toBe('A|только в облаке');
+  });
+
+  it('отправка: слот изменился, пока шёл PUT — запомнен хэш отправленного, свежее уходит следующей сверкой', async () => {
+    const a = device(), b = device();
+    await signIn(a, 'u-race-put'); await signIn(b, 'u-race-put');
+    let queued: Promise<void> | undefined;
+    a.hook = async (m, url) => { if (m === 'PUT' && url.endsWith('/v1/slots/2')) { a.hook = undefined; queued = freshSave(a, 2, 'A|fresh'); } };
+    await save(a, 2, 'A|old'); await queued; await a.sync.idle();
+    expect(dec(a.slots.data.get(2))).toBe('A|fresh');
+    expect(await cloudText(a, 2)).toBe('A|fresh');
+    expect(a.sync.status()).toMatchObject({ error: null, issues: [] });
+    expect(recOf(a, 2).hash).toBe(sha(enc('A|fresh')));
+    await b.sync.sync();
+    expect(dec(b.slots.data.get(2))).toBe('A|fresh');
+    // даже без slotSaved (вкладку закрыли до уведомления) — «грязный» по содержимому: хэш базы — от отправленных байтов
+    a.hook = async (m, url) => { if (m === 'PUT' && url.endsWith('/v1/slots/2')) { a.hook = undefined; a.slots.data.set(2, enc('A|silent')); } };
+    await save(a, 2, 'A|old2');
+    expect(recOf(a, 2).hash).toBe(sha(enc('A|old2')));
+    await a.sync.sync();
+    expect(await cloudText(a, 2)).toBe('A|silent');
+  });
+
+  it('сверка «изменены обе, байты те же» и 412: сохранение во время GET/PUT не объявляется синхронным', async () => {
+    const a = device(), b = device();
+    await signIn(a, 'u-race-rec'); await signIn(b, 'u-race-rec');
+    await save(a, 6, 'общий|v1'); await b.sync.sync();
+    // reconcile: A и B сохранили одинаковое; B сверяется (dirty, облако изменилось), во время GET — свежее сохранение
+    await save(a, 6, 'одно|v2');
+    b.slots.data.set(6, enc('одно|v2'));
+    let queued: Promise<void> | undefined;
+    b.hook = async (m, url) => { if (m === 'GET' && url.endsWith('/v1/slots/6')) { b.hook = undefined; queued = freshSave(b, 6, 'B|fresh'); } };
+    await b.sync.sync(); await queued; await b.sync.idle();
+    expect(dec(b.slots.data.get(6))).toBe('B|fresh');
+    expect(await cloudText(a, 6)).toBe('B|fresh');
+    expect(b.sync.status().issues).toEqual([]);
+    // 412: пока B отправлял, A записал те же байты; B во время PUT сохранил ещё раз
+    await a.sync.sync();
+    b.hook = async (m, url) => {
+      if (m === 'PUT' && url.endsWith('/v1/slots/6')) { b.hook = undefined; await save(a, 6, 'B|3'); queued = freshSave(b, 6, 'B|4'); }
+    };
+    await save(b, 6, 'B|3'); await queued; await b.sync.idle();
+    expect(dec(b.slots.data.get(6))).toBe('B|4');
+    expect(await cloudText(a, 6)).toBe('B|4');
+    expect(b.sync.status().issues).toEqual([]);
+  });
+
+  it('«оставить мою»: сохранение во время PUT уходит следом; «взять из облака»: сохранение во время замены — не теряется', async () => {
+    const a = device(), b = device();
+    await signIn(a, 'u-race-keep'); await signIn(b, 'u-race-keep');
+    await save(a, 1, 'общий|v1'); await b.sync.sync();
+    await save(a, 1, 'A|2'); await save(b, 1, 'B|2');
+    expect(b.sync.status().issues.map(i => i.kind)).toEqual(['conflict']);
+    let queued: Promise<void> | undefined;
+    b.hook = async (m, url) => { if (m === 'PUT' && url.endsWith('/v1/slots/1')) { b.hook = undefined; queued = freshSave(b, 1, 'B|3'); } };
+    await b.sync.keepMine(1); await queued; await b.sync.idle();
+    expect(await cloudText(a, 1)).toBe('B|3');
+    expect(b.sync.status().issues).toEqual([]);
+    // takeCloud: снова конфликт; игрок сохраняет, пока пишется резерв (между чтением слота и заменой)
+    await a.sync.sync();
+    expect(dec(a.slots.data.get(1))).toBe('B|3');
+    await save(a, 1, 'A|4'); await save(b, 1, 'B|4');
+    const wb = b.slots.writeBackup;
+    b.slots.writeBackup = async (n, x) => { b.slots.writeBackup = wb; await wb(n, x); queued = freshSave(b, 1, 'B|5'); };
+    await b.sync.takeCloud(1); await queued; await b.sync.idle();
+    expect(dec(b.slots.data.get(1))).toBe('B|5'); // не заменено облаком
+    expect(b.sync.status().issues).toEqual([expect.objectContaining({ slot: 1, kind: 'conflict', local: expect.objectContaining({ label: 'B' }) })]);
+    expect(await cloudText(a, 1)).toBe('A|4');
+    await b.sync.takeCloud(1); // повторно — уже без помех: резерв — свежее
+    expect(dec(b.slots.data.get(1))).toBe('A|4');
+    expect(dec(b.slots.backup.get(1))).toBe('B|5');
+  });
+
+  it('скачивание: слот исчез локально во время GET — не пишем сейчас, скачиваем следующей сверкой', async () => {
+    const a = device(), b = device();
+    await signIn(a, 'u-race-gone'); await signIn(b, 'u-race-gone');
+    await save(a, 8, 'v|1'); await b.sync.sync();
+    await save(a, 8, 'v|2');
+    b.hook = async (m, url) => { if (m === 'GET' && url.endsWith('/v1/slots/8')) { b.hook = undefined; b.slots.data.delete(8); } };
+    await b.sync.sync();
+    expect(b.slots.data.has(8)).toBe(false);
+    expect(b.sync.status().issues).toEqual([]);
+    await b.sync.sync();
+    expect(dec(b.slots.data.get(8))).toBe('v|2');
+  });
+
+  it('локальный слот в gzip: сохранение во время распаковки не затирается распакованным старым', async () => {
+    const a = device();
+    await signIn(a, 'u-race-gz');
+    await save(a, 7, 'партия|1');
+    a.slots.data.set(7, gzipSync(enc('партия|1')));
+    const read = a.slots.read;
+    a.slots.read = async n => { const x = await read(n); if (n === 7) { a.slots.read = read; a.slots.data.set(7, enc('партия|свежая')); } return x; };
+    await a.sync.sync(); await a.sync.idle();
+    expect(dec(a.slots.data.get(7))).toBe('партия|свежая');
+    expect(await cloudText(a, 7)).toBe('партия|свежая');
+  });
+});
+
 /** Сжимаемое «сохранение» размера n: метка, затем повторяющиеся записи с небольшими отличиями (как таблицы .tsg). */
 function bigSave(label: string, n: number, seed = 1): Uint8Array {
   const b = new Uint8Array(n), head = enc(`${label}|`);
@@ -654,6 +794,38 @@ describe('части клиента', () => {
     expect(timers.pending.size).toBe(1);
     s.dispose();
     expect(timers.pending.size).toBe(0);
+  });
+
+  it('обрыв соединения при отправке тела больше предела (сервер ответил 413 и закрыл соединение, не дочитав) — «слишком большой», без повторов (этап 74)', async () => {
+    // как undici: сервер отвечает 413 до чтения тела и закрывает соединение — запись тела получает EPIPE, fetch — «fetch failed»
+    let puts = 0, limits: object | undefined;
+    const f: FetchFn = async (_url, init) => {
+      if (init?.method === 'PUT') { puts++; throw new TypeError('fetch failed', { cause: Object.assign(new Error('write EPIPE'), { code: 'EPIPE' }) }); }
+      return new Response(JSON.stringify({ slots: [], ...(limits ? { limits } : {}) }));
+    };
+    const kv = memoryKv({ [CLOUD_KEYS.session]: JSON.stringify({ token: 't', userId: 'u' }) }), slots = memSlots(), timers = manualTimers();
+    const s = new CloudSync({ config: CLOUD_DEFAULTS, fetch: f, kv, slots, timers });
+    // лимитов в списке нет — предел api.md §6 из настроек (config.ts)
+    slots.data.set(0, noise(CLOUD_DEFAULTS.maxSlotBytes + 1));
+    await s.start();
+    expect(s.status()).toMatchObject({ error: null, issues: [expect.objectContaining({ slot: 0, kind: 'too_large' })] });
+    expect(timers.pending.size).toBe(0);
+    await s.sync(); await s.online();
+    expect(puts).toBe(1); // те же байты повторно не шлются
+    // обрыв на теле не больше предела — обычный сбой сети: слот ждёт, повтор позже
+    slots.data.set(2, noise(CLOUD_DEFAULTS.maxSlotBytes - 100_000)); // число: байт — сжатым всё ещё меньше предела
+    await s.slotSaved(2);
+    expect(puts).toBe(2);
+    expect(s.status()).toMatchObject({ error: expect.stringContaining('недоступен'), issues: [expect.objectContaining({ slot: 0, kind: 'too_large' })] });
+    expect(timers.pending.size).toBe(1);
+    // сервер прислал свой предел: больше него не уходит вовсе (без PUT); обрыв на теле в пределе — сбой сети, не «слишком большой»
+    limits = { slotCount: 10, maxSlotBytes: 1000, maxLabelBytes: 200 }; // число: байт — маленький предел теста
+    slots.data.delete(2);
+    slots.data.set(1, noise(900)); // число: байт — сжатым (gzip несжимаемого) всё ещё меньше 1000
+    await s.sync();
+    expect(puts).toBe(3);
+    expect(s.status()).toMatchObject({ error: expect.stringContaining('недоступен'), issues: [expect.objectContaining({ slot: 0, kind: 'too_large' })] });
+    s.dispose();
   });
 
   it('PUT: заголовки условия и метки — по api.md §4', async () => {

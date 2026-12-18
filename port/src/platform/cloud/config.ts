@@ -19,6 +19,9 @@ export interface CloudConfig {
   loadSyncMinMs: number;
   /** Предел слота после распаковки gzip из облака, байт (защита от «бомбы»; сохранения человека — до 2,7 МБ). */
   maxUnpackedBytes: number;
+  /** Предел слота сервера (сжатого тела), байт, — если сервер не прислал limits в списке (api.md §6: 2 МБ). Нужен только чтобы
+   *  понять обрыв соединения при отправке большего тела: сервер отвечает 413 до чтения тела и закрывает соединение (этап 74). */
+  maxSlotBytes: number;
 }
 
 /** Боевой сервер этапа 65 и Client ID из api.md §2. */
@@ -32,6 +35,7 @@ export const CLOUD_DEFAULTS: CloudConfig = {
   requestTimeoutMs: 30_000,
   loadSyncMinMs: 15_000,
   maxUnpackedBytes: 64 * 1024 * 1024,
+  maxSlotBytes: 2 * 1024 * 1024,
 };
 
 /** Настройки из переменных сборки (import.meta.env): VITE_CLOUD_API, VITE_GOOGLE_CLIENT_ID; пусто — боевые. */
