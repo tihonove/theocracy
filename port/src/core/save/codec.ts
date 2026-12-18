@@ -107,6 +107,10 @@ const MAN_EXTRA: Record<number, 'worker' | 'priest' | 'leader' | 'hero' | 'mitem
 };
 /** Добавка подкласса касты: worker (cWorker +0x20c), priest (+0x210), leader/hero (cFormationLeader, cHero), mitem; нет — undefined. */
 export const manExtraOf = (caste: number): 'worker' | 'priest' | 'leader' | 'hero' | 'mitem' | undefined => MAN_EXTRA[caste];
+/** Работник оригинала (класс — наследник cWorker: место работы +0x20c, vslot59 = 1): 'worker' и жрецы. Жрецы
+ *  (cMan_JudasPriest*.c: «базы: cWorker@+0») место работы в сохранение не пишут (vslot37 0x823dbd0 зовёт cMan::vslot37, не
+ *  cWorker::vslot37 0x80b2f80), а конструктор из потока ставит его 0 (cWorker::cWorker 0x80b2ec0 с флагом 0) 📖 этап 76. */
+export const isWorkerCaste = (caste: number): boolean => MAN_EXTRA[caste] === 'worker' || MAN_EXTRA[caste] === 'priest';
 
 function magicItem(io: Io, v?: MagicItem): MagicItem {
   const type = io.u8(v?.type);
@@ -176,7 +180,7 @@ export function man(io: Io, v?: Man): Man {
   if (io.u8(v ? (v.grids ? 1 : 0) : undefined, S)) m.grids = grids(io, v?.grids ?? undefined);
   switch (MAN_EXTRA[caste]) {
     case 'worker': m.workBuilding = io.u16(v?.workBuilding); break;
-    case 'priest': m.isHighPriest = io.u8(v?.isHighPriest); break;
+    case 'priest': m.workBuilding = 0; m.isHighPriest = io.u8(v?.isHighPriest); break; // место работы в памяти, не в файле (isWorkerCaste) 📖
     case 'leader': m.formationLeading = io.u8(v?.formationLeading); break;
     case 'hero': m.formationLeading = io.u8(v?.formationLeading); m.heroId = io.u8(v?.heroId); break;
     case 'mitem': {

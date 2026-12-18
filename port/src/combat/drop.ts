@@ -50,7 +50,7 @@ export function construct(c: MoveCtx, caste: number, tribe: number, x: number, y
     items: [], unkDa: 1, unkDc: 1, poisoned: 0, poisonImmune: 0, building: 0, x, y, unkF8: 0, unkFa: 0, unk1bc: 0, unk1bd: 0,
     unk1be: new Array<number>(UNK1BE).fill(0), unk28: 0, unk1fe: new Array<number>(UNK1FE).fill(BYTE_FF), grids: null,
   };
-  if (extra === 'worker') m.workBuilding = 0;
+  if (extra === 'worker' || extra === 'priest') m.workBuilding = 0; // жрецы — тоже cWorker (isWorkerCaste, этап 76) 📖
   if (extra === 'priest') m.isHighPriest = 0;
   if (leader) m.formationLeading = 1;
   if (extra === 'mitem') m.mitem = { unk: 0, item: null };

@@ -110,6 +110,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.fb69c.config.ts', ['feedback-69-circles-game.spec.ts']], // этап 69 (замечание 37)
       ['playwright.cloud67.config.ts', ['cloud67-sync.spec.ts']], // этап 67
       ['playwright.fb71.config.ts', ['feedback-71-jeweler-game.spec.ts']], // этап 71 (замечание 39)
+      ['playwright.pp76.config.ts', ['pyramid-priest-76-game.spec.ts']], // этап 76 (замечание 45)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк

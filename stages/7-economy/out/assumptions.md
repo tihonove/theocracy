@@ -231,6 +231,7 @@
 - `port/src/economy/work.ts` — `*  следующий шаг к цели 📖 (путь — шов moveToward ❓). */`
 - `port/src/economy/work.ts` — `/** Идти к клетке (FUN_080a85d0; «скучающие» наместника) — к самой клетке ❓ (поиск свободного места FUN_08151160 — этап 8). */`
 - `port/src/economy/work.ts` — `*  +0x40b98), затем одиночки (+0x40bb0) 📖; порядок списков в кадре ❓. Этап 47 (замечание 21): без командиров готовый`
+- `port/src/economy/work.ts` — `// сходятся покадрово); у оригинала один автомат cMan::Process — шов модулей ❓ (stages/76-pyramid-priest/out/assumptions.md)`
 - `port/states/built/economy.ts` — `/** Наибольший номер человека в сохранении (провинции и отряды Realm) — новые «консольные» люди берут следующие ❓. */`
 - `port/states/built/economy.ts` — `'(Province_AddResource 📖), сообщение 4 (мало места ❓ смысл).',`
 - `port/states/built/economy.ts` — `'нет; характеристики — копии ❓); 1 сутки Realm. Births per year = 10 ✅ P1 verified.md.',`

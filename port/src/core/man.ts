@@ -74,7 +74,7 @@ export function createManObject(caste: number, tribe: number, index: number, qua
     poisonImmune: POISON_IMMUNE.has(caste) ? 1 : 0, building: 0, x: VOID_POS, y: VOID_POS, unkF8: 0, unkFa: 0, unk1bc: 0, unk1bd: 0,
     unk1be: new Array<number>(UNK1BE).fill(0), unk28: 0, unk1fe: new Array<number>(UNK1FE_BYTES).fill(BYTE_FF), grids: null,
   };
-  if (extra === 'worker') m.workBuilding = 0;
+  if (extra === 'worker' || extra === 'priest') m.workBuilding = 0; // жрецы — тоже cWorker (isWorkerCaste, этап 76) 📖
   if (extra === 'priest') m.isHighPriest = 0;
   if (leader) m.formationLeading = 1;
   if (extra === 'hero') m.heroId = caste === COMM1 ? SWORDSMAN : 0;

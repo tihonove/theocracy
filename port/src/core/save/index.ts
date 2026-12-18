@@ -7,7 +7,7 @@ import { saveData } from './codec.ts';
 import type { SaveData } from './types.ts';
 
 export { SaveFormatError, type ByteStats } from './io.ts';
-export { SAVE_MAGIC, TITLE_SIZE, TRIBES, CASTE_COUNT, RESOURCES, SPHERES, manExtraOf } from './codec.ts';
+export { SAVE_MAGIC, TITLE_SIZE, TRIBES, CASTE_COUNT, RESOURCES, SPHERES, manExtraOf, isWorkerCaste } from './codec.ts';
 export * from './types.ts';
 export { loadNormalize, withTitle } from './normalize.ts';
 

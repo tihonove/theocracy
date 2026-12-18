@@ -17,7 +17,7 @@
 //   • состояние команды раба (+0x210…+0x21c), шаг (+0x120, +0x168), источники/склад здания (+0x114, +0x130, +0x134) —
 //     живые поля оригинала, в .tsg их нет: в порте — поле `work` у человека и здания (не пишется в сохранение).
 
-import { CASTE_PROPS, rndScaled, STEP_WAIT, type Building, type EnterCells, type GameState, type Man, type Province, type SimContext, type WalkAnim } from '../core/index.ts';
+import { CASTE_PROPS, manExtraOf, rndScaled, STEP_WAIT, type Building, type EnterCells, type GameState, type Man, type Province, type SimContext, type WalkAnim } from '../core/index.ts';
 import { C, R } from './ids.ts';
 import { consumes, isDemolished, masterCasteOf, produces, roomOf, specOf, isStoreType } from './buildings.ts';
 import { alive, buildingByIndex, isWorker } from './men.ts';
@@ -452,6 +452,9 @@ export function workersFrame(st: GameState, province: number, ctx: SimContext): 
   const p = st.save.game.realm.provinces.items[province];
   for (const l of p.men) for (const m of workersOf(l)) {
     if (!alive(m) || !isWorker(m) || (m.x === NO_POS && m.building === 0)) continue;
+    // жрец (cWorker с этапа 76) без места работы — простой ведёт модуль боя, как до этапа 76 (✅ сцены magic-exact этапа 27
+    // сходятся покадрово); у оригинала один автомат cMan::Process — шов модулей ❓ (stages/76-pyramid-priest/out/assumptions.md)
+    if (!m.workBuilding && manExtraOf(m.caste) === 'priest') continue;
     if (ctx.manOrdered?.(m)) continue; // идёт по приказу (шов ядра, этап 8): его ведёт модуль боя
     manFrame(st, province, p, m, ctx);
   }

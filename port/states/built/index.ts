@@ -51,6 +51,7 @@ import { FB35B_STATES } from './feedback-35b.ts';
 import { FB36A_STATES } from './feedback-36a.ts';
 import { FB36B_STATES } from './feedback-36b.ts';
 import { FB37_STATES } from './feedback-37.ts';
+import { PP76_STATES } from './pyramid-76.ts';
 import { FB39A_STATES } from './feedback-39a.ts';
 import { FB39B_STATES } from './feedback-39b.ts';
 import { FB39C_STATES } from './feedback-39c.ts';
@@ -416,6 +417,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FB71_SPELLS_FX_STATES, // этап 71, критерий 3, пачка «частицы и большие»: там же (по состоянию на каждое исправленное заклинание)
   ...T74_STATES, // этап 74, п. 4: states/built/tails-74.ts (верховный жрец в лесной клетке — знака сферы нет, только флажок)
   ...SA73_STATES, // этап 73, замечание 44: states/built/slaves-attack.ts (рабы при нападении на провинцию: тревога, захват, испанцы)
+  ...PP76_STATES, // этап 76, замечание 45: states/built/pyramid-76.ts (жрец и пирамида: все сферы, внутри, чужая сфера, стройка, выпуск, церемония)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */
