@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`этап 74, п. 4: верховный жрец в лесной клетке — флажок без знака сферы > built/t74-priest-forest: в каталоге; жрец на клетке леса и двое вне леса; знак — только у тех, кто вне леса 1`] = `"46b5c2fe7d61983d"`;
