@@ -98,18 +98,58 @@ function backtrack(g: Graph, dist: Int16Array, found: number): Path | null {
 /** Граф по клеткам карты; индекс — линейный (Y·W + X + (Y>>1)), соседи по DIRS. */
 export function tdGraph(g: MenGrid): { graph: Graph; dist: Int16Array; xy: (i: number) => Cell } {
   const size = g.H * g.W + (g.H >> 1) + 1;
-  const X = new Int32Array(size).fill(-1), Y = new Int32Array(size).fill(-1);
-  const dist = new Int16Array(size).fill(BARRIER);
-  for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W + (y & 1); x++) {
-    const i = mapIndex(g, x, y);
-    X[i] = x; Y[i] = y;
-    dist[i] = passable(g.map[i]) ? FREE : BARRIER; // барьер — из текущего байта карты (FUN_08154340) ❓ см. §3.2
-  }
+  const { X, Y } = tdCoords(g.W, g.H, size);
+  const dist = tdDist(g, size, X);
   const graph: Graph = {
     size,
-    next(i, d) { const n = step(X[i], Y[i], d); return inMap(g, n.x, n.y) ? mapIndex(g, n.x, n.y) : -1; },
+    next(i, d) { // = step(X[i], Y[i], d) без объекта на клетку (этап 72)
+      const x = X[i], y = Y[i], dd = DIRS[y & 1][d & 7]; // число: & 7 — направление по модулю 8 (как step)
+      const nx = x + dd[0], ny = y + dd[1];
+      return inMap(g, nx, ny) ? mapIndex(g, nx, ny) : -1;
+    },
   };
   return { graph, dist, xy: i => ({ x: X[i], y: Y[i] }) };
+}
+
+// Этап 72 (замечание 42, скорость): граф строился заново на каждый поиск пути. Координаты клеток (X, Y) зависят только от
+// W, H — один раз на размер (массивы только читаются); начальные расстояния (барьер / свободно) — от байтов карты: запоминаются
+// по их содержимому и отдаются копией (волна их портит). Кэш — в модуле, не в состоянии; смену карты пропустить нельзя.
+const coords = new Map<string, { X: Int32Array; Y: Int32Array }>();
+function tdCoords(W: number, H: number, size: number): { X: Int32Array; Y: Int32Array } {
+  const key = `${W}x${H}`;
+  let c = coords.get(key);
+  if (!c) {
+    const X = new Int32Array(size).fill(-1), Y = new Int32Array(size).fill(-1);
+    const m = { W };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W + (y & 1); x++) { const i = mapIndex(m, x, y); X[i] = x; Y[i] = y; }
+    c = { X, Y };
+    coords.set(key, c);
+  }
+  return c;
+}
+interface DistMemo { W: number; H: number; map: Uint8Array; dist: Int16Array }
+const DIST_MEMO = 4; // число: карт в кэше (как TYPE_CACHE сетки)
+const dists: DistMemo[] = [];
+const tdStats = { builds: 0, hits: 0 };
+/** Счётчики кэша графа TD (страж сложности, тесты). */
+export const tdGraphCounters = (): { builds: number; hits: number } => ({ ...tdStats });
+function tdDist(g: MenGrid, size: number, X: Int32Array): Int16Array {
+  for (let k = 0; k < dists.length; k++) {
+    const e = dists[k];
+    if (e.W !== g.W || e.H !== g.H || e.map.length !== g.map.length) continue;
+    let same = true;
+    for (let i = 0; i < e.map.length; i++) if (e.map[i] !== g.map[i]) { same = false; break; }
+    if (!same) continue;
+    if (k) { dists.splice(k, 1); dists.unshift(e); }
+    tdStats.hits++;
+    return e.dist.slice();
+  }
+  const dist = new Int16Array(size).fill(BARRIER);
+  for (let i = 0; i < size; i++) if (X[i] >= 0) dist[i] = passable(g.map[i]) ? FREE : BARRIER; // барьер — из текущего байта карты (FUN_08154340) ❓ см. §3.2
+  dists.unshift({ W: g.W, H: g.H, map: g.map.slice(), dist: dist.slice() });
+  if (dists.length > DIST_MEMO) dists.length = DIST_MEMO;
+  tdStats.builds++;
+  return dist;
 }
 
 /** План жадного шага FUN_0814eea0 📖: b — «диагональ» (нечётное), s — «прямая» (чётное), bc/sc — сколько. */

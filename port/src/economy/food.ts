@@ -6,7 +6,7 @@ import { C, DOING, R } from './ids.ts';
 import { T, isDemolished, isStoreType, produces, consumes, producedOf } from './buildings.ts';
 import { addFood, birthPeriod, birthStep, chooseFood, foodValue, healAmount, isHungry, starvationDelta, wantsToEat, type Diet } from './formulas.ts';
 import { addResource, applyCache, recount, storeFreeSpace, takeStock, type Ledger } from './stock.ts';
-import { alive, createMan, isWorker, menInOrder, unassign, workBuildingOf, VOID_REASON } from './men.ts';
+import { alive, createMan, forMenInOrder, isWorker, unassign, workBuildingOf, VOID_REASON } from './men.ts';
 import { msg, MSG } from './events.ts';
 import { playerOnly, quietFor, type EconomyRuns } from './runs.ts';
 
@@ -38,11 +38,11 @@ const PCT = 100; // число: проценты
 /** Взрослые для рождаемости (без ягуаров, лам) и все живые (кроме «каст 5») по всем 11 племенам провинции 📖. */
 export function countAdults(p: Province): { adults: number; people: number } {
   let adults = 0, people = 0;
-  for (const l of p.men) for (const { man } of menInOrder(l)) {
-    if (!alive(man) || man.casteField === C.MitemObj) continue;
+  for (const l of p.men) forMenInOrder(l, man => {
+    if (!alive(man) || man.casteField === C.MitemObj) return;
     if (man.casteField !== C.Lama && man.casteField !== C.Jaguar) adults++;
     people++;
-  }
+  });
   return { adults, people };
 }
 
@@ -83,13 +83,13 @@ export function eatHealBirth(e: FoodCtx, day: number): void {
   let adults = 0, people = 0, processed = 0, hungry = 0, slaves = 0, slavesInside = 0;
   const gone = new Set<Man>();
   for (const l of p.men)
-    for (const { man, single } of menInOrder(l)) {
+    forMenInOrder(l, (man, single) => { // этап 72: без объекта на человека — тот же порядок (menInOrder)
       if (!alive(man) || man.casteField === C.MitemObj) {
         // призрак без ссылок (manRefs[номер] == 0) — vslot 8 (удалить) 📖 ✅ e7/s6-year W: умершие исчезают на следующие
         // сутки. Ссылки — шов ядра manReferenced (живое состояние боя в памяти; после Load его нет) ✅ c2 won → won2:
         // эталон держит призраков со ссылками (этап 20, Р-4); держатели ссылок, которых порт не ведёт (ИИ боя), — ❓
         if (man.doing === DOING.ghost && !e.ctx.manReferenced?.(st, e.index, man.index)) gone.add(man);
-        continue;
+        return;
       }
       if (single && man.casteField === C.Slave) { slaves++; if (man.building !== 0) slavesInside++; }
       if (man.casteField !== C.Lama && man.casteField !== C.Jaguar) adults++;
@@ -110,7 +110,7 @@ export function eatHealBirth(e: FoodCtx, day: number): void {
         if (res === R.corn || res === R.meat) delta = 0; // работник фермы/ранчо/рыбацкой хижины от голода не умирает 📖
       }
       addHp(e, man, delta);
-    }
+    });
 
   if (gone.size) removeMen(p, gone);
 

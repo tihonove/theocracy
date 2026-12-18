@@ -309,7 +309,7 @@
 - `port/src/combat/route.ts` — `// читается с конца: шаг = path[i] ^ 4 (как у оригинала). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/route.ts` — `const RING_MAX = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓`
 - `port/src/combat/route.ts` — `*  жадный путь 9 клеток к скале — цена 19, без волны); окно при раннем отказе уровень не трогает ❓. */`
-- `port/src/combat/route.ts` — `dist[i] = passable(g.map[i]) ? FREE : BARRIER; // барьер — из текущего байта карты (FUN_08154340) ❓ см. §3.2`
+- `port/src/combat/route.ts` — `for (let i = 0; i < size; i++) if (X[i] >= 0) dist[i] = passable(g.map[i]) ? FREE : BARRIER; // барьер — из текущего байта карты (FUN_08154340) ❓ см. §3.2`
 - `port/src/combat/route.ts` — `const d = DIRS[py & 1][b & 7]; // число: & 7 — b = 8 у оригинала читает за таблицей ❓ (не встречается: b задан при py ≠ t.y)`
 - `port/src/combat/route.ts` — `/** FUN_0814ffa0: точный поиск к постройке — блок 3w×3h с углом (3·bx + (~by&1), 3·by − 2) по следу 📖 (след — по флагам ❓). */`
 - `port/src/combat/squad.ts` — `// ✅ эталон / 📖 код / ❓ предположение.`
