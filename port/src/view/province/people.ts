@@ -19,7 +19,8 @@
 //      research-circles.md). Эта ветка — вместо своей: член с выделенным командиром свой кружок не рисует. В дальнем виде
 //      (FUN_0809b6e0) ветки отряда нет — только свой цвет выделенного;
 //   2. знак верховного жреца (vslot 0x8c = cMan_JudasPriest*+0x210) — data/8/gl<сфера>.sp1 в (центр − (0, 20)),
-//      кадр — общий счётчик кадров экрана 0x84c76e6 (настоящее время, Д-39), режим Add (vslot 0x40);
+//      кадр — общий счётчик кадров экрана 0x84c76e6 (настоящее время, Д-39), режим Add (vslot 0x40); только вне леса
+//      (+0xe8 == 0, видимость ≠ 2) — в лесу один флажок (этап 74, п. 4);
 //   3. сам человек (cMan::vslot46 0x809b340): картинка набора касты PTR_DAT_084c9ee0[каста +0xb3] → вариант +0xb1
 //      (чем нагружен) → действие +0x11c (Man.doing; 0 стоит, 1 идёт, 2 умирает…) — .spn и .idx (CASTE_ANIMS);
 //      кадр = idx[шаг +0x120]·8 + направление +0xf7 (FUN_08099990); палитра — племя +0xb2 (не больше 7);
@@ -236,7 +237,10 @@ export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, 
     const dk = m.casteField === CASTE_DRAGONKILLER, file = dk ? SELECT_DK_RAW : SELECT_RAW, off = dk ? SELECT_DK_OFF : SELECT_OFF;
     if (res.has(file)) { const img = res.image(file); blit(f, img, c.x - off.x, c.y - off.y, img.pal, ring === 'squad' ? 'alfa' : 'key', win); }
   }
-  if (PRIEST_CASTES.has(m.caste) && m.isHighPriest && res.has(SPHERE_GLYPHS[m.sphere] ?? '')) {
+  const inForest = o.forest?.(m) ?? false;
+  // знак — только вне леса: cMan::Paint 0x809a687 `cmpb $0, +0xe8; je 0x809aa66` — знак (vslot 0x8c 0x809aa77, рисование
+  // 0x809ad33) стоит в ветке +0xe8 == 0; ветка леса (0x809a694…) рисует флажок и уходит к предмету 0x809b0db 📖 (этап 74)
+  if (!inForest && PRIEST_CASTES.has(m.caste) && m.isHighPriest && res.has(SPHERE_GLYPHS[m.sphere] ?? '')) {
     const g = res.sprite(SPHERE_GLYPHS[m.sphere]), fr = g.sprite.frames[0];
     blit(f, fr, c.x + fr.x, c.y - GLYPH_DY + fr.y, g.pal[0] ?? res.image(SCREEN_PALETTE).pal, 'add', win); // палитра — своя у .sp1 ✅ кадр v1-hp/hp этапа 16 (палитрой экрана — 3 из 1209 пикс.)
   }
@@ -245,7 +249,7 @@ export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, 
     // картинкой флажка и его кадром в параметрах 3–4) — предмет их не читает, рисует подставку и предмет в той же точке 📖
     // ✅ кадр эталона items-save02 (предмет в лесной клетке — предмет, не флажок). Заклинание на предмет не накладывается.
     paintMitem(f, res, m, c, own, win);
-  } else if (o.forest?.(m)) { // +0xe8: флажок вместо человека (cMan::Paint, ветка unk_e8 ≠ 0)
+  } else if (inForest) { // +0xe8: флажок вместо человека (cMan::Paint, ветка unk_e8 ≠ 0)
     const file = IS_LEADER_CASTE[m.caste] ? FLAG_C_SPN : FLAG_SPN;
     // под заклинанием кадр — DAT_084c76e4 как есть (cMan::Paint передаёт его в vslot13 без (адрес >> 4))
     const k = m.doing === DOING_DYING ? (pose?.step ?? 0) + FLAG_FRAMES : ((look ? 0 : m.index) + (o.tick ?? 0)) % FLAG_FRAMES;

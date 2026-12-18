@@ -266,5 +266,6 @@
 - `port/states/built/magic.ts` — `*  (сфера, обзор, сопротивление — CASTE_PROPS), характеристики — Man_RecalcStats новичка ❓ (как states/built/combat.ts). */`
 - `port/states/built/missions.ts` — `'колец Ring (флаг 2; Man.building = номер здания ❓ подмостки). Вход → первый Check: кольца соединяются (cMI_RingTogether), успех.',`
 - `port/states/built/realm-panels.ts` — `const fields = [PROV_25 + 1, 0, 0, 0, TRIBE, 1, 4, 0, 78, 0, c[0] + UNIT_DX, c[1], 1, 0]; // число: поля отряда oracle/s3-built (UNIT_FIELDS ❓), сдвиг от города`
+- `port/states/built/tails-74.ts` — `'Клетки и жрецы — свои (подмостки) ❓. Смотреть: view=play, cmd=enterProvince:province=25.',`
 - `port/states/built/tails3.ts` — `'поля, не командами ❓.',`
 <!-- ❓ в коде: конец -->

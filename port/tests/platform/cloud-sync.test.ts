@@ -16,6 +16,8 @@ import { CloudApi, CloudError, type FetchFn } from '../../src/platform/cloud/api
 import { cloudConfig, CLOUD_DEFAULTS, CLOUD_KEYS } from '../../src/platform/cloud/config.ts';
 import { memoryKv, webKv, type KeyValue } from '../../src/platform/cloud/kv.ts';
 import { isGzip, pack, PackError, unpack } from '../../src/platform/cloud/pack.ts';
+import { memoryStore, sameContent } from '../../src/platform/store.ts';
+import { storeSlots } from '../../src/app/cloud-saves.ts';
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const dec = (b: Uint8Array | undefined) => (b ? new TextDecoder().decode(b) : undefined);
@@ -26,7 +28,12 @@ function memSlots(): LocalSlots & { data: Map<number, Uint8Array>; backup: Map<n
   const me = {
     count: 10, data, backup, writes: 0,
     read: async (n: number) => data.get(n),
-    async write(n: number, b: Uint8Array) { me.writes++; data.set(n, b); },
+    // как storeSlots над memoryStore: сравнение и запись неделимы (без await между ними)
+    async replace(n: number, expected: Uint8Array | undefined, b: Uint8Array) {
+      const now = data.get(n);
+      if (!sameContent(now, expected)) return { ok: false, now };
+      me.writes++; data.set(n, b); return { ok: true, now: b };
+    },
     // как slotTitle: только заголовок (64 байта) — иначе метка многомегабайтного слота не влезет в заголовок запроса
     label: (b: Uint8Array) => { const s = new TextDecoder().decode(b.subarray(0, 64)); const i = s.indexOf('|'); return i > 0 ? s.slice(0, i) : null; }, // число: TITLE_SIZE .tsg
     async writeBackup(n: number, b: Uint8Array) { backup.set(n, b); },
@@ -516,6 +523,35 @@ describe('гонка: сохранение в слот, пока идёт зап
     expect(b.sync.status().issues).toEqual([]);
     await b.sync.sync();
     expect(dec(b.slots.data.get(8))).toBe('v|2');
+  });
+
+  it('настоящие слоты порта (storeSlots над хранилищем): запись игры вклинивается прямо в замену — сравнение и запись неделимы', async () => {
+    const a = device(), store = memoryStore(), slots = storeSlots(store), kv = memoryKv();
+    const b = new CloudSync({ config: cloudConfig({ VITE_CLOUD_API: srv.url }), fetch: (u, i) => fetch(u, i), kv, slots, timers: manualTimers() });
+    await signIn(a, 'u-race-store'); await b.signIn(await idp.credential('u-race-store'));
+    const path = 'save/save03.tsg', text = async () => dec(await store.get(path));
+    await save(a, 3, 'общий|v1'); await b.sync();
+    expect(await text()).toBe('общий|v1');
+    // запись игры создана раньше замены (между «решили скачать» и записью): замена видит свежее — конфликт
+    await save(a, 3, 'A|v2');
+    const putIf = store.putIf;
+    let game: Promise<void> | undefined;
+    store.putIf = (p, e, x) => { store.putIf = putIf; game = store.putMany([[p, enc('B|игрок')]]); return putIf(p, e, x); };
+    await b.sync(); await game;
+    expect(await text()).toBe('B|игрок');
+    expect(b.status().issues).toEqual([expect.objectContaining({ slot: 3, kind: 'conflict', local: expect.objectContaining({ size: enc('B|игрок').length }) })]);
+    // запись игры создана сразу после замены: ложится поверх скачанного, слот «грязный» — следующая сверка не теряет его
+    await b.takeCloud(3);
+    expect(await text()).toBe('A|v2');
+    await save(a, 3, 'A|v3');
+    store.putIf = async (p, e, x) => { store.putIf = putIf; const r = await putIf(p, e, x); game = store.putMany([[p, enc('B|после')]]); return r; };
+    await b.sync(); await game;
+    expect(await text()).toBe('B|после');
+    await b.sync();
+    expect(await text()).toBe('B|после');
+    expect(b.status().issues).toEqual([]); // локальное изменено после скачанной версии — просто уходит в облако
+    expect(await cloudText(a, 3)).toBe('B|после');
+    b.dispose();
   });
 
   it('локальный слот в gzip: сохранение во время распаковки не затирается распакованным старым', async () => {
