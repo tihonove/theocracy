@@ -33,7 +33,7 @@ describe('запись(чтение(байты)) побайтно равна б�
     expect(files.length).toBeGreaterThan(0);
     const bad = files.filter(f => { const b = readAbs(f); return !same(writeSave(readSave(b)), b); });
     expect(bad).toEqual([]);
-  }, 300_000);
+  }, 900_000); // этап 72: в work/ уже 3771 .tsg, под нагрузкой 334 с — предел поднят, проверяемое то же
 
   it('модель — простые данные: JSON туда-обратно даёт те же байты', () => {
     const b = gameFile('data/campaign/init.dat');
