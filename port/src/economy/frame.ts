@@ -53,6 +53,13 @@ export function provinceFrame(s: GameState, index: number, ctx: SimContext): voi
     const inside = (p.men[b.tribe]?.singles ?? []).some(m => m.building === b.index && (m.caste === C.Slave || m.caste === master));
     if (inside) b.stage = 1;
   }
+  if (ctx.economyMen) return; // постройки и люди — модуль боя после шага 4 (SimContext.economyMen, этап 73)
+  economyMenFrame(s, index, ctx);
+}
+
+/** Постройки (FUN_0813c1b0 — носильщики) и люди экономики (шаг 9) — у оригинала после шага 4 (флаг hostilesPresent):
+ *  cProvince::Do FUN_081da420 зовёт FUN_081d7e40, затем FUN_0813c1b0, затем FUN_08147c40 по спискам людей 📖 (этап 73). */
+export function economyMenFrame(s: GameState, index: number, ctx: SimContext): void {
   buildingsCarriersFrame(s, index, ctx);
   workersFrame(s, index, ctx);
 }
