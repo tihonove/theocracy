@@ -13,7 +13,7 @@
 //   setGovernor {on}                  → governor {on} — кнопка наместника Province Info;
 //   openProvinceInfo                  → provinceInfo — «догон» провинции при открытии Info (Emulate + EatHealBirth);
 //   trashResource (Trash Province Info при закрытии, этап 16) — исполняет экономика как есть;
-//   остальные (leaveBuilding — исполняет модуль боя с этапа 37, menOrder promote/demote, closeProvinceInfo, setStoreLimit) —
+//   остальные (leaveBuilding и menOrder — исполняет модуль боя: этапы 37, 17, 76; closeProvinceInfo, setStoreLimit) —
 //   исполнителя в экономике нет (out/assumptions.md этапа 15): идут как есть.
 
 import type { Building, Command, ModuleSet, Params, Province } from '../core/index.ts';

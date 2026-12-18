@@ -4,7 +4,7 @@
 // Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
 import { subcellBits, type BattleOps, type Building, type GameState, type Man, type ManCell, type SimContext } from '../core/index.ts';
-import { changeOwnerMen, cloneAsCaste, demoteOf, transferTribe } from './capture.ts';
+import { changeOwnerMen, cloneAsCasteTroop, demoteOf, promoteOf, transferTribe } from './capture.ts';
 import { isFighter } from './formulas.ts';
 import { BUILDING_FLAG, footprintOf, gridFor, inMap, manAt, mapIndex, NO_POS, passable, removeFromGrid, step as stepCell } from './grid.ts';
 import { CMD, pushAside } from './orders.ts';
@@ -27,15 +27,12 @@ const order = (m: Man, u: UserCmd) => { if (m.cur[0] > 0 && m.doing !== 2 && m.d
  *  провинции (вход: Man_ResetRuntime его не трогает) ✅ b1 (полный погонщик вышел с ламами в первом кадре входа). */
 export const leaveOrderMem = (m: Man): void => order(m, { cmd: CMD.leave, flag: true });
 const NONE = 42; // число: '*' (0x2a) — касты нет (vtable +0xe0/+0xe4)
-const COMM1 = 10; // число: каста Comm1
 const AIM_NONE = 1; // число: vslot32 «без цели» (SelectSpell → CastSelf)
 const MARK_DIRS = [1, 3, 5, 7]; // число: стороны кольца метки (FUN_08152cf0)
 const MARK_GOAL = 1, MARK_STOP = 2; // число: биты метки — цель (рядом — найдено), стена (не раскрывать)
 const ODD_DIRS = [7, 5, 3, 1], EVEN_DIRS = [6, 4, 2, 0]; // число: порядок соседей волны (+1, +2)
 const BACK_EVEN = [0, 2, 4, 6], BACK_ODD = [1, 3, 5, 7]; // число: порядок шага назад (FUN_0814ecc0)
-/** Повышение — vtable +0xe4 (vslot55) классов cMan_*: Swordsman 0x8254310, Spearman 0x823f370, Archer 0x8243da0 → 10 (Comm1);
- *  Lovas 0x82494d0 → 36 (MainKnight); Musketas 0x824a6e0 → 37 (MainMusketeer); прочие — cMan::vslot55 0x80ac590 = 42 📖. */
-const PROMOTE: ReadonlyMap<number, number> = new Map([[26, 10], [1, 10], [6, 10], [17, 36], [18, 37]]); // число: касты (vslot55)
+// Повышение (vtable +0xe4): таблица PROMOTE — combat/capture.ts promoteOf (этап 76: общая с приказом игрока «повысить»).
 /** Кого ведёт каста (FUN_08099190 CanLead: строка каст дескриптора PTR_DAT_084c9ee0[каста] + 0x14 до «*»; та же таблица — LEADS
  *  вида, view/panels/province/tables.gen.ts, из бинарника) 📖. */
 const LEADS: ReadonlyMap<number, readonly number[]> = new Map([ // число: касты
@@ -113,15 +110,10 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
       occupy(m);
     },
     isFighter: (m: Man) => isFighter(fighterFor(c, m)),
-    promoteCaste: (m: Man) => PROMOTE.get(m.caste) ?? NONE,
+    promoteCaste: (m: Man) => promoteOf(m),
     demoteCaste: (m: Man) => demoteOf(m),
     canLead: (leader: Man, caste: number) => (LEADS.get(leader.caste) ?? []).includes(caste),
-    cloneAsCaste(m: Man, caste: number) {
-      const old = m.caste;
-      const n = cloneAsCaste(c, m, caste);
-      if (caste === COMM1 && n.caste === COMM1) n.heroId = old; // cMan_Comm1::vslot56 0x8246150: troopCaste := каста прежнего 📖
-      return n;
-    },
+    cloneAsCaste: (m: Man, caste: number) => cloneAsCasteTroop(c, m, caste), // Man_CloneAsCaste + vslot56 (troopCaste Comm1) 📖
     changeOwnerMen: (to: number, chain: boolean) => changeOwnerMen(c, to, chain),
     transferTribeMen: (from: number, to: number, chain: boolean) => transferTribe(c, from, to, chain),
     endFlag: () => battleEndFlag(c),

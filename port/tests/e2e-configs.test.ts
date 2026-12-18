@@ -54,7 +54,8 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.cloud67.config.ts', // этапа 67 (облачные сохранения: дев-сервер + сервер облака этапа 65 + подставной Google)
   'playwright.fb71.config.ts', // этапа 71 (замечание 39: ювелир выделяется щелчком)
   'playwright.perf72.config.ts', // этапа 72 (замечание 42: замер боя в провинции с тысячами людей)
-  'playwright.perf75.config.ts']; // этапа 75 (замечание 42: суток в секунду Realm по шкалам)
+  'playwright.perf75.config.ts', // этапа 75 (замечание 42: суток в секунду Realm по шкалам)
+  'playwright.fb76c.config.ts']; // этапа 76 (замечание 46: «повысить» лучника в командиры)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
