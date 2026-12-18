@@ -19,10 +19,10 @@
 //    байты», резерв, запись в локальное хранилище — только на несжатых байтах; сжатое в локальные слоты не попадает. Слот,
 //    который в облаке не распаковался, — пометка «повреждён в облаке», локальное не трогается. Локальный слот в gzip (его мог
 //    скачать открытый клиент без сжатия) при сверке распаковывается на месте.
-//  - гонка с игрой (этап 74): игрок может сохранить в слот, пока клиент ждёт сеть. Перед каждой записью в локальный слот
-//    (скачанное, «взять из облака», распакованное) слот перечитывается и сверяется побайтно с тем, по которому решали
-//    (в том числе «слота не было»); изменился — не пишем: те же байты, что в облаке, — принять версию, иначе конфликт
-//    (а у «взять из облака» — конфликт остаётся). После отправки запоминается хэш ОТПРАВЛЕННЫХ байтов: слот, изменённый за
+//  - гонка с игрой (этап 74): игрок может сохранить в слот, пока клиент ждёт сеть. Каждая запись в локальный слот
+//    (скачанное, «взять из облака», распакованное) — LocalSlots.replace: «записать, если слот побайтно тот же, по которому
+//    решали (в том числе «слота не было»)», одной неделимой операцией хранилища (IndexedDB — одна транзакция readwrite).
+//    Не тот — не пишем: те же байты, что в облаке, — принять версию, иначе конфликт (у «взять из облака» — конфликт остаётся). После отправки запоминается хэш ОТПРАВЛЕННЫХ байтов: слот, изменённый за
 //    время PUT, остаётся «грязным» и уходит следующей сверкой;
 //  - обрыв соединения при отправке тела больше предела (сервер отвечает 413 до чтения тела и закрывает соединение — fetch
 //    видит сбой сети, а не 413) — тоже «слишком большой» (предел — из списка сервера, без него — api.md §6, config.ts).
@@ -34,11 +34,13 @@ import { CLOUD_KEYS, type CloudConfig } from './config.ts';
 import type { KeyValue } from './kv.ts';
 import { isGzip, pack, PackError, unpack } from './pack.ts';
 
-/** Локальные слоты (слой app: хранилище сохранений порта). write — без отправки в облако. */
+/** Локальные слоты (слой app: хранилище сохранений порта). Запись — без отправки в облако. */
 export interface LocalSlots {
   readonly count: number;
   read(n: number): Promise<Uint8Array | undefined>;
-  write(n: number, bytes: Uint8Array): Promise<void>;
+  /** Записать bytes в слот n, только если в нём сейчас ровно expected (undefined — слота нет), — неделимо (сравнение и запись
+   *  одной транзакцией хранилища). → записано ли и что в слоте теперь. */
+  replace(n: number, expected: Uint8Array | undefined, bytes: Uint8Array): Promise<{ ok: boolean; now: Uint8Array | undefined }>;
   /** Метка (имя позиции) для X-Save-Label; нет — null. */
   label(bytes: Uint8Array): string | null;
   /** Резерв слота (проигравшая локальная копия при «взять из облака»): одна на слот, новая заменяет старую. */
@@ -328,13 +330,6 @@ export class CloudSync {
     return { slot: n, kind, cloud, local: local ? { size: local.length, label: this.slots.label(local), savedAt: rec.savedAt ?? null } : null };
   }
 
-  /** Слот n сейчас тот же, что before (undefined — слота не было)? Перечитывается прямо перед записью в него: игрок мог
-   *  сохранить, пока клиент ждал сеть или распаковку. */
-  private async reread(n: number, before: Uint8Array | undefined): Promise<{ same: boolean; now: Uint8Array | undefined }> {
-    const now = await this.slots.read(n);
-    return { now, same: now === undefined || before === undefined ? now === before : sameBytes(now, before) };
-  }
-
   /** Локальный слот; в gzip (скачан клиентом без сжатия) — распаковать и записать на место несжатым. Не распаковался — как есть.
    *  Слот сменился за время распаковки — не пишем, читаем заново. */
   private async readLocal(n: number): Promise<Uint8Array | undefined> {
@@ -342,8 +337,7 @@ export class CloudSync {
     if (!b || !isGzip(b)) return b;
     let raw: Uint8Array;
     try { raw = await unpack(b, this.cfg.maxUnpackedBytes); } catch (e) { if (e instanceof PackError) return b; throw e; }
-    if (!(await this.reread(n, b)).same) return this.readLocal(n);
-    await this.slots.write(n, raw);
+    if (!(await this.slots.replace(n, b, raw)).ok) return this.readLocal(n);
     this.onDownloaded(n);
     return raw;
   }
@@ -393,17 +387,16 @@ export class CloudSync {
   }
 
   /** Скачать версию облака в слот, локальная копия которого была before (не изменена или нет). Игрок сохранил в слот, пока шёл
-   *  GET, — не пишем: свежее сохранение сверяется с облаком как изменённая локальная копия (те же байты или конфликт). */
+   *  GET (или в любой момент до записи — replace неделим), — не пишем: свежее сохранение сверяется с облаком как изменённая локальная копия (те же байты или конфликт). */
   private async download(n: number, f: SyncFile, before: Uint8Array | undefined, issues: Map<number, SlotIssue>, seen: SlotMeta): Promise<void> {
     const d = await this.cloudRead(n);
     if (!d) return; // удалили между списком и чтением — в следующую сверку
     const rec = f.slots[n], h = await sha256Hex(d.bytes);
-    const { same, now } = await this.reread(n, before);
-    if (!same) {
+    const { ok, now } = await this.slots.replace(n, before, d.bytes);
+    if (!ok) {
       if (now) this.compare(n, rec, now, await sha256Hex(now), d, issues, seen);
       return; // слот исчез — в следующую сверку
     }
-    await this.slots.write(n, d.bytes);
     rec.base = d.version; rec.hash = h; rec.savedAt = d.updatedAt; this.savedAt.delete(n);
     this.onDownloaded(n);
   }
@@ -438,9 +431,9 @@ export class CloudSync {
       if (!d) { this.issues.set(n, { ...is, kind: 'deleted', cloud: null }); return; }
       const local = await this.readLocal(n), h = await sha256Hex(d.bytes);
       if (local) { await this.slots.writeBackup(n, local); rec.backupAt = new Date(this.timers.now()).toISOString(); }
-      // игрок сохранил в слот, пока шли запрос и резерв: не заменяем — конфликт остаётся, свежее сверится следующей сверкой
-      if (!(await this.reread(n, local)).same) { this.saveSync(f); return; }
-      await this.slots.write(n, d.bytes);
+      // игрок сохранил в слот, пока шли запрос и резерв: не заменяем (replace — неделимо) — конфликт остаётся, свежее сверится
+      // следующей сверкой
+      if (!(await this.slots.replace(n, local, d.bytes)).ok) { this.saveSync(f); return; }
       rec.base = d.version; rec.hash = h; rec.savedAt = d.updatedAt; rec.tooLarge = null; this.savedAt.delete(n);
       this.saveSync(f);
       this.issues.delete(n);
