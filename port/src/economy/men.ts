@@ -78,6 +78,8 @@ export function unassign(p: Province, m: Man): void {
  *  вытесняет назначенного раба 📖 ✅ L9, L10. `skipFirst` — первый найденный раб остаётся (носильщик: у здания есть
  *  источник/склад для переноски, +0x114/+0x130 — runtime, в порте ❓ «есть склад провинции» для добывающих). */
 function buildingAssign(p: Province, b: Building, m: Man, params: Params): boolean {
+  // cMineBuilding::vslot9 0x81bd920: запас шахты (+0x188) исчерпан — никого не назначает 📖 (этап 76, таблица всех построек)
+  if (specOf(b.type).kind === 'mine' && (b.deposit ?? 0) === 0) return false;
   const room = roomOf(b.type, params);
   const master = masterCasteOf(b);
   let others = b.underConstruction ? b.assignedMen[C.Builder] : 0;

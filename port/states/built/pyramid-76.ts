@@ -5,8 +5,8 @@
 // эталона), без места на карте — при входе в 25 их ставит ядро. Назначение — командой экономики assignWorkers (как «+» MIB),
 // «вошёл» — правкой полей (cProvince::EnterBuilding vslot35: +0xe9 := постройка, в список людей постройки).
 // Сохранение у жреца места работы не держит (cMan_JudasPriest::vslot37 0x823dbd0 — без +0x20c; конструктор из потока ставит 0) 📖:
-// состояние проходит через writeSave/readSave (как сохранение и загрузка), поэтому у назначенного жреца после сборки место
-// работы 0, а AssignedMen пирамиды — 1 (как у оригинала после загрузки; ❓ сверка — фаза 3, сцена С6).
+// состояние проходит через writeSave/readSave (как сохранение и загрузка), поэтому у жреца после сборки места работы нет; выход
+// из 25 (каждый do) снимает жрецов с работы — AssignedMen пирамиды 0 (как у оригинала ✅ записи этапа 76, сцены a и b).
 // Модуль `states` — слой sim: знает только ядро.
 import {
   addManToList, addToSlots, BUILDING_TYPES, CASTES, createManObject, createRunner, manIndexAllocator, readSave, saveGame, startNewGame,
@@ -67,10 +67,10 @@ class Run {
   plus(b: Building, caste: number): void {
     this.do({ type: 'assignWorkers', tribe: TRIBE, province: HOME, building: b.index, caste, count: b.assignedMen[caste] + 1 });
   }
-  /** Назначенные касты — внутрь (cProvince::EnterBuilding vslot35) — правка полей. */
-  enter(b: Building, caste: number): void {
+  /** Назначенные касты (или явно названные люди `only`) — внутрь (cProvince::EnterBuilding vslot35) — правка полей. */
+  enter(b: Building, caste: number, only?: readonly Man[]): void {
     for (const m of this.p.men[TRIBE].singles) {
-      if (m.caste !== caste || m.workBuilding !== b.index || m.building) continue;
+      if (m.caste !== caste || m.building || (only ? !only.includes(m) : m.workBuilding !== b.index)) continue;
       m.building = b.index; addToSlots(b, m.index); b.menInside++;
     }
   }
@@ -98,13 +98,14 @@ export const PP76_STATES: readonly BuiltState[] = [
   ...PP76_SPHERES.map(sp => free(sp, true)),
   {
     id: 'pp76-small-c-inside',
-    title: 'Малая пирамида Солнца: жрец назначен «+» и внутри; после загрузки места работы у него нет (замечание 45)',
-    description: `${tag} Как pp76-small-c, затем «+» жреца (assignWorkers) и вошёл (правка полей). После сохранения и загрузки ` +
-      'AssignedMen[0] = 1, жрец внутри, место работы 0 (cMan_JudasPriest::vslot37 его не пишет) 📖; при входе в 25 оригинал выселяет ' +
-      `всех (FUN_081ca040) — жрец без места работы назад не идёт ❓ (сцена С6). ${look}`,
+    title: 'Малая пирамида Солнца: жрец был назначен «+» и внутри; после выхода из 25 и загрузки — внутри без работы (замечание 45)',
+    description: `${tag} Как pp76-small-c, затем «+» жреца (assignWorkers), выход из 25 и вошёл (правка полей). Выход из провинции ` +
+      'снимает жреца с работы (ChangeToEmuMode: vslot42 = 6 → UnassignMan) — AssignedMen[0] = 0, в пирамиде остаётся; место работы ' +
+      'в файл не пишется (cMan_JudasPriest::vslot37) ✅ запись a-newgame этапа 76 (after.tsg). При входе в 25 жрец оказывается ' +
+      `снаружи без работы и сам не возвращается ✅ сцена С6 (b-load). ${look}`,
     build: (s, env) => {
       const r = new Run(s, env), b = r.pyramid(SUN.small, PP76_SMALL_AT);
-      r.man(SUN.priest); r.plus(b, SUN.priest); r.enter(b, SUN.priest);
+      const m = r.man(SUN.priest); r.plus(b, SUN.priest); r.enter(b, SUN.priest, [m]);
       return r.done;
     },
   },
@@ -120,8 +121,8 @@ export const PP76_STATES: readonly BuiltState[] = [
     id: 'pp76-small-c-site',
     title: 'Фундамент малой пирамиды Солнца (стройка) и жрец Солнца (замечание 45)',
     description: `${tag} Новая партия, в 25 стройка Pyramc1, свободный жрец Солнца. В MIB стройки — [строитель, —, раб], «+» жреца ` +
-      'нет; правый щелчок: AssignMan смотрит vslot20 и на стройке — назначит ❓, остаться внутри стройки может только раб или ' +
-      `строитель (FUN_081b4140) 📖 (сцена С5). ${look}`,
+      'нет; правый щелчок: назначен (AssignMan смотрит vslot20 и на стройке), дошёл, вошёл и тут же вышел снятым с работы — остаться ' +
+      `внутри стройки может только раб или строитель (FUN_081b4140) ✅ сцена С5 (a-newgame). ${look}`,
     build: (s, env) => { const r = new Run(s, env); r.pyramid(SUN.small, PP76_SMALL_AT, false); r.man(SUN.priest); return r.done; },
   },
   {
