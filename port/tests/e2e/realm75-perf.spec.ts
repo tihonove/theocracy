@@ -4,7 +4,8 @@
 // nine72-perf этапа 72). На каждый кадр монитора: метка rAF, время такта/отрисовки/вывода, день Realm, таймер партии.
 // Сохранение человека — не в git; нет — тест пропущен. Повтор (из port/):
 //   E2E_PORT=5280 npx playwright test -c playwright.perf75.config.ts
-//   PERF_TAG (before), PERF_MS (10000) — мс замера на шкалу; PERF_SAVE — сохранение. Сводка — THEO_WORK/75-realm-speed/browser-<TAG>.json.
+//   PERF_TAG (before), PERF_MS (10000) — мс замера на шкалу; PERF_SAVE — сохранение; PERF_ORDER — шкалы по порядку;
+//   PERF_RESUME=1 — снимать паузу игры кнопкой Pause; PERF_EXPECT=1 — проверить ≥ 12 отрисовок/с. Сводка — THEO_WORK/75-realm-speed/browser-<TAG>.json.
 import { expect, test, type Page } from '@playwright/test';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { cpus, homedir, loadavg } from 'node:os';
@@ -54,6 +55,19 @@ const hook = () => {
 const q = (a: number[], p: number) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))] : NaN; };
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const stat = (a: number[]) => ({ n: a.length, median: r2(q(a, 0.5)), p95: r2(q(a, 0.95)), max: r2(a.length ? Math.max(...a) : NaN) });
+/** Только кадры, где время шло (таймер не заперт ни до, ни после кадра — пауза игры при нападении, окно миссии не в счёт):
+ *  суток/с, кадров монитора/с, отрисовок/с (render — кадр сменился), самый длинный промежуток между отрисовками. */
+function running(rows: Row[]) {
+  let ms = 0, days = 0, frames = 0, draws = 0, gap = 0, maxGap = 0;
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i], p = rows[i - 1];
+    if (r[7] !== 0 || p[7] !== 0) { gap = 0; continue; }
+    ms += r[0] - p[0]; days += r[5] - p[5]; frames++; gap += r[0] - p[0];
+    if (r[3] > 0) { draws++; maxGap = Math.max(maxGap, gap); gap = 0; }
+  }
+  const sec = ms / 1000; // число: мс в с
+  return { run: { seconds: r2(sec), daysPerSec: r2(days / sec), fps: r2(frames / sec), drawsPerSec: r2(draws / sec), maxDrawGapMs: r2(maxGap) } };
+}
 function analyse(rows: Row[]) {
   const sec = rows.length > 1 ? (rows.at(-1)![0] - rows[0][0]) / 1000 : NaN; // число: мс в с
   const dayRows = rows.slice(1).filter((r, i) => r[5] !== rows[i][5]);
@@ -68,11 +82,20 @@ function analyse(rows: Row[]) {
     renderMs: stat(rows.filter(r => r[3] > 0).map(r => r[3])), putImageDataMs: stat(rows.filter(r => r[4] > 0).map(r => r[4])),
     share: { tick: r2(sum(2) / (sec * 1000)), render: r2(sum(3) / (sec * 1000)), put: r2(sum(4) / (sec * 1000)), idle: r2(1 - sum(1) / (sec * 1000)) }, // доли времени: такт, отрисовка, вывод, ожидание кадра
     elapsedAfterTickUs: stat(rows.map(r => r[6])),
+    ...running(rows),
   };
 }
-async function record(page: Page, ms: number) {
+/** PERF_RESUME=1: время заперто (нападение на провинцию игрока — пауза игры, как у оригинала) — снова пустить кнопкой Pause
+ *  Realm (опрос раз в 250 мс; кадры с запертым временем в «время шло» не входят). */
+const RESUME = process.env.PERF_RESUME === '1';
+async function record(page: Page, ms: number, cx: number) {
   await page.evaluate(() => { const s = (window as never as { __p75: { rows: unknown[]; on: boolean } }).__p75; s.rows = []; s.on = true; });
-  await page.waitForTimeout(ms);
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    await page.waitForTimeout(Math.min(250, Math.max(0, end - Date.now()))); // число: мс опроса
+    const locked = RESUME && await page.evaluate(() => { const w = window as never as { theo?: { game: { state: { timer: { locks: number } } } | null; missionWins: { modal: boolean } } }; return !!w.theo?.game && w.theo.game.state.timer.locks !== 0 && !w.theo.missionWins.modal; });
+    if (locked && Date.now() < end - 500) await clickFrame(page, { x: cx + 277, y: 13 }); // число: мс — не в самом конце окна
+  }
   const rows = await page.evaluate(() => { const s = (window as never as { __p75: { rows: unknown[]; on: boolean } }).__p75; s.on = false; return s.rows; }) as Row[];
   const locks = await page.evaluate(() => { const s = (window as never as { __p75: { locks: unknown[] } }).__p75; const l = s.locks; s.locks = []; return l; });
   return { ...analyse(rows), locks, head: rows.slice(0, 40).map(r => r.map(r2)) };
@@ -113,11 +136,16 @@ for (const web of [false, true]) {
     const cx = await load(page, SAVE, web);
     await clickFrame(page, { x: cx + 277, y: 13 }); // кнопка Pause Realm: пуск со шкалой сохранения
     const rec: Record<string, unknown> = {};
-    for (const [name, key] of [['save', null], ['b1', 'b'], ['n50', 'n'], ['m100', 'm']] as const) {
+    // PERF_ORDER — порядок шкал (по умолчанию save,b1,n50,m100; m100 первой — до нападения на сутках +390 save02)
+    const KEYS = { save: null, b1: 'b', n50: 'n', m100: 'm' } as const;
+    const order = (process.env.PERF_ORDER ?? 'save,b1,n50,m100').split(',') as (keyof typeof KEYS)[];
+    for (const [name, key] of order.map(n => [n, KEYS[n]] as const)) {
       if (key) { await page.keyboard.press(key); await page.waitForTimeout(500); } // число: мс
-      const a = await record(page, MS);
+      const a = await record(page, MS, cx);
       rec[name] = { load1: r2(loadavg()[0]), ...a };
-      console.log(`Realm ${mode} ${name}: мс/сутки ${a.msPerDay}, rAF ${a.fps}/с, суток ${a.daysPerSec}/с, суток за кадр ${JSON.stringify(a.daysPerRafHist)}; такт с сутками мед ${a.tickWithDayMs.median} p95 ${a.tickWithDayMs.p95}; доли ${JSON.stringify(a.share)}`);
+      console.log(`Realm ${mode} ${name}: мс/сутки ${a.msPerDay}, rAF ${a.fps}/с, суток ${a.daysPerSec}/с, суток за кадр ${JSON.stringify(a.daysPerRafHist)}; такт с сутками мед ${a.tickWithDayMs.median} p95 ${a.tickWithDayMs.p95}; доли ${JSON.stringify(a.share)}; время шло ${JSON.stringify(a.run)}`);
+      // этап 75, критерий 3: пока время идёт, кадр Realm рисуется не реже 12 раз/с (PERF_EXPECT=1 — проверка, иначе только замер)
+      if (process.env.PERF_EXPECT === '1' && a.run.seconds >= 1) expect(a.run.drawsPerSec, `${mode} ${name}: отрисовок/с`).toBeGreaterThanOrEqual(12); // число: кадр провинции оригинала — 12/с
     }
     summary[mode] = rec;
     save();
