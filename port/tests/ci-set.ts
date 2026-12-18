@@ -80,6 +80,7 @@ export const CI_SET: readonly string[] = [
   'tests/privacy-page.test.ts',
   'tests/random.test.ts',
   'tests/realm-trade.test.ts',
+  'tests/realm75-pace.test.ts',
   'tests/scale.test.ts',
   'tests/side-slide.test.ts',
   'tests/sound/formulas.test.ts',
