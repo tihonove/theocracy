@@ -16,6 +16,7 @@ import { createShell, ghostCell, manSelectOf, provinceLayer, shellBoxFrame, shel
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { battleBlinkOn, battleButtonStep } from './battle-button.ts';
 import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
+import { paceRealm, type PaceResult } from './realm-pace.ts';
 import { centerShift, fitWidth, MENU_WEB, MODES, REALM_FILL, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
 import { buildRealmWide, buildRealmWideSteps, buildSaveBg, buildSideFill, composeCenter, composeRealmWide, quiltStoneSteps, realmWideFiles, stoneRows, type QuiltStone, type RealmWide } from '../view/realm/wide.ts';
 import { REALM_MAP } from '../view/realm/map.ts';
@@ -188,6 +189,11 @@ export class AppSession {
   /** Этап 52: режим страницы (web-mode.ts) — классический (по умолчанию: тесты, лаборатория) или веб (/play.html). */
   mode: ViewMode = MODES.classic;
   modeId: ModeId = 'classic';
+  /** Этап 75: часы бюджета шага Realm, мс (страница — performance.now): есть — кадр монитора в Realm режется на такты по
+   *  границам суток (app/realm-pace.ts); null — один такт ядра на tick, как раньше (тесты, лаборатория, сверки с эталоном). */
+  paceClock: (() => number) | null = null;
+  /** Этап 75: итог шага Realm последнего tick (null — шага не было: не Realm, время заперто, без часов). Для замеров. */
+  lastPace: PaceResult | null = null;
   /** Этап 57: вид экрана Realm в широком кадре (web-mode.ts REALM_FILL): black — картинка по центру, чёрные поля (этап 53;
    *  умолчание сессии — тесты, лаборатория), wide — широкий Realm (умолчание /play.html, main.ts). */
   realmFill: RealmFill = REALM_FILL.def;
@@ -229,13 +235,14 @@ export class AppSession {
   }
 
   static async open(files: FileSource, modules: ModuleSpec | string = {}, registry: ModuleRegistry = {},
-    saves: FileStore = memoryStore(), music: MusicPlayer = muteMusicPlayer(), opts: { mode?: ModeId } = {}): Promise<AppSession> {
+    saves: FileStore = memoryStore(), music: MusicPlayer = muteMusicPlayer(), opts: { mode?: ModeId; paceClock?: () => number } = {}): Promise<AppSession> {
     const res = new CountedResources(files);
     await loadShellResources(res);
     const params = paramsFromSelap(await files.read(SELAP_PATH));
     await res.load([...realmPanelFiles(), ...pointerFiles()]); // окна Realm, указатели провинции (этап 14)
     const app = new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves, music, readMusicVolume(null));
     app.modeId = opts.mode ?? 'classic'; app.mode = MODES[app.modeId]; // этап 52: веб-режим — только по явной просьбе (main.ts)
+    app.paceClock = opts.paceClock ?? null; // этап 75: шаг Realm по границам суток — только по явной просьбе (main.ts)
     if (app.modeId === 'web') app.lay.menu = { ...app.lay.menu, disabled: { ids: new Set(app.lay.menu.buttons.map(b => b.id).filter(id => !MENU_WEB.enabled.includes(id))), font: grayFont(res.font(MENU_FONT), MENU_WEB.gray) } }; // этап 60: серые пункты меню
     // этап 22: громкость музыки порта из хранилища — в очереди (settled), не задерживая открытие (хранилище может ждать)
     app.pending = app.pending.then(async () => app.setMusicVolume(readMusicVolume(await saves.get(MUSIC_VOLUME_PATH).catch(() => undefined))));
@@ -873,6 +880,28 @@ export class AppSession {
     for (const a of r.actions) this.act(a);
   }
 
+  /** Такт(ы) ядра кадра: в Realm с часами бюджета — кусками по границам суток (app/realm-pace.ts), иначе один такт. После
+   *  каждого такта — сообщения о его событиях (этап 68: в Realm — командой realmMsgPost, исполнится в начале следующего
+   *  такта, т. е. до следующих суток — как при одном такте на сутки). События всех тактов — одним списком. */
+  private stepGame(dtUs: number, from: number): GameEvent[] {
+    const g = this.game!, st = g.state;
+    const going = () => st.screen.kind === 'realm' && this.shell.screen === 'realm' && st.flow === 'playing' && !timerLocked(st.timer);
+    this.lastPace = null;
+    if (!this.paceClock || !going()) {
+      const ev = g.runner.stepBy(dtUs);
+      this.realmMessages(from); // этап 68: сообщения о событиях — в полосу Realm (очередь ядра) или провинции
+      return ev;
+    }
+    const all: GameEvent[] = [];
+    let k = from;
+    this.lastPace = paceRealm(dtUs, {
+      step: d => { const ev = g.runner.stepBy(d); this.realmMessages(k); k = this.log.length; all.push(...ev); return ev; },
+      timer: () => ({ elapsedUs: st.timer.elapsedUs, msPerDay: st.save.game.realm.msPerDay }),
+      going, now: this.paceClock,
+    });
+    return all;
+  }
+
   private tickFrame(dtUs: number): void {
     this.realmUs = (this.realmUs + Math.max(0, Math.trunc(dtUs))) % 1000000; // число: мкс в секунде (cDayTime tv_usec)
     this.wallUs += Math.max(0, Math.trunc(dtUs)); // этап 68: время оболочки (интервал сообщений)
@@ -906,8 +935,7 @@ export class AppSession {
         for (const act of sl.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
       }
       const work = this.workBefore(); // этап 24: назначения до кадра — предупреждения наместника (FUN_081d86d0)
-      const ev = this.game.runner.stepBy(dtUs);
-      this.realmMessages(from); // этап 68: сообщения о событиях — в полосу Realm (очередь ядра) или провинции
+      const ev = this.stepGame(dtUs, from); // этап 75: в Realm — такты по границам суток; этап 68: сообщения — после каждого
       // этап 38, М1: повтор зажатой кнопки — кадр провинции (0x40); этап 50 (п. 12): после кадра ядра — его сообщение (команда
       // трубы) выбирает «кого» по состоянию после этого кадра (и после разобранной в его начале трубы), исполнится в следующем
       this.msgFrame(f0, from, work);
