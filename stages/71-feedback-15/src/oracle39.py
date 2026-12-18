@@ -3,6 +3,8 @@
 
   ~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/71-feedback-15/src/oracle39.py run [имя [разделы abc]]
   ~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/71-feedback-15/src/oracle39.py human
+  ~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/71-feedback-15/src/oracle39.py items [save02]
+    (второй заход: предметы на земле в столице 25 сохранения человека — кадры и щелчки)
     (сохранения человека save02/save01, провинция 43: щелчки по ювелирной с ювелирами внутри и по стоящим ювелирам)
     (записи: jeweler — разделы A, B; jeweler-bc — B и C после правки сценария: постройка «в руке» снимается правым щелчком)
   python3 -I stages/71-feedback-15/src/oracle39.py manifest     # → stages/71-feedback-15/out/manifest-39.sha256
@@ -297,6 +299,70 @@ def run_human():
         (out / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1, default=str))
 
 
+H_HOME = (421, 352)                 # провинция 25 (столица, Halls of Freedom) на карте Realm
+H_ITEMS = (3856, 2340)              # мир ближнего вида: столбик предметов на земле в 25 (клетки 120…121, 232…250 save02)
+
+
+def run_items(save='save02'):
+    """Второй заход (замечание 39 — «ювелиры в главной провинции не мои»): сохранение человека → Load из меню → столица 25 →
+    камера на предметы на земле (cMitemObj, каста 5, племя 9). Кадры в разные моменты (анимация предмета), щелчки по каждому
+    предмету (выделен ли кто-то), память: клетки, +0x210 предметов (счётчик кадра) — до и после."""
+    out = WORK / f'items-{save}'
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    tmp = WORK / '_in' / 'items' / 'save'
+    shutil.rmtree(tmp.parent, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    shutil.copyfile(HUMAN / f'{save}.tsg', tmp / 'save00.tsg')
+    meta = {'id': f'items-{save}', 'save': save, 'clicks': []}
+    s = Session(f'x39-items-{save}', saves=tmp)
+    try:
+        s.load(0)
+        P = h_enter(s, H_HOME)
+        meta['prov'] = P
+        cx, cy = h_look(s, P, *H_ITEMS)
+        meta['view'] = list(view_xy(s.mem))
+
+        def items():
+            r = {}
+            for i, v in L.men_of(s.mem, P).items():
+                if v['caste'] == 5:
+                    r[i] = {'x': v['x'], 'y': v['y'], 'tribe': v['tribe'], 'building': v['building']}
+            for i in r:
+                ptr = s.mem.u32(L.MANS_ADDR + 4 * i)
+                r[i]['c210'] = s.mem.u32(ptr + 0x210) if ptr else None
+                r[i]['frame120'] = s.mem.read(ptr + 0x120, 1)[0] if ptr else None
+            return r
+        meta['items0'] = items()
+        meta['frame0'] = s.mem.frame()
+        log(f'   предметов в 25: {len(meta["items0"])}, вид {meta["view"]}')
+        for k in range(4):
+            s.shot(f'items-{k}', park=(700, 590))
+            meta.setdefault('shots', []).append({'name': f'items-{k}', 'frame': s.mem.frame(), 'items': items()})
+            s.live('sleep 0.37')
+        vx, vy = meta['view']
+        for i, v in sorted(meta['items0'].items()):
+            x, y = 32 * v['x'] - (16 if v['y'] & 1 else 0) + 16 - vx, 10 * v['y'] + 30 - vy
+            if not (0 <= x < 640 and 30 <= y < 570):
+                continue
+            for dx, dy in ((0, -4), (0, -10), (0, 0)):
+                clear(s)
+                s.live(f'move {x + dx} {y + dy}', 'sleep 0.3', f'click {x + dx} {y + dy}', 'sleep 0.6')
+                f8 = {j: w['f8'] for j, w in L.men_of(s.mem, P).items() if w['f8'] & SEL}
+                meta['clicks'].append({'item': i, 'at': [x + dx, y + dy], 'selected': sorted(f8), 'bld': sel_bld(s, P)})
+        log(f'   щелчков по предметам {len(meta["clicks"])}, выделено: {sorted({j for c in meta["clicks"] for j in c["selected"]})}')
+    except Exception as e:
+        meta['error'] = repr(e)
+        log(f'ОШИБКА: {e!r}')
+    finally:
+        for p in s.dir.glob('*.png'):
+            shutil.copyfile(p, out / p.name)
+        if (s.dir / 'game.log').exists():
+            shutil.copyfile(s.dir / 'game.log', out / 'game.log')
+        (out / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1, default=str))
+        s.quit()
+
+
 def run(name='jeweler', sections='abc'):
     WORK.mkdir(parents=True, exist_ok=True)
     out = WORK / name
@@ -339,4 +405,4 @@ def manifest():
 
 
 if __name__ == '__main__':
-    {'run': lambda: run(*sys.argv[2:]), 'human': run_human, 'manifest': manifest}[sys.argv[1]]()
+    {'run': lambda: run(*sys.argv[2:]), 'human': run_human, 'items': lambda: run_items(*sys.argv[2:]), 'manifest': manifest}[sys.argv[1]]()

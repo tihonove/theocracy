@@ -305,8 +305,9 @@ export interface MagicExact { enterPort: number; enterOracle: number; last: numb
   /** Сверено снимков; из них с заклинаниями в ufoList эталона; номера заклинаний, бывших в записи; ударов по людям (Δhp < 0). */
   frames: number; spellFrames: number; seen: number[]; hpDrops: number }
 
-/** Порт против записи: первый кадр расхождения ГСЧ / людей / заклинаний / маны (last — кадр конца сверки). */
-export async function magicRun(sc: MScene, until = Number.POSITIVE_INFINITY): Promise<MagicExact> {
+/** Порт против записи: первый кадр расхождения ГСЧ / людей / заклинаний / маны (last — кадр конца сверки). `onRow` — на каждом
+ *  снимке записи (состояние порта после тела кадра f). */
+export async function magicRun(sc: MScene, until = Number.POSITIVE_INFINITY, onRow?: (s: GameState, f: number, r: MRow) => void): Promise<MagicExact> {
   const ca = countAfter(sc.calls);
   const p = await portEnter({ dir: sc.dir, prov: sc.prov, calls: sc.calls, trace: [], start: sc.start });
   const enterOracle = ca.get(0)! - 1;
@@ -330,6 +331,7 @@ export async function magicRun(sc: MScene, until = Number.POSITIVE_INFINITY): Pr
       for (const [id, m] of Object.entries(r.men)) { if ((prevHp.get(id) ?? m.hp) > m.hp) hpDrops++; }
       prevHp = new Map(Object.entries(r.men).map(([id, m]) => [id, m.hp]));
     }
+    if (r) onRow?.(p.s, f, r); // этап 71: свои сверки на каждом снимке (вид — эффект заклинания на людях)
     if (r && !men) { const d = menDiff(p.s, sc.prov, r); if (d.length) { men = f; why.push(`люди @${f}: ${d.slice(0, 3).join(' | ')}`); } }
     if (r && !spells) { const d = spellsDiff(p.s, sc.prov, r); if (d) { spells = f; why.push(`заклинания @${f}: ${d}`); } }
     if (r && !mana) { const d = manaDiff(p.s, r); if (d) { mana = f; why.push(`мана @${f}: ${d}`); } }

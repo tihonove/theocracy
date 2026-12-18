@@ -841,7 +841,10 @@ def _rep27(name, no):
 
 SCENES = {
     **{f'{n}r': _rep27(n, no) for n, no in (('sun6', 6), ('stars5', 17), ('stars6', 18), ('moon6', 12), ('nature1', 19),
-                                             ('sun2', 2), ('moon1', 7), ('vampire1', 31))},
+                                             ('sun2', 2), ('moon1', 7), ('vampire1', 31),
+                                             # пачка «эффект на людях» (кадр заклинания на человеке, vslot13/14)
+                                             ('sun4', 4), ('moon2', 8), ('moon4', 10), ('stars4', 16), ('nature2', 20),
+                                             ('nature5', 23), ('soul2', 26), ('soul4', 28), ('soul5', 29))},
     'stars1r': dict(base='stars', start27='stars1', act=act_guard_n(3),
                     desc='Этап 71: повтор stars1 этапа 27 (охрана, 3 всадника прижаты) с записью звёзд и скриншотами'),
     'stars1x3': dict(base='stars', start27='stars1', act=act_stars_x3(2, 3),

@@ -13,6 +13,15 @@
   `~/workspace/theocracy/work/human-saves/`); e2e: `E2E_PORT=5240 npx playwright test -c playwright.fb71.config.ts`.
 - Эталон: `~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/71-feedback-15/src/oracle39.py run` (касты) и
   `… oracle39.py human` (сохранение человека save02); кадры — `~/workspace/theocracy/work/71-feedback-15/oracle39/`.
+- Второй заход — «ювелиры» в столице, которые не свои, это предметы на земле: лаборатория
+  `?view=play&state=built/fb71-mitem&modules=…(как выше)&cmd=enterProvince:province=25` — у пирамиды три предмета (подставка и
+  вращающийся бирюзовый предмет) и свой ювелир рядом; щелчок по предмету никого не выделяет, по ювелиру — выделяет. Игра:
+  `/play.html` → Load → save02 человека → 25 → у пирамиды столбик из 16 предметов (раньше — белые фигурки).
+  Тесты: `cd port && npx vitest run tests/feedback-71-mitem.test.ts tests/feedback-71-mitem-game.test.ts`; e2e:
+  `E2E_PORT=5244 npx playwright test -c playwright.fb71.config.ts -g "столица 25"`.
+  Скан выделения по тактам и путём `/play.html` без браузера: `cd stages/71-feedback-15/src && node --import ./register.mjs
+  scan39.ts save01:43:2000:10` и `… scan39-app.ts web 1422 save01:43 save01:6` (`ALL=1` — все люди на земле; `FAR=1` — дальний
+  вид); кадры порта по камере — `… frames39.ts save02:25:3:3560:2140`. Эталон: `… oracle39.py items save02` (под блокировкой).
 
 ## Замечание 40 (звёзды жреца звёзд, Stars1)
 
@@ -48,3 +57,21 @@
   `~/workspace/theocracy/work/71-feedback-15/spells-s/<id>/`; против скриншотов эталона — съёмка
   `python3 -I stages/71-feedback-15/src/stars_oracle.py run sun6r` (из корня worktree; сцены `<сцена>r` — повтор сцены этапа 27 со
   скриншотами), затем `node --import ./register.mjs spells-s-compare.ts sun6r 6` → `work/71-feedback-15/after/sun6r/compare.json`.
+
+## Критерий 3, пачка «эффект на людях» (Sun4, Moon2, Moon4, Stars4, Nature2, Nature5, Soul2, Soul4, Soul5)
+
+- Лаборатория: `cd port && npm run dev -- --port 5240`, затем (приказ в адресе):
+  - Sun4 Cloud of the Dragon — огонь на каждом из отряда Comm1 (жрец 55, командир 1645):
+    `http://localhost:5240/?view=magic&state=built/magic-men-sun4&modules=combat=original,magic=original&cmd=enterProvince:province=25&cmd=1@cast:tribe=0,province=25,caster=55,spell=4,target=1645&t=70`
+  - так же по командиру 1645 жрецом 55: Moon4 `magic-men-moon4` `spell=10`, `t=90`; Stars4 `magic-men-stars4` `spell=16`, `t=85`;
+    Nature5 `magic-men-nature5` `spell=23`, `t=90`; Soul4 `magic-men-soul4` `spell=28`, `t=80` (розовое свечение ярче/темнее);
+  - Soul5 — отряд мерцает и переносится: `magic-men-soul5`, `cmd=1@cast:tribe=0,province=25,caster=55,spell=29,x=126,y=230`, `t=62`;
+  - на себя (жрец 1643): Moon2 `magic-men-moon2` `spell=8` (`t=100` — щит), Nature2 `magic-men-nature2` `spell=20` (`t=100`), Soul2
+    `magic-men-soul2` `spell=26` (`t=90`), например
+    `http://localhost:5240/?view=magic&state=built/magic-men-moon2&modules=combat=original,magic=original&cmd=enterProvince:province=25&cmd=1@cast:tribe=0,province=25,caster=1643,spell=8&t=100`.
+- Тесты: `cd port && npx vitest run tests/feedback-71-spells-men.test.ts tests/feedback-71-spells-men-lab.test.ts`; против записей
+  этапа 27 (кто под заклинанием): `npx vitest run tests/feedback-71-spells-men-oracle.test.ts` (без `work/27-verify-magic` — пропуск).
+- Кадры до/после: из `stages/71-feedback-15/src` — `node --import ./register.mjs spells-men-after.ts [sun4 soul4 …]` →
+  `~/workspace/theocracy/work/71-feedback-15/spells-men/<id>/`; против скриншотов эталона — `python3 -I stages/71-feedback-15/src/stars_oracle.py run sun4r`
+  (из корня worktree), затем `node --import ./register.mjs spells-s-compare.ts sun4r 4` → `work/71-feedback-15/after/sun4r/compare.json`
+  (сняты: sun4r 4, moon2r 8, moon4r 10, stars4r 16, nature5r 23, soul4r 28; заведены, не сняты: nature2r 20, soul2r 26, soul5r 29).

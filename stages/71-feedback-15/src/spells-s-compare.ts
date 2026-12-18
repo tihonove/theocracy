@@ -5,7 +5,8 @@
 // Порт ведёт сцену кадр в кадр (loadScene/portEnter, как feedback-71-stars1-oracle.test.ts) и на кадрах f1…f2 каждого скриншота
 // рисует экран провинции с камерой эталона (вид 0, без панели):
 //   after  — как рисует порт теперь (ufoSprites → обработчики пачки S в magic-view.ts);
-//   before — правка выключена здесь: спрайты объектов класса заменены прежним одним spellSprite в posX/posY во всех фазах ≠ 0.
+//   before — правка выключена здесь: спрайты объектов класса заменены прежним одним spellSprite в posX/posY во всех фазах ≠ 0;
+//            пачка «эффект на людях» — и без кадров заклинания на людях (people.spell).
 // Для каждого скриншота — кадр окна с наименьшей долей различающихся пикселей окна карты (y 30…569, |ΔRGB| > 24), для before
 // и after; печать и work/71-feedback-15/after/<сцена>/compare.json; лучшие кадры — before-/after-<v>-f<f>.png там же.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -72,7 +73,7 @@ for (;;) {
     const old = [...(base.missiles ?? []).filter(m => !mine.has(m.file)), ...spells.map(x => spellSprite(x)).filter(x => x !== null)];
     const after = newFrame(), before = newFrame();
     paintProvinceScreen(after, app.res, base, app.params);
-    paintProvinceScreen(before, app.res, { ...base, missiles: old }, app.params);
+    paintProvinceScreen(before, app.res, { ...base, missiles: old, people: { ...base.people, spell: undefined } }, app.params); // пачка «на людях»: до — без кадров на людях
     for (const v of vs) {
       if (!imgs.has(v)) imgs.set(v, shotImg(v));
       const o = imgs.get(v)!, b = best.get(v) ?? { phases: [] };

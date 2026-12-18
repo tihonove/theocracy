@@ -24,7 +24,14 @@
 //      (чем нагружен) → действие +0x11c (Man.doing; 0 стоит, 1 идёт, 2 умирает…) — .spn и .idx (CASTE_ANIMS);
 //      кадр = idx[шаг +0x120]·8 + направление +0xf7 (FUN_08099990); палитра — племя +0xb2 (не больше 7);
 //      сдвиг идущего между клетками (FUN_080997e0) — от шага +0x120/+0x121/+0x168 (поза: step, endFrame, stepAcc);
+//      Человек под заклинанием (+0x1b0 ≠ 0) — вместо 3 рисует заклинание: vslot14 (в лесу vslot13) — сам человек и кадр
+//      заклинания поверх (этап 71, PeopleOptions.spell / ManSpellLook; что именно — app/magic-view.ts manSpellLook);
 //   4. магический предмет (+0xd8 ≠ 0) — data/8/jel.raw в (центр − (5, 45)), ключ 0.
+// Предмет на земле (cMitemObj, каста 5, «племя» 9) — тоже cMan, но его vslot46/47 свои (cMitemObj::vslot46 0x8242240 /
+//   vslot47 0x8242620 📖, замечание 39): не анимация касты (magicitem_stand.spn — фигурка человека в белом, у оригинала она
+//   только загружается), а подставка data/8/mipic.sp0, кадр 0, палитра mipic.raw (cGD +0x34 ключ; скрытый — +0x3c Alfa), и
+//   поверх — сам предмет data/8/mitem.sp0, кадр (+0x210 mod 20), палитра mitem.raw, сложением (cGD +0x40) — в точке рисования
+//   (центр клетки + сдвиг), со смещением кадра. +0x210 — счётчик кадров предмета (cMitemObj::vslot53: +1, после 19 — 0).
 // Видимость (этап 33, замечания 9 и 10; cMan::Paint 0x8099c00, uVar3 = Man_IsVisibleToPlayer, fog.ts manSight): 2 — человек
 //   не рисуется вовсе (и знак, и предмет); 0 — картинка vslot46 (cGD +0x34, ключ); 1 — vslot47 (cGD +0x3c, Alfa:
 //   (экран + источник) >> 1). Человек в лесу (+0xe8 — клетка карты под ним == 3, cProvince::Appear) рисуется не своей
@@ -36,7 +43,7 @@
 // даёт поза снаружи (по умолчанию шаг 0 и без сдвига, ❓ assumptions.md); тесты кадров ищут шаг перебором (Д-39).
 
 import { IS_LEADER_CASTE, menOf, walkShift, type Man, type Province } from '../../core/index.ts';
-import { blit, intersect, type Frame } from '../frame.ts';
+import { blit, intersect, palette565, type BlitMode, type Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { cellCenter, FAR, MAN_H, MAN_W, type Pt, type Rect } from './geometry.ts';
 import { CASTE_ANIMS } from './tables.gen.ts';
@@ -66,6 +73,10 @@ const ITEM_OFF: Pt = { x: 5, y: 45 }; // число: cMan::Paint — jel.raw в 
 const EXTRA_ROWS = 3; // число: FUN_08148720 — запас обхода вниз 3·MAN_H
 const FIRST_ROW = 2, FIRST_COL = 1; // число: FUN_08148720 — обход от строки −2 и клетки −1 угловой клетки окна
 const FAR_SHIFT_DIV = 5; // число: FUN_0809b6e0 — сдвиг идущего дальнего вида: /5 (idiv)
+/** Предмет на земле (cMitemObj): подставка и предмет со своими палитрами (FUN_08243150 — статическая инициализация cMitemObj.c). */
+export const MITEM_FILES = { base: 'data/8/mipic.sp0', basePal: 'data/8/mipic.raw', item: 'data/8/mitem.sp0', itemPal: 'data/8/mitem.raw' } as const;
+const CASTE_MITEM = 5; // число: каста cMitemObj
+const MITEM_FRAMES = 20; // число: cMitemObj::vslot46 — кадр mitem.sp0 = +0x210 % 0x14
 const PRIEST_CASTES = new Set([0, 21, 22, 23, 24]); // число: JudasPriest…JudasPriest5 — vslot33 = isHighPriest (+0x210)
 
 /** Анимация человека: .spn и .idx для касты, варианта, действия (действия нет — стоит ❓). */
@@ -84,7 +95,10 @@ export function menOnMap(p: Province): Man[] {
 
 export function peopleFiles(p: Province): string[] {
   const s = new Set<string>([SELECT_RAW, SELECT_DK_RAW, ITEM_RAW, SCREEN_PALETTE, FLAG_SPN, FLAG_C_SPN, ...SPHERE_GLYPHS]);
-  for (const m of menOnMap(p)) { const a = manAnim(m); if (a) { s.add(a.spn); s.add(a.idx); } }
+  for (const m of menOnMap(p)) {
+    if (m.caste === CASTE_MITEM) { for (const f of Object.values(MITEM_FILES)) s.add(f); continue; }
+    const a = manAnim(m); if (a) { s.add(a.spn); s.add(a.idx); }
+  }
   return [...s];
 }
 
@@ -139,6 +153,48 @@ export interface PeopleOptions {
   forest?: (m: Man) => boolean;
   /** Счётчик кадров провинции (для кадра флажка: DAT_084c76e4). */
   tick?: number;
+  /** Человек под заклинанием (cMan +0x1b0 ≠ 0) — как его рисует заклинание (этап 71). Нет — своим рисованием. Даёт
+   *  приложение (app/magic-view.ts manSpellLooks): вид правил не знает. */
+  spell?: (m: Man) => ManSpellLook | undefined;
+}
+
+/**
+ * Человек под заклинанием (этап 71, эффект на людях): cMan::Paint 0x8099c00 при +0x1b0 ≠ 0 (видимость 0 или 1) вместо своего
+ * рисования зовёт заклинание — ближний вид vslot14 (+0x40), в лесу vslot13 (+0x3c); те возвращают 1 — своё рисование человека
+ * пропускается. Выделение, знак жреца и предмет — как всегда (до и после) 📖.
+ */
+export interface ManSpellLook {
+  /** Режим картинки самого человека (vslot14: cGD +0x34 — ключ, и у «скрытого» тоже; null — не рисуется). */
+  man: BlitMode | null;
+  /** Режим флажка в лесу (vslot13: cGD +0x3c — Alfa); кадр флажка — счётчик DAT_084c76e4 без сдвига по адресу. */
+  flag: BlitMode | null;
+  /** Палитра племени картинки (Soul5 — племя жреца). Нет — своё. */
+  tribe?: number;
+  /** Кадр анимации заклинания поверх человека. */
+  fx?: ManSpellFx;
+}
+/** Кадр .sp0 заклинания в точке человека + (dx, dy), палитра `pal` (.raw), умноженная на `scale` (FUN_08157fd0; нет — как есть). */
+export interface ManSpellFx { file: string; frame: number; dx: number; dy: number; pal?: string; mode: BlitMode; scale?: number }
+
+/** FUN_08157fd0 0x8157fd0: палитра · k, каждый канал ROUND (x87 — к чётному) и не больше 0xff 📖. */
+export function scalePalette(rgb: Uint8Array, k: number): Uint8Array {
+  const out = new Uint8Array(rgb.length);
+  for (let i = 0; i < rgb.length; i++) out[i] = Math.min(0xff, roundEven(k * rgb[i])); // число: 0xff — потолок канала
+  return out;
+}
+/** Округление к ближайшему, половина — к чётному (FISTP в режиме по умолчанию). */
+export function roundEven(v: number): number {
+  const r = Math.round(v);
+  return Math.abs(v % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r; // число: половина; чётность
+}
+
+function paintSpellFx(f: Frame, res: Resources, fx: ManSpellFx, c: Pt, win: Rect): void {
+  if (!res.has(fx.file)) return;
+  const s = res.sprite(fx.file), fr = s.sprite.frames[fx.frame];
+  if (!fr) return;
+  let pal = s.pal[0] ?? (res.has(SCREEN_PALETTE) ? res.image(SCREEN_PALETTE).pal : undefined);
+  if (fx.pal && res.has(fx.pal)) { const img = res.image(fx.pal); pal = fx.scale === undefined ? img.pal : palette565(scalePalette(img.img.palette, fx.scale)); }
+  if (pal) blit(f, fr, c.x + fx.dx + fr.x, c.y + fx.dy + fr.y, pal, fx.mode, win);
 }
 
 /** Сдвиг идущего между клетками (FUN_080997e0, core walkShift) по позе; без полей шага — (0, 0). */
@@ -171,7 +227,9 @@ export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, 
   if (m.doing === DOING_GHOST) return;
   const sight = o.sight?.(m) ?? 0;
   if (sight >= SIGHT_NONE) return; // cMan::Paint: uVar3 = 2 — ничего (выделение — только у своих, они всегда видны)
-  const mode = sight === SIGHT_HIDDEN ? 'alfa' : 'key'; // vslot47 (cGD +0x3c) / vslot46 (+0x34)
+  const look = o.spell?.(m); // этап 71: +0x1b0 — рисует заклинание (vslot13/14)
+  const own: BlitMode = sight === SIGHT_HIDDEN ? 'alfa' : 'key'; // vslot47 (cGD +0x3c) / vslot46 (+0x34)
+  const pal = (s: { pal: Uint16Array[] }) => s.pal[Math.min(look?.tribe ?? m.tribe, MAX_TRIBE_PAL)] ?? s.pal[0];
   const pose = o.pose?.(m), sh = manShift(m, pose), c = { x: cell.x + sh.x, y: cell.y + sh.y };
   const ring = selectRing(m, o);
   if (ring) {
@@ -184,19 +242,38 @@ export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, 
   }
   if (o.forest?.(m)) { // +0xe8: флажок вместо человека (cMan::Paint, ветка unk_e8 ≠ 0)
     const file = IS_LEADER_CASTE[m.caste] ? FLAG_C_SPN : FLAG_SPN;
-    const k = m.doing === DOING_DYING ? (pose?.step ?? 0) + FLAG_FRAMES : (m.index + (o.tick ?? 0)) % FLAG_FRAMES;
-    if (res.has(file)) {
+    // под заклинанием кадр — DAT_084c76e4 как есть (cMan::Paint передаёт его в vslot13 без (адрес >> 4))
+    const k = m.doing === DOING_DYING ? (pose?.step ?? 0) + FLAG_FRAMES : ((look ? 0 : m.index) + (o.tick ?? 0)) % FLAG_FRAMES;
+    const mode = look ? look.flag : own;
+    if (mode && res.has(file)) {
       const s = res.sprite(file), fr = s.sprite.frames[k];
-      if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, s.pal[Math.min(m.tribe, MAX_TRIBE_PAL)] ?? s.pal[0], mode, win);
+      if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, pal(s), mode, win);
     }
+  } else if (m.caste === CASTE_MITEM) {
+    paintMitem(f, res, m, c, own, win); // свои vslot46/47 у cMitemObj; заклинание на предмет не накладывается
   } else {
-    const a = manAnim(m), k = manFrame(res, m, pose?.step ?? 0, pose?.dir ?? m.dir);
-    if (a && k !== null && res.has(a.spn)) {
+    const a = manAnim(m), k = manFrame(res, m, pose?.step ?? 0, pose?.dir ?? m.dir), mode = look ? look.man : own;
+    if (mode && a && k !== null && res.has(a.spn)) {
       const s = res.sprite(a.spn), fr = s.sprite.frames[k];
-      if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, s.pal[Math.min(m.tribe, MAX_TRIBE_PAL)] ?? s.pal[0], mode, win);
+      if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, pal(s), mode, win);
     }
   }
+  if (look?.fx) paintSpellFx(f, res, look.fx, c, win); // FUN_0825fe20 и др.: кадр заклинания в точке человека + (2, −10)
   if (m.items.length && res.has(ITEM_RAW)) { const img = res.image(ITEM_RAW); blit(f, img, c.x - ITEM_OFF.x, c.y - ITEM_OFF.y, img.pal, 'key', win); }
+}
+
+/** Предмет на земле — cMitemObj::vslot46 / vslot47 (см. шапку): подставка mipic.sp0 кадр 0 (ключ; скрытый — Alfa), затем
+ *  предмет mitem.sp0 кадр (+0x210 mod 20) сложением; точка `c` — центр клетки со сдвигом, кадры — со своим смещением. */
+function paintMitem(f: Frame, res: Resources, m: Man, c: Pt, mode: 'key' | 'alfa', win: Rect): void {
+  const F = MITEM_FILES;
+  if (res.has(F.base) && res.has(F.basePal)) {
+    const fr = res.sprite(F.base).sprite.frames[0];
+    if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, res.image(F.basePal).pal, mode, win);
+  }
+  if (res.has(F.item) && res.has(F.itemPal)) {
+    const fr = res.sprite(F.item).sprite.frames[((m.mitem?.unk ?? 0) >>> 0) % MITEM_FRAMES];
+    if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, res.image(F.itemPal).pal, 'add', win);
+  }
 }
 
 /** Клетка матрицы людей под точкой мира, как её находит FUN_08148720: полуклетки по x и y (деление на MAN_W/2, MAN_H/2),
