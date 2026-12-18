@@ -7,6 +7,7 @@ import { parseAddress } from '../src/lab/address.ts';
 import { openSession, type Session } from '../src/lab/session.ts';
 import { PLAY_MODULES } from '../src/registry.ts';
 import { menMapCounters } from '../src/economy/index.ts';
+import { occupancyCounters } from '../src/combat/index.ts';
 import { PERF72_PROVINCE, PERF72_STATES } from '../states/built/perf-72.ts';
 import { cat, src } from './lib/perf72.ts';
 
@@ -39,5 +40,13 @@ describe('этап 72: стражи сложности кадра провинц
     // вставок на кадр ≈ люди × построения: при удвоении людей — не больше чем в 2,5 раза (линейно, с запасом)
     for (let i = 1; i < ins.length; i++) expect(ins[i] / ins[i - 1]).toBeLessThan(2.5); // число: запас линейности
     expect(ins.at(-1)! / r.at(-1)!.people).toBeLessThan(3); // число: вставок на человека за кадр — константа
+  }, 600_000);
+  it('бой: занятость сетки пересчитывается на каждый шаг, но словарь людей (manByIndex) строится заново реже раза за кадр', async () => {
+    for (const b of PERF72_STATES) {
+      const refreshes = await perFrame(b.id, () => occupancyCounters().refreshes);
+      const rebuilds = await perFrame(b.id, () => occupancyCounters().rebuilds);
+      expect(refreshes.mean, b.id).toBeGreaterThan(1); // число: шагов по пути за кадр много — иначе страж ничего не проверяет
+      expect(rebuilds.mean, b.id).toBeLessThan(1); // число: заново — только когда списки людей или словарь поменялись (было = refreshes)
+    }
   }, 600_000);
 });
