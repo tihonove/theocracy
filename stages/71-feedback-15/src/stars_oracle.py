@@ -158,8 +158,58 @@ class MagicTracer:
                                   delay=list(struct.unpack_from('<50i', b, 0x6f8 - 0x3d8)),
                                   wound=struct.unpack_from('<i', b, 0x7c0 - 0x3d8)[0])
                 u['ptr'] = d['ptr']
+            try:
+                fx = self._fx(d['no'], d['ptr'])
+            except (OSError, struct.error):   # объект рушится между чтениями — кадр без полей класса
+                fx = None
+            if fx:
+                u['fx'] = fx
             ufo.append(u)
         return dict(men=men, ufo=ufo, mana=[self.mem.mana(0), self.mem.mana(1)], rs=rs, la=la, queue=queue)
+
+    def _fx(self, no, p):
+        """Этап 71, пачка «частицы и большие»: поля объекта, которые читает vslot9 класса (смещения — cSpell_<Класс>.c)."""
+        rd = self.mem.read
+        i32 = lambda a: struct.unpack('<i', rd(a, 4))[0]
+        if no == 5:      # Sun5: +0x3d8 → int[2n] смещения, +0x3dc → short[n] кадры; n = Sun5_StarCount (DAT_084c7a2c)
+            n = i32(0x84c7a2c)
+            po, pd = struct.unpack('<II', rd(p + 0x3d8, 8))
+            o = struct.unpack(f'<{2 * n}i', rd(po, 8 * n))
+            return dict(ox=list(o[0::2]), oy=list(o[1::2]), delay=list(struct.unpack(f'<{n}h', rd(pd, 2 * n))))
+        if no == 9:      # Moon3: счёт +0x3d8, возраст int +0x508[25], точка +0x56c[25]
+            b = rd(p + 0x3d8, 0x634 - 0x3d8)
+            pv = struct.unpack_from('<50i', b, 0x56c - 0x3d8)
+            return dict(count=struct.unpack_from('<i', b, 0)[0], d=list(struct.unpack_from('<25i', b, 0x508 - 0x3d8)),
+                        px=list(pv[0::2]), py=list(pv[1::2]))
+        if no == 14:     # Stars2: счётчики byte +0x3d8[20], P +0x3ec[20]
+            b = rd(p + 0x3d8, 0x3ec + 160 - 0x3d8)
+            pv = struct.unpack_from('<40i', b, 0x14)
+            return dict(cnt=list(b[:20]), px=list(pv[0::2]), py=list(pv[1::2]))
+        if no == 24:     # Nature6: счёт +0x730, возраст u32 +0x4d8[50], точка +0x5a0[50]
+            b = rd(p + 0x4d8, 0x734 - 0x4d8)
+            n = max(0, min(struct.unpack_from('<i', b, 0x730 - 0x4d8)[0], 50))
+            pv = struct.unpack_from('<100i', b, 0x5a0 - 0x4d8)
+            return dict(count=n, age=list(struct.unpack_from('<50I', b, 0))[:n], px=list(pv[0::2])[:n], py=list(pv[1::2])[:n])
+        if no == 21:     # Nature3: +0x3d8 → int[60] (dx, dy), +0x3dc → short[30], +0x3e0 → byte[30]; клетка +0x3e4/+0x3e8
+            po, pc, ps, cx, cy = struct.unpack('<IIIii', rd(p + 0x3d8, 20))
+            o = struct.unpack('<60i', rd(po, 240))
+            return dict(cx=cx, cy=cy, dx=list(o[0::2]), dy=list(o[1::2]), cnt=list(struct.unpack('<30h', rd(pc, 60))),
+                        st=list(rd(ps, 30)))
+        if no == 25:     # Soul1: смещения +0x3d8[6], кадры short +0x408[6], +0x414 счётчик, +0x416 задержка
+            b = rd(p + 0x3d8, 0x41c - 0x3d8)
+            o = struct.unpack_from('<12i', b, 0)
+            fr = struct.unpack_from('<8h', b, 0x408 - 0x3d8)
+            return dict(ox=list(o[0::2]), oy=list(o[1::2]), fr=list(fr[:6]), k=fr[6], delay=fr[7])
+        if no == 27:     # Soul3: счёт A short +0x36a4, B +0x36a6; A точка +0x3d8, кадр short +0x1cd8; B точка +0x2318, кадр +0x32b8
+            na, nb = struct.unpack('<hh', rd(p + 0x36a4, 4))
+            na, nb = max(0, min(na, 800)), max(0, min(nb, 500))
+            a = struct.unpack(f'<{2 * na}i', rd(p + 0x3d8, 8 * na)) if na else ()
+            bp = struct.unpack(f'<{2 * nb}i', rd(p + 0x2318, 8 * nb)) if nb else ()
+            return dict(na=na, ax=list(a[0::2]), ay=list(a[1::2]),
+                        al=list(struct.unpack(f'<{na}h', rd(p + 0x1cd8, 2 * na))) if na else [],
+                        nb=nb, bx=list(bp[0::2]), by=list(bp[1::2]),
+                        bl=list(struct.unpack(f'<{nb}h', rd(p + 0x32b8, 2 * nb))) if nb else [])
+        return None
 
     def _run(self):
         while not self.stop_ev.is_set():
@@ -844,7 +894,10 @@ SCENES = {
                                              ('sun2', 2), ('moon1', 7), ('vampire1', 31),
                                              # пачка «эффект на людях» (кадр заклинания на человеке, vslot13/14)
                                              ('sun4', 4), ('moon2', 8), ('moon4', 10), ('stars4', 16), ('nature2', 20),
-                                             ('nature5', 23), ('soul2', 26), ('soul4', 28), ('soul5', 29))},
+                                             ('nature5', 23), ('soul2', 26), ('soul4', 28), ('soul5', 29),
+                                             # пачка «частицы и большие»
+                                             ('sun5', 5), ('moon3', 9), ('stars2', 14), ('nature6', 24), ('nature3', 21),
+                                             ('soul1', 25), ('soul3', 27))},
     'stars1r': dict(base='stars', start27='stars1', act=act_guard_n(3),
                     desc='Этап 71: повтор stars1 этапа 27 (охрана, 3 всадника прижаты) с записью звёзд и скриншотами'),
     'stars1x3': dict(base='stars', start27='stars1', act=act_stars_x3(2, 3),

@@ -63,7 +63,7 @@ import { FB69_STATES } from './feedback-69.ts';
 import { G69_STATES } from './group-g.ts';
 import { HK69_STATES } from './hotkeys-69.ts';
 import { FOOD70_STATES } from './food-70.ts';
-import { FB71_SPELLS_MEN_STATES, FB71_SPELLS_S_STATES, FB71_STARS1_STATES, FB71_STATES } from './feedback-71.ts';
+import { FB71_SPELLS_FX_STATES, FB71_SPELLS_MEN_STATES, FB71_SPELLS_S_STATES, FB71_STARS1_STATES, FB71_STATES } from './feedback-71.ts';
 import { TAILS3_STATES } from './tails3.ts';
 import { SOUND40_STATES } from './sound-40.ts';
 import { TAILS3_MAGIC_STATES } from './tails3-magic.ts';
@@ -409,6 +409,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FB71_STARS1_STATES, // этап 71, замечание 40: там же (жрецы звёзд у врагов — Charge of the Stars веером)
   ...FB71_SPELLS_S_STATES, // этап 71, критерий 3, пачка S: там же (по состоянию на каждое исправленное заклинание)
   ...FB71_SPELLS_MEN_STATES, // этап 71, критерий 3, пачка «эффект на людях»: там же (по состоянию на каждое исправленное заклинание)
+  ...FB71_SPELLS_FX_STATES, // этап 71, критерий 3, пачка «частицы и большие»: там же (по состоянию на каждое исправленное заклинание)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

@@ -66,3 +66,21 @@
   `~/workspace/theocracy/work/71-feedback-15/spells-men/<id>/`; против скриншотов эталона — `python3 -I stages/71-feedback-15/src/stars_oracle.py run sun4r`
   (из корня worktree), затем `node --import ./register.mjs spells-s-compare.ts sun4r 4` → `work/71-feedback-15/after/sun4r/compare.json`
   (сняты: sun4r 4, moon2r 8, moon4r 10, stars4r 16, nature5r 23, soul4r 28; заведены, не сняты: nature2r 20, soul2r 26, soul5r 29).
+
+## Критерий 3, пачка «частицы и большие» (Sun5, Moon3, Stars2, Nature6, Nature3, Soul1, Soul3)
+
+- Лаборатория: `cd port && npm run dev -- --port 5240`, затем (приказ в адресе; жрец 1643, враг 1644 в (126, 241)):
+  - Sun5 Flash of Sun — поле вспышек у цели:
+    `http://localhost:5240/?view=magic&state=built/magic-fx-sun5&modules=combat=original,magic=original&cmd=enterProvince:province=25&cmd=1@cast:tribe=0,province=25,caster=1643,spell=5,x=126,y=241&t=62`
+  - Moon3 White Wind — цепочка клубов к цели: `magic-fx-moon3`, `spell=9,x=126,y=241`, `t=100`;
+  - Stars2 Cloud of Sparks — облако на жреце и искра к союзнику сверху: `magic-fx-stars2`, `spell=14`, `t=80`;
+  - Nature6 Yellow Death — облако частиц вокруг жреца: `magic-fx-nature6`, `spell=24`, `t=140`;
+  - Nature3 Sprouting of Roots — корни вокруг клетки: `magic-fx-nature3`, `spell=21,x=126,y=241`, `t=100`;
+  - Soul1 Daemon of Blood — столб из 6 духов: `magic-fx-soul1`, `spell=25,target=1644`, `t=80`;
+  - Soul3 Charge of Souls — волны душ к точке и души убитых: `magic-fx-soul3`, `spell=27,x=126,y=241`, `t=130`.
+- Тесты: `cd port && npx vitest run tests/feedback-71-spells-fx.test.ts tests/feedback-71-spells-fx-lab.test.ts`; поля частиц против
+  записей эталона: `npx vitest run tests/feedback-71-spells-fx-oracle.test.ts` (без `work/71-feedback-15/spells/<сцена>r` — пропуск).
+- Кадры до/после: из `stages/71-feedback-15/src` — `node --import ./register.mjs spells-fx-after.ts [sun5 soul3 …]` →
+  `~/workspace/theocracy/work/71-feedback-15/spells-fx/<id>/`; против скриншотов эталона — `python3 -I stages/71-feedback-15/src/stars_oracle.py run sun5r`
+  (из корня worktree), затем `node --import ./register.mjs spells-s-compare.ts sun5r 5` → `work/71-feedback-15/after/sun5r/compare.json`
+  (сцены: sun5r 5, moon3r 9, stars2r 14, nature6r 24, nature3r 21, soul1r 25, soul3r 27).

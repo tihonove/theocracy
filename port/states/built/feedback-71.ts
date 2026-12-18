@@ -250,3 +250,32 @@ export const FB71_SPELLS_MEN_STATES: readonly BuiltState[] = menStates.map(([id,
   build: (st: GameState, env?: BuildEnv) => (kind === 'self' ? priestsVsFoes(st, env, [{ sphere, at: MAGIC_AT.priest, high }])
     : groupWith(st, env, sphere, high, kind === 'teleport')),
 }));
+
+// ---------------------------------------------------------------- критерий 3, пачка «частицы и большие»
+// (stages/71-feedback-15/out/spells.md, строки 5, 9, 14, 21, 24, 25, 27; app/magic-view.ts sun5Sprites…soul3Sprites): жрец
+// (верховный — для кнопок 5–6) на (118, 240), враги — мечники племени 1 на клетках боя B2; у Stars2 — мечник племени 1 в клетке
+// кольца 0 (118, 238), племена 0 и 1 — союзники (отношение 5): чужой вплотную, но жрец не бросает каст (враг вплотную прерывал
+// его — проверено), а Stars2 считает любого не своего племени (stars2.ts) — искра; мана 2000. Приказ — адресом лаборатории (tests/feedback-71-spells-fx-lab.test.ts, out/how-to-run.md этапа).
+const FX_RING0 = [118, 238] as const; // число: клетка кольца Stars2 i = 0 (направление 0 от (118, 240) — y − 2)
+const FX_OTHER = 1, FX_ALLY = 5; // число: племя «врагов» состояния, отношение «союз» (Tribe.relation)
+type FxCase = readonly [id: string, name: string, sphere: number, high: boolean, foes: readonly (readonly [number, number])[], what: string, ally?: boolean];
+const fxStates: readonly FxCase[] = [
+  ['sun5', 'Sun5 Flash of Sun', 0, true, MAGIC_AT.foes, 'кнопка 5 в клетку врага (126, 241): в фазе 3 поле вспышек sun5 вокруг ЦЕЛИ (смещения ±Sun5_Radius, кадр — задержка каждой), vslot9 0x8260560; до этапа 71 — одна вспышка у жреца.'], // число: сфера Man.sphere
+  ['moon3', 'Moon3 White Wind', 1, false, MAGIC_AT.foes, 'кнопка 3 в клетку врага (126, 241): в фазе 2 цепочка до 25 клубов moon3 от жреца к цели, кадр — возраст клуба (vslot9 0x8263bb0); до этапа 71 — один спрайт.'], // число: сфера Man.sphere
+  ['stars2', 'Stars2 Cloud of Sparks', 2, false, [FX_RING0], 'кнопка 2 (сразу): в фазе 3 облако stars2 на жреце (едет за ним) и искра stars2po к чужому в клетке кольца 0 (118, 238) — c/6 пути; раз в 6 кадров удар (vslot9 0x8267fb0).', true], // число: сфера Man.sphere
+  ['nature6', 'Nature6 Yellow Death', 3, true, MAGIC_AT.foes, 'кнопка 6 (сразу): в фазе 2 (кадры 1…100) облако до 50 частиц nature6 вокруг жреца (разброс ±30, дрожь), затем ягуары (vslot9 0x8271250).'], // число: сфера Man.sphere
+  ['nature3', 'Nature3 Sprouting of Roots', 3, false, MAGIC_AT.foes, 'кнопка 3 в клетку врага (126, 241): в фазе 3 30 корней в клетках вокруг точки (nature3g растёт / nature3s бьёт / nature3g уходит), только на земле (vslot9 0x826de90).'], // число: сфера Man.sphere
+  ['soul1', 'Soul1 Daemon of Blood', 4, false, MAGIC_AT.foes, 'кнопка 1 по врагу (126, 241): столб из 6 духов soul1 летит к цели, качается волной, на цели — 5 ударов, затем угасает и поднимается (vslot9 0x8272340, vslot8 0x8273530).'], // число: сфера Man.sphere
+  ['soul3', 'Soul3 Charge of Souls', 4, false, MAGIC_AT.foes, 'кнопка 3 в клетку врага (126, 241): души A soul3a волнами от жреца к точке; убитый душами — душа B soul3b в его пикселе (vslot9 0x8274ad0).'], // число: сфера Man.sphere
+];
+export const FB71_SPELLS_FX_STATES: readonly BuiltState[] = fxStates.map(([id, name, sphere, high, cells, what, ally]) => ({
+  id: `magic-fx-${id}`,
+  title: `магия: ${name} — вид по vslot9 оригинала (этап 71, частицы и большие)`,
+  description: `В провинции 25 свои люди убраны; ${high ? 'верховный ' : ''}жрец ${SPHERES[sphere]} на (118, 240), ${ally ? 'союзный мечник' : 'враги — мечники'} племени 1 на ` +
+    `${cells.map(([x, y]) => `(${x}, ${y})`).join(', ')}; мана 2000. ` + lookS(what),
+  build: (st: GameState, env?: BuildEnv) => {
+    const s = priestsVsFoes(st, env, [{ sphere, at: MAGIC_AT.priest, high }], cells);
+    if (ally) { const t = s.save.game.tribes; t[TRIBE]!.relation[FX_OTHER] = FX_ALLY; t[FX_OTHER]!.relation[TRIBE] = FX_ALLY; }
+    return s;
+  },
+}));
