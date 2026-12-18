@@ -6,7 +6,7 @@
 import type { EconomyModule } from '../core/index.ts';
 import { afterLoad, provincesPass } from './pass.ts';
 import { economyCommand } from './commands.ts';
-import { enterProvinceEconomy, leaveProvinceEconomy, provinceFrame } from './frame.ts';
+import { economyMenFrame, enterProvinceEconomy, leaveProvinceEconomy, provinceFrame } from './frame.ts';
 import { playerOnly, type EconomyRuns } from './runs.ts';
 import { placeBuildingsOnEnter } from './place.ts';
 import { addMan, goToWork, leavingCell, takeWorker } from './work.ts';
@@ -29,9 +29,9 @@ export interface EconomyOptions { runs?: EconomyRuns; impl?: string }
 /** Экономика оригинала (с умолчаниями — побитово оригинал). */
 export function originalEconomy(o: EconomyOptions = {}): EconomyModule {
   const runs = o.runs ?? playerOnly;
-  if (runs === playerOnly) return { impl: o.impl ?? 'original', provincesPass, command: economyCommand, provinceEnter: enterProvinceEconomy, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan, leavingPos, buildingMask, lamaUnload, workerToWork };
+  if (runs === playerOnly) return { impl: o.impl ?? 'original', provincesPass, command: economyCommand, provinceEnter: enterProvinceEconomy, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan, leavingPos, buildingMask, lamaUnload, workerToWork, menFrame: economyMenFrame };
   return {
-    impl: o.impl ?? 'original', command: economyCommand, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan, leavingPos, buildingMask, lamaUnload, workerToWork,
+    impl: o.impl ?? 'original', command: economyCommand, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan, leavingPos, buildingMask, lamaUnload, workerToWork, menFrame: economyMenFrame,
     provincesPass: (s, ctx) => provincesPass(s, ctx, runs),
     provinceEnter: (s, i, ctx) => enterProvinceEconomy(s, i, ctx, runs),
   };

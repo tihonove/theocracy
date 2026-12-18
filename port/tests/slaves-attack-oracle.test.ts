@@ -11,7 +11,7 @@ import { loadGame } from '../src/core/index.ts';
 import { workDir } from './lib/data.ts';
 import { compareScene, fromSave, REC, sceneNewGame, syncAt, type Cmp, type OScene } from './lib/slaves-attack.ts';
 
-const GRACE = 4; // число: кадров — ворота логики cMan::Process ((номер + кадр) & 3) и шаг 4 после людей экономики (scenarios.md)
+const GRACE = 4; // число: кадров — ворота логики cMan::Process (конец шага анимации) в начале тревоги (scenarios.md)
 const DUMP = process.env.SA73_DUMP; // каталог для записей порта (stages/73-slaves-attack/out/records) — по желанию
 const ARR = join(workDir(), '11-ai/scenarios/attack-player-men/arr.tsg');
 const HUMAN = join(workDir(), 'human-saves/save01.tsg');
@@ -43,9 +43,9 @@ describe('замечание 44: рабы при нападении — сцен
     expect(same(w.alarm)).toBe(w.alarm.length); // все рабы того же класса каждый кадр
     expect(r.posMax).toBeLessThanOrEqual(3); // число: людских клеток — путь (модуль боя)
     expect(w.alarm.filter(t => t[3].includes('c')).length).toBe(0); // после ворот никто не носит
-    // первые кадры: у порта то же на кадр позже (люди экономики — до шага 4 кадра; scenarios.md «отставание на кадр»)
-    const lag = r.timeline.slice(0, GRACE);
-    for (let k = 1; k < lag.length; k++) expect(lag[k][3], `кадр ${lag[k][0]}`).toBe(lag[k - 1][4]);
+    // первые кадры: люди экономики — после шага 4 (как у оригинала), отставания на кадр нет; кадр флага — как у эталона
+    expect(r.timeline[0][3]).toBe(r.timeline[0][4]);
+    expect(r.slaveFrames - r.cls).toBeLessThanOrEqual(1); // число: 1 раб-кадр — ворота анимации носильщика 840 (scenarios.md)
   }, 300_000);
 
   for (const id of ['V1', 'V2'] as const) {

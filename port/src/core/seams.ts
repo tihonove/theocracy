@@ -86,6 +86,10 @@ export interface SimContext {
    *  +0x174 «в здание» к цели команды раба или к месту работы) снят, человек в простое; следующий кадр логики (cWorker::vslot52)
    *  выберет цель заново. Зовёт модуль боя в начале боя (FUN_081d7e40 → FUN_081c78c0 всем людям провинции). Нет — поход идёт. */
   readonly workerToWork?: (s: GameState, province: number, m: Man) => void;
+  /** Постройки (FUN_0813c1b0) и люди экономики (cWorker — часть cMan::Process, шаг 9) открытой провинции — шов
+   *  EconomyModule.menFrame, этап 73; у оригинала оба после FUN_081d7e40 (cProvince::Do FUN_081da420). Задан — модуль боя зовёт его после шага 4 (флаг hostilesPresent и начало боя этого
+   *  кадра уже посчитаны), а economy.provinceFrame их не ведёт. Нет — они идут в economy.provinceFrame. */
+  readonly economyMen?: (s: GameState, province: number) => void;
 }
 
 /** Клетка людей. */
@@ -361,6 +365,8 @@ export interface EconomyModule extends SimModule {
   lamaUnload?(m: Man, b: Building, ctx: SimContext): void;
   /** Man_GoToWork работнику — снять поход экономики (SimContext.workerToWork). Нет — шва нет. Этап 73. */
   workerToWork?(s: GameState, province: number, m: Man, ctx: SimContext): void;
+  /** Кадр построек и людей экономики (SimContext.economyMen). Нет — их ведёт provinceFrame. Этап 73. */
+  menFrame?(s: GameState, province: number, ctx: SimContext): void;
   /** Состояние принято прогоном (createRunner — загрузка, новая партия): поля, которые конструкторы-из-потока оригинала
    *  берут из selap.txt, а не из файла (вместимость складов +0xae — Store1_InitCommon 0x82dc480 ✅ B2). Нет — ничего. */
   loaded?(s: GameState, params: Params): void;
@@ -380,6 +386,8 @@ export interface RealmModule extends SimModule {
 /** Бой и люди в провинции (этап 8): тактика за кадр провинции (cProvince::Do: люди, постройки, снаряды). */
 export interface CombatModule extends SimModule {
   provinceFrame(s: GameState, province: number, ctx: SimContext): void;
+  /** provinceFrame зовёт SimContext.economyMen после шага 4 (флаг и начало боя). Нет — ядро не задаёт economyMen. Этап 73. */
+  economyMenAfterFlag?: boolean;
   /** Живой туман открытой провинции после кадра (люди и круги Nature1 — снятие/постановка кругов в порядке кадра, core/fog.ts
    *  fogSync; этап 51). Нет — туман считает вид с нуля. */
   fogFrame?(s: GameState, province: number, ctx: SimContext): void;
