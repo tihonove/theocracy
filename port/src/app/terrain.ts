@@ -4,7 +4,7 @@
 // край мира 0x80 (FUN_08077f70, edgeOfWorld), клетки построек 0x40 (Place → FUN_081b2c30, маска +0x5c постройки — один
 // источник с экономикой: economy/place.ts footprintCells) 📖; Place всех построек — FUN_0813c120 в cProvince::vslot1 до
 // FUN_081ca040 📖.
-import type { Province, ProvinceTerrain } from '../core/index.ts';
+import { sameBytes, type Province, type ProvinceTerrain } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
 import { animPath, cellIndex, edgeOfWorld, inGrid, sceneMap } from '../view/province/index.ts';
 import { footprintCells } from '../economy/index.ts';
@@ -55,8 +55,3 @@ const memo: TerrainMemo[] = [];
 const terrainStats = { builds: 0, hits: 0 };
 /** Счётчики кэша местности (страж сложности, тесты): сколько раз построена и сколько взята из кэша. */
 export const terrainCounters = (): { builds: number; hits: number } => ({ ...terrainStats });
-const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
-};
