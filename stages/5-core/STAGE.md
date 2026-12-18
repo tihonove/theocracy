@@ -368,3 +368,7 @@
 - 2026-12-02, от этапа 51 (кусок Я, `stages/51-verify-tails-2/out/part-ya-jaguars.md`): `core/fog.ts fogNow` — единый источник Man_IsVisibleToPlayer для симуляции (живой туман прошлого кадра, догнанный на копии до мест кадра; сверенный в этом кадре — как есть). Коммит a8e76024.
 - 2026-12-02, от этапа 51 (кусок Э, `stages/51-verify-tails-2/out/part-e-emulate.md`): шов `BattleOps.transferTribeMen?(from, to, chain)` в `core/seams.ts` — Province_TransferTribe открытой провинции. Коммит ad4fcecf.
 - 2026-12-03, от этапа 51 (доводка, `stages/51-verify-tails-2/out/part-fix-e2e.md`): после Emulate / Escape открытая провинция покидается по флагу выхода `+0x40aad` (Province_EmulatedBattle 0x81eb450, Province_EmulatedEscape 0x81eb0f0 📖; журнал эталона e-win / e-lose ✅): шов `BattleOps.endFlag`, `combat/battle.ts battleEndFlag / battleLeaveEarly`, `combat/frame.ts`, `realm/autobattle.ts`. Коммит 4d4a32c9.
+- 2026-12-17, **этап 67**: `port/src/core/save/io.ts:104-107`, `WriteIo.u8/u16/u32/i32`: `this.dv.setUint32(this.room(4), …)` —
+  `this.dv` вычисляется до `room()`, а `room()` при росте буфера (1 → 2 → 4 МБ) подменяет `this.dv`; число на границе роста
+  пишется в старый DataView → `RangeError`. `writeSave(readSave(b))` бросает на сохранениях человека 2 457 598 и 2 663 479 байт
+  (`work/0-oracle/runs/x39-human/save/`); сохранение в игре может упасть. Правка: `const at = this.room(n); this.dv.setX(at, …)`.
