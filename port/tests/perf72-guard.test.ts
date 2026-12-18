@@ -61,3 +61,38 @@ describe('этап 72: стражи сложности кадра провинц
     }
   }, 600_000);
 });
+
+// ------------------------------------------------------------------ сутки Realm
+import { buildingScanCounters, recountCounters } from '../src/economy/index.ts';
+import { createRunner, menOf, resolveModules } from '../src/core/index.ts';
+import { loadParams } from '../src/lab/session.ts';
+import { labWorld } from '../src/lab/world.ts';
+import { PLAY_MODULES as PLAY, REGISTRY } from '../src/registry.ts';
+
+const DAYS = 5; // число: суток замера (своё)
+/** Состояние perf72, наместник куплен и включён (команды экономики), DAYS суток Realm: счётчики за сутки. */
+async function realmDays(id: string): Promise<{ people: number; visitsPerRecount: number; scansPerDay: number }> {
+  const state = await cat.find(e => e.id === `built/${id}`)!.load(src);
+  const world = labWorld(src.files, state); await world.ready;
+  const r = createRunner(state, resolveModules(PLAY, REGISTRY), await loadParams(src), undefined, world);
+  const p = state.save.game.realm.provinces.items[PERF72_PROVINCE];
+  const boss = p.buildings.find(b => b.type === 38)!; // число: Bossbld (BUILDING_TYPES)
+  r.send({ type: 'buyGovernor', tribe: 0, province: PERF72_PROVINCE, building: boss.index });
+  r.send({ type: 'governor', tribe: 0, province: PERF72_PROVINCE, on: true });
+  r.send({ type: 'resume' }); r.stepBy(0);
+  expect(p.governorOn, id).toBeTruthy();
+  const a = recountCounters(), b = buildingScanCounters();
+  for (let d = 0; d < DAYS; d++) r.stepBy(state.save.game.realm.msPerDay * 1000); // число: мкс в мс
+  const a2 = recountCounters(), b2 = buildingScanCounters();
+  return { people: menOf(p.men[0]).length, visitsPerRecount: (a2.menVisits - a.menVisits) / (a2.calls - a.calls), scansPerDay: (b2.scans - b.scans) / DAYS };
+}
+
+describe('этап 72: стражи сложности суток Realm (счётчики, не время)', () => {
+  it('пересчёт запасов обходит людей один раз (не на каждый ресурс); наместник ищет постройки словарём, не перебором на человека', async () => {
+    for (const x of PERF72_STATES) {
+      const r = await realmDays(x.id);
+      expect(r.visitsPerRecount, x.id).toBeLessThanOrEqual(r.people); // число: один обход владельца (было 6 — по ресурсу)
+      expect(r.scansPerDay / r.people, x.id).toBeLessThan(0.5); // число: перебор списка построек — не на каждого человека
+    }
+  }, 600_000);
+});
