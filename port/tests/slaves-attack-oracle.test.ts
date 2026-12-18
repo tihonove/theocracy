@@ -9,19 +9,32 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGame } from '../src/core/index.ts';
 import { workDir } from './lib/data.ts';
-import { compareScene, fromSave, REC, sceneNewGame, syncAt, type Cmp, type OScene } from './lib/slaves-attack.ts';
+import { compareScene, fromSave, portMen, prov, REC, sceneNewGame, syncAt, type Cmp, type OScene, type PortSim } from './lib/slaves-attack.ts';
 
 const GRACE = 4; // число: кадров — ворота логики cMan::Process (конец шага анимации) в начале тревоги (scenarios.md)
 const DUMP = process.env.SA73_DUMP; // каталог для записей порта (stages/73-slaves-attack/out/records) — по желанию
-const ARR = join(workDir(), '11-ai/scenarios/attack-player-men/arr.tsg');
 const HUMAN = join(workDir(), 'human-saves/save01.tsg');
 
-/** Окна сверки сцены: тревога (старт + GRACE … отбой у первого из двух − 1) и после отбоя (до конца боя у первого). */
+/** Окна сверки сцены: тревога (старт + GRACE … отбой у первого из двух − 1) и после отбоя у обоих (до конца боя у первого). */
 function windows(sc: OScene, r: Cmp): { alarm: Cmp['timeline']; after: Cmp['timeline'] } {
   const tl = r.timeline;
   const offP = tl.find(t => !t[1])?.[0] ?? Infinity, offO = sc.flagOff ?? Infinity;
   const off = Math.min(offP, offO);
-  return { alarm: tl.filter(t => t[0] > sc.start + GRACE && t[0] < off), after: tl.filter(t => t[0] >= Math.max(offP, offO)) };
+  // конец боя у порта — через столько же кадров после отбоя, что у эталона (окно итогов; выход в Realm — ChangeToEmuMode)
+  const endP = offP + (sc.battleEnd ?? Infinity) - (sc.flagOff ?? 0);
+  return { alarm: tl.filter(t => t[0] > sc.start + GRACE && t[0] < off),
+    after: tl.filter(t => t[0] >= Math.max(offP, offO) && t[0] < Math.min(endP, sc.battleEnd ?? Infinity)) };
+}
+/** Захват сцены K1: первый кадр эталона, где постройка стала племени 1 (FUN_081b0680 — только племя +0x3c 📖; у эталона —
+ *  запись в память, событие capture-poke). Порт: то же поле перед этим кадром. */
+function captured(sc: OScene): [number, number] {
+  const hit = sc.frames.map(r => [r[0], Object.entries(r[5]).find(([, b]) => b[0] === 1)] as const).find(([, b]) => b);
+  if (!hit) throw new Error('K1: захвата в записи нет');
+  return [hit[0], +hit[1]![0]];
+}
+function captureAt(sc: OScene, p: () => PortSim): (f: number) => void {
+  const [fc, bi] = captured(sc);
+  return f => { if (f === fc - 1) prov(p()).buildings.find(b => b.index === +bi)!.tribe = 1; }; // число: племя захватчика
 }
 const same = (tl: Cmp['timeline']) => tl.filter(t => t[3] === t[4]).length;
 
@@ -59,14 +72,25 @@ describe('замечание 44: рабы при нападении — сцен
     }, 300_000);
   }
 
-  it.skipIf(!REC.scenes.C1 || !existsSync(ARR))('C1 c-capture (K1): рабы фермы и каменоломни при захвате', async () => {
-    const sc = REC.scenes.C1;
-    const p = await fromSave(loadGame(new Uint8Array(readFileSync(ARR))));
-    syncAt(p, sc);
-    const r = compareScene(p, sc, Math.min(sc.last, sc.start + 1500)); // число: кадров сверки
-    dump('C1', sc, r);
-    expect(r.cls / r.slaveFrames).toBeGreaterThan(0.9); // число: доля совпавших (захват — ИИ, у порта в свой кадр)
-  }, 600_000);
+  it.skipIf(!REC.scenes.K1)('K1 k-capture: стройку с рабами внутри захватили (племя 1) — рабы выходят без работы, своими; цикла нет', async () => {
+    const sc = REC.scenes.K1;
+    const p = await sceneNewGame(sc);
+    const inside = sc.tracked.filter(i => sc.slave0[i]?.[0]);
+    const r = compareScene(p, sc, sc.battleEnd! - 1, captureAt(sc, () => p));
+    dump('K1', sc, r);
+    const fc = captured(sc)[0], w = windows(sc, r);
+    // выход — в ворота логики каждого (FUN_081b4140): у эталона в fc + 2 … fc + 5, у порта раньше — окно GRACE после захвата
+    const alarm = w.alarm.filter(t => t[0] < fc || t[0] > fc + GRACE + 1); // число: кадр захвата и ворота
+    expect(same(alarm)).toBe(alarm.length);
+    expect(same(w.after)).toBe(w.after.length);
+    const men = portMen(p);
+    for (const i of inside) { // вышли, место работы снято (+0x20c = 0 у эталона), племя своё, внутрь не вернулись
+      const m = men.get(i)!;
+      expect([m.building, m.workBuilding ?? 0, m.tribe], `${i}`).toEqual([0, 0, 0]);
+    }
+    // враг сдался (Province_TransferTribe: его постройки — победителю) — стройка снова своя: у эталона в кадре 1285 ✅
+    expect(prov(p).buildings.find(b => b.index === captured(sc)[1])!.tribe).toBe(0);
+  }, 300_000);
 
   it.skipIf(!REC.scenes.H1 || !existsSync(HUMAN))('H1 h-spain: испанцы на сохранении человека', async () => {
     const sc = REC.scenes.H1;

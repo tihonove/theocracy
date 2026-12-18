@@ -24,7 +24,7 @@ SCENES = {
     'A1': ('a-newgame', 'frames.jsonl', 'flag', None, 'work'),
     'V1': ('a-visits', 'frames.jsonl', 'flag', None, 'work'),
     'V2': ('a-visits', 'frames2.jsonl', 'flag', None, 'work'),
-    'C1': ('c-capture', 'frames.jsonl', 'after:plus', None, [474, 476]),
+    'K1': ('k-capture', 'frames.jsonl', 'flag', None, 'work'),
     'H1': ('h-spain', 'frames.jsonl', 'flag', None, 'work'),
 }
 

@@ -117,10 +117,14 @@ export function syncSlave(p: PortSim, m: Man, o: SlaveRow): void {
 }
 
 /** Чужие записи (консоль `man`): каста, племя, клетка; номер — как у эталона, если свободен. */
+/** Кадр, перед которым чужой должен быть у порта: впервые виден в кадре F. Флаг эталона в F уже 1 — консоль создала его до
+ *  шага 4 кадра F (перед F), иначе — после (перед F + 1). */
+const spawnBefore = (sc: OScene, f: number): number => (sc.frames.find(r => r[0] === f)?.[1] ? f : f + 1);
+
 export function spawnFoes(p: PortSim, sc: OScene, upTo: number): Man[] {
   const pv = prov(p), have = portMen(p), out: Man[] = [];
   for (const [id, [f, tribe, caste, x, y]] of Object.entries(sc.foes)) {
-    if (f > upTo || have.has(+id) || caste === 5) continue; // число: каста 5 — предмет на земле
+    if (spawnBefore(sc, f) > upTo + 1 || have.has(+id) || caste === 5) continue; // число: каста 5 — предмет на земле
     const m = createMan(p.s, pv, caste, tribe, 3, ctxOf(p.s, selap())); // число: причина 3 — стоит на карте
     m.index = +id; m.x = x; m.y = y;
     out.push(m);
