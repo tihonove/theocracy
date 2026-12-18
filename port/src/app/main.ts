@@ -26,6 +26,7 @@ import { createPointerLock, lockAcquired, lockArea, lockBlur, lockDown, lockEsca
 import { bootVideoPage, playVideoLibrary } from './video-page.ts';
 import { movieVolume } from './video-cues.ts';
 import { bootCloud } from './cloud-page.ts';
+import { downloadFile, slotFile, slotOptionLabels } from './save-download.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -235,6 +236,25 @@ async function main(): Promise<void> {
     }
     inp.value = '';
     inp.blur(); // клавиши (Space — титры) — игре, не полю файла (mousedown по canvas фокус не забирает)
+  });
+
+  // этап 77, критерий 4: «скачать сохранение» — байты выбранного слота файлом saveNN.tsg (save-download.ts); подписи слотов
+  // перечитываются при открытии списка (слот мог записаться из игры или облака)
+  const dlSlot = document.getElementById('dl-slot') as HTMLSelectElement, dlStatus = document.getElementById('dl-status')!;
+  const dlLabels = async () => {
+    const labels = await slotOptionLabels(app.saves), keep = dlSlot.value;
+    dlSlot.replaceChildren(...labels.map((l, i) => new Option(l, String(i))));
+    if (keep !== '') dlSlot.value = keep;
+  };
+  void dlLabels();
+  dlSlot.addEventListener('focus', () => { void dlLabels(); });
+  dlSlot.addEventListener('pointerdown', () => { void dlLabels(); });
+  document.getElementById('dl-btn')!.addEventListener('click', async ev => {
+    (ev.currentTarget as HTMLElement).blur(); // клавиши — игре, не кнопке
+    const i = Number(dlSlot.value), f = await slotFile(app.saves, i);
+    if (!f) { dlStatus.textContent = `слот ${i + 1} пуст`; dlStatus.className = 'err'; return; }
+    downloadFile(f.name, f.bytes);
+    dlStatus.textContent = `слот ${i + 1} → ${f.name} (${f.bytes.length} байт)`; dlStatus.className = '';
   });
 
   const at = (e: MouseEvent) => canvasPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), app.frameWidth(), SCREEN_H);
