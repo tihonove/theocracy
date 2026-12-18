@@ -9,7 +9,7 @@ import { mitemTick } from '../src/combat/index.ts';
 import type { Man } from '../src/core/index.ts';
 import { createFrame } from '../src/view/index.ts';
 import type { Resources } from '../src/view/resources.ts';
-import { MITEM_FILES, paintMan, peopleFiles } from '../src/view/province/index.ts';
+import { FLAG_SPN, MITEM_FILES, paintMan, peopleFiles } from '../src/view/province/index.ts';
 
 const W = 8, H = 6; // число: размер кадров заглушки
 type Call = { kind: 'sprite' | 'image'; path: string; frame?: number };
@@ -50,6 +50,30 @@ describe('замечание 39: предмет на земле (cMitemObj) ри
     const fs = peopleFiles(p as never);
     for (const x of Object.values(MITEM_FILES)) expect(fs).toContain(x);
     expect(fs.some(x => x.includes('magicitem_stand'))).toBe(false);
+  });
+
+  it('в лесной клетке (+0xe8 ≠ 0) предмет — тоже подставка и предмет, не флажок: cMan::Paint зовёт vslot46/47 и в лесу, у cMitemObj они не читают флажок (валидация этапа 71, заход 1)', () => {
+    for (const hidden of [false, true]) { // vslot46 (ключ) / vslot47 (Alfa) — видимость 0 / 1
+      const calls: Call[] = [];
+      paintMan(createFrame(), stubRes(calls), item(13), { x: 300, y: 200 }, { x: 0, y: 0, w: 800, h: 600 }, { forest: () => true, sight: () => (hidden ? 1 : 0), tick: 5 }); // число: точка, окно, кадр
+      expect(calls.some(c => c.path === FLAG_SPN || c.path.includes('flag')), `флажок (скрытый: ${hidden})`).toBe(false);
+      expect(calls.filter(c => c.frame !== undefined).map(c => [c.path, c.frame])).toEqual([[MITEM_FILES.base, 0], [MITEM_FILES.item, 13]]); // число: +0x210
+    }
+    // человек (не предмет) в лесу — флажок, как было
+    const calls: Call[] = [], man = { ...item(0), caste: 15, casteField: 15, tribe: 0, mitem: undefined } as unknown as Man; // число: каста крестьянина, племя игрока
+    paintMan(createFrame(), stubRes(calls), man, { x: 300, y: 200 }, { x: 0, y: 0, w: 800, h: 600 }, { forest: () => true }); // число: точка и окно
+    expect(calls.some(c => c.path === FLAG_SPN)).toBe(true);
+  });
+
+  it('cMitemObj::vslot53 дословно: +1; в 0 — только если старое значение 19 (int +0x210: ≥ 20 растёт дальше, переполнение — по модулю 2³²)', () => {
+    const next = (u: number) => { const m = item(u); mitemTick(m); return m.mitem!.unk; };
+    expect([0, 18, 19, 20, 25, 39].map(next)).toEqual([1, 19, 0, 21, 26, 40]); // число: значения счётчика
+    expect(next(0x7fffffff)).toBe(0x80000000); // число: int 0x7fffffff + 1 — биты 0x80000000
+    expect(next(0xffffffff)).toBe(0); // число: int −1 + 1 = 0
+    // кадр рисования — (uint)+0x210 % 20 (vslot46 0x8242400): счётчик 21 — кадр 1
+    const calls: Call[] = [];
+    paintMan(createFrame(), stubRes(calls), item(next(20)), { x: 300, y: 200 }, { x: 0, y: 0, w: 800, h: 600 }); // число: точка и окно
+    expect(calls.filter(c => c.path === MITEM_FILES.item && c.frame !== undefined).map(c => c.frame)).toEqual([1]); // число: 21 mod 20
   });
 
   it('cMitemObj::vslot53: счётчик кадра +0x210 — +1 за кадр, после 19 снова 0', () => {

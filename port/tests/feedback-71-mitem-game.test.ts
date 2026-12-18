@@ -15,10 +15,12 @@ import { parseAddress } from '../src/lab/address.ts';
 import { openSession } from '../src/lab/session.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES } from '../src/registry.ts';
-import { blit, createFrame, Resources } from '../src/view/index.ts';
-import { cellCenter, MAN_H, MAN_W, manRect, mapWindow, MITEM_FILES, paintProvinceScreen, peopleFiles, sceneMap, screenFiles } from '../src/view/province/index.ts';
+import { decodePng } from '@loaders/node/pngread.ts';
+import { blit, createFrame, frameToRgba, Resources } from '../src/view/index.ts';
+import { cellCenter, MAN_H, MAN_W, manRect, mapWindow, MITEM_FILES, paintProvinceScreen, peopleFiles, peopleOnScreen, sceneMap, screenFiles } from '../src/view/province/index.ts';
+import { manInForest } from '../src/view/province/fog.ts';
 import { BUILT_STATES } from '../states/built/index.ts';
-import { FB71_JEWELER, FB71_MITEM_AT, FB71_STATES } from '../states/built/feedback-71.ts';
+import { FB71_JEWELER, FB71_MITEM_AT, FB71_MITEM_FOREST_AT, FB71_STATES } from '../states/built/feedback-71.ts';
 
 const HOME = 25, PLAYER = 0, MITEM = 5, ITEMS = 9; // число: столица 25, племя игрока, каста cMitemObj, «племя» предметов
 const files = diskFiles();
@@ -30,6 +32,7 @@ const src: StateSource = {
 };
 const cat = buildCatalog(readOracleDescs(), HUMAN_SAVES);
 const open = (state: string, t: number) => openSession(cat, src, parseAddress(`view=play&state=${state}&modules=${PLAY_MODULES}&cmd=enterProvince:province=${HOME}&t=${t}`));
+const ORACLE = `${process.env.HOME}/workspace/theocracy/work/71-feedback-15/oracle39/items-save02`; // кадры эталона oracle39.py items save02
 const itemsOf = (p: Province): Man[] => menOf(p.men[ITEMS]).filter(m => m.caste === MITEM && m.building === 0 && m.x !== 0xffff); // число: «нет места»
 
 describe('замечание 39 (второй заход): предметы на земле в столице — предметы, а не «ювелиры»', () => {
@@ -52,6 +55,9 @@ describe('замечание 39 (второй заход): предметы на
     await app.res.load(peopleFiles(p));
     expect(peopleFiles(p)).toEqual(expect.arrayContaining(Object.values(MITEM_FILES)));
     expect(peopleFiles(p).some(f => f.includes('magicitem_stand'))).toBe(false);
+    // один из предметов — на клетке леса (+0xe8): и он рисуется предметом, не флажком (валидация этапа 71, заход 1)
+    const map = sceneMap(app.res, p);
+    expect(itemsOf(p).filter(m => manInForest(m, map.flags, map.grid)).map(m => [m.x, m.y])).toEqual([[FB71_MITEM_FOREST_AT.x, FB71_MITEM_FOREST_AT.y]]);
     const got = createFrame(); paintProvinceScreen(got, app.res, sc, app.params);
     // ожидание: тот же кадр без предметов + предметы в порядке обхода матрицы (строки, затем клетки) поверх
     const its = itemsOf(p).sort((a, b) => a.y - b.y || a.x - b.x);
@@ -71,6 +77,47 @@ describe('замечание 39 (второй заход): предметы на
     for (const m of its) { const c = cellCenter(m.x, m.y, MAN_W, MAN_H); const r = manRect(m, c); for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) { const i = (y - v.y + win.y) * got.width + x - v.x + win.x; if (got.px[i] !== want.px[i]) drawn++; } }
     expect({ diff, drawn }).toEqual({ diff: 0, drawn: 0 });
   }, 300_000);
+
+  it('cMan::Process предмета кончается на vslot53 (0x80a1169): яд не бьёт, бит 19 +0x1a0 («не отравлен») не трогается; бит 18 «виден» — как у всех', async () => {
+    const s = await open('built/fb71-mitem', 1), p = s.state.save.game.realm.provinces.items[HOME];
+    const its = itemsOf(p);
+    const BIT_VIS = 1 << 18, BIT_CLEAN = 1 << 19; // число: биты +0x1a0 (cMan::Process 0x80a1150…0x80a11b0)
+    for (const [k, m] of its.entries()) {
+      m.poisoned = 1; // у живого человека — POISONDAMAGE раз в 10 кадров и снятый бит 19
+      m.unk1a0 = (k & 1 ? m.unk1a0 | BIT_CLEAN : m.unk1a0 & ~BIT_CLEAN) >>> 0; // число: половине — бит 19 стоит, половине — нет
+    }
+    const before = its.map(m => ({ hp: m.cur[0], clean: m.unk1a0 & BIT_CLEAN }));
+    for (let i = 0; i < 21; i++) s.step(); // число: кадров (два раза по 10 — яд)
+    expect(its.map(m => ({ hp: m.cur[0], clean: m.unk1a0 & BIT_CLEAN }))).toEqual(before);
+    expect(its.every(m => (m.unk1a0 & BIT_VIS) !== 0)).toBe(true); // в лесу каста 5 не прячется — виден
+  }, 300_000);
+
+  it.skipIf(!HUMAN_SAVES.includes('save02.tsg') || !existsSync(`${ORACLE}/items-1.png`))('save02 человека, столица 25: кадр порта попиксельно = кадр эталона items-1.png в местах всех 12 видимых предметов (в т. ч. в лесу)', async () => {
+    // камера эталона (meta.json view), панель открыта; такт 15 после входа — фаза +0x210 кадра эталона (stages/71-feedback-15/
+    // src/items39-compare.ts: лучший такт, сдвиг фазы от записанного в meta — время чтения памяти после снимка)
+    const meta = JSON.parse(readFileSync(`${ORACLE}/meta.json`, 'utf8')) as { view: [number, number] };
+    const s = await open('human/save02.tsg', 0), p = s.state.save.game.realm.provinces.items[HOME];
+    for (let i = 0; i < 15; i++) s.step(); // число: тактов
+    const app = await AppSession.open(files);
+    const view = { x: meta.view[0], y: meta.view[1] };
+    const sc = await provinceLabScreen(app, s.state, { prov: HOME, v: 0, panel: 1, ...view });
+    const f = createFrame(); paintProvinceScreen(f, app.res, sc, app.params);
+    const a = frameToRgba(f), o = decodePng(new Uint8Array(readFileSync(`${ORACLE}/items-1.png`)));
+    const win = mapWindow(true), R = 20, RY = 15, TOL = 24; // число: полуширина/полувысота кадров подставки и предмета; допуск |ΔRGB|
+    const vis = peopleOnScreen(p, view, win, sc.people).filter(({ man, c }) => man.caste === MITEM && c.x - R < win.x + win.w && c.y + RY > win.y && c.y - RY < win.y + win.h);
+    expect(vis.length).toBe(12); // число: предметов в окне у эталона и в порте
+    const map = sceneMap(app.res, p);
+    expect(vis.filter(({ man }) => manInForest(man, map.flags, map.grid)).length).toBe(1); // число: предмет в лесу (121, 250)
+    const bad = vis.map(({ man, c }) => {
+      let n = 0;
+      for (let y = Math.max(win.y, c.y - RY); y < Math.min(win.y + win.h, c.y + RY); y++) for (let x = Math.max(win.x, c.x - R); x < Math.min(win.x + win.w, c.x + R); x++) {
+        const i = (y * f.width + x) * 4;
+        if (Math.abs(o.rgba[i]! - a[i]!) + Math.abs(o.rgba[i + 1]! - a[i + 1]!) + Math.abs(o.rgba[i + 2]! - a[i + 2]!) > TOL) n++;
+      }
+      return { man: man.index, n };
+    }).filter(r => r.n > 0);
+    expect(bad).toEqual([]);
+  }, 600_000);
 
   it('щелчок по предмету — никто не выделен (не свой, как у оригинала); по своему ювелиру рядом — он', async () => {
     const s = await open('built/fb71-mitem', 3), p = s.state.save.game.realm.provinces.items[HOME];

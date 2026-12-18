@@ -25,8 +25,8 @@ import { C_JAGUAR, jaguarFollow } from './jaguar.ts';
 import { CMD } from './orders.ts';
 import { mayStay } from './stay.ts';
 import { isFighter } from './formulas.ts';
-import { isAlive, type CombatEnv } from './fighter.ts';
-import { frameTick } from './formulas.ts';
+import { isAlive, type CombatEnv, type Fighter } from './fighter.ts';
+import { frameTick, hideTick, tireStep } from './formulas.ts';
 import { chPriestTimer, heroRegen, isHero, regenTick, shadowRegen } from './heroes.ts';
 import { gridFor, menOfFrame, onMap, removeFromGrid, type MenGrid } from './grid.ts';
 import { DOING, MODE, STATUS, fightOf, liveOf, provLive, resetLive } from './live.ts';
@@ -147,14 +147,15 @@ const DOING_DYING_ANIM = 2; // число: doing 2 — анимация смер
 const C_SHADOW = 3, C_CHPRIEST = 27; // число: касты cMan_Shadow, cMan_ChPriest (свои vslot52/53, этап 9)
 const C_LAMA = 28; // число: каста cMan_Lama (0x1c), свой vslot52 0x8240240 (этап 48)
 const C_MITEM = 5; // число: каста cMitemObj (предмет на земле)
-const MITEM_FRAMES = 20; // число: cMitemObj::vslot53 0x8242a00 — +0x210 после 0x13 снова 0
+const MITEM_LAST = 0x13; // число: cMitemObj::vslot53 0x8242a00 — «if (old == 0x13) +0x210 = 0»
 
-/** cMitemObj::vslot53 0x8242a00 📖 (замечание 39): счётчик кадра предмета +0x210 (Man.mitem.unk) +1, после 19 — 0; вернёт 1 —
+/** cMitemObj::vslot53 0x8242a00 📖 (замечание 39): счётчик кадра предмета +0x210 (Man.mitem.unk; int, в порте — u32 тех же
+ *  битов) +1; только если старое значение 19 — 0 (иначе просто +1, хоть и ≥ 20: кадр рисования — (uint) % 20). Вернёт 1 —
  *  cMan::Process (0x80a1164) на этом и кончается (у предмета нет ни анимации касты, ни автомата). */
 export function mitemTick(m: Pick<Man, 'mitem'>): void {
   if (!m.mitem) return;
   const k = m.mitem.unk >>> 0;
-  m.mitem.unk = k + 1 >= MITEM_FRAMES ? 0 : k + 1;
+  m.mitem.unk = k === MITEM_LAST ? 0 : (k + 1) >>> 0;
 }
 
 /** Таймеры живого (cMan::Process 0x80a0d00…0x80a12cf) 📖: усталость, невидимость (бит 18 «виден»), vslot53, яд (бит 19
@@ -163,9 +164,9 @@ function liveTick(c: MoveCtx, m: Man, frame: number): void {
   const lv = liveOf(m), mv = lv.mv, rt = lv.rt, ft = fightOf(m);
   const f = fighterFor(c, m);
   if (rt.blindTimer !== 0 && isAlive(m)) c.emit?.({ type: 'manBlind', province: c.province, man: m.index, timer: rt.blindTimer, x: m.x, y: m.y }); // этап 21: звук para.wav
+  if (m.caste === C_MITEM) { mitemProcess(c, m, f); return; }
   frameTick(f, frame, m.building ? null : cellType(c.g, m), c.env, x => (isHero(x) ? heroRegen(x, c.env) // vslot53 по классу
-    : x.man.caste === C_SHADOW ? shadowRegen(x, c.env) : x.man.caste === C_CHPRIEST ? chPriestTimer(x)
-      : x.man.caste === C_MITEM ? mitemTick(x.man) : regenTick(x, c.env)));
+    : x.man.caste === C_SHADOW ? shadowRegen(x, c.env) : x.man.caste === C_CHPRIEST ? chPriestTimer(x) : regenTick(x, c.env)));
   ft.visible = !(rt.hideTime !== 0 && rt.revealTime === 0);
   ft.clean = !m.poisoned;
   // tribeMask +0x1a0 — поле человека (пишется в .tsg): бит 18 «виден» и бит 19 (+0x1a2 & 8) «не отравлен» — cMan::Process
@@ -176,6 +177,20 @@ function liveTick(c: MoveCtx, m: Man, frame: number): void {
   if (mv.unk17f) mv.unk17f--;
   if (m.doing === DOING.walk) mv.unk122 = BIT_ALIVE_STEP;
   else if (mv.unk122) mv.unk122--;
+}
+
+/** Предмет на земле (cMitemObj) в cMan::Process 📖: до vslot53 — как у всех (усталость +0x16a, невидимость +0xe0/+0xe4 — в
+ *  лесу у касты 5 не прячется, бит 18 «виден» в +0x1a0, 0x80a1150), затем vslot53 = mitemTick (0x80a1164) вернул 1 — Process
+ *  окончен (`if (cVar8) return true`, 0x80a1169): яда и бита 19 (+0x1a2 & 8), +0x1a4, findRouteCounter, перезарядки,
+ *  attackers, +0x17f, +0x122, слепоты у предмета нет. */
+function mitemProcess(c: MoveCtx, m: Man, f: Fighter): void {
+  if (!isAlive(m)) return; // frameTick: только живой
+  tireStep(f, c.env);
+  hideTick(f, m.building ? null : cellType(c.g, m));
+  const rt = liveOf(m).rt;
+  fightOf(m).visible = !(rt.hideTime !== 0 && rt.revealTime === 0);
+  m.unk1a0 = ((m.unk1a0 & ~BIT_VIS) | (fightOf(m).visible ? BIT_VIS : 0)) >>> 0;
+  mitemTick(m);
 }
 
 /** Сброс целей (cMan::Process 0x80a15c3…0x80a1740) 📖: attackTarget (кроме mode 11) и target — призрак или уже не враг. */
@@ -227,7 +242,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   // findRouteCounter == 0) не исполняется — зажатый «−» находил того же ✅ эталон inside (4 внутри → 5 «−» → 0 внутри)
   if (mv.seenFrame >= 0 && c.frame !== undefined) { mv.findRouteCounter = Math.max(0, mv.findRouteCounter - Math.max(0, c.frame - mv.seenFrame - 1)); mv.seenFrame = c.frame; }
   if (isAlive(m)) liveTick(c, m, frame);
-  if (m.caste === C_MITEM) return; // vslot53 предмета вернул 1 — cMan::Process окончен (mitemTick в liveTick)
+  if (m.caste === C_MITEM) return; // vslot53 предмета вернул 1 — cMan::Process окончен (mitemProcess в liveTick)
   if (m.items.length && c.world) itemsTick(fighterFor(c, m), c.env, c.world);
   if (!animate(c, m)) return;
   if (m.doing === DOING_DYING_ANIM) { vaporize(c, m); return; } // Man_Vaporize
