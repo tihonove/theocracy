@@ -18,12 +18,13 @@ export function slotOfPath(p: string): number | null {
   return null;
 }
 
-/** Слоты сохранений порта для синхронизации: запись идёт мимо обёртки (скачанное из облака не отправляется обратно). */
+/** Слоты сохранений порта для синхронизации: запись идёт мимо обёртки (скачанное из облака не отправляется обратно) и только
+ *  «если слот всё ещё тот» (putIf — одна транзакция: свежее сохранение игрока не затирается, этап 74). */
 export function storeSlots(store: FileStore): LocalSlots {
   return {
     count: SAVE_SLOTS,
     read: n => store.get(slotPath(n)),
-    write: (n, b) => store.putMany([[slotPath(n), b]]),
+    replace: (n, expected, b) => store.putIf(slotPath(n), expected, b),
     label: b => slotTitle(b) || null,
     writeBackup: (n, b) => store.putMany([[backupPath(n), b]]),
   };

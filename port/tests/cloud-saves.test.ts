@@ -4,7 +4,7 @@
 // экранируются; почты и имени нет — их там неоткуда взять); скрипт Google — только по вызову, один раз, сбой — ошибка и повтор.
 // Страница целиком — tests/e2e/cloud67-sync.spec.ts. Идёт без файлов игры (CI-набор).
 import { describe, expect, it } from 'vitest';
-import { memoryStore } from '../src/platform/store.ts';
+import { memoryStore, sameContent } from '../src/platform/store.ts';
 import { backupPath, cloudPanelHtml, notifyingStore, shortTime, slotOfPath, storeSlots } from '../src/app/cloud-saves.ts';
 import type { CloudStatus } from '../src/platform/cloud/sync.ts';
 import { loadGis, showGisButton, type GisId } from '../src/platform/cloud/gis.ts';
@@ -25,13 +25,41 @@ describe('слоты порта для облака', () => {
     const st = memoryStore(), s = storeSlots(st);
     expect(s.count).toBe(10);
     const b = new Uint8Array(80); b.set(enc('Mission 3'));
-    await s.write(2, b);
+    expect(await s.replace(2, undefined, b)).toEqual({ ok: true, now: b });
+    expect(await st.get('save/save02.tsg')).toBe(b);
+    // этап 74: «записать, если слот тот же» — не тот (или ждали пустой) — не пишет и отдаёт текущее
+    const c = enc('cloud');
+    expect(await s.replace(2, undefined, c)).toEqual({ ok: false, now: b });
+    expect(await s.replace(2, enc('другое'), c)).toEqual({ ok: false, now: b });
     expect(await st.get('save/save02.tsg')).toBe(b);
     expect(await s.read(2)).toBe(b);
     expect(s.label(b)).toBe('Mission 3');
     expect(s.label(new Uint8Array(80))).toBeNull();
     await s.writeBackup(2, enc('old'));
     expect(await st.get('cloud-backup/save02.tsg')).toEqual(enc('old'));
+  });
+  it('putIf (этап 74): сравнение и запись неделимы — запись игры до неё видна (не пишет), после — ложится поверх', async () => {
+    const st = memoryStore(), s = storeSlots(st), old = enc('старое'), game = enc('игрок'), cloud = enc('облако');
+    await st.putMany([['save/save05.tsg', old]]);
+    // игра записала раньше (её запрос создан первым) — replace видит свежее и не пишет
+    const g1 = st.putMany([['save/save05.tsg', game]]);
+    const r1 = s.replace(5, old, cloud);
+    await g1;
+    expect(await r1).toEqual({ ok: false, now: game });
+    expect(await st.get('save/save05.tsg')).toBe(game);
+    // replace раньше — игра пишет после него: свежее на месте, а облако знает, что записало (хэш базы — от облачного)
+    await st.putMany([['save/save05.tsg', old]]);
+    const r2 = s.replace(5, old, cloud);
+    const g2 = st.putMany([['save/save05.tsg', game]]);
+    expect(await r2).toEqual({ ok: true, now: cloud });
+    await g2;
+    expect(await st.get('save/save05.tsg')).toBe(game);
+    // как IndexedDB-реализация (idb.ts — e2e cloud67): «нет файла» равно только «нет файла»
+    expect(sameContent(undefined, undefined)).toBe(true);
+    expect(sameContent(undefined, new Uint8Array(0))).toBe(false);
+    expect(sameContent(enc('ab'), enc('ab'))).toBe(true);
+    expect(sameContent(enc('ab'), enc('ac'))).toBe(false);
+    expect(sameContent(enc('ab'), enc('abc'))).toBe(false);
   });
   it('notifyingStore: после записи слота — его номер; другие файлы (.gamesettings) — молча; чтение и мета — как были', async () => {
     const st = memoryStore(), got: number[] = [];

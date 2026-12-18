@@ -17,6 +17,8 @@
     "gen:params": "node scripts/gen-params.ts",
     "gen:assumptions": "node scripts/gen-assumptions.ts",
     "gen:music": "node scripts/gen-music.ts",
+    "gen:save-manifest": "SAVE_MANIFEST=gen vitest run tests/save.test.ts -t 'пересоздать'",
+    "test:saves-all": "SAVE_ALL=1 vitest run tests/save.test.ts -t 'все .tsg под work'",
     "test": "vitest run",
     "test:full": "THEO_FULL=1 vitest run",
     "e2e": "playwright test",

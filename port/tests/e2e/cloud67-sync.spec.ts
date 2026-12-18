@@ -313,3 +313,34 @@ test('настоящее сохранение 2,66 МБ (больше преде
   expect([...a.errors, ...b.errors]).toEqual([]);
   await a.ctx.close(); await b.ctx.close();
 });
+
+// Этап 74: «записать, если слот тот же» в IndexedDB (idb.ts putIf) — get → сравнить → put одной транзакцией readwrite: запись
+// игры (putMany), созданная раньше, видна (не пишет); созданная позже — ложится поверх (не затирается заменой).
+test('IndexedDB putIf: сравнение и запись — одна транзакция; запись игры не теряется ни в каком порядке', async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto('/privacy.html');
+  const r = await page.evaluate(async () => {
+    const { idbStore } = await import('/src/platform/idb.ts' as string) as typeof import('../../src/platform/idb.ts');
+    const s = await idbStore('theocracy-putif-e2e');
+    const enc = (t: string) => new TextEncoder().encode(t), dec = (b: Uint8Array | undefined) => (b ? new TextDecoder().decode(b) : null);
+    const P = 'save/save05.tsg', out: unknown[] = [];
+    out.push((await s.putIf(P, undefined, enc('первое'))).ok); // слота не было — записано
+    out.push((await s.putIf(P, undefined, enc('x'))).ok, dec((await s.putIf(P, enc('другое'), enc('x'))).now)); // не то — нет
+    // игра раньше: замена видит свежее
+    const g1 = s.putMany([[P, enc('игрок-1')]]);
+    const r1 = s.putIf(P, enc('первое'), enc('облако'));
+    await g1;
+    const a = await r1;
+    out.push(a.ok, dec(a.now), dec(await s.get(P)));
+    // замена раньше: игра ложится поверх
+    const r2 = s.putIf(P, enc('игрок-1'), enc('облако'));
+    const g2 = s.putMany([[P, enc('игрок-2')]]);
+    const b = await r2; await g2;
+    out.push(b.ok, dec(await s.get(P)));
+    await s.clear();
+    return out;
+  });
+  expect(r).toEqual([true, false, 'первое', false, 'игрок-1', 'игрок-1', true, 'игрок-2']);
+  await ctx.close();
+});
