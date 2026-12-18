@@ -26,8 +26,27 @@ export function* menInOrder(l: ManList): Generator<{ man: Man; single: boolean }
   for (const m of l.singles) yield { man: m, single: true };
 }
 
-export const buildingByIndex = (p: Province, index: number): Building | undefined =>
-  index === 0 ? undefined : p.buildings.find(b => b.index === index);
+/** То же, что menInOrder, без объекта на человека (этап 72: горячие обходы суток Realm): тот же порядок и та же «живость»
+ *  обхода — массивы читаются по номеру с длиной на каждом шаге, как итератор массива в for-of. */
+export function forMenInOrder(l: ManList, fn: (man: Man, single: boolean) => void): void {
+  const groups = l.groups;
+  for (let i = 0; i < groups.length; i++) {
+    const g = groups[i], ms = g.members;
+    for (let k = 0; k < ms.length; k++) fn(ms[k], false);
+    fn(g.leader, false);
+  }
+  const singles = l.singles;
+  for (let i = 0; i < singles.length; i++) fn(singles[i], true);
+}
+
+export const buildingByIndex = (p: Province, index: number): Building | undefined => {
+  if (index === 0) return undefined;
+  bldStats.scans++; // этап 72: страж сложности (поиск по списку построек)
+  return p.buildings.find(b => b.index === index);
+};
+const bldStats = { scans: 0 };
+/** Счётчик поисков постройки по хэндлу перебором списка (страж сложности, этап 72). */
+export const buildingScanCounters = (): { scans: number } => ({ ...bldStats });
 
 /** Здание работы человека (vslot 0xf0) или undefined. */
 export const workBuildingOf = (p: Province, m: Man): Building | undefined =>
@@ -122,11 +141,24 @@ export function usedManIndices(s: SaveData): Set<number> {
 
 /** Первый свободный номер с 1 (cMan::cMan 0x8093df0: поиск manByIndex[i] == 0, i < 0xfffa) 📖. */
 export function freeManIndex(s: SaveData): number {
+  // этап 72: номера — в битовую карту вместо Set (зовётся на каждое рождение, а людей в мире ~10 тыс.); ответ тот же —
+  // первый i ≥ 1, которого нет среди номеров; номер за картой — как раньше, через Set
+  const seen = new Uint8Array(FREE_SCAN);
+  const add = (l: ManList) => { for (const m of menOf(l)) if (m.index >= 0 && m.index < FREE_SCAN) seen[m.index] = 1; };
+  for (const p of s.game.realm.provinces.items) { p.men.forEach(add); for (const e of p.enterPositions) add(e.men); }
+  for (const u of s.game.realm.realmUnits.items) add(u.men);
+  for (const a of s.game.empireAI) if (a) add(a.men);
+  freeIndexStats.calls++;
+  for (let i = 1; i < FREE_SCAN; i++) if (!seen[i]) return i;
   const used = usedManIndices(s);
-  let i = 1;
+  let i = FREE_SCAN;
   while (used.has(i)) i++;
   return i;
 }
+const FREE_SCAN = 0x10000; // число: битовая карта номеров 0…0xffff (cMan::cMan ищет до 0xfffa)
+const freeIndexStats = { calls: 0 };
+/** Счётчик поисков свободного номера (страж/профиль, этап 72). */
+export const freeIndexCounters = (): { calls: number } => ({ ...freeIndexStats });
 
 /** Касты-«бойцы» (cMan vslot2 = 1): 0–4, 6, 10, 13, 16–18, 21–24, 26, 27, 29, 31, 33–40 📖 (по классам cMan_*). Боец при
  *  обучении берёт опыт старого (FUN_0809c410). */

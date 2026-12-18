@@ -1,0 +1,50 @@
+// Этап 72 (замечание 42, скорость; stages/72-perf/STAGE.md, критерии 4 и 5): состояния каталога «тысячи юнитов в бою»
+// (states/built/perf-72.ts: 500 / 1000 / 2000 людей в 25 и враги — собраны кодом, без файлов человека; perf72-calm-* — без врагов) и неизменность поведения:
+// журнал хэшей (состояние — JSON с живыми полями и байты .tsg; кадр вида) после входа и кадров провинции, и после суток Realm,
+// равен снятому ДО правок ускорения (tests/data/perf72-before.json, stages/72-perf/src/states-hashes.ts; база — port/src main 7877d1e0). Значения не обновлять:
+// расхождение — правка изменила поведение.
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { menOf } from '../src/core/index.ts';
+import { ORIGIN_TITLE } from '../src/lab/catalog.ts';
+import { BUILT_STATES } from '../states/built/index.ts';
+import { PERF72_CALM_STATES, PERF72_PROVINCE, PERF72_SIZES, PERF72_STATES } from '../states/built/perf-72.ts';
+import { cat, PROVINCE_IDS, provinceJournal, REALM_IDS, realmJournal, src } from './lib/perf72.ts';
+
+const BEFORE = JSON.parse(readFileSync(new URL('./data/perf72-before.json', import.meta.url), 'utf8')) as Record<string, string[]>;
+const SIZES_MIN = 3; // число: критерий 5 — не меньше 3 размеров
+
+describe('этап 72: состояния perf72-crowd-* (тысячи юнитов в бою)', () => {
+  it('не меньше трёх размеров, в каталоге, «собрано кодом», с описанием и пометками', () => {
+    expect(PERF72_STATES.length).toBeGreaterThanOrEqual(SIZES_MIN);
+    for (const b of [...PERF72_STATES, ...PERF72_CALM_STATES]) {
+      expect(BUILT_STATES).toContain(b);
+      expect(ORIGIN_TITLE[cat.find(x => x.id === `built/${b.id}`)!.origin]).toBe('собрано кодом');
+      expect(b.description).toMatch(/📖|✅|❓/);
+    }
+  });
+  it('людей игрока в 25 — по размеру, враги племени 1 есть', async () => {
+    for (const [i, b] of PERF72_STATES.entries()) {
+      const s = await cat.find(x => x.id === `built/${b.id}`)!.load(src);
+      const p = s.save.game.realm.provinces.items[PERF72_PROVINCE];
+      expect(menOf(p.men[0]).length, b.id).toBe(PERF72_SIZES[i].men);
+      expect(menOf(p.men[1]).length, b.id).toBe(PERF72_SIZES[i].foes);
+      expect(p.buildings.some(x => x.assignedMen.some(n => n > 0)), b.id).toBe(true);
+      const c = await cat.find(x => x.id === `built/${PERF72_CALM_STATES[i].id}`)!.load(src);
+      const q = c.save.game.realm.provinces.items[PERF72_PROVINCE];
+      expect(menOf(q.men[0]).length, PERF72_CALM_STATES[i].id).toBe(PERF72_SIZES[i].men);
+      expect(menOf(q.men[1] ?? { groups: [], singles: [] }).length, PERF72_CALM_STATES[i].id).toBe(0);
+    }
+  }, 120_000);
+});
+
+describe('этап 72: поведение не изменилось (журнал хэшей = снятому до правок)', () => {
+  for (const id of PROVINCE_IDS)
+    it(`${id}: вход в 25 и кадры провинции — состояние и кадр`, async () => {
+      expect(await provinceJournal(id)).toEqual(BEFORE[`province/${id}`]);
+    }, 300_000);
+  for (const id of REALM_IDS)
+    it(`${id}: сутки Realm — состояние`, async () => {
+      expect(await realmJournal(id)).toEqual(BEFORE[`realm/${id}`]);
+    }, 300_000);
+});

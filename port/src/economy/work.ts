@@ -221,14 +221,19 @@ function sendCarrier(p: Province, b: Building, m: Man): boolean {
   return false;
 }
 
+/** hostilesPresent провинции (cProvince::vslot43, vtbl +0xb4; флаг +0x40e7c — шаг 4 кадра, модуль боя) через шов ядра
+ *  battleOps (этап 17). Нет шва (экономика без боя) — врагов нет. Этап 73 (замечание 44). */
+const hostiles = (st: GameState, province: number, ctx: SimContext): boolean => !!ctx.battleOps?.(st, province)?.hostiles();
+
 /** Building_DispatchCarriers 0x81b6d70 (кадр здания): внутри остаются первые (рабов − q) назначенных рабов, остальные
- *  идут носить 📖. */
-function dispatchCarriers(p: Province, b: Building, ctx: SimContext): void {
-  if (isDemolished(b)) return;
+ *  идут носить 📖. При тревоге (prov vslot43 — первым делом) — ничего: новых носильщиков нет 📖 ✅ этап 73 (a-newgame, a-visits:
+ *  за тревогу ни один раб не вышел носить). */
+function dispatchCarriers(p: Province, b: Building, ctx: SimContext, all: () => Map<number, Man>, alarm: () => boolean): void {
+  if (isDemolished(b) || alarm()) return;
   const n = b.assignedMen[C.Slave];
   let q = stayQuota(b, ctx);
   for (const idx of [...b.workers]) {
-    const m = menOfProvince(p).get(idx);
+    const m = all().get(idx);
     if (!m || m.caste !== C.Slave || m.workBuilding !== b.index || workOf(m).cmd || workOf(m).leave) continue;
     if (q < n) { q++; continue; }
     sendCarrier(p, b, m);
@@ -243,7 +248,20 @@ function menOfProvince(p: Province): Map<number, Man> {
     for (const g of l.groups) { for (const m of g.members) all.set(m.index, m); all.set(g.leader.index, g.leader); }
     for (const m of l.singles) all.set(m.index, m);
   }
+  menMapStats.builds++; menMapStats.inserts += all.size;
   return all;
+}
+/** Этап 72 (замечание 42, скорость): счётчики словаря людей провинции — сколько раз построен и сколько в нём людей всего
+ *  (страж сложности tests/perf72-guard.test.ts: на кадр — не больше одного построения на кадр зданий и одного на приход). */
+const menMapStats = { builds: 0, inserts: 0, alarms: 0 };
+/** …и сколько раз кадр зданий спросил тревогу (шов battleOps — пересчёт занятости сетки боя). */
+export const menMapCounters = (): { builds: number; inserts: number; alarms: number } => ({ ...menMapStats });
+/** Словарь людей провинции, построенный при первом обращении: внутри кадра зданий списки людей не меняются (sendCarrier
+ *  пишет только живые поля человека и +0xb1), поэтому один словарь на кадр — те же люди под теми же номерами, что словарь,
+ *  построенный заново на каждого работника (этап 72: было O(работники × люди) за кадр). */
+function lazyMen(p: Province): () => Map<number, Man> {
+  let all: Map<number, Man> | null = null;
+  return () => (all ??= menOfProvince(p));
 }
 
 /** Выйти из здания (cProvince::LeaveBuilding vslot36 0x81d2ca0 в открытой провинции): место — FUN_081b4360 (предпочтение —
@@ -298,7 +316,7 @@ function enterBuilding(b: Building, m: Man, ctx: SimContext): void {
 }
 
 /** Дошёл до здания-цели (FUN_0809c890: следующая клетка — в следе здания) 📖. */
-function arrive(p: Province, m: Man, b: Building, ctx: SimContext): void {
+function arrive(st: GameState, province: number, p: Province, m: Man, b: Building, ctx: SimContext): void {
   const w = workOf(m);
   w.goal = null;
   if (m.caste === C.Slave && w.cmd && w.cmd.stage === 0 && b.index === w.cmd.target) {
@@ -308,13 +326,15 @@ function arrive(p: Province, m: Man, b: Building, ctx: SimContext): void {
   if (m.caste === C.Slave && b.index === m.workBuilding) { // FUN_08250d40 → Building_DispatchCarriersFor 0x81b7110
     w.cmd = null; m.unkB1 = SHAPE[RES_NONE];
     let q = stayQuota(b, ctx);
+    const all = lazyMen(p); // этап 72: словарь один на приход (в цикле списки людей не меняются), а не на каждого работника
     for (const idx of b.workers) {
-      const x = menOfProvince(p).get(idx);
+      const x = all().get(idx);
       if (x && x.caste === C.Slave && x.workBuilding === b.index && q < b.assignedMen[C.Slave]) q++;
     }
     // команда есть (FUN_08250d40 → 1) — TryStep → Man_GoToWork: простой, к цели пойдёт по vslot52 в кадр ворот (этап 50, п. 13 ✅
     // c/walk: 976 у 629 — кадр 17 mode 6, цель 468)
-    if (b.assignedMen[C.Slave] <= q && sendCarrier(p, b, m)) { w.leave = false; return; }
+    // Building_DispatchCarriersFor 0x81b7110 начинается с prov vslot43: при тревоге команды нет — раб входит и остаётся 📖 ✅ этап 73
+    if (b.assignedMen[C.Slave] <= q && !hostiles(st, province, ctx) && sendCarrier(p, b, m)) { w.leave = false; return; }
   }
   enterBuilding(b, m, ctx);
 }
@@ -327,6 +347,11 @@ function think(st: GameState, province: number, p: Province, m: Man, ctx: SimCon
   // команда носильщика сброшена, картинка груза 0, к цели не идёт 📖 ✅ b39-carrier (этап 39). Снимает модуль боя (картинку —
   // сам), команду — здесь: раб с командой, но без места работы, бывает только после vslot61
   if (m.caste === C.Slave && w.cmd && !m.workBuilding) { w.cmd = null; w.goal = null; m.unkB1 = SHAPE[RES_NONE]; }
+  // cMan_Slave::vslot52 0x8250a90: при тревоге (prov vslot43) — vslot61 0x8251e20: команда носильщика (+0x210 цель := 0,
+  // +0x214/+0x218 := 7, стадия 0) и картинка груза (+0xb1 := 0) сброшены; дальше cWorker::vslot52 ведёт к месту работы 📖
+  // ✅ этап 73 (a-newgame: носильщики с грузом в кадре тревоги и через 1–3 кадра — цель 0, картинка 0, идут к стройке). Куда
+  // идёт (mode 1, цель +0x174) vslot61 не трогает: шёл — идёт дальше (у оригинала цель стирает Man_GoToWork начала боя)
+  if (m.caste === C.Slave && w.cmd && hostiles(st, province, ctx)) { w.cmd = null; m.unkB1 = SHAPE[RES_NONE]; }
   if (w.leave && m.building !== 0) { leaveBuildingOpen(st, province, p, m, ctx); }
   if (m.building !== 0) {
     // cWorker::vslot52 0x80b3000: «в чужом здании — выйти» только при заданном здании работы (+0x20c ≠ 0) 📖, ✅ трасса
@@ -366,12 +391,12 @@ function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: Sim
   const to = b ? centerOf(b) : (g as { x: number; y: number });
   const order = w.order ? { order: true as const } : {};
   w.order = false;
-  const touch = b ? () => enterStep(p, m, b, province, ctx) : undefined; // TryStep в след цели (этап 50): после него шов отвечает STEP_WAIT
+  const touch = b ? () => enterStep(st, p, m, b, province, ctx) : undefined; // TryStep в след цели (этап 50): после него шов отвечает STEP_WAIT
   const dir = ctx.stepToward?.(st, province, m, b ? { building: b.index, ...order } : { ...to, ...order }, touch) ?? moveToward({ x: m.x, y: m.y }, to); // шов ядра (этап 8)
   if (dir === STEP_WAIT) return;
-  if (dir < 0) { if (b) arrive(p, m, b, ctx); else w.goal = null; return; }
+  if (dir < 0) { if (b) arrive(st, province, p, m, b, ctx); else w.goal = null; return; }
   const [dx, dy] = DIRS[m.y & 1][dir];
-  if (b && inFootprint(b, m.x + dx, m.y + dy)) { m.dir = dir; enterStep(p, m, b, province, ctx); return; }
+  if (b && inFootprint(b, m.x + dx, m.y + dy)) { m.dir = dir; enterStep(st, p, m, b, province, ctx); return; }
   w.speed = speedOf(m, province, ctx);
   if (w.speed <= 0) { w.goal = null; return; }
   m.x += dx; m.y += dy; m.dir = dir; m.doing = DOING_WALK;
@@ -383,10 +408,10 @@ function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: Sim
 
 /** FUN_0809c890 TryStep в след целевой постройки 📖: носильщик касается / вошёл / отказ (arrive). Вошёл — TryStep 1: SetDoing(1)
  *  идёт дальше — шаг (анимация ходьбы доигрывает внутри, логика — после неё; как у модуля боя, этап 50 п. 10), true. */
-function enterStep(p: Province, m: Man, b: Building, province: number, ctx: SimContext): boolean {
+function enterStep(st: GameState, p: Province, m: Man, b: Building, province: number, ctx: SimContext): boolean {
   const w = workOf(m);
   w.speed = speedOf(m, province, ctx); // Man_UpdateSpeed в начале WalkToTarget — по клетке до входа
-  arrive(p, m, b, ctx);
+  arrive(st, province, p, m, b, ctx);
   if (m.building === 0) return false;
   m.doing = DOING_WALK; w.stepAcc = STEP_START; w.frame = 0; w.end = E;
   return true;
@@ -435,7 +460,13 @@ export function workersFrame(st: GameState, province: number, ctx: SimContext): 
 /** Кадр зданий (FUN_0813c1b0 → FUN_081b5ba0): носильщики (стадия шахты — frame.ts) 📖. */
 export function buildingsCarriersFrame(st: GameState, province: number, ctx: SimContext): void {
   const p = st.save.game.realm.provinces.items[province];
-  for (const b of p.buildings) dispatchCarriers(p, b, ctx);
+  const all = lazyMen(p); // этап 72: один словарь людей на кадр зданий (был — на каждого работника каждой постройки)
+  // этап 72: тревога — один раз на кадр зданий (при первой неснесённой постройке, как раньше первый вызов). Флаг hostilesPresent
+  // пишет кадр боя (шаг 4), рассылка носильщиков его не меняет и людей не двигает, а каждый вызов шва battleOps пересчитывал
+  // занятость сетки (gridFor) — 99 построек × все люди за кадр; повторные вызовы дали бы то же
+  let alarm: boolean | null = null;
+  const alarmOnce = () => (alarm ??= (menMapStats.alarms++, hostiles(st, province, ctx)));
+  for (const b of p.buildings) dispatchCarriers(p, b, ctx, all, alarmOnce);
 }
 
 /** Вход в провинцию: живые поля людей и зданий — заново (у оригинала конструктор/ChangeToEmuMode сбрасывает команды рабов,

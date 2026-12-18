@@ -6,7 +6,6 @@
 
 import { cargoShape, type Building, type GameInfo, type Params, type Province } from '../core/index.ts';
 import { costOf, isDemolished, isStoreType, produces, consumes } from './buildings.ts';
-import { menInOrder } from './men.ts';
 import { R, STORED_RESOURCES, C } from './ids.ts';
 
 export interface Ledger {
@@ -57,10 +56,26 @@ export function recount(g: GameInfo, p: Province, params: Params): Ledger {
       L.freeSpace += free; L.freeStoreSpace += free;
     }
     for (const b of p.buildings) if (!isLiveStore(b)) L.total[r] += b.stock[r];
-    for (const { man } of menInOrder(p.men[p.owner] ?? { groups: [], singles: [] })) L.total[r] += man.cargo[r];
+  }
+  // груз людей владельца — один обход на все ресурсы (этап 72: был обход на каждый ресурс); к каждому total[r] прибавки идут
+  // в том же порядке (склады, прочие здания, люди по menInOrder), поэтому суммы те же
+  recountStats.calls++;
+  const l = p.men[p.owner], total = L.total;
+  if (l) { // порядок menInOrder: отряды (члены, затем лидер), затем одиночки
+    const cargoOf = (c: readonly number[]) => { recountStats.menVisits++; for (let r = 0; r < R.count; r++) if (r !== R.jewel) total[r] += c[r]; };
+    for (let i = 0; i < l.groups.length; i++) {
+      const g = l.groups[i], ms = g.members;
+      for (let k = 0; k < ms.length; k++) cargoOf(ms[k].cargo);
+      cargoOf(g.leader.cargo);
+    }
+    for (let i = 0; i < l.singles.length; i++) cargoOf(l.singles[i].cargo);
   }
   return L;
 }
+
+const recountStats = { calls: 0, menVisits: 0 };
+/** Счётчики пересчёта запасов (страж сложности, этап 72): вызовов и обходов людей (было — обход людей на каждый ресурс). */
+export const recountCounters = (): { calls: number; menVisits: number } => ({ ...recountStats });
 
 /** Province_AddToStores (vslot69): только в склады; драгоценности — в казну. Возвращает, сколько легло 📖. */
 export function addToStores(g: GameInfo, p: Province, L: Ledger, r: number, n: number, params: Params): number {

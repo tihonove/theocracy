@@ -67,7 +67,7 @@ export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimCont
     building: bldOf(p), frame: s.screen.kind === 'province' ? s.screen.frames : 0, emit: e => ctx.emit(e),
     aiRefs: ctx.aiRefs ? i => ctx.aiRefs!(s, province, i) : undefined, addMan: ctx.addMan ? (b, m) => ctx.addMan!(s, province, b, m) : undefined,
     leavingPos: ctx.leavingPos ? (b, m, push) => ctx.leavingPos!(s, province, b, m, push) : undefined, buildingMask: ctx.buildingMask,
-    lamaUnload: ctx.lamaUnload };
+    lamaUnload: ctx.lamaUnload, workerToWork: ctx.workerToWork ? m => ctx.workerToWork!(s, province, m) : undefined };
   c.hooks = { ...fightHooks(c), ...hooks };
   c.world = itemWorld(c);
   (env as { die?: CombatEnv['die'] }).die = f => manDie(c, f.man);

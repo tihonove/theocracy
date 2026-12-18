@@ -38,6 +38,7 @@ function walk(d: string, out: string[]): void {
 export const FILE_STAGE: Readonly<Record<string, string>> = {
   'src/app/battle-button.ts': '69-hotkeys', 'src/view/panels/windows/pause.ts': '69-hotkeys', 'states/built/hotkeys-69.ts': '69-hotkeys', // этап 69
   'states/built/group-g.ts': '69-hotkeys', 'states/built/feedback-69.ts': '69-hotkeys',
+  'states/built/perf-72.ts': '72-perf', // этап 72: состояния «тысячи юнитов в бою» (замечание 42)
   'src/core/msgbar.ts': '68-realm-events', 'src/app/realm-msg.ts': '68-realm-events', 'src/app/realm-events-lab.ts': '68-realm-events', // этап 68
   'src/view/panels/realm/msghist.ts': '68-realm-events', 'src/view/realm/letter.ts': '68-realm-events', 'states/built/realm-events.ts': '68-realm-events',
   'src/core/newgame.ts': '7-economy', 'src/core/placemen.ts': '7-economy', 'src/app/terrain.ts': '7-economy',
