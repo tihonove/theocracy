@@ -15,10 +15,48 @@ const EDGE = 0x80, BUILDING = 0x40; // число: байт [0] клетки —
  *  рамки: столбцы 0 и W−1, строки 0…5 и H−6…H−1 (FUN_08077f70(0, 2), cProvince::vslot1 0x81c81d0) 📖 этап 17. */
 export function provinceTerrain(res: Resources, p: Province, framed = true): ProvinceTerrain {
   const pm = sceneMap(res, p), g = pm.grid;
-  const flags = pm.flags.slice(), edge = edgeOfWorld(g, framed);
-  for (let i = 0; i < flags.length; i++) if (edge[i]) flags[i] |= EDGE;
-  for (const b of p.buildings) // клетки следа по маске (FUN_081b2c30)
-    for (const q of footprintCells(b.type, b.x, b.y)) if (inGrid(g, q.x, q.y)) flags[cellIndex(g, q.x, q.y)] |= BUILDING;
   const a = animPath(p), anim = res.has(a) ? res.mapAnim(a) : null; // режимы старта анимаций карты — ГСЧ входа (этап 26)
-  return { w: g.w, h: g.h, flags, tiles: pm.tiles, animStartModes: anim ? anim.entries.map(e => e.startMode) : [] };
+  return { w: g.w, h: g.h, flags: terrainFlags(pm.flags, g, framed, p.buildings), tiles: pm.tiles, animStartModes: anim ? anim.entries.map(e => e.startMode) : [] };
 }
+
+/** Байты клеток: карта + край мира + следы построек. Этап 72 (замечание 42, скорость): шов зовут на каждом кадре провинции
+ *  (и чаще), а меняется это редко — поэтому результат запоминается по СОДЕРЖИМОМУ входа (байты карты, размер, рамка, тип и
+ *  клетка каждой постройки по порядку) и отдаётся копией: совпало всё, от чего он зависит, — он тот же; пропустить смену
+ *  нельзя. Кэш — в модуле, не в состоянии. */
+function terrainFlags(src: Uint8Array, g: { w: number; h: number }, framed: boolean, buildings: Province['buildings']): Uint8Array {
+  for (let i = 0; i < memo.length; i++) {
+    const e = memo[i];
+    if (e.w !== g.w || e.h !== g.h || e.framed !== framed || e.blds.length !== buildings.length * BLD_KEY) continue;
+    let same = true;
+    for (let k = 0, j = 0; k < buildings.length && same; k++, j += BLD_KEY) {
+      const b = buildings[k];
+      same = e.blds[j] === b.type && e.blds[j + 1] === b.x && e.blds[j + 2] === b.y;
+    }
+    if (!same || !sameBytes(e.src, src)) continue;
+    if (i) { memo.splice(i, 1); memo.unshift(e); }
+    terrainStats.hits++;
+    return e.flags.slice();
+  }
+  const flags = src.slice(), edge = edgeOfWorld(g, framed);
+  for (let i = 0; i < flags.length; i++) if (edge[i]) flags[i] |= EDGE;
+  for (const b of buildings) // клетки следа по маске (FUN_081b2c30)
+    for (const q of footprintCells(b.type, b.x, b.y)) if (inGrid(g, q.x, q.y)) flags[cellIndex(g, q.x, q.y)] |= BUILDING;
+  const blds: number[] = [];
+  for (const b of buildings) blds.push(b.type, b.x, b.y);
+  memo.unshift({ w: g.w, h: g.h, framed, src: src.slice(), blds, flags: flags.slice() });
+  if (memo.length > MEMO) memo.length = MEMO;
+  terrainStats.builds++;
+  return flags;
+}
+const BLD_KEY = 3; // число: тип, x, y постройки в ключе
+const MEMO = 4; // число: местностей в кэше (как TYPE_CACHE сетки боя)
+interface TerrainMemo { w: number; h: number; framed: boolean; src: Uint8Array; blds: number[]; flags: Uint8Array }
+const memo: TerrainMemo[] = [];
+const terrainStats = { builds: 0, hits: 0 };
+/** Счётчики кэша местности (страж сложности, тесты): сколько раз построена и сколько взята из кэша. */
+export const terrainCounters = (): { builds: number; hits: number } => ({ ...terrainStats });
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+};

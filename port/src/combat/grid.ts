@@ -324,7 +324,9 @@ export function gridFor(s: GameState, province: number, terrain: ((p: number) =>
     if (old && old.occ.length === type.length) { // та же величина: занятость с нуля, как у новой сетки
       g = old;
       g.W = t.w; g.H = t.h; g.w = t.w * MX; g.h = t.h * MX; g.map = t.flags; g.type = type;
-      g.occ.fill(0);
+      // занятость с нуля: ненулевые клетки занятости — только из used (каждая запись номера в occ кладёт клетку в used:
+      // refreshOccupancy, moveInGrid, drop.ts, orders.ts, tactics-ops.ts), поэтому обнулить их = fill(0) (этап 72)
+      for (let k = 0; k < g.used.length; k++) g.occ[g.used[k]] = 0;
       g.used.length = 0;
     } else g = gridOf(t, type);
     c = { key, grid: g };
