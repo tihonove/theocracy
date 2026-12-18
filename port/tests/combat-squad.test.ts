@@ -101,7 +101,7 @@ describe('отряд: Man_AddInferior 0x80a7470, RemoveFromTeam 0x80a7870, ко�
     const c = cOf(f);
     for (const m of [a, b]) expect([m.x, m.y]).toEqual(Object.values(formPos(c, m)));
   });
-  it('menOrder: stop — Rest и снять с работы; holdpos — Guard (guardFlag 1) и подчинённым; promote — не наше', () => {
+  it('menOrder: stop — Rest и снять с работы; holdpos — Guard (guardFlag 1) и подчинённым; promote — у Comm1 нельзя, у мечника → Comm1 (этап 76, замечание 46)', () => {
     const f = field();
     const L = put(f, 'Comm1', 60, 60), a = put(f, 'Swordsman', 62, 60);
     frame(f, [{ type: 'menGroup', tribe: 0, province: f.province, men: [L.index, a.index], group: true }]);
@@ -109,8 +109,12 @@ describe('отряд: Man_AddInferior 0x80a7470, RemoveFromTeam 0x80a7870, ко�
     expect([liveOf(L).rt.guardFlag, liveOf(a).rt.guardFlag]).toEqual([1, 1]);
     frame(f, [{ type: 'menOrder', tribe: 0, province: f.province, men: [L.index], order: 'stop', code: 0x14 }]);
     expect([liveOf(L).rt.mode, liveOf(a).rt.mode]).toEqual([MODE.rest, MODE.rest]);
-    frame(f, [{ type: 'menOrder', tribe: 0, province: f.province, men: [L.index], order: 'promote', code: 0x23 }]);
-    expect(f.events.some(e => e.type === 'unhandled')).toBe(true);
+    // promote (труба 0x23 FUN_081c5f50): Comm1 — vslot55 = '*', без изменений; мечник — PromoteMan → Comm1 с тем же номером,
+    // troopCaste — прежняя каста; приказ исполнен модулем боя (не unhandled) — этап 76, сверено с эталоном (promote-46-oracle)
+    frame(f, [{ type: 'menOrder', tribe: 0, province: f.province, men: [L.index, a.index], order: 'promote', code: 0x23 }]);
+    expect(f.events.some(e => e.type === 'unhandled')).toBe(false);
+    expect(L.caste).toBe(C('Comm1'));
+    expect({ caste: a.caste, heroId: a.heroId, index: a.index }).toEqual({ caste: C('Comm1'), heroId: C('Swordsman'), index: a.index });
   });
 });
 

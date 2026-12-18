@@ -77,5 +77,8 @@
   `out/manifest-oracle-commander.sha256`. Порт сошёлся во всём (`port/tests/promote-46-oracle.test.ts`, 2/2: каста, номер,
   troopCaste, HP/ST/ATT/DEF, опыт, отряд, номер и клетка призрака); правок порта не понадобилось. Оба ❓ закрыты ✅: выделение
   остаётся на том же номере (панель «Commander»), подчинённый — свой отряд, призрак вне отряда.
+- 2026-12-18. Замечание 46: старые тесты полного набора закрепляли «promote — не наше» (unhandled): `combat-squad.test.ts`
+  (stop/holdpos/promote) и `economy-panels.test.ts` (без исполнителя в экономике) — обновлены осознанно: promote исполняет
+  бой (Comm1 — без изменений, мечник → Comm1, troopCaste). Оба вне CI-набора (`tests/ci-set.ts`), идут в полном `npm run check`.
 
 ## Входящие
