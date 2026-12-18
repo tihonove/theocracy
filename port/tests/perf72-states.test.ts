@@ -5,6 +5,8 @@
 // расхождение — правка изменила поведение.
 // Исключение — этап 73 (stages/73-slaves-attack/out/research.md §14): province/perf72-crowd-* пересняты после намеренной правки
 // поведения в бою (постройки и люди экономики — после шага 4 кадра, как cProvince::Do); calm и realm — прежние.
+// Порядок кадра изменён коммитом 31f4f786, хэши пересняты коммитом 484548c6 (states-hashes.ts этапа 72); согласовано менеджером
+// спринта 2026-12-18. Записи эталона и сценарии других этапов при этом не обновлялись (полный check 10494 зелёных).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { menOf } from '../src/core/index.ts';
