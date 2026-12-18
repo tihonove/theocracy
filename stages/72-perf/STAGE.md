@@ -16,7 +16,9 @@
     по байтам карты; `port/src/app/terrain.ts` — `provinceTerrain`: байты клеток — кэш по содержимому входа;
   - `port/src/economy/stock.ts` (`recount`), `men.ts` (`forMenInOrder`, `freeManIndex`), `food.ts`, `governor.ts` (словарь
     построек на проход наместника) — сутки Realm;
-  - состояния каталога `port/states/built/perf-72.ts`, тесты `port/tests/perf72-*.test.ts`.
+  - `port/src/core/bytes.ts` (`sameBytes` словами — ключи кэшей карты), `port/src/combat/fog.ts` (`frameOrder` массивом),
+    `port/src/core/fog.ts` (`fogSync`: номера числами);
+  - состояния каталога `port/states/built/perf-72.ts`, тесты `port/tests/perf72-*.test.ts` (`perf72-units` — в CI).
 
 ## Входы
 - Сохранения человека: `~/workspace/theocracy/work/human-saves/save00…09.tsg` (в git не класть; поздняя партия —
@@ -83,6 +85,13 @@
   словами (+ тест в CI); 6) туман — порядок людей массивом, номера числами; 7) сутки — пересчёт для переноса только при
   переносе. Тесты быстрых путей без файлов игры — `port/tests/perf72-units.test.ts` (sameBytes, freeManIndex с переполнением
   карты, ManIndex против обычного Map) — в CI. `lookSpiral`/`manProcess` — не тронуты (см. research.md §8).
+- 2026-12-18. Влит main e7eadc68 (тесты Stars2, `port/src` не тронут — база «до» прежняя). Замеры «после» (out/perf.md):
+  блокировку эталона ждал 30 мин (чужой полный check, затем ещё один) — **без блокировки**, load 2,6–5,1, пары до/после
+  поочерёдно по 3 прогона; «до» — временный worktree с `port/src` main 7877d1e0. Бой 16 — такт мед 39–42 → 8,7–10,1 мс,
+  макс 114–124 → 33–37; спокойно — 42–43 → 6–7; сутки Realm шкала 100 — 25–31 → 14–15 мс (цель 10 не достигнута). Браузер:
+  бой 16 rAF 41 → 58/с, такт с кадром 41 → 14 мс; Realm на шкале 100 — ≈ 22 суток/с и до, и после (симуляция там не предел —
+  research.md §8). Хэши всех сцен до/после совпали. Покрытие изменённых файлов симуляции (тесты economy/combat/realm/slaves/
+  perf72 с --coverage) — 96–100 % строк.
 
 ## Остаток для «Предложенных этапов» (черновик)
 
