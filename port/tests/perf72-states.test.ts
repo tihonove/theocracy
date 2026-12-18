@@ -3,6 +3,8 @@
 // журнал хэшей (состояние — JSON с живыми полями и байты .tsg; кадр вида) после входа и кадров провинции, и после суток Realm,
 // равен снятому ДО правок ускорения (tests/data/perf72-before.json, stages/72-perf/src/states-hashes.ts; база — port/src main 7877d1e0). Значения не обновлять:
 // расхождение — правка изменила поведение.
+// Исключение — этап 73 (stages/73-slaves-attack/out/research.md §14): province/perf72-crowd-* пересняты после намеренной правки
+// поведения в бою (постройки и люди экономики — после шага 4 кадра, как cProvince::Do); calm и realm — прежние.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { menOf } from '../src/core/index.ts';
