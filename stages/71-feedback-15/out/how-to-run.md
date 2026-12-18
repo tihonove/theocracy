@@ -22,6 +22,8 @@
   Скан выделения по тактам и путём `/play.html` без браузера: `cd stages/71-feedback-15/src && node --import ./register.mjs
   scan39.ts save01:43:2000:10` и `… scan39-app.ts web 1422 save01:43 save01:6` (`ALL=1` — все люди на земле; `FAR=1` — дальний
   вид); кадры порта по камере — `… frames39.ts save02:25:3:3560:2140`. Эталон: `… oracle39.py items save02` (под блокировкой).
+  Попиксельная сверка предметов save02/25 с кадрами эталона: `… items39-compare.ts 40 after` → таблица по предметам,
+  `work/71-feedback-15/oracle39/items-save02/compare-after.json`.
 
 ## Замечание 40 (звёзды жреца звёзд, Stars1)
 
