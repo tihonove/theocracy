@@ -318,6 +318,7 @@
 - `port/src/combat/stay.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/stay.ts` — `/** cBuilding::vslot11 — пускает ли постройка 'b' человека 'm' (место работы — vslot 0xf0 ❓ = workBuilding). */`
 - `port/src/combat/tactics-ops.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
+- `port/src/combat/tactics-ops.ts` — `// для людей точки входа — в декомпиляте не найдено ❓ (как Man_PlaceOnMap у прочих людей — combatEnter, frame.ts)`
 - `port/src/combat/tactics-ops.ts` — `m.building = 0; // место у выхода (FUN_081b4360) не ставится ❓ — человека без места ставит Init`
 - `port/src/core/gameend.ts` — `// миссий (этап 12) — реагирует на исход (у оригинала — vslot +0x18 обработчика миссий с кодом). Пометки: ✅ / 📖 / ❓.`
 - `port/src/view/province/missiles.ts` — `//   cBullet (мушкет, пушка): data/8/bullet/bullet.raw (2×2) в ту же точку ❓ (vslot3 cBullet не разобран — как cArrow`
