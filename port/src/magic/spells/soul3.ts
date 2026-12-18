@@ -6,7 +6,8 @@
 
 import { rndScaled } from '../../core/index.ts';
 import { PHASE, arr, casterOf, endConc, hit, num, setPhase, type SpellClass } from '../base.ts';
-import { frameCells, spriteFrames } from '../geometry.ts';
+import { frameCells, manPix, spriteFrames } from '../geometry.ts';
+import { alive } from '../men.ts';
 
 const MAX_SOULS = 800; // число: массивы на 800 душ (+0x3d8, +0x1cd8)
 const START_DIV = 4; // число: soul[0] = start + dir/4; ax = dirX/4
@@ -18,7 +19,9 @@ const TIMER0 = -1; // число: timer +0x36a8 := −1
 
 export const Soul3: SpellClass = {
   sprite: 'soul3a', aim: 'point',
-  init(sp) { sp.data = { sx: [], sy: [], life: [], wave: 0, total: 0, timer: TIMER0 }; },
+  // bx/by/bf — души B (+0x2318 + 8i, счёт +0x36a6): пиксель убитого этим ударом и кадр рождения; только рисование (vslot9
+  // 0x8274ad0, этап 71), ход не меняют (ГСЧ не тратят), в .tsg не пишутся (Province.magic).
+  init(sp) { sp.data = { sx: [], sy: [], life: [], wave: 0, total: 0, timer: TIMER0, bx: [], by: [], bf: [] }; },
   tick(sp, w) {
     const sx = arr(sp, 'sx'), sy = arr(sp, 'sy'), life = arr(sp, 'life');
     switch (sp.phase) {
@@ -58,7 +61,12 @@ export const Soul3: SpellClass = {
           for (const c of frameCells(sx[i], sy[i], frames[f % A])) {
             const m = w.body.at(c.x, c.y); // вне сетки — никого
             if (!m || m === caster) continue; // жрец (не призрак) исключён явно; свои — Man_TakeSpellHit
+            const was = alive(m);
             hit(sp, w, m, w.P.Soul3_Wound);
+            if (was && !alive(m)) { // vslot8 0x8275630: жив до удара и не жив после — душа B в пикселе убитого (кадр −5)
+              const p = manPix(m, w.body);
+              ((sp.data.bx ??= []) as number[]).push(p.x); ((sp.data.by ??= []) as number[]).push(p.y); ((sp.data.bf ??= []) as number[]).push(f);
+            }
           }
         }
         let t = timer;

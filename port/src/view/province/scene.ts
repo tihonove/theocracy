@@ -116,7 +116,7 @@ export function paintProvince(f: Frame, res: Resources, s: ProvinceScene): void 
     const live = s.anim ? sceneLive(res, s.province, s.anim) : undefined;
     if (live) paintMapAnims(f, res, live.anims, s.anim!.frames, map.grid, s.view, win, s.vis);
     paintPeople(f, res, s.province, s.view, win, s.people);
-    if (s.missiles) paintMissiles(f, res, s.missiles, s.view, win, map.grid, s.vis);
+    if (s.missiles) paintMissiles(f, res, s.missiles, s.view, win, map.grid, s.vis, map.flags); // этап 71: flags — корни Nature3 (ground)
     if (s.ghost) paintGhost(f, res, s.ghost, s.view, win, scale); // 7. призрак ставимой постройки (FUN_081b10a0; этап 24, кусок Г)
     if (live) paintBirds(f, res, live.birds, s.anim!.frames, map.grid, s.view, win, s.vis); // 8. птицы (birds.ts)
   } else {
