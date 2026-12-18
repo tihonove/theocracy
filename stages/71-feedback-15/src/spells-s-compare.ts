@@ -69,7 +69,7 @@ for (;;) {
   const spells = (p.s.save.game.realm.provinces.items[sc.prov]!.magic?.spells ?? []).filter(x => x.no === no && x.phase > 0);
   if (vs && spells.length) {
     const base = await provinceLabScreen(app, p.s, { prov: sc.prov, v: 0, panel: 0, x: cam.viewX, y: cam.viewY });
-    const mine = new Set(spells.flatMap(x => spellSprites(x)).map(m => m.file));
+    const mine = new Set(spells.flatMap(x => spellSprites(x, undefined, app.params)).map(m => m.file));
     const old = [...(base.missiles ?? []).filter(m => !mine.has(m.file)), ...spells.map(x => spellSprite(x)).filter(x => x !== null)];
     const after = newFrame(), before = newFrame();
     paintProvinceScreen(after, app.res, base, app.params);

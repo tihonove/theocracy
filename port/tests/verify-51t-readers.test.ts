@@ -30,7 +30,8 @@ const alive = (i: number, o: Partial<Man> = {}) => { const m = man(23, 0, i, o);
 describe('этап 51, кр. 13: Stars2/Sun2 — рисуются только при видимом жреце', () => {
   for (const no of [STARS2, SUN2]) {
     it(`класс ${no}: виден (0) — рисуется; в засаде (1), в тумане (2), в постройке — нет`, () => {
-      const c = alive(CASTER), p = prov([c], spell(no));
+      // этап 71: Stars2 рисует только в фазе 3 (cSpell_Stars2::vslot9 0x8267fb0), Sun2 — в фазах 2–4
+      const c = alive(CASTER), p = prov([c], spell(no, no === STARS2 ? { phase: PHASE.act2 } : {}));
       expect(ufoSprites(p, undefined, () => 0)).toHaveLength(1);
       expect(ufoSprites(p, undefined, () => 1)).toHaveLength(0);
       expect(ufoSprites(p, undefined, () => 2)).toHaveLength(0);
@@ -45,7 +46,7 @@ describe('этап 51, кр. 13: Stars2/Sun2 — рисуются только �
     expect(ufoSprites(p, undefined, () => 2)).toHaveLength(1);
   });
   it('жреца нет в провинции — рисуется (как до этапа)', () => {
-    expect(ufoSprites(prov([], spell(STARS2)), undefined, () => 2)).toHaveLength(1);
+    expect(ufoSprites(prov([], spell(STARS2, { phase: PHASE.act2 })), undefined, () => 2)).toHaveLength(1); // этап 71: фаза 3, искр нет
   });
 });
 

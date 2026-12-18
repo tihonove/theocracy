@@ -190,6 +190,8 @@
 - `port/src/app/magic-view.ts` — `* ❓ — не повторяем, рисуем только фазу 3 (решено без человека: stages/71-feedback-15/out/research-40.md §1).`
 - `port/src/app/magic-view.ts` — `/** Сдвиг кадра эффекта по человеку: у оригинала — адрес объекта cMan (param_9), у порта — номер человека ❓`
 - `port/src/app/magic-view.ts` — `*  поверх, снятие — только своего); в порте — позднее в списке заклинаний провинции ❓. */`
+- `port/src/app/magic-view.ts` — `*  фаза 3 — кадр[i], фаза 4 — min((EndTime + 36 + delay − frame) >> 1 (u32), кадр[i]) (угасание) 📖. Без Params в фазе 4 — кадр[i] ❓.`
+- `port/src/app/magic-view.ts` — `*  пишет его сам, с −5 при рождении); у порта — по кадрам игры: −5 + (frame − кадр рождения) ❓ (рисование каждого кадра). До`
 - `port/src/app/magic-view.ts` — `out.push(...wallSprites(p)); // этап 51: обрушение стены М11 (cWallDestruct — в хвост ufoList при ключе у стены; после лодки ❓ порядок со снарядами)`
 - `port/src/app/magic-view.ts` — `out.push(...animUfoSprites(p.combat?.anims)); // этап 25: cAnimUFO (у оригинала — в ufoList по порядку вставки; здесь — после всех ❓)`
 - `port/src/app/magic-view.ts` — `*  (screen.ts FogContext.eyes → fog.ts computeVisibility). Этап 33: до этапа вид их не читал ❓ — шапка nature1.ts говорила`

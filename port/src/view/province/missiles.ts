@@ -11,6 +11,8 @@ import type { Resources } from '../resources.ts';
 import { cellIndex, type Grid, type Pt, type Rect } from './geometry.ts';
 import { manCellAt } from './anim.ts';
 import { cellVisible, manToCell, type Visibility } from './fog.ts';
+import { PASSABLE } from './tables.gen.ts';
+import { edgeOfWorld } from './terrain.ts';
 
 export const ARROW_SPN = 'data/bullet/arrow.spn';
 export const SPEAR_SPN = 'data/bullet/spear.spn';
@@ -34,6 +36,18 @@ export interface MissileSprite {
   /** Точка проверки клетки (`onCell`), если не точка рисования: у Moon1 — цель (+0x361, +0x365 − 15), а рисуется — posX/posY
    *  (cSpell_Moon1::vslot9 0x8262120, этап 71). */
   cellAt?: { x: number; y: number };
+  /** С `onCell`: ещё и «можно встать» по байту [0] клетки (DAT_084c9320; край мира — байт | 0x80 — нет) — корни Nature3
+   *  (cSpell_Nature3::vslot9 0x826de90, этап 71). Нет байтов карты — не проверяется. */
+  ground?: boolean;
+}
+
+const edges = new WeakMap<Grid, Uint8Array>();
+/** Клетка карты под точкой мира — земля (DAT_084c9320 ≠ 0, не край мира). */
+export function onGroundCell(x: number, y: number, grid: Grid, flags: Uint8Array): boolean {
+  const m = manCellAt(x, y), c = manToCell(m.x, m.y), i = cellIndex(grid, c.x, c.y);
+  let e = edges.get(grid);
+  if (!e) { e = edgeOfWorld(grid); edges.set(grid, e); }
+  return !e[i] && !!PASSABLE[flags[i] ?? 0];
 }
 
 /** Клетка карты под точкой мира в карте и видна (cSpell_Stars1::vslot9 0x8266fa0: клетка людей ⌊(8y ± 5x)/0xa0⌋ → клетка
@@ -48,11 +62,13 @@ export function onVisibleCell(x: number, y: number, grid: Grid | undefined, vis:
   return cellVisible(vis, cellIndex(grid, c.x, c.y));
 }
 
-/** FUN_081da310 → cUFO::vslot3: снаряды по порядку списка. `grid`/`vis` — сетка карты и туман для спрайтов с `onCell`. */
-export function paintMissiles(f: Frame, res: Resources, list: readonly MissileSprite[], view: Pt, win: Rect, grid?: Grid, vis?: Visibility): void {
+/** FUN_081da310 → cUFO::vslot3: снаряды по порядку списка. `grid`/`vis` — сетка карты и туман для спрайтов с `onCell`;
+ *  `flags` — байты [0] клеток карты (для `ground`). */
+export function paintMissiles(f: Frame, res: Resources, list: readonly MissileSprite[], view: Pt, win: Rect, grid?: Grid, vis?: Visibility, flags?: Uint8Array): void {
   for (const u of list) {
     if (!res.has(u.file)) continue;
     if (u.onCell && !onVisibleCell((u.cellAt ?? u).x, (u.cellAt ?? u).y, grid, vis)) continue;
+    if (u.onCell && u.ground && grid && flags && !onGroundCell((u.cellAt ?? u).x, (u.cellAt ?? u).y, grid, flags)) continue;
     const sx = u.x - view.x + win.x, sy = u.y - view.y + win.y;
     if (u.file.endsWith('.raw')) { const img = res.image(u.file); blit(f, img, sx, sy, img.pal, 'key', win); continue; }
     const s = res.sprite(u.file), fr = s.sprite.frames[u.frame];
