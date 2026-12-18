@@ -425,7 +425,7 @@ describe('кнопки панелей → команды экономики (eco
     expect(shown(c, 'info.monthly.0')).toBe(provinceRate(p, R.corn, app.params));
   });
 
-  it('без исполнителя в экономике: menOrder promote — unhandled, партия не меняется (leaveBuilding — модуль боя с этапа 37; setStoreLimit — Realm, этап 10; trashResource — экономика, этап 16)', async () => {
+  it('без исполнителя в экономике: leaveBuilding и menOrder promote — модуль боя (этапы 37 и 76: не unhandled), экономика партии не меняется (setStoreLimit — Realm, этап 10; trashResource — экономика, этап 16)', async () => {
     const app = await play();
     const before = snap(app.game!.state);
     for (const c of [
@@ -436,7 +436,7 @@ describe('кнопки панелей → команды экономики (eco
     expect(unhandled(app).map(e => e.command.type)).toEqual([]); // этап 50 (п. 12): обе — трубой, ждут кадра провинции
     expect(econ(app.game!.state) === econ(loadGame(before))).toBe(true);
     app.tick(FRAME);
-    expect(unhandled(app).map(e => e.command.type)).toEqual(['menOrder']);
+    expect(unhandled(app).map(e => e.command.type)).toEqual([]); // этап 76 (замечание 46): promote исполняет модуль боя (человека №1 нет — ничего)
     expect(econ(app.game!.state) === econ(loadGame(before))).toBe(true); // и кадр с ними экономику не тронул
     expect(econ(app.game!.state) === econ(loadGame(before))).toBe(true);
   });
