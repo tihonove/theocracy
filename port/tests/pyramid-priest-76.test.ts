@@ -134,6 +134,18 @@ describe('этап 76: формат сохранения и повторяемо
     expect([m2.workBuilding, p2.buildings.find(b => b.index === pyr.index)!.assignedMen[C.JudasPriest]]).toEqual([0, 1]);
     expect(writeSave(back)).toEqual(bytes); // круг save → load → save — те же байты
   });
+  it('выход из провинции снимает жрецов с работы (ChangeToEmuMode: vslot42 = 6 → UnassignMan), в пирамиде они остаются; раб — назначен', () => {
+    const { s, i, p, pyr, priest } = scene('Pyramc1', [C.JudasPriest]);
+    run(s, { type: 'enterProvince', province: i });
+    plus(s, i, pyr.index, C.JudasPriest); plus(s, i, pyr.index, C.Slave);
+    const slave = p.men[0].singles.find(m => m.caste === C.Slave && m.workBuilding === pyr.index)!; // «+» взял первого свободного
+    priest.building = pyr.index; // внутри (как вошёл)
+    expect([priest.workBuilding, slave.workBuilding, pyr.assignedMen[C.JudasPriest], pyr.assignedMen[C.Slave]]).toEqual([pyr.index, pyr.index, 1, 1]);
+    run(s, { type: 'leaveProvince' });
+    // ✅ запись a-newgame этапа 76: after.tsg — жрецы внутри (+0xe9), AssignedMen пирамид пусты
+    expect([priest.building, priest.workBuilding, pyr.assignedMen[C.JudasPriest]]).toEqual([pyr.index, 0, 0]);
+    expect([slave.workBuilding, pyr.assignedMen[C.Slave]]).toEqual([pyr.index, 1]);
+  });
   it('тот же ввод — то же состояние (байты сохранения)', () => {
     const once = () => { const { s, i, pyr } = scene('Pyrame2', [C.JudasPriest3, C.Slave]); plus(s, i, pyr.index, C.JudasPriest3); plus(s, i, pyr.index, C.Slave); return saveGame(s); };
     expect(once()).toEqual(once());
