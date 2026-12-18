@@ -62,7 +62,8 @@ export function recount(g: GameInfo, p: Province, params: Params): Ledger {
   recountStats.calls++;
   const l = p.men[p.owner], total = L.total;
   if (l) { // порядок menInOrder: отряды (члены, затем лидер), затем одиночки
-    const cargoOf = (c: readonly number[]) => { recountStats.menVisits++; for (let r = 0; r < R.count; r++) if (r !== R.jewel) total[r] += c[r]; };
+    const n = R.count, jewel = R.jewel;
+    const cargoOf = (c: readonly number[]) => { recountStats.menVisits++; for (let r = 0; r < n; r++) if (r !== jewel) total[r] += c[r]; };
     for (let i = 0; i < l.groups.length; i++) {
       const g = l.groups[i], ms = g.members;
       for (let k = 0; k < ms.length; k++) cargoOf(ms[k].cargo);
