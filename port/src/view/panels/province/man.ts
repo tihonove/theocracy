@@ -34,8 +34,8 @@ const charinfoName = (c: PanelCtx): string | null => { const v = c.values['man.c
 
 declare module '../../../core/command.ts' {
   interface CommandMap {
-    /** Приказ выделенным людям провинции (труба команд cProvince: код — первый байт сообщения после длины). Заготовка:
-     *  исполняют этапы 8 (stop, holdpos) и 7 (promote, demote). */
+    /** Приказ выделенным людям провинции (труба команд cProvince: код — первый байт сообщения после длины). Исполняет
+     *  модуль боя (combat/orders.ts): stop, holdpos (этап 8), demote (этап 17), promote (этап 76, замечание 46). */
     menOrder: { tribe: number; province: number; men: number[]; order: 'stop' | 'holdpos' | 'promote' | 'demote'; code: number };
   }
 }

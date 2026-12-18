@@ -39,6 +39,30 @@ export function demoteOf(m: Man): number {
   return typeof d === 'number' ? d : d[m.isHighPriest ? 1 : 0];
 }
 
+/** Повышение — vtable +0xe4 (vslot55) классов cMan_*: Swordsman 0x8254310, Spearman 0x823f370, Archer 0x8243da0 → 10 (Comm1);
+ *  Lovas 0x82494d0 → 36 (MainKnight); Musketas 0x824a6e0 → 37 (MainMusketeer); прочие — cMan::vslot55 0x80ac590 = 42 📖
+ *  (та же таблица — MAN_CLASSES вида, поле promote). Этап 17 (ИИ), с этапа 76 (замечание 46) — и приказ игрока. */
+const PROMOTE: ReadonlyMap<number, number> = new Map([[26, 10], [1, 10], [6, 10], [17, 36], [18, 37]]); // число: касты (vslot55)
+const COMM1 = 10; // число: каста Comm1
+/** Куда повышается человек (vtable +0xe4) 📖. 42 — нельзя. */
+export const promoteOf = (m: Man): number => PROMOTE.get(m.caste) ?? NO_CASTE;
+
+/** Man_CloneAsCaste 0x81bed40 с записью vslot56 нового (+0xe8, зовётся внутри клонирования со старым человеком):
+ *  cMan_Comm1::vslot56 0x8246150 — troopCaste +0x27c := каста прежнего (в модели — heroId; по нему Comm1 понижается) 📖. */
+export function cloneAsCasteTroop(c: MoveCtx, m: Man, caste: number): Man {
+  const old = m.caste;
+  const n = cloneAsCaste(c, m, caste);
+  if (caste === COMM1 && n.caste === COMM1) n.heroId = old;
+  return n;
+}
+
+/** PromoteMan FUN_081bf050 📖: vslot55 = '*' — Fatal «PromoteMan : Can't promote» (порт — без изменений), иначе
+ *  Man_CloneAsCaste в касту повышения. */
+export function promoteMan(c: MoveCtx, m: Man): Man {
+  const to = promoteOf(m);
+  return to === NO_CASTE ? m : cloneAsCasteTroop(c, m, to);
+}
+
 /** «Сильный» человек для капитуляции — cMan vslot 0x5c (cHero::vslot21 = 1: Swordsman/Spearman/Archer_Hero) или vslot 0x8c
  *  (cMan_JudasPriest*::vslot33 = isHighPriest) 📖. */
 export const isStrong = (m: Man): boolean => m.caste === 33 || m.caste === 34 || m.caste === 35 || !!m.isHighPriest; // число: касты героев

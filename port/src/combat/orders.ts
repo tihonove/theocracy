@@ -19,9 +19,9 @@ import { CMD_CAST, CMD_TELEPORT, castOrder, teleportOrder } from './cast.ts';
 import { dropLook } from './look.ts';
 import { provLive } from './live.ts';
 import { CMD_PATROL, patrolOrder, startPatrol } from './patrol.ts';
-import { cloneAsCaste, demoteOf } from './capture.ts';
+import { cloneAsCaste, demoteOf, promoteMan, promoteOf } from './capture.ts';
 import { removeFromSlots } from '../core/index.ts';
-const NO_DEMOTE = 42; // число: '*' (0x2a) — понижать некуда (vtable +0xe0)
+const NO_DEMOTE = 42; // число: '*' (0x2a) — понижать/повышать некуда (vtable +0xe0 / +0xe4)
 
 declare module '../core/command.ts' {
   interface CommandMap {
@@ -225,7 +225,15 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
       for (const m of selected(s, c.province, c.tribe, c.men)) { const d = demoteOf(m); if (d !== NO_DEMOTE) cloneAsCaste(mc, m, d); }
       return true;
     }
-    if (c.order !== 'stop' && c.order !== 'holdpos') return false; // promote — экономика (этап 7)
+    if (c.order === 'promote') { // труба 0x23 FUN_081c5f50: каждому выделенному с кастой повышения (vtable +0xe4) ≠ 42 — PromoteMan
+      // (FUN_081bf050 → Man_CloneAsCaste); условий нет: ни опыта, ни денег, ни предела числа командиров 📖 (этап 76, замечание 46)
+      if (!inProvince(c.province)) return reject('провинция не открыта');
+      const mc = ctxFor(s, c.province, ctx);
+      if (!mc) return reject('нет карты провинции');
+      for (const m of selected(s, c.province, c.tribe, c.men)) if (promoteOf(m) !== NO_DEMOTE) promoteMan(mc, m);
+      return true;
+    }
+    if (c.order !== 'stop' && c.order !== 'holdpos') return false;
     if (!inProvince(c.province)) return reject('провинция не открыта');
     const mc = ctxFor(s, c.province, ctx);
     const sel = selected(s, c.province, c.tribe, c.men);
