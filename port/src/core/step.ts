@@ -12,7 +12,7 @@
 //                magic.provincesPass? (пирамиды), economy.provincesPass; missions.afterDays;
 //        missions.check каждый кадр;
 //      экран провинции — не больше одного кадра провинции на такт, раз в 83 333 мкс без догона:
-//        economy.provinceFrame? (здания FUN_0813c1b0 — первыми, 📖 этап 7), combat.provinceFrame, magic.provinceFrame,
+//        economy.provinceFrame? (здания FUN_0813c1b0 и люди экономики; при настоящем бое — из его кадра после шага 4, этап 73), combat.provinceFrame, magic.provinceFrame,
 //        missions.provinceFrame? (MissionList_TickResults — шаг 13 cProvince::Do, этап 12);
 //        ai.provinceFrame — из кадра боя на шаге 14 (SimContext.provinceAi, этап 17; ❓ в порте раньше миссий).
 //   Вход в провинцию: combat.shellEnter? (панель оболочки) → economy.provinceEnter? → мана ИИ → ai.provinceEnter? (AISpawnArmy,
@@ -87,6 +87,8 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     leavingPos: mods.economy.leavingPos ? (st, p, b, m, push) => mods.economy.leavingPos!(st, p, b, m, ctx, push) : undefined, // этап 50: FUN_081b4360
     lamaUnload: mods.economy.lamaUnload ? (m, b) => mods.economy.lamaUnload!(m, b, ctx) : undefined, // этап 48: груз ламы в постройке
     workerToWork: mods.economy.workerToWork ? (st, p, m) => mods.economy.workerToWork!(st, p, m, ctx) : undefined, // этап 73: Man_GoToWork начала боя
+    // этап 73: люди экономики — после шага 4 кадра (у оригинала все люди — шаг 9, флаг hostilesPresent — шаг 4)
+    economyMen: mods.economy.menFrame && mods.combat.economyMenAfterFlag ? (st, p) => mods.economy.menFrame!(st, p, ctx) : undefined,
   };
   (ctx as { spells?: SpellCaster }).spells = mods.magic.caster?.(ctx); // шов магии видит тот же ctx (этап 9)
   s.tick++;
@@ -315,7 +317,7 @@ function provinceTick(s: GameState, dtUs: number, mods: ModuleSet, ctx: SimConte
   sc.accUs = d.accUs;
   if (!d.due) return;
   sc.frames++;
-  mods.economy.provinceFrame?.(s, sc.province, ctx); // FUN_0813c1b0 (здания) — до людей
+  mods.economy.provinceFrame?.(s, sc.province, ctx); // FUN_0813c1b0 (здания) и люди экономики — или из кадра боя (SimContext.economyMen)
   mods.combat.provinceFrame(s, sc.province, ctx);
   mods.magic.provinceFrame(s, sc.province, ctx); // ai.provinceFrame — внутри кадра боя (шаг 14, SimContext.provinceAi; этап 17)
   // этап 51: живой туман — шаги людей кадра и круги Nature1 (у оригинала — по событиям, в cMap), до миссий (М3 читает туман)
