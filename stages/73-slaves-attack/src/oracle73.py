@@ -16,7 +16,7 @@
      → 30 с (флаг 0 — работа возобновляется).
   C (c). arr.tsg этапа 11 (сцена K1 этапа 17: ИИ Axocopan пришёл к 25) → вход в 25 → щелчок по Small Farm 474, «+» раба ×4;
      по Quarry 476 «+» ×4 → 130 с (ИИ захватывает постройки: у K1 474 на кадре 1006).
-  H (h). Сохранение человека (HUMAN_SAVE) → вход в 25 → 15 с мира → консоль `man musketas 6 3` и `man lovas 6 2` → 40 с →
+  H (h). Сохранение человека (HUMAN_SAVE) → вход в 25 → 15 с мира → консоль `man musketeer 6 3` и `man knight 6 2` → 40 с →
      `killtribe 6` → 30 с.
 """
 import json, shutil, struct, sys, threading, time
@@ -311,6 +311,63 @@ def run_a(name='a-newgame'):
         finish(s, tr, out, meta)
 
 
+def run_k(name='k-capture'):
+    """Захват стройки с рабами внутри (равный сцене C1): новая партия, стройка School1, «+» ×8, 15 с мира; консоль
+    `man swordsman 1 3`; через ~30 кадров тревоги — племя стройки := 1 (FUN_081b0680 меняет только +0x3c 📖; запись в память —
+    подмостки, событие capture-poke). Дальше — как battle(): до конца боя, Ok."""
+    out = WORK / name
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    s = Session(f'x73-{name}', scen=('menu', 'prophecy', 'province'))
+    meta = {'id': name, 'events': [], '_t0': time.time()}
+    tr = None
+    try:
+        m = s.mem
+        s.live('sleep 1')
+        P = m.u32(CURPROV_ADDR)
+        meta['prov'] = P
+        tr = Tracer(m, P)
+        tr.tag = 'k'
+        ev(meta, s, 'start')
+        s.live('click 371 13', 'sleep 1.5', 'click 672 239', 'sleep 1', 'click 673 207', 'sleep 1', 'move 240 470', 'sleep 1',
+               'click 240 470', 'sleep 1.5')
+        tr.bp = {i: v['ptr'] for i, v in L.blds(m, P).items()}
+        site = max(tr.bp)
+        ev(meta, s, 'site', building=site)
+        s.live(f'click {SITE[0]} {SITE[1]}', 'sleep 1.5', 'move 400 560', 'sleep 0.5')
+        plus(s, P, site, 8, PLUS_SITE, meta)
+        s.live('move 400 560', 'sleep 0.5')
+        meta['site'] = site
+        stop_check()
+        time.sleep(15)
+        console(s, tr, meta, 'man swordsman 1 3', SPAWN_A)
+        f0 = m.frame()
+        while m.frame() < f0 + 30:
+            time.sleep(0.2)
+        L.poke(m, tr.bp[site] + 0x3c, '<H', 1)
+        ev(meta, s, 'capture-poke', building=site, tribe=1)
+        time.sleep(3)
+        s.shot('k-captured', park=(790, 590))
+        t0 = time.time()
+        while time.time() - t0 < WAIT_A:
+            a = m.frame()
+            time.sleep(1.5)
+            if m.frame() == a:
+                break
+        foes = alive_foes(s, P, 1)
+        ev(meta, s, 'foes-alive', men=foes)
+        if foes:
+            console(s, tr, meta, 'killtribe 1', (400, 300))
+            time.sleep(10)
+        stat_ok(s, meta)
+        ev(meta, s, 'end')
+    except Exception as e:  # noqa
+        meta['error'] = repr(e)
+        log(f'ОШИБКА: {e!r}')
+    finally:
+        finish(s, tr, out, meta)
+
+
 def run_c(name='c-capture'):
     out = WORK / name
     shutil.rmtree(out, ignore_errors=True)
@@ -377,8 +434,8 @@ def run_h(name='h-spain'):
         ev(meta, s, 'entered', view=list(view_xy(m)))
         time.sleep(15)
         s.shot('h0-peace', park=(790, 590))
-        console(s, tr, meta, 'man musketas 6 3', (560, 120))
-        console(s, tr, meta, 'man lovas 6 2', (520, 140))
+        console(s, tr, meta, 'man musketeer 6 3', (560, 120))
+        console(s, tr, meta, 'man knight 6 2', (520, 140))
         time.sleep(40)
         s.shot('h1-spain', park=(790, 590))
         foes = alive_foes(s, P, 6)
@@ -411,4 +468,4 @@ if __name__ == '__main__':
     if sys.argv[1] == 'manifest':
         manifest()
     else:
-        {'a': run_a, 'c': run_c, 'h': run_h}[sys.argv[2]](*sys.argv[3:])
+        {'a': run_a, 'c': run_c, 'h': run_h, 'k': run_k}[sys.argv[2]](*sys.argv[3:])

@@ -3,7 +3,7 @@
 // порт строит их заново (кэш на кадр, занятость — по запросу). Пометки: ✅ эталон / 📖 код / ❓ предположение.
 // Этап 20: тип клеток — один раз на содержимое местности (кэш модуля, раздел «кэш сетки»), на кадр — только занятость.
 
-import type { Building, GameState, Man, Province, ProvinceTerrain } from '../core/index.ts';
+import { sameBytes, type Building, type GameState, type Man, type Province, type ProvinceTerrain } from '../core/index.ts';
 
 /** Соседи клетки людей и карты по направлению 0…7 (DAT_085c1060/64, по чётности строки): dx, dy 📖. 0 — вверх на 2 строки,
  *  2 — вправо, 4 — вниз, 6 — влево, нечётные — диагонали. */
@@ -278,11 +278,6 @@ const TYPE_CACHE = 4; // число: местностей в кэше (пров�
 const types: TypeEntry[] = [];
 const stats = { builds: 0, hits: 0 };
 
-const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
-};
 
 /** Тип клеток для местности: из кэша, если байты те же, иначе — построить. */
 function typeFor(t: ProvinceTerrain): Uint8Array {

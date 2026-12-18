@@ -473,12 +473,15 @@ export function itemWorld(c: MoveCtx): ItemWorld {
 export function combatFrame(s: GameState, province: number, ctx: SimContext, hooks: MoveHooks = {}, battle: BattleHooks = {}): void {
   rndScaled(ctx.rng, CHECKSUM_N); // шаг 1: контрольная сумма сети — всегда, и в одиночной игре 📖
   const g = gridFor(s, province, ctx.terrain);
-  if (!g) return;
+  if (!g) { ctx.economyMen?.(s, province); return; } // без карты боя нет — люди экономики как есть
   const c = moveCtx(s, province, g, ctx, hooks);
   const frame = s.screen.kind === 'province' ? s.screen.frames : 0;
   if (frame === 1) for (const { man } of menOfFrame(c.p)) if (man.patrol[0] && onMap(man)) patrolPlace(c, man); // Man_PlaceOnMap, ветка патруля (K34) ❓ момент: у оригинала — в vslot1 до первого кадра
   const vm = frame + (provLive(c.p).vmBase ?? 0); // VM_GetFrameCounter ❓ — общий счётчик игры; порт: кадры с входа + сдвиг
   battleFrame(c, battle); // шаг 4: флаг боя, начало и конец боя
+  // шаг 9, люди экономики (cWorker, этап 73): после шага 4 — видят флаг и Man_GoToWork этого кадра ✅ a-newgame (носильщик бросает
+  // команду в кадре флага). Порядок внутри шага: работники экономики, затем люди боя (у оригинала — один проход по спискам; stages/73-slaves-attack/out/assumptions.md)
+  if (ctx.economyMen) { ctx.economyMen(s, province); gridFor(s, province, ctx.terrain); } // занятость сетки — после шагов экономики
   // шаг 5: приказы игрока — команды ядра, исполнены до кадра (combatCommand: userCmd)
   // Призрак в кадре не удаляется: cMan::Process для doing 10 лишь возвращает manRefs ≠ 0, а cManList::Do FUN_08147c40
   // результат не смотрит (у командира 0 — только Fatal при подчинённых) 📖; удаление — в сутках (EatHealBirth) ✅ трасса

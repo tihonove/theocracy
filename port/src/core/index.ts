@@ -22,4 +22,5 @@ export * from './gameend.ts';
 export * from './slots.ts';
 export * from './fog.ts';
 export * from './mapedit.ts';
+export * from './bytes.ts';
 export * from './msgbar.ts';

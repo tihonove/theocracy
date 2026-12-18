@@ -58,6 +58,7 @@ export const CI_SET: readonly string[] = [
   'tests/panels-v2-nm.test.ts',
   'tests/panels-v2-settings.test.ts',
   'tests/panels-v2-tent.test.ts',
+  'tests/perf72-units.test.ts',
   'tests/platform/cloud-privacy.test.ts',
   'tests/platform/cloud-sync.test.ts',
   'tests/platform/disc.test.ts',

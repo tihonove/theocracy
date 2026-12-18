@@ -3,7 +3,7 @@
 // свободные места (FUN_081508e0 / FUN_08151160 / FUN_08150e50). Путь — массив направлений «к старту», path[0] — у цели;
 // читается с конца: шаг = path[i] ^ 4 (как у оригинала). Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
-import type { Building } from '../core/index.ts';
+import { sameBytes, type Building } from '../core/index.ts';
 import {
   DIRS, NO_DIR, freeCell, footprintOf, inMap, inMen, manToMapCell, mapCellCorner, mapIndex, menIndex, passable, step,
   type Cell, type MenGrid,
@@ -136,10 +136,7 @@ export const tdGraphCounters = (): { builds: number; hits: number } => ({ ...tdS
 function tdDist(g: MenGrid, size: number, X: Int32Array): Int16Array {
   for (let k = 0; k < dists.length; k++) {
     const e = dists[k];
-    if (e.W !== g.W || e.H !== g.H || e.map.length !== g.map.length) continue;
-    let same = true;
-    for (let i = 0; i < e.map.length; i++) if (e.map[i] !== g.map[i]) { same = false; break; }
-    if (!same) continue;
+    if (e.W !== g.W || e.H !== g.H || !sameBytes(e.map, g.map)) continue;
     if (k) { dists.splice(k, 1); dists.unshift(e); }
     tdStats.hits++;
     return e.dist.slice();
