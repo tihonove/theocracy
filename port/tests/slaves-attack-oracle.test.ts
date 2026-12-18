@@ -9,9 +9,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGame } from '../src/core/index.ts';
 import { workDir } from './lib/data.ts';
-import { compareScene, fromSave, portMen, prov, REC, sceneNewGame, syncAt, type Cmp, type OScene, type PortSim } from './lib/slaves-attack.ts';
+import { compareScene, frame, fromSave, portMen, prov, REC, sceneNewGame, syncAt, type Cmp, type OScene, type PortSim } from './lib/slaves-attack.ts';
 
 const GRACE = 4; // число: кадров — ворота логики cMan::Process (конец шага анимации) в начале тревоги (scenarios.md)
+const PEACE = 574; // число: кадров мира у эталона до консоли (67…641)
 const DUMP = process.env.SA73_DUMP; // каталог для записей порта (stages/73-slaves-attack/out/records) — по желанию
 const HUMAN = join(workDir(), 'human-saves/save01.tsg');
 
@@ -96,9 +97,17 @@ describe('замечание 44: рабы при нападении — сцен
     const sc = REC.scenes.H1;
     const p = await fromSave(loadGame(new Uint8Array(readFileSync(HUMAN))));
     syncAt(p, sc);
-    const r = compareScene(p, sc, sc.battleEnd! - 1);
+    const r = compareScene(p, sc, sc.battleEnd ? sc.battleEnd - 1 : sc.last); // испанцы не сдаются — тревога до конца записи
     dump('H1', sc, r);
     const w = windows(sc, r);
+    expect(w.alarm.length).toBeGreaterThan(1000); // число: кадров тревоги в сверке (испанцы живы до конца записи)
     expect(same(w.alarm)).toBe(w.alarm.length);
+    expect(r.cls).toBe(r.slaveFrames); // 89 рабов с работой: все внутри всю тревогу — и у эталона, и у порта
+    // В этом сохранении носильщиков нет и в мире: у эталона в кадрах 67…641 (до консоли) ни один раб с работой не выходил,
+    // у порта за PEACE кадров без испанцев — тоже. Сцена проверяет «внутри — остаются» на 89 рабах (scenarios.md, H1).
+    const q = await fromSave(loadGame(new Uint8Array(readFileSync(HUMAN))));
+    syncAt(q, { ...sc, foes: {} });
+    for (let k = 0; k < PEACE; k++) frame(q);
+    expect([...portMen(q).values()].filter(m => sc.tracked.includes(m.index) && !m.building).length).toBe(0);
   }, 600_000);
 });

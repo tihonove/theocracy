@@ -29,7 +29,9 @@
 ## Тесты
 - `npx vitest run tests/slaves-attack.test.ts` — юнит-тесты правки.
 - `npx vitest run tests/slaves-attack-states.test.ts` — состояния каталога.
-- `npx vitest run tests/slaves-attack-oracle.test.ts` — сценарии против эталона (выжимка `tests/data/slaves-attack-73.json`).
+- `npx vitest run tests/slaves-attack-oracle.test.ts` — сценарии A1, V1, V2, K1, H1 против эталона (выжимка `tests/data/slaves-attack-73.json`; H1 — при наличии `~/workspace/theocracy/work/human-saves/save01.tsg`).
   Записи порта: `SA73_DUMP=../stages/73-slaves-attack/out/records npx vitest run tests/slaves-attack-oracle.test.ts`.
-- Эталон (под блокировкой): `~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/73-slaves-attack/src/oracle73.py run a|c|h [имя]`.
+- Эталон (из корня, под блокировкой): `~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/73-slaves-attack/src/oracle73.py run <сцена> [имя]`.
+  Сцены: `a` (`a-newgame`; `a a-visits` — два захода), `k` (захват стройки), `h` (испанцы на `save01.tsg` человека),
+  `c` (ИИ на `arr.tsg` — не получилась, щелчки мимо).
   Выжимка: `python3 -I stages/73-slaves-attack/src/digest73.py`. Манифест: `… oracle73.py manifest` → `out/manifest-oracle.sha256`.
