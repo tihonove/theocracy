@@ -13,7 +13,18 @@ import { menOfFrame } from './grid.ts';
 const FOREST = 3; // число: тип клетки «лес» — байт [0] = 3 (cProvince::Appear: +0xe8 = клетка == 3)
 const PCT = 100; // число: проценты VRADIUS_PERCENT_IN_FOREST (Man_UpdateVision: /100)
 
-export function* frameOrder(p: Parameters<typeof menOfFrame>[0]): Generator<Man> { for (const x of menOfFrame(p)) yield x.man; }
+export function frameOrder(p: Parameters<typeof menOfFrame>[0]): Man[] {
+  // этап 72: массивом, без генераторов — порядок menOfFrame (племена: командиры → одиночки → подчинённые); туман списков людей
+  // не меняет, поэтому снимок списков до обхода = обход живых списков
+  const out: Man[] = [];
+  for (let t = 0; t < p.men.length; t++) {
+    const l = p.men[t];
+    for (let k = 0; k < l.groups.length; k++) out.push(l.groups[k].leader);
+    for (let k = 0; k < l.singles.length; k++) out.push(l.singles[k]);
+    for (let k = 0; k < l.groups.length; k++) { const ms = l.groups[k].members; for (let j = 0; j < ms.length; j++) out.push(ms[j]); }
+  }
+  return out;
+}
 
 /** Карта провинции для тумана: сетка и байт [0] клеток (cMap). */
 export interface FogTerrain { w: number; h: number; flags: Uint8Array }

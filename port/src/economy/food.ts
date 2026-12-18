@@ -74,8 +74,11 @@ export function eatHealBirth(e: FoodCtx, day: number): void {
         : isDemolished(b) || (!isStoreType(b) && !produces(b, r) && !consumes(b, r));
       if (out) { moved[r] += n; takeStock(b, r, n); }
     }
-  const scratch: Ledger = recount(g, p, params); // поля resTotal… до пересчёта не важны: Recount их перепишет
-  for (let r = 0; r < R.count; r++) if (moved[r] !== 0) addResource(g, p, scratch, r, moved[r], params);
+  // этап 72: пересчёт для переноса — только если переносить есть что (recount ничего не меняет, кроме своего результата)
+  if (moved.some(n => n !== 0)) {
+    const scratch: Ledger = recount(g, p, params); // поля resTotal… до пересчёта не важны: Recount их перепишет
+    for (let r = 0; r < R.count; r++) if (moved[r] !== 0) addResource(g, p, scratch, r, moved[r], params);
+  }
 
   const heal = healAmount(hosp, params);
   const L = recount(g, p, params);
