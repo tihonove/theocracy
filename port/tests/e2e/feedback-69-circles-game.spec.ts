@@ -57,15 +57,44 @@ const grab = (page: Page) => page.evaluate(() => {
 });
 type Grab = Awaited<ReturnType<typeof grab>>;
 type Still = Grab & { ok: Uint8Array };
-/** Два кадра через `n` кадров провинции: пиксели, что не менялись (стоящие люди листают кадры по настоящему времени, Д-39;
- *  птицы) — только по ним сверка. */
-async function still(page: Page, n = 6): Promise<Still> { // число: кадров провинции между снимками
-  const a = await grab(page);
-  await untilFrames(page, n);
-  const b = await grab(page);
-  const ok = new Uint8Array(b.px.length);
-  for (let i = 0; i < ok.length; i++) ok[i] = a.px[i] === b.px[i] ? 1 : 0;
-  return { ...b, ok };
+/** Самый длинный цикл анимации на карте провинции, кадров: у людей шаг +0x120 идёт 0…endFrame по кадру провинции (Man.combat.mv),
+ *  у предмета на земле (cMitemObj, каста 5) — счётчик +0x210 по модулю 20 (people.ts MITEM_FRAMES). Только чтение. */
+const animPeriod = (page: Page): Promise<number> => page.evaluate(home => {
+  type M = { building: number; caste: number; combat?: { mv?: { endFrame: number } } };
+  const t = (window as never as { theo: { game: { state: { save: { game: { realm: { provinces: { items: {
+    men: { groups: { leader: M; members: M[] }[]; singles: M[] }[] }[] } } } } } } } }).theo;
+  let p = 20; // число: cMitemObj — кадр предмета +0x210 % 20
+  for (const tr of t.game.state.save.game.realm.provinces.items[home].men)
+    for (const m of [...tr.groups.flatMap(g => [g.leader, ...g.members]), ...tr.singles])
+      if (!m.building) p = Math.max(p, (m.combat?.mv?.endFrame ?? 0) + 1); // число: шаги 0…endFrame включительно
+  return p;
+}, HOME);
+/** Пиксели, не менявшиеся ни в одном кадре провинции подряд за `k` кадров (k не меньше самого длинного цикла анимации на карте:
+ *  стоящие люди листают кадры каждый кадр провинции с периодом 8…21, Д-39; предметы на земле — 20): такой пиксель постоянен
+ *  при любой фазе анимации, и разница «до/после» по нему — только от щелчка. Раньше было два снимка через 6 кадров: фигура
+ *  соседа, держащая картинку ≥ 6 шагов в обоих окнах, но другую, проходила как «неподвижная» — тест падал время от времени
+ *  (замер этапа 71: 1 из 8 на b2397f92, 3 из 5 на ветке этапа). Кадр снимается в странице на каждом новом кадре провинции (theo.render — только чтение); пропущенный
+ *  кадр рвёт серию, ждём, пока не наберётся k подряд. Возвращается последний кадр и маска. */
+async function still(page: Page, k: number): Promise<Still> {
+  const r = await page.evaluate(async k => {
+    const t = (window as never as { theo: { render(): { width: number; px: Uint16Array };
+      game: { state: { screen: { frames?: number } } };
+      res: { image(p: string): { width: number; height: number; pixels: Uint8Array; pal: Uint16Array } } } }).theo;
+    const frame = () => t.game.state.screen.frames!;
+    const first = t.render(), a = first.px.slice(), ok = new Uint8Array(a.length).fill(1);
+    let last = frame(), run = 1, px: Uint16Array = a, guard = 0;
+    while (run < k) {
+      await new Promise(res => requestAnimationFrame(res));
+      const f = frame();
+      if (f === last) { if (++guard > 20_000) throw new Error('still: кадры провинции стоят'); continue; } // число: ~5 мин при 60 Гц
+      run = f === last + 1 ? run + 1 : 1; last = f;
+      px = t.render().px;
+      for (let i = 0; i < ok.length; i++) if (px[i] !== a[i]) ok[i] = 0;
+    }
+    const s = t.res.image('data/8/select.raw');
+    return { w: first.width, px: Array.from(px), ok: Array.from(ok), sel: { w: s.width, h: s.height, k: Array.from(s.pixels), pal: Array.from(s.pal) } };
+  }, k);
+  return { ...r, ok: Uint8Array.from(r.ok) };
 }
 const SEL_OFF = { x: 12, y: 24 }; // число: cMan::Paint — select.raw в центр − (0xc, 0x18)
 const alfa = (d: number, s: number) => ((((d >> 11) + (s >> 11)) >> 1) << 11) | (((((d >> 5) & 63) + ((s >> 5) & 63)) >> 1) << 5) | (((d & 31) + (s & 31)) >> 1); // число: 565, (экран + источник) >> 1
@@ -123,14 +152,15 @@ for (const web of [false, true]) {
     const inWin = (o: { sx: number; sy: number }) => o.sx >= SEL_OFF.x && o.sx < l0.fw - SEL_OFF.x && o.sy >= 30 + SEL_OFF.y && o.sy < 560; // число: кружок целиком в окне карты
     const members = l0.members.filter(inWin);
     expect(members.length, 'члены отряда на экране').toBeGreaterThanOrEqual(3); // число: отряд A — 11 членов у командира
-    const before = await still(page);
+    const k = await animPeriod(page); // окно неподвижности — весь самый длинный цикл анимации на карте (у fb69-squad 22)
+    const before = await still(page, k);
     await page.locator('#screen').screenshot({ path: info.outputPath('before.png') });
     await clickPage(page, await framePt(page, l0.leader.sx, l0.leader.sy - 10)); // число: щелчок по фигуре (центр − 10, frames.py SELECT_MAN)
     await expect.poll(async () => (await look(page)).selected).toEqual([LEADER]);
-    const after = await still(page);
+    const after = await still(page, k);
     await page.locator('#screen').screenshot({ path: info.outputPath('leader.png') });
     const l1 = await look(page);
-    console.log(`до: ${JSON.stringify(l0.members)} после: ${JSON.stringify(l1.members)} камера ${JSON.stringify(l0.view)} → ${JSON.stringify(l1.view)} fw ${l1.fw} кадр ${after.w}`);
+    console.log(`до: ${JSON.stringify(l0.members)} после: ${JSON.stringify(l1.members)} камера ${JSON.stringify(l0.view)} → ${JSON.stringify(l1.view)} fw ${l1.fw} кадр ${after.w} окно ${k}`);
     const lead = ring(before, after, l0.leader.sx, l0.leader.sy);
     console.log(`командир ${LEADER}: ${JSON.stringify(lead)}`);
     expect(lead.full / lead.n).toBeGreaterThan(0.5); // свой кружок — сам цвет (кроме пикселей под фигурой)
@@ -143,7 +173,7 @@ for (const web of [false, true]) {
       dimAll += r.dim; changedAll += r.changed;
     }
     expect(dimAll, 'тусклых пикселей у членов отряда всего').toBeGreaterThan(40); // число: кольца членов — по 3…40 видимых пикс. (люди стоят тесно; node-двойник — tests/feedback-69-circles.test.ts)
-    expect(dimAll / changedAll, 'изменившееся в кольцах членов — полупрозрачно').toBeGreaterThan(0.85); // число: остальное — фигуры соседей, листающие кадры медленнее окна неподвижности
+    expect(dimAll / changedAll, 'изменившееся в кольцах членов — полупрозрачно').toBeGreaterThan(0.85); // число: доля с запасом; неподвижны за весь цикл — фигуры соседей отсеяны (still)
     // не-члены (свои одиночки и другие командиры) — ни тусклого, ни яркого кружка
     const marked = [l0.leader, ...l0.members];
     const apart = (o: { sx: number; sy: number }) => marked.every(m => Math.abs(m.sx - o.sx) >= 2 * SEL_OFF.x || Math.abs(m.sy - o.sy) >= 32); // число: рамки select.raw 24 × 32 не пересекаются
