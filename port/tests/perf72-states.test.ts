@@ -16,6 +16,12 @@
 // 📖 0x80a19be, ✅ запись эталона oracle/one кадр 165) — в бою толпы одиночка, сдавшийся в WalkToTarget (status 1), уходит в
 // охрану в том же кадре. Проверено: на дереве с откатом только этой строки frame.ts все perf72-crowd-* совпадают с прежней записью;
 // остальные 13 записей при пересъёмке не изменились (кадр вида — тот же). Переснято 2026-12-19 (этап 77) states-hashes.ts before.
+// Этап 77 (ord144, stages/77-commanders-stuck/out/research.md «blockWait / обход (ord144)»): «в лесу» +0xe8 и hideTime людям,
+// поставленным на карту при входе (combat/enter.ts appearForest, как cProvince::Appear 0x81d1a80 📖; ✅ запись эталона at137-1 —
+// радиус осмотра охраны в лесу 9, цены шага 18 по кадрам = эталону). Все 6 записей province/perf72-* изменились в JSON-половине
+// (живые поля inForest/hideTime стоящих в лесу) во всех точках; байты .tsg и кадр вида те же у calm-* и crowd-500/1000 во всех
+// точках, у crowd-2000 с точки 40 меняются байты .tsg (в бою 2000 людей охрана в лесу смотрит радиусом 3·обзор·40 % — иной ход
+// боя), кадр вида тот же. Остальные записи не изменились. Переснято 2026-12-19 (этап 77) states-hashes.ts before.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { menOf } from '../src/core/index.ts';
