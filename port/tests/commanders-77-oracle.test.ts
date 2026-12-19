@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGame, menOf, PROVINCE_FRAME_US, stepInPlace, type GameState, type Man } from '../src/core/index.ts';
-import { liveOf, MODE } from '../src/combat/live.ts';
+import { fightOf, liveOf, MODE, provLive } from '../src/combat/live.ts';
 import { groupTargets } from '../src/app/combat-orders.ts';
 import { workDir } from './lib/data.ts';
 import { selap } from './lib/economy.ts';
@@ -26,8 +26,8 @@ const CELLS = JSON.parse(readFileSync(new URL('./data/commanders-77-cells.json',
 const SAVE = join(workDir(), 'human-saves/save07.tsg');
 const PROV = 35, COMM = 760; // число: провинция атаки и командир сохранения человека (research-oracle.md)
 
-async function scene(name: RunName, until: number) {
-  const run = CELLS[name];
+async function scene(name: RunName | Pick<Cells, 'orderExec' | 'sel' | 'target'>, until: number, onFrame?: (s: GameState) => void) {
+  const run = typeof name === 'string' ? CELLS[name] : name;
   const s: GameState = loadGame(new Uint8Array(readFileSync(SAVE)));
   const world = await playWorld(s, [PROV]);
   const mods = playMods();
@@ -50,6 +50,7 @@ async function scene(name: RunName, until: number) {
     step();
     trace.push({ f: frames(), at: new Map(squad.map(m => [m.index, [m.x, m.y, liveOf(m).rt.mode, liveOf(m).rt.status]])) });
     cells.set(frames(), new Map(own.map(m => [m.index, `${m.x},${m.y}`])));
+    onFrame?.(s);
   }
   return { c, squad, trace, cells };
 }
@@ -73,16 +74,15 @@ function compareCells(run: Cells, cells: Map<number, Map<number, string>>, last 
 }
 const firstStep = (rows: { f: number; x: number; y: number }[]) => rows.find(r => r.x !== rows[0].x || r.y !== rows[0].y)?.f ?? Infinity;
 const ORACLE_STEP: Record<RunName, number> = { one: 145, early: 192, box: 186, ord144: 148 }; // число: первый шаг 760 у эталона (дайджест squad)
-/** До какого кадра клетки сверяются кадр в кадр. ord144: с кадра 324 порт расходится с эталоном у 17 людей (390 клеток из ~61 000) —
- *  известная находка, не починена: подчинённый 1679, упёршийся в своего (blockWait дошёл до 20 на кадре 312), у эталона в том же кадре
- *  сбрасывает путь и blockWait и дальше раз в 3 кадра перезапрашивает путь, у порта сброс на кадр позже и blockWait 20 ещё 2 кадра,
- *  с кадра 318 порт снова считает blockWait; стоящий за ним 1608 у порта уходит в обход на кадре 318, у эталона — на 334
- *  (stages/77-commanders-stuck/out/research-oracle.md, «ord144»). Первый шаг 760 — кадр в кадр. */
-const CELLS_UNTIL: Partial<Record<RunName, number>> = { ord144: 323 }; // число: последний совпадающий кадр ord144
+/** До какого кадра клетки сверяются кадр в кадр (нет — до конца записи). ord144 сверялся до 323: с кадра 324 расходились 17 людей —
+ *  у порта на кадре 310 очередь путей не обслужилась (осмотр шага 18 cProvince::Do съел квоту 40000: охрана в лесу от входа
+ *  смотрела радиусом 24, а не 9 — +0xe8 «в лесу» ставил только шаг, не cProvince::Appear 0x81d1a80). Починено (этап 77,
+ *  combat/enter.ts appearForest; запись эталона at137-1: цены шага 18 по кадрам = порту) — до конца записи. */
+const CELLS_UNTIL: Partial<Record<RunName, number>> = {};
 
 describe.skipIf(!existsSync(SAVE))('замечание 47: командир с отрядом при атаке — против эталона (save07 → 35)', () => {
   for (const name of ['one', 'early', 'box', 'ord144'] as const) {
-    it(`${name}: клетки всех 176 людей игрока — кадр в кадр до конца записи (ord144 — до кадра 323, CELLS_UNTIL); первый шаг 760 — в кадр эталона`, async () => {
+    it(`${name}: клетки всех 176 людей игрока — кадр в кадр до конца записи; первый шаг 760 — в кадр эталона`, async () => {
       const run = CELLS[name];
       const { trace, cells } = await scene(name, run.lastFrame + 1);
       const r = compareCells(run, cells, CELLS_UNTIL[name]);
@@ -96,6 +96,35 @@ describe.skipIf(!existsSync(SAVE))('замечание 47: командир с �
       expect(oStep).toBe(ORACLE_STEP[name]);
     }, 120_000);
   }
+
+  // Шаг 18 cProvince::Do: кто первым (осмотр/пути) и квота 40000 — по ценам прошлого кадра; цена осмотра охраны — от радиуса
+  // (3·обзор, в лесу обзор ·40 %). Охрана, стоящая в лесу от входа, у порта смотрела радиусом 24 вместо 9: +0xe8 «в лесу» ставил
+  // только шаг, не cProvince::Appear 0x81d1a80 (cProvince.c 23994) — сумма осмотра на кадре 310 ord144 перевалила за 40000, очередь
+  // путей пропустила кадр, и с 324 разошлись 17 людей. Запись at137-1 (oracle77.py, поля rsp/lsp — DAT_0865aa84/88, очередь и
+  // запросы осмотра): цены по кадрам = порту (combat/enter.ts appearForest).
+  it('at137-1: цены шага 18 (осмотр DAT_0865aa88, пути DAT_0865aa84) по кадрам = эталону; охрана в лесу смотрит радиусом 9', async () => {
+    const R = JSON.parse(readFileSync(new URL('./data/commanders-77-step18.json', import.meta.url), 'utf8')) as
+      { orderExec: number; target: [number, number]; lastFrame: number; steps: [number, number, number][]; radius48: Record<string, number> };
+    const port = new Map<number, [number, number]>();
+    const radius: Record<string, number> = {};
+    await scene({ orderExec: R.orderExec, sel: null, target: R.target }, R.lastFrame, st => {
+      const p = st.save.game.realm.provinces.items[PROV], f = (st.screen as { frames: number }).frames, pc = provLive(p);
+      port.set(f, [pc.lookSpent ?? 0, pc.routeSpent ?? 0]);
+      if (f === 48) for (const m of menOf(p.men[0]!)) if (String(m.index) in R.radius48) radius[String(m.index)] = fightOf(m).look.radius; // число: кадр записи радиусов
+    });
+    expect(radius).toEqual(R.radius48);
+    const bad: string[] = [];
+    let midTick = 0;
+    for (const [f, look, route] of R.steps) {
+      const v = port.get(f);
+      if (!v || (v[0] === look && v[1] === route)) continue;
+      const prev = port.get(f - 1); // снято посреди такта (до шага 18): у эталона — цены прошлого кадра
+      if (prev && prev[0] === look && prev[1] === route) { midTick++; continue; }
+      bad.push(`${f}: порт ${v}, эталон ${look},${route}`);
+    }
+    expect(bad).toEqual([]);
+    expect(midTick).toBeLessThanOrEqual(2); // число: кадры 10 и 157 записи
+  }, 120_000);
 
   it('one: 760 до шага — mode/status кадр в кадр; без охраны доходит до цели', async () => {
     const run = REC.one;
