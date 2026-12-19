@@ -360,17 +360,23 @@ export function attackPerson(c: MoveCtx, m: Man): void {
   const lv = liveOf(m), rt = lv.rt, ft = fightOf(m);
   const t = attackTargetOf(c, m);
   if (!t || t.building || !isAlive(t) || !hostile(c, m, t)) { goToWork(c, m); return; }
-  if (!isShooter(m) && !isMelee(m) && !isFormationLeader(m)) { goToWork(c, m); return; }
+  // не стрелок и не боец ближнего боя — дальше только строевой командир командирской касты С подчинёнными (vtable +0x98,
+  // FUN_080acb10, +0x10 не пуст — 0x80a20ed…0x80a211d), иначе Man_GoToWork 📖 (этап 77: «с подчинёнными» не проверялось)
+  if (!isShooter(m) && !isMelee(m) && !(isFormationLeader(m) && (groupOf(c, m)?.members.length ?? 0) > 0)) { goToWork(c, m); return; }
   switch (rt.status) {
-    case FST.attack:
-      if (isMelee(m) && adjacent(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = FST.ready; return; }
-      if (isShooter(m) && inShotRange(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = FST.aim; return; }
+    case FST.attack: {
+      // строевой командир командирской касты с подчинёнными — без проверок «рядом» / «в дальности» сразу к осмотру, vslot17 и
+      // погоне (0x80a2142 → LAB_080a22c8 📖): свой удар у него — Man_AttackInFormation (vslot17), не ветка AttackPerson
+      const team = isFormationLeader(m) && (groupOf(c, m)?.members.length ?? 0) > 0;
+      if (!team && isMelee(m) && adjacent(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = FST.ready; return; }
+      if (!team && isShooter(m) && inShotRange(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = FST.aim; return; }
       if (takeReady(m) && foundOf(m, i => byIdx(c, i)) === t) { ft.targetX = t.x; ft.targetY = t.y; }
       postFollowLook(provLive(c.p), m, t, LOOK_DELAY);
       // строевой командир с подчинёнными: vslot17 (0x80a2411) вернул «есть назначения» — не догоняет
-      if (isFormationLeader(m) && groupOf(c, m)?.members.length && formationAttack(c, m)) return;
+      if (team && formationAttack(c, m)) return;
       chase(c, m, ft.targetX, ft.targetY);
       return;
+    }
     case FST.ready:
       if (rt.cooldown) return;
       if (adjacent(c, m, t) && facing(m, t)) { rt.status = FST.hit; setDoing(c, m, DOING_HIT); return; }
