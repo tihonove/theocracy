@@ -13,12 +13,13 @@
 import type { Building, GameState, Man, ProvinceTerrain, RngState, SimContext } from '../core/index.ts';
 import { rngNext, rndScaled, subcellBits } from '../core/index.ts';
 import { combatEnter, moveCtx } from './frame.ts';
-import { freeCell, gridFor, inMap, inMen, manAt, manToMapCell, mapCellCenter, mapIndex, NO_POS, passable, removeFromGrid, step, type Cell, type MenGrid } from './grid.ts';
+import { CELL_FOREST, freeCell, gridFor, mapByteAt, menOfFrame, onMap, inMap, inMen, manAt, manToMapCell, mapCellCenter, mapIndex, NO_POS, passable, removeFromGrid, step, type Cell, type MenGrid } from './grid.ts';
 import { kill } from './squad.ts';
+import { isAlive, setInForest } from './fighter.ts';
 import { isFighter } from './formulas.ts';
 import { takeItem } from './pickup.ts';
 import { fighterFor } from './move.ts';
-import { MODE, STATUS, provLive } from './live.ts';
+import { MODE, STATUS, liveOf, provLive } from './live.ts';
 import type { MoveCtx } from './move.ts';
 import { CMD } from './orders.ts';
 import { isExitBuilding } from './stay.ts';
@@ -71,6 +72,22 @@ export function radarRng(t: ProvinceTerrain, rng: RngState): void {
   for (let i = 0; i < n; i++) rngNext(rng);
 }
 
+/** cProvince::Appear (vslot32 0x81d1a80, cProvince.c 23994) у людей, поставленных на карту при входе (Man_PlaceOnMap, места
+ *  входа, люди без места): «в лесу» +0xe8 := байт [0] клетки карты == 3; в лесу при hideTime 0 (не каста 5) — hideTime := 1 📖.
+ *  Порт ставил +0xe8 только шагом (Step), и стоящие в лесу от входа видели полным обзором (Man_UpdateVision: в лесу
+ *  ·VRADIUS_PERCENT_IN_FOREST) — у охраны осмотр радиуса 3·8 = 24 вместо 3·3 = 9; цена шага 18 (осмотр) выше, и очередь путей
+ *  пропускала кадр, ✅ запись эталона at137-1 (этап 77, ord144: 5073, 4426, 4215, 4588, 3552 в строке 177 — радиус 9). Зовётся в
+ *  конце входа (radarPrep, после placeVoidMen и placeEntryMen): до первого кадра +0xe8 никто не читает. */
+export function appearForest(s: GameState, province: number, t: ProvinceTerrain): void {
+  const p = s.save.game.realm.provinces.items[province];
+  if (!p) return;
+  const map = { W: t.w, H: t.h, map: t.flags };
+  for (const { man } of menOfFrame(p)) {
+    if (!onMap(man) || !isAlive(man)) continue;
+    setInForest({ man, rt: liveOf(man).rt, leader: null, members: [] }, mapByteAt(map, man.x, man.y) === CELL_FOREST);
+  }
+}
+
 /** Шов CombatModule: вход в провинцию по шагам ядра. */
 export const enterHooks = {
   shellEnter: (_s: GameState, _p: number, ctx: SimContext): void => shellEnterRng(ctx.rng),
@@ -81,7 +98,10 @@ export const enterHooks = {
     const t = ctx.terrain?.(p);
     if (t) mapPrepRng(t, ctx.rng);
   },
-  radarPrep: (_s: GameState, p: number, ctx: SimContext): void => { const t = ctx.terrain?.(p); if (t) radarRng(t, ctx.rng); },
+  radarPrep: (s: GameState, p: number, ctx: SimContext): void => {
+    const t = ctx.terrain?.(p);
+    if (t) { appearForest(s, p, t); radarRng(t, ctx.rng); }
+  },
   provinceLeave: (s: GameState, p: number, ctx: SimContext): void => { emuModeAll(s, p, ctx); const pv = s.save.game.realm.provinces.items[p]; if (pv) manSetsClear(pv); }, // cProvince::vslot2: наборы пусты
 };
 
