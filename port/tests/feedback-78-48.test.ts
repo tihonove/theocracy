@@ -5,7 +5,7 @@
 // (таблица работ; она же шлёт 0x803 — подключить/снять ползунок k по cJob +0x10), при закрытии — снова (стр. 4227–4231) 📖.
 import { describe, expect, it } from 'vitest';
 import { resolveModules, stepInPlace, type Command, type GameState } from '../src/core/index.ts';
-import { C, R } from '../src/economy/index.ts';
+import { C, R, canDemolish, isBuildingForJob } from '../src/economy/index.ts';
 import { REGISTRY } from '../src/registry.ts';
 import { panelCommand } from '../src/app/economy-panels.ts';
 import { first, hall, hallIndex, selap, start, typeId } from './lib/economy.ts';
@@ -49,6 +49,18 @@ describe('замечание 48: ползунок строителей в Provin
     for (const b of hall(s).buildings) if (b.underConstruction) { b.underConstruction = 0; b.needLeft.fill(0); }
     run(s, { type: 'provinceInfo', tribe: 0, province: i });
     expect(enabled(s)).not.toContain(JOB_BUILD);
+  });
+  it('снос всех построек работы (дерево, 2) в провинции: при открытии Province Info строки работы 2 нет — та же причина и починка', () => {
+    const { s, i } = scene('governor-first');
+    run(s, { type: 'provinceInfo', tribe: 0, province: i });
+    expect(enabled(s)).toContain(R.wood);
+    const wood = hall(s).buildings.filter(b => isBuildingForJob(R.wood, b));
+    expect(wood.length).toBeGreaterThan(0);
+    expect(wood.every(canDemolish)).toBe(true);
+    run(s, ...wood.map(b => ({ type: 'demolish', tribe: 0, province: i, building: b.index }) as Command));
+    expect(enabled(s)).toContain(R.wood); // до открытия — прежнее
+    run(s, { type: 'provinceInfo', tribe: 0, province: i });
+    expect(enabled(s)).not.toContain(R.wood);
   });
   it('без наместника открытие Province Info Job не трогает', () => {
     const s = start(), i = hallIndex(s);
