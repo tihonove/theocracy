@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { CASTES, IS_LEADER_CASTE, type Man } from '../src/core/index.ts';
 import { CMD, gridFor, liveOf, manProcess, MODE, moveCtx, requestRoute, RS, STATUS, step } from '../src/combat/index.ts';
-import { loadGame, menOf, PROVINCE_FRAME_US, stepInPlace } from '../src/core/index.ts';
+import { loadGame, menOf, PROVINCE_FRAME_US, readSave, saveGame, stepInPlace, writeSave } from '../src/core/index.ts';
 import { C77_LEADER, c77Entry } from '../states/built/commanders-77.ts';
 import { gameFile } from './lib/data.ts';
 import { selap } from './lib/economy.ts';
@@ -100,5 +100,33 @@ describe('замечание 47: built/c77-entry — отряд из точки 
     for (let k = 1; k <= 300 && moved < 0; k++) { step1(); expect(liveOf(c).rt.mode).not.toBe(MODE.guard); if (c.x !== x0 || c.y !== y0) moved = k; } // число: кадров
     expect(moved).toBeGreaterThan(0);
     expect(moved).toBeLessThan(60); // число: кадров — в Node ~30 (ждёт, пока свои разойдутся)
+  }, 60_000);
+});
+
+// Критерий 5: тот же ввод — то же состояние; формат сохранений не сломан (состояние после правок этапа 77 — вход точки входа,
+// приказ строевому командиру в кольце своих, ожидание и шаг — пишется и читается без потерь).
+describe('замечание 47: built/c77-entry — воспроизводимость и сохранение', () => {
+  const run = async () => {
+    const s = c77Entry(loadGame(gameFile('data/campaign/init.dat')));
+    const world = await playWorld(s, [25]);
+    const mods = playMods();
+    const st = (commands: object[] = [], dt = PROVINCE_FRAME_US) => stepInPlace(s, { dtUs: dt, commands: commands as never }, mods, selap(), world);
+    st([{ type: 'enterProvince', province: 25 }], 0); // число: своя провинция 25
+    for (let k = 0; k < 5; k++) st(); // число: кадров до приказа
+    const c = menOf(s.save.game.realm.provinces.items[25].men[0]).find(m => m.index === C77_LEADER)!;
+    st([{ type: 'manSelect', tribe: 0, province: 25, men: [C77_LEADER] }, { type: 'manMove', tribe: 0, province: 25, men: [C77_LEADER], x: c.x + 6, y: c.y + 30 }], 0);
+    const trace: string[] = [];
+    for (let k = 0; k < 60; k++) { st(); trace.push(`${c.x},${c.y},${liveOf(c).rt.mode},${liveOf(c).rt.status}`); } // число: кадров — шаг ~30
+    return { s, trace };
+  };
+  it('два прогона — одни и те же клетки и байты сохранения; saveGame → loadGame → saveGame без потерь', async () => {
+    const a = await run(), b = await run();
+    expect(a.trace).toEqual(b.trace);
+    const bytes = saveGame(a.s);
+    expect(bytes).toEqual(saveGame(b.s));
+    expect(writeSave(readSave(bytes))).toEqual(bytes);
+    // loadGame повторяет шаг загрузки оригинала (порядок членов отрядов, период 2 — lab-catalog.test.ts): два цикла — исходное
+    expect(saveGame(loadGame(saveGame(loadGame(bytes))))).toEqual(bytes);
+    expect(a.trace.some(t => t !== a.trace[0])).toBe(true); // командир сдвинулся
   }, 60_000);
 });

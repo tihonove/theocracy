@@ -279,7 +279,10 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
         // vslot13 осмотр — только не у строевого командира с подчинёнными (0x80a1940…0x80a1986: у него vslot17 и шаг, без
         // осмотра) 📖, ✅ трасса c2/B1 этапа 26 (Comm1 с отрядом идёт без запроса осмотра: тип 10)
         if (!team && !mv.cmdFlag) lookAround(c, m); // 0x80a19a8: и после Man_GoToWork (дошёл) — vslot13 идёт ✅ B4 @96
-        if (rt.mode === MODE.move && rt.status === STATUS.walk && c.hooks.needGuard?.(m) && mv.unk17f === 0 && mv.cmdFlag) { // «застрял» — в охрану, цель-точка сохраняется
+        // 0x80a19be: проверка идёт после WalkToTarget без повторной проверки status — и когда WalkToTarget только что сдался
+        // (status 1, «упёрся»): ✅ эталон oracle/one кадр 165 — у 760 +0x17f = 0 и status 1 в том же кадре, приказ заново
+        // (подчинённым MoveTo с +0x17f = 20 в кадре 165); порт с проверкой status 0 опаздывал (этап 77)
+        if (rt.mode === MODE.move && c.hooks.needGuard?.(m) && mv.unk17f === 0 && mv.cmdFlag) { // «застрял» — в охрану, цель-точка сохраняется
           // строевой командир (vtable +0x98) — не в охрану, а приказ заново: FUN_080a85d0(this, цель, флаг, без рекурсии)
           // 0x80a19ef → LAB_080a522c 📖; ✅ эталон oracle/one (этап 77, замечание 47): у 760, зажатого своими, +0x17f доходит
           // до 0 (кадры 165, 186) — userCmd 1, следующий кадр MoveTo (+0x17f = 20, +0x1a6 = 0), охраны нет
