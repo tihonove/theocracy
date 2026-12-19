@@ -220,3 +220,64 @@
    `work/76-pyramid-priest/` и записать итоговые строки в журнал. (Красные прошлого прогона — не от этапа 76 и на 06cb3e4a зелёные.)
 2. (мелочь, не блокирует) `out/differences.md` — строка о замечании 46; поправить комментарий `promote-46-game.spec.ts:72`;
    имя манифеста в `research.md` §6.
+
+---
+
+# Заход 2
+
+Дата 2026-12-19. HEAD `e02c0976` (ветка `stage/76-pyramid-priest`, рабочее дерево чистое). Свежий контекст; код не правил.
+
+## Что запускал сам (на e02c0976)
+- `cd port && npx tsc --noEmit` — код выхода 0.
+- `npm run check:ci -- --maxWorkers=2` — код выхода 0, **Tests 957 passed | 150 skipped (1107)**.
+- `npx vitest run --maxWorkers=2 tests/pyramid-priest-76*.test.ts tests/promote-46*.test.ts tests/lab-catalog.test.ts
+  tests/perf72-states.test.ts tests/late-*.test.ts` — **Test Files 13 passed (13), Tests 1219 passed (1219)**, 350 с.
+- Полный `npm run check` заново не запускал (по заданию); проверял лог.
+
+## 4.11 `npm run check` (2 воркера) зелёный, покрытие не ниже порога ✅
+Лог: `~/workspace/theocracy/work/76-pyramid-priest/check-full4.log` (изменён 19:35:44).
+- **Дерево.** Лог начинается `[17:59:39] эталон занят …`, блокировка получена в 18:01:31, `Start at 18:01:36`;
+  `git reflog`: `e02c0976 HEAD@{2026-12-19 17:59:37}: merge main` — следующего движения HEAD нет (HEAD сейчас тот же).
+  Значит, прогон шёл на e02c0976 = текущий HEAD; `git status` чистый. Команда в логе:
+  `tsc && vitest run --coverage --maxWorkers=2` (`npm run check -- --maxWorkers=2`), каталог `…/76-pyramid-priest/port`.
+- **Итог:** `Test Files 541 passed | 1 skipped (542)`, `Tests 10904 passed | 4 skipped (10908)`, `Duration 5648.40s`.
+  Строк `FAIL`/`failed` нет.
+- **Покрытие:** таблица напечатана (`Coverage report from v8`, сводка Lines 99.04 % (28516/28790)). Пороги (`port/vitest.config.ts`
+  стр. 40) — `lines: 90` на шаблон каждого каталога модулей симуляции/звука, platform, lab, модулей этапа 6 и их подкаталогов,
+  плюс файлы own15/own67 и `tests/playthrough/lib`. По таблице строки каталогов: ai 99.83, ai/tactics 99.83, combat 97.74,
+  core 99.9, core/save 99.71, economy 99.08, magic 98.06, magic/spells 99.74, missions 100, missions/descr 99.08, realm 98.14,
+  sound 99.82, platform 99.47, platform/cloud 100, platform/node 97.63, platform/video 98.6, lab 99.74, lab/node 97.61,
+  app 99.06, app/missions 99.28, app/panels 98.62, view 100 (подкаталоги 98.26–100), playthrough/lib 97.19;
+  `economy-panels.ts` 100, `economy-values.ts` 100. Ниже 90 % — только отдельные файлы внутри каталогов (save-download.ts 72.72,
+  sun6.ts 88.88, model.ts 87.67), порог на них не ставится (шаблон каталога считается суммарно). Строк `ERROR: Coverage …
+  does not meet threshold` / `npm ERR` в логе нет; лог заканчивается таблицей покрытия.
+  Файлы этапа: `economy/priests.ts` 100, `magic/pyramid.ts` 100, `chpriest.ts` 100 (строки).
+- **Соответствие дереву:** мои выборочные прогоны на том же HEAD (выше) зелёные — согласуется с логом.
+- Код выхода npm в логе явно не записан; вывод его заменяет: все тесты прошли, ошибок порогов нет — vitest в этом случае
+  выходит с 0.
+
+## Три мелких замечания захода 1
+1. `out/differences.md` — добавлен раздел «Замечание 46» (правка в сторону оригинала, отличий веб-режима нет) — **исправлено**.
+2. `port/tests/e2e/promote-46-game.spec.ts:72` — ❓ заменён на «✅ (запись эталона P1, этап 76 out/research-commander.md)» —
+   **исправлено**.
+3. `out/research.md` §6 — имя манифеста `out/manifest-oracle-pyramid.sha256`; файл существует в `out/` — **исправлено**.
+
+## Правки после захода 1 (`06cb3e4a..HEAD`)
+- Этап 76 сам: a2ef066b — только три правки выше (комментарий e2e, differences, research) и `validation.md`; 040b51ff — журнал
+  `STAGE.md`. Кода и тестов этап не менял.
+- Из main (этап 77): `port/src/combat/enter.ts` («в лесу» при входе), тесты `b41-missions`, `combat-appear-forest`,
+  `commanders-77-oracle`, `late-missions`, `late-spain`, `perf72-states`, `r51-frame`, данные `commanders-77-step18.json`,
+  `perf72-before.json`. Всё это покрыто полным check-full4 (зелёный). Этап 78 в ветку не влит.
+- Замечание: `main` ушёл вперёд (cbc15062, этап 78 — замечания 48–49: info.ts, economy/commands.ts, web-mode.ts и др.).
+  `git merge-tree HEAD main` — конфликтов нет. Перед слиянием в main стоит влить main и прогнать `check:ci` (не блокирует вердикт).
+
+## Итог с учётом захода 1
+| критерий | вердикт |
+|---|---|
+| 1, 2, 3, 3а | ✅ (заход 1) |
+| 4.1–4.10 | ✅ (заход 1) |
+| 4.11 `npm run check` зелёный, покрытие | ✅ (заход 2, check-full4.log на e02c0976) |
+| 4.12 Документы | ✅ (мелочи исправлены) |
+| Обязательные 1–6 | ✅ ×6 |
+
+**16 из 16 ✅, ⚠️ нет, ❌ нет.**
