@@ -111,9 +111,14 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
       // шедшими (doing 1). Без этого шедший в .tsg (скорость +0x166 = 0) навсегда «в шаге»: логика cMan::Process не доходит
       // (ворота конца анимации), подчинённые стоят в Rest 0xd, войско у входа не разбирается. Где именно оригинал зовёт SetDoing(0)
       // для людей точки входа — в декомпиляте не найдено ❓ (как Man_PlaceOnMap у прочих людей — combatEnter, frame.ts)
-      if (m.cur[0] > 0 && m.doing !== DOING.dying && m.doing !== DOING.ghost && m.doing !== DOING.stand) {
+      // Кадр анимации — 0 у всех (и у стоявших): ✅ oracle/one кадр 5 — у 176 из 176 кадр 5, а порт без сброса давал стоявшим
+      // подчинённым 4 (старый кадр доходил до конца на кадре 1 — ворота Rest 0xd «(номер + кадр) & 3» открывались у всех сразу,
+      // а у эталона подчинённые выходят из 0xd по фазе номера: номер & 3 = 0 — 0xf на кадре 6, прочие — к 5)
+      if (m.cur[0] > 0 && m.doing !== DOING.dying && m.doing !== DOING.ghost) {
+        const mv = liveOf(m).mv;
         m.doing = DOING.stand;
-        liveOf(m).mv.endFrame = animOf(m, DOING.stand)?.n ?? liveOf(m).mv.endFrame;
+        mv.endFrame = animOf(m, DOING.stand)?.n ?? mv.endFrame;
+        mv.frame = 0;
       }
       g.byIndex.set(m.index, m);
       occupy(m);

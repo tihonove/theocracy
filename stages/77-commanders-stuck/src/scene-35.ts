@@ -2,6 +2,7 @@
 // трасса 760 и отряда против out/oracle/<прогон>.json.  node --import ./alias.ts scene-35.ts one|early [до кадра]
 import { readFileSync } from 'node:fs';
 import { liveOf } from '../../../port/src/combat/live.ts';
+import { groupTargets } from '../../../port/src/app/combat-orders.ts';
 import { menIn, open, HUMAN } from './probe-home.ts';
 const [run = 'one', last = '372'] = process.argv.slice(2);
 const O = JSON.parse(readFileSync(new URL(`../out/oracle/${run}.json`, import.meta.url), 'utf8'));
@@ -17,10 +18,12 @@ let posDiff = 0, n = 0; const firstStep: Record<string, number> = {};
 const x0 = c.x, y0 = c.y; let stepP = -1, stepO = -1;
 for (const r of O.squad['760']) if (stepO < 0 && (r[1] !== x0 || r[2] !== y0)) stepO = r[0];
 while (fr() < Number(last)) {
-  if (fr() === O.orderFrame - 1) {
+  if (fr() === Number(process.env.ORDER ?? O.orderFrame) - 1) {
     const men: number[] = O.sel ?? [760];
     runner.send({ type: 'manSelect', tribe: 0, province: 35, men });
-    runner.send({ type: 'manMove', tribe: 0, province: 35, men, x: O.target[0], y: O.target[1] });
+    const all = menIn(state, 35, 0), ms = men.map(i => all.find(m => m.index === i)!); // групповой — как ввод (FUN_081c0fb0)
+    const t = ms.length > 1 ? groupTargets(ms, { x: O.target[0], y: O.target[1] }) : new Map([[760, { x: O.target[0], y: O.target[1] }]]);
+    for (const m of ms) runner.send({ type: 'manMove', tribe: 0, province: 35, men: [m.index], x: t.get(m.index)!.x, y: t.get(m.index)!.y });
   }
   runner.stepBy(83333);
   const f = fr();
