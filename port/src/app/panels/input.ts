@@ -15,7 +15,7 @@ import { BUILDING_TYPES, type Command } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
 import { SCREEN_W } from '../../view/frame.ts';
 import {
-  BUILD_HOTKEY, jobKnobAt, jobKnobBound, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
+  BUILD_HOTKEY, infoDragTo, infoListAt, infoThumbAt, infoWheel, INFO_SCROLL_IDLE, type InfoScroll, jobKnobAt, jobKnobBound, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
   sidePanelOf, sideToggle, selectedBuilding, bldMenEntries, bldMenNextPage, trashCommands, trashStep, type PanelCtx, type PanelUi, type SidePanels, type SideState,
 } from '../../view/panels/index.ts';
 import { jobLockAt, jobLockIdle, type JobLockUi } from './job-lock.ts';
@@ -75,6 +75,11 @@ export interface PanelsState {
   menSlider?: MenSlider;
   /** Province Info: значения Trash по работам (cVOValueBox окон строк; этап 16, В2) — живут, пока окно открыто. */
   trash?: number[] | null;
+  /** Province Info: прокрутка списков построек и людей (этап 78, замечание 49; view info.ts) — живёт, пока окно открыто
+   *  (FUN_0807b7e0 строит списки заново: значение 0, бегунок вверху). */
+  infoScroll?: InfoScroll | null;
+  /** Province Info: взятый бегунок списка (cVODragBox +0x89) — список и точка взятия (+0x8e). Нет — не тянут. */
+  infoDrag?: { list: number; grab: number } | null;
 }
 
 export { menSliderInput, menSliderStep, type MenSlider } from './men-slider.ts';
@@ -88,7 +93,7 @@ export function panelUi(p: PanelsState, sel: { selectedMen: readonly number[]; s
     pressed: p.placing !== null && !p.gridReleased ? [`build-${p.placing}`] : [], ...(p.bldMenPage !== undefined && p.bldMenPage !== null ? { bldMenPage: p.bldMenPage } : {}),
     ...(p.jobLock?.shown.length ? { jobLocked: p.jobLock.shown } : {}),
     menScroll: { value: p.menSlider?.value ?? MEN_ENTRY_VALUE, thumb: p.menSlider?.thumb ?? 0 }, // этап 38: прокрутка блока значков
-    ...(p.trash ? { trash: p.trash } : {}) };
+    ...(p.trash ? { trash: p.trash } : {}), ...(p.infoScroll ? { infoScroll: p.infoScroll } : {}) };
 }
 
 /** Кнопки панелей для ввода: Province Info (весь экран) или открытый ребёнок боковой панели. `off` — сдвиг боковой панели
@@ -144,7 +149,7 @@ export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: 
   const t = trashStep(c, a.ui, s.trash, n); // Trash ± — только окно (cVOValueBox::Notify; разгон — шаг n)
   if (t) return { state: { ...s, trash: t }, commands: [] };
   if (a.ui === 'info-close') { // окно работ — локальный объект Province Info; Trash — при закрытии (FUN_080853f0)
-    s = { ...s, info: false, jobLock: null, trash: null };
+    s = { ...s, info: false, jobLock: null, trash: null, infoScroll: null, infoDrag: null };
     return { state: s, commands: [...trashCommands(c, p.trash), ...(a.command ? [a.command] : [])] };
   }
   if (a.command?.type === 'setGovernor' && !a.command.on && s.jobLock) s = { ...s, jobLock: { ...s.jobLock, shown: [] } }; // 0x802: FUN_08084130
@@ -184,7 +189,7 @@ export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: 
 
 /** Кнопки верхней полосы, относящиеся к панелям (id prov-…). */
 export function topBarFired(p: PanelsState, id: string): PanelsState {
-  if (id === 'prov-info') return { ...p, info: true };
+  if (id === 'prov-info') return { ...p, info: true, infoScroll: null, infoDrag: null };
   if (id === 'prov-build') return { ...p, side: sideBuild(p.side), placing: null, choosing: false, placingCaste: null, gridReleased: false };
   if (id === 'prov-sator') return { ...p, placing: p.placing === TENT ? null : TENT }; // лагерь (этап 20): 0xc5 — переключатель
   if (id === 'prov-sp') return { ...p, side: sideToggle(p.side) };
@@ -194,7 +199,7 @@ export function topBarFired(p: PanelsState, id: string): PanelsState {
 /** Клавиша i (FUN_081e2330 case 0x14 → FUN_0807b7e0). Province Info открыт — клавиши провинции молчат ❓. */
 export function panelKey(p: PanelsState, code: number): PanelsState {
   if (p.info) return p;
-  if (code === INFO_HOTKEY) return { ...p, info: true };
+  if (code === INFO_HOTKEY) return { ...p, info: true, infoScroll: null, infoDrag: null };
   return p; // b и пробел — горячие клавиши самих кнопок build / sp (cVOAButton +0xbc) → topBarFired
 }
 
@@ -257,4 +262,30 @@ export function jobSliderInput(p: PanelsState, c: PanelCtx, e: InputEvent): { st
   const pct = jobSliderPercent(jobKnobBound(e.x - JOB_WIN.x - d.grab, w), w);
   if (pct === d.act) return { state: p, commands: [] };
   return { state: { ...p, jobDrag: { ...d, act: pct } }, commands: [send(d.job, pct)] };
+}
+
+/** Этап 78, замечание 49: бегунки списков построек и людей Province Info (cVODragBox::Process libmvos 0x97ed0 — view info.ts):
+ *  левая нажата в бегунке — взят; движение взятого — бегунок и значение (область списка в y = −значение); левая отпущена — не
+ *  взят. Щелчок по дорожке и клавиши — ничего (у оригинала так же). Под окном Storage Limit — ничего. */
+export function infoScrollInput(p: PanelsState, c: PanelCtx, e: InputEvent): PanelsState {
+  if (!p.info || p.storage) return p.infoDrag ? { ...p, infoDrag: null } : p;
+  const sc = p.infoScroll ?? INFO_SCROLL_IDLE;
+  if (e.kind === 'down' && e.button === LEFT) { const g = infoThumbAt(c, sc, e.x, e.y); return g ? { ...p, infoDrag: g } : p; }
+  const d = p.infoDrag;
+  if (!d) return p;
+  if (e.kind === 'up' && e.button === LEFT) return { ...p, infoDrag: null };
+  if (e.kind !== 'move') return p;
+  const n = infoDragTo(c, d.list, d.grab, e.y), was = sc[d.list]!;
+  if (n.value === was.value && n.thumb === was.thumb) return p;
+  return { ...p, infoScroll: d.list === 0 ? [n, sc[1]] : [sc[0], n] };
+}
+
+/** Этап 78, веб-режим (модификация; stages/78-feedback-16/out/differences-49.md): колесо над списком Province Info — сдвиг на
+ *  px пикс. (view infoWheel). Не над списком, окно закрыто, Storage Limit поверх, бегунок взят — null (колесо не забрано). */
+export function infoWheelInput(p: PanelsState, c: PanelCtx, x: number, y: number, px: number): PanelsState | null {
+  if (!p.info || p.storage || p.infoDrag) return null;
+  const i = infoListAt(c, x, y);
+  if (i === null) return null;
+  const sc = p.infoScroll ?? INFO_SCROLL_IDLE, n = infoWheel(c, sc[i]!, i, px);
+  return { ...p, infoScroll: i === 0 ? [n, sc[1]] : [sc[0], n] };
 }

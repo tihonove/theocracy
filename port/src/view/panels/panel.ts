@@ -58,6 +58,8 @@ export interface PanelUi {
   jobLocked?: readonly number[];
   /** Province Info: значения Trash по работам 0…8 (cVOValueBox +0x2c0 окна строки, +0x828; этап 16, В2). Нет — нули. */
   trash?: readonly number[];
+  /** Province Info: прокрутка списков построек и людей (этап 78, замечание 49; province/info.ts InfoScroll). Нет — вверху. */
+  infoScroll?: readonly [{ readonly value: number; readonly thumb: number }, { readonly value: number; readonly thumb: number }];
 }
 
 export const panelUiIdle = (): PanelUi => ({ selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 });

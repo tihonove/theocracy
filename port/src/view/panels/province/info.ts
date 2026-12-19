@@ -18,6 +18,13 @@
 //   полоса прокрутки (FUN_0808c640): cVOSlider (+2, +2; ширина scroll2 + 5, высота 0x8c) — cGD::Box плиткой scroll.raw с
 //     кольцом FrameAlpha 1 (0x40), внутри обратное кольцо (cVOSlider::vslot1 0x82cef60); бегунок cVODragBox (2, 2;
 //     квадрат ширина − 4) — Box плиткой scroll2.raw с кольцом 2 (Paint, +0x84 = 2); список вверху — бегунок вверху.
+//   прокрутка (этап 78, замечание 49; stages/78-feedback-16/out/research-49.md): только перетаскиванием бегунка — cVODragBox::Process
+//     (libmvos 0x97ed0): нажатие в бегунке — взят, точка взятия; движение взятого — y = указатель − точка взятия, Bound в
+//     границах (2, 2, ширина − 4, 0x88), GetYY = (y − 2)·0xffff / (0x88 − высота бегунка) & 0xffff, сообщение ползунку;
+//     отпускание — не взят. cVOSlider::Notify 0x82cea60: значение = YY·((высота области − 1) − (0x87 − 1)) / 0xffff (диапазон
+//     FUN_082cf1b0(0, высота области − 1), страница +0x88 = 0x87); бегунок за значением не ходит (+0x90 = 0). Изменилось —
+//     cVOScrollWindow::Notify 0x808d2f0: область (клиент) в y = −значение. Щелчок по дорожке, клавиши, колесо — ничего
+//     (cVOSlider::vslot2 — только звук; у cVOScrollArea vslot2 пуст; колёсико X-драйвер не передаёт — этап 38).
 // Не сделано (❓, out/assumptions.md): здоровье (FUN_08086cc0), cVOJobWindow, cVOStatisticPanel, cVOEducation,
 //   cVOFoodWindow3, cVOStorePanel, cVOBirthPanel, кнопка губернатора.
 
@@ -52,6 +59,55 @@ const ITEM_H = 0x26, ICON_DX = 10, COLS = 3; // число: cVOScrollItem — в
 const NO_SLOT = 0x3a; // число: FUN_0807f6c0 — default 0x3a (не показывать)
 /** Раскладка списков (этап 31, кусок Б — объекты подсказок info-help.ts): места FUN_0808c640, область, высота, элемент. */
 export const INFO_LIST_LAYOUT = { lists: LISTS, area: AREA, listH: LIST_H, itemH: ITEM_H, cols: COLS, noSlot: NO_SLOT, noManSlot: NO_MAN_SLOT } as const;
+
+/** Прокрутка списка Province Info (этап 78): значение ползунка cVOSlider (+0x84 — область сдвинута вверх на столько пикс.) и
+ *  y бегунка cVODragBox от верхней границы (+0x2c − 2). Списки: 0 — постройки, 1 — люди. */
+export interface InfoListScroll { readonly value: number; readonly thumb: number }
+export type InfoScroll = readonly [InfoListScroll, InfoListScroll];
+export const INFO_SCROLL_IDLE: InfoScroll = [{ value: 0, thumb: 0 }, { value: 0, thumb: 0 }]; // FUN_0808c640: значение 0, бегунок вверху
+const WINDOW_H = 0x96; // число: FUN_0808c640 — cVOScrollWindow (x, y, ширина, 0x96)
+const YY_MAX = 0xffff; // число: GetYY / cVOSlider::Notify — шкала 0…0xffff
+
+/** Геометрия ползунка списка i (абсолютно, экран Info в (0, 0)): дорожка, бегунок (ширина, высота), ход бегунка, наибольшее значение. */
+export function infoSliderGeom(c: PanelCtx, i: number): { x: number; y: number; kw: number; kh: number; travel: number; max: number } {
+  const l = LISTS[i]!, w = c.res.image(INFO_SCROLL).width + SLIDER.extraW;
+  const n = i === 0 ? infoBuildings(c).length : infoMen(c).length;
+  const kw = w - 2 * KNOB, bounds = SLIDER.h - 2 * KNOB, area = areaHeight(n); // число: 2 — кольца с обеих сторон (как paintScroll)
+  const kh = Math.min(bounds, Math.max(kw, Math.trunc((bounds * LIST_H) / area)));
+  return { x: l.x + SLIDER.dx, y: l.y + SLIDER.dy, kw, kh, travel: bounds - kh, max: Math.max(0, area - LIST_H) }; // число: (высота − 1) − (страница − 1)
+}
+
+/** Бегунок под точкой (cVODragBox::Process, sInput 4/0: IsInFocus) → список и точка взятия по y (+0x8e). */
+export function infoThumbAt(c: PanelCtx, sc: InfoScroll, x: number, y: number): { list: number; grab: number } | null {
+  for (let i = 0; i < LISTS.length; i++) {
+    const g = infoSliderGeom(c, i), kx = g.x + KNOB, ky = g.y + KNOB + sc[i]!.thumb;
+    if (x >= kx && x < kx + g.kw && y >= ky && y < ky + g.kh) return { list: i, grab: y - ky };
+  }
+  return null;
+}
+
+/** Движение взятого бегунка (cVODragBox::Process, sInput 1 → Bound → GetYY → cVOSlider::Notify): новое место бегунка и значение. */
+export function infoDragTo(c: PanelCtx, list: number, grab: number, y: number): InfoListScroll {
+  const g = infoSliderGeom(c, list);
+  const thumb = Math.min(g.travel, Math.max(0, y - grab - g.y - KNOB)); // Bound: (2, 2) … (2, 2 + 0x88 − высота)
+  const yy = g.travel === 0 ? 0 : Math.trunc((thumb * YY_MAX) / g.travel) & YY_MAX; // GetYY: границы = высота — 0
+  return { value: Math.trunc((yy * g.max) / YY_MAX), thumb };
+}
+
+/** Список под точкой (прямоугольник cVOScrollWindow: (x, y) FUN_0808c640, ширина — до правого края области, высота 0x96) или null. */
+export function infoListAt(c: PanelCtx, x: number, y: number): number | null {
+  const w = AREA.dx + c.res.image(INFO_ITEM_BG).width;
+  const i = LISTS.findIndex(l => x >= l.x && x < l.x + w && y >= l.y && y < l.y + WINDOW_H);
+  return i < 0 ? null : i;
+}
+
+/** Веб-режим (модификация, stages/78-feedback-16/out/differences-49.md): колесо — сдвиг списка на px пикс. в пределах
+ *  [0, наибольшее значение]; бегунок — на место, где перетаскивание дало бы это значение (обратное GetYY · Notify). */
+export function infoWheel(c: PanelCtx, sc: InfoListScroll, list: number, px: number): InfoListScroll {
+  const g = infoSliderGeom(c, list);
+  const value = Math.min(g.max, Math.max(0, sc.value + px));
+  return { value, thumb: g.max === 0 ? 0 : Math.round((value * g.travel) / g.max) };
+}
 
 export const INFO_BUTTONS = [
   { id: 'info-ok', x: 0x2a1, y: 2, img: 'data/provinfo/g1.raw', pressedImg: 'data/provinfo/g1b.raw', key: 'provinfo_exit', ui: 'info-close', hotkeys: [0x48, 1, 0x14] }, // число: FUN_0807b7e0 (0x2a1, 2); выход — Enter, Escape, i (notes/realm-info.md 📖)
@@ -90,19 +146,20 @@ export const INFO_PANEL: Panel = {
     // k·высота < 2·высота + высота области), отсечение областью 0x87 (FUN_0808c640)
     // высота области — ряды · 0x26 + 10 (FUN_0808c020): по ней — сколько плиток; отсечение — окном 0x87
     const bg = c.res.image(INFO_ITEM_BG);
-    const lists = [{ l: BLD_LIST, n: infoBuildings(c).length }, { l: MEN_LIST, n: infoMen(c).length }];
-    for (const { l, n } of lists) {
+    const sc = c.ui.infoScroll ?? INFO_SCROLL_IDLE; // этап 78: область — в y = −значение (cVOScrollWindow::Notify)
+    const lists = [{ l: BLD_LIST, n: infoBuildings(c).length, dy: -sc[0].value }, { l: MEN_LIST, n: infoMen(c).length, dy: -sc[1].value }];
+    for (const { l, n, dy } of lists) {
       const h = areaHeight(n);
       for (let t = 0; t < 2 * bg.height + h; t += bg.height - 1) // число: vslot1 — шаг высота − 1 (local_30 = local_30 − 1 + высота), пока t < 2·высота + высота области
-        out.push({ kind: 'image', x: l.x, y: l.y + t - 5, img: INFO_ITEM_BG, mode: 'key', clip: { x: l.x, y: l.y, w: bg.width, h: LIST_H } }); // число: − 5 (vslot1: local_30 − 5)
+        out.push({ kind: 'image', x: l.x, y: l.y + dy + t - 5, img: INFO_ITEM_BG, mode: 'key', clip: { x: l.x, y: l.y, w: bg.width, h: LIST_H } }); // число: − 5 (vslot1: local_30 − 5)
     }
     const colX = (i: number) => Math.trunc(((i % COLS) * bg.width) / COLS); // число: FUN_0808c020 — (столбец · ширина) / 3
     const counts = [infoBuildings(c).length, infoMen(c).length];
-    LISTS.forEach((l, i) => out.push({ kind: 'custom', files: () => [INFO_TRACK, INFO_SCROLL], paint: (f, x, a) => paintScroll(f, x, a.x + l.x, a.y + l.y, counts[i]!) }));
+    LISTS.forEach((l, i) => out.push({ kind: 'custom', files: () => [INFO_TRACK, INFO_SCROLL], paint: (f, x, a) => paintScroll(f, x, a.x + l.x, a.y + l.y, counts[i]!, sc[i]!.thumb) }));
     // элементы списка — дети области cVOScrollArea: отсекаются ею (0x87 по высоте; четвёртый ряд виден частично ✅ кадр a5 gov-info)
     const listClip = (l: { x: number; y: number }): Rect => ({ x: l.x, y: l.y, w: bg.width, h: LIST_H });
     infoBuildings(c).forEach((it, i) => {
-      const ix = BLD_LIST.x + colX(i), iy = BLD_LIST.y + Math.trunc(i / COLS) * ITEM_H;
+      const ix = BLD_LIST.x + colX(i), iy = BLD_LIST.y - sc[0].value + Math.trunc(i / COLS) * ITEM_H;
       const icon = INFO_BLD_ICONS[it.type]!;
       out.push({ kind: 'custom', files: () => [icon], paint: (f, x) => {
         const im = x.res.image(icon);
@@ -111,7 +168,7 @@ export const INFO_PANEL: Panel = {
       out.push(numberWindow(ix, iy, it.count, listClip(BLD_LIST)));
     });
     infoMen(c).forEach((it, i) => {
-      const ix = MEN_LIST.x + colX(i), iy = MEN_LIST.y + Math.trunc(i / COLS) * ITEM_H;
+      const ix = MEN_LIST.x + colX(i), iy = MEN_LIST.y - sc[1].value + Math.trunc(i / COLS) * ITEM_H;
       out.push({ kind: 'custom', files: () => [it.sprite], paint: (f, x) => {
         const s = x.res.sprite(it.sprite), fr = s.sprite.frames[it.frame];
         if (fr) blit(f, fr, ix + MAN_ICON.dx + fr.x, iy + ((fr.height + ITEM_H) >> 1) + fr.y, s.pal[0], 'key', listClip(MEN_LIST));
@@ -140,8 +197,8 @@ function tile(f: Frame, c: PanelCtx, img: string, r: Rect): void {
   const i = c.res.image(img);
   for (let y = r.y; y < r.y + r.h; y += i.height) for (let x = r.x; x < r.x + r.w; x += i.width) blit(f, i, x, y, i.pal, 'copy', r);
 }
-/** Полоса прокрутки списка (cVOSlider::vslot1 0x82cef60 + cVODragBox::Paint): дорожка и бегунок вверху. */
-function paintScroll(f: Frame, c: PanelCtx, x: number, y: number, items: number): void {
+/** Полоса прокрутки списка (cVOSlider::vslot1 0x82cef60 + cVODragBox::Paint): дорожка и бегунок (thumb — от верхней границы). */
+function paintScroll(f: Frame, c: PanelCtx, x: number, y: number, items: number, thumb: number): void {
   const w = c.res.image(INFO_SCROLL).width + SLIDER.extraW;
   const r: Rect = { x: x + SLIDER.dx, y: y + SLIDER.dy, w, h: SLIDER.h };
   // отсечение — прямоугольник объекта (vslot1 получает его в param_4): у cGD::FrameAlpha линия, дошедшая до края
@@ -152,7 +209,7 @@ function paintScroll(f: Frame, c: PanelCtx, x: number, y: number, items: number)
   // диапазон — высота области − 1, высота области = ряды·0x26 + 10 (FUN_0808c020)
   const kw = w - 2 * KNOB, bounds = SLIDER.h - 2 * KNOB, area = areaHeight(items); // число: 2 — кольца с обеих сторон
   const kh = Math.min(bounds, Math.max(kw, Math.trunc((bounds * LIST_H) / area)));
-  const k: Rect = { x: r.x + KNOB, y: r.y + KNOB, w: kw, h: kh };
+  const k: Rect = { x: r.x + KNOB, y: r.y + KNOB + thumb, w: kw, h: kh };
   tile(f, c, INFO_SCROLL, k); frameAlpha(f, k, KNOB, BEVEL, false, k);
 }
 

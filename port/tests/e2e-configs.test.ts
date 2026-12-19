@@ -56,7 +56,9 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.perf72.config.ts', // этапа 72 (замечание 42: замер боя в провинции с тысячами людей)
   'playwright.perf75.config.ts', // этапа 75 (замечание 42: суток в секунду Realm по шкалам)
   'playwright.fb76c.config.ts', // этапа 76 (замечание 46: «повысить» лучника в командиры)
-  'playwright.dl77.config.ts']; // этапа 77 (критерий 4: «скачать сохранение» из слота)
+  'playwright.dl77.config.ts', // этапа 77 (критерий 4: «скачать сохранение» из слота)
+  'playwright.fb78s.config.ts', // этапа 78 (замечание 49: прокрутка списков Province Info)
+  'playwright.fb78g.config.ts']; // этапа 78 (замечание 48: ползунок строителей Province Info при наместнике)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -114,6 +116,8 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.pp76.config.ts', ['pyramid-priest-76-game.spec.ts']], // этап 76 (замечание 45)
       ['playwright.dl77.config.ts', ['save-download-77-game.spec.ts']], // этап 77 (критерий 4)
       ['playwright.c77.config.ts', ['commanders-77-game.spec.ts']], // этап 77 (замечание 47)
+      ['playwright.fb78s.config.ts', ['info-scroll-78-game.spec.ts']], // этап 78 (замечание 49)
+      ['playwright.fb78g.config.ts', ['governor-78-48-game.spec.ts']], // этап 78 (замечание 48)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк
