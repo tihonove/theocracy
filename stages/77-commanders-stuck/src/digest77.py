@@ -10,7 +10,12 @@
   squad — командир 760 и его 32 подчинённых по кадрам: {номер: [[кадр, x, y, mode, status, doing, rs, destX, destY, bw, tw], …]},
           строка пишется, только когда что-то из полей поменялось (иначе — как в прошлой строке);
   moved — сколько людей игрока сменили клетку к кадру относительно первого записанного: [[кадр, n], …] раз в 5 кадров;
-  sel — выделение при рамке (box).
+  sel — выделение при рамке (box);
+  orderExec — кадр, в котором приказ исполнен (MoveTo у 760: +0x17f = 20); orderFrame бывает на кадр позже — фоновый поток снимает
+          кадр посреди такта (часть людей ещё в прошлом кадре), см. research.md «Снято посреди такта»;
+  cells — клетки всех людей игрока по кадрам: {номер: [[кадр, x, y], …]}, строка — когда клетка сменилась;
+  frames — снятые кадры (поток пропускает кадры: между соседними строками бывает 2–3 кадра).
+Выжимка для теста порта — port/tests/data/commanders-77-cells.json (cells и orderExec всех прогонов; пишется вместе с дайджестом).
 bw (+0x164) и acc — младшие 16 бит (дальше — скорость +0x166).
 """
 import json, sys
@@ -58,11 +63,20 @@ def digest(run):
     for f in F[::5]:
         o = own(f)
         moved.append([f, sum(1 for i, v in first.items() if i in o and (o[i][ix['x']], o[i][ix['y']]) != (v[ix['x']], v[ix['y']]))])
+    cells = {}
+    for f in F:
+        for i, v in own(f).items():
+            seq = cells.setdefault(i, [])
+            if not seq or seq[-1][1:] != [v[ix['x']], v[ix['y']]]:
+                seq.append([f, v[ix['x']], v[ix['y']]])
+    o760 = rows[order][str(COMM)] if order is not None else None
+    order_exec = order - (20 - o760[ix['u17f']]) if o760 is not None else None  # число: +0x17f := 20 в MoveTo
     pre = max(f for f in F if order is None or f < order)
     d = {'run': run, 'save': meta.get('save'), 'events': meta.get('events'), 'pokes': meta.get('pokes'),
          'firstFrame': F[0], 'lastFrame': F[-1], 'orderFrame': order, 'target': [21, 203], 'squadKeys': ['f', *SQ],
          'allKeys': ['i', 'caste', 'x', 'y', 'mode', 'st', 'rs', 'leader'], 'all0': flat(first), 'allOrder': flat(own(pre)),
-         'allOrderFrame': pre, 'squad': squad, 'moved': moved}
+         'allOrderFrame': pre, 'squad': squad, 'moved': moved,
+         'orderExec': order_exec, 'cells': cells, 'frames': F}
     if meta.get('selBox') is not None:
         d['sel'] = sorted(meta['selBox'])
     OUT.mkdir(parents=True, exist_ok=True)
@@ -71,6 +85,17 @@ def digest(run):
     print(f'{run}: кадры {F[0]}..{F[-1]}, приказ {order}, отряд {len(members)}, {p.stat().st_size} байт → {p}')
 
 
+def cells_for_port():
+    d = {}
+    for r in ('one', 'early', 'box'):
+        g = json.loads((OUT / f'{r}.json').read_text())
+        d[r] = {'orderExec': g['orderExec'], 'lastFrame': g['lastFrame'], 'target': g['target'], 'sel': g.get('sel'), 'frames': g['frames'], 'cells': g['cells']}
+    p = REPO / 'port/tests/data/commanders-77-cells.json'
+    p.write_text(json.dumps(d, separators=(',', ':')))
+    print(f'выжимка клеток → {p} ({p.stat().st_size} байт)')
+
+
 if __name__ == '__main__':
     for r in sys.argv[1:]:
         digest(r)
+    cells_for_port()
