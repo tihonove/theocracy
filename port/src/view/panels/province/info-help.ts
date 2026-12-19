@@ -29,7 +29,7 @@ import type { Rect } from '../../frame.ts';
 import type { PanelCtx } from '../panel.ts';
 import { BOTTOM_AT, BOTTOM_BAR } from '../../province/panel.ts';
 import { GOVERNOR_BTN, INFO_WIN_LAYOUT as W, education, foodRowsShown, infoAlive, provinceHasGovernor } from './info-windows.ts';
-import { INFO_BUTTONS, INFO_ITEM_BG, INFO_LIST_LAYOUT as L } from './info.ts';
+import { INFO_BUTTONS, INFO_ITEM_BG, INFO_LIST_LAYOUT as L, INFO_SCROLL_IDLE } from './info.ts';
 import { manClass } from './man.ts';
 import { BLD_NAME_KEYS, HERO0, INFO_BLD_ICONS, INFO_BLD_SLOT, INFO_MAN_SLOT, MAN_CLASSES } from './tables.gen.ts';
 
@@ -107,12 +107,13 @@ export function infoBldHelpKeys(p: Province): Map<number, string | null> {
   return out;
 }
 
-/** Список: контейнер FUN_0808c640 → область → элементы мест по порядку мест (FUN_0808c020: (столбец · ширина) / 3, ряд · 0x26). */
-function listNode(c: PanelCtx, id: string, at: { x: number; y: number }, keys: Map<number, string | null>): InfoHelpNode {
+/** Список: контейнер FUN_0808c640 → область → элементы мест по порядку мест (FUN_0808c020: (столбец · ширина) / 3, ряд · 0x26).
+ *  Этап 78: прокрученная область — в y = −значение ползунка (cVOScrollWindow::Notify), элементы с ней; окно 0x87 их отсекает. */
+function listNode(c: PanelCtx, id: string, at: { x: number; y: number }, keys: Map<number, string | null>, dy = 0): InfoHelpNode {
   const bw = has(c, INFO_ITEM_BG) ? c.res.image(INFO_ITEM_BG).width : 0;
   const slots = [...keys.keys()].sort((a, b) => a - b);
   const items: InfoHelpNode[] = slots.map((s, i) => ({ id: `${id}:${s}`, key: keys.get(s) ?? null,
-    rect: { x: Math.trunc(((i % L.cols) * bw) / L.cols), y: Math.trunc(i / L.cols) * L.itemH, w: Math.trunc(bw / L.cols), h: L.itemH } }));
+    rect: { x: Math.trunc(((i % L.cols) * bw) / L.cols), y: Math.trunc(i / L.cols) * L.itemH - dy, w: Math.trunc(bw / L.cols), h: L.itemH } }));
   return { id, key: null, rect: { x: at.x, y: at.y, w: bw + LIST.extraW, h: LIST.h },
     kids: [{ id: `${id}:area`, key: null, rect: { x: L.area.dx, y: L.area.dy, w: bw, h: L.listH }, kids: items }] };
 }
@@ -136,7 +137,8 @@ export function infoHelpTree(c: PanelCtx): InfoHelpNode {
   const bar = imgRect(c, BOTTOM_AT.x, BOTTOM_AT.y, BOTTOM_BAR);
   top.push({ id: 'msgbar', key: 'HTLE_MessageBar', rect: bar });
   if (p) {
-    top.push(listNode(c, 'men', L.lists[1]!, infoManHelpKeys(p)), listNode(c, 'bld', L.lists[0]!, infoBldHelpKeys(p)));
+    const sc = c.ui.infoScroll ?? INFO_SCROLL_IDLE;
+    top.push(listNode(c, 'men', L.lists[1]!, infoManHelpKeys(p), sc[1].value), listNode(c, 'bld', L.lists[0]!, infoBldHelpKeys(p), sc[0].value));
     if (provinceHasGovernor(p)) {
       if (p.governorOn) top.push({ id: 'jobs', key: 'provinfo_help_sliders', rect: JOB_WIN });
       top.push({ id: 'governor', key: p.governorOn ? 'provinfo_disablegovernor' : 'provinfo_enablegovernor', rect: imgRect(c, GOVERNOR_BTN.x, GOVERNOR_BTN.y, GOVERNOR_BTN.img) });

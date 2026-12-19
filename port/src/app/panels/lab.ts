@@ -6,13 +6,14 @@
 //   panel-man   — один человек cVOSelectedMan (men=<i>; нет — первый свой живой боец, иначе первый свой живой).
 // Адрес: как у вида провинции (prov, v, x, y, px, py) + bld, men, page; menpage — панель людей постройки cVOBldMen (этап 16);
 // mscroll, mthumb — прокрутка блока значков каст панели группы (этап 38); down — нажатая (зажатая) кнопка панели (этап 38,
-// строка 20: автоповтор — например, down=mib-202 — «+» раба).
+// строка 20: автоповтор — например, down=mib-202 — «+» раба); iscroll=<значение>,<бегунок>,<значение>,<бегунок> — прокрутка
+// списков построек и людей Province Info (этап 78, замечание 49).
 
 import { menOf, type GameState } from '../../core/index.ts';
 import type { FileSource, Frame } from '../../view/index.ts';
 import { createFrame } from '../../view/index.ts';
 import {
-  INFO_PANEL, infoFiles, manClass, paintPanel, paintSide, panelUiIdle, provincePanelFiles, STUB_VALUES, type PanelCtx, type PanelValues, type SideChild,
+  INFO_PANEL, infoFiles, manClass, type InfoScroll, paintPanel, paintSide, panelUiIdle, provincePanelFiles, STUB_VALUES, type PanelCtx, type PanelValues, type SideChild,
 } from '../../view/panels/index.ts';
 import { paintProvinceScreen, PROPHECY_TRIBE } from '../../view/province/index.ts';
 import { paintRealmPointer } from '../../view/realm/realm.ts';
@@ -36,7 +37,9 @@ export interface PanelLabOpts extends ProvinceLabOpts { bld?: number; men?: numb
   /** Прокрутка блока значков каст (этап 38, строка 19): значение ползунка mscroll=<0…каст − 3> и x бегунка mthumb=<0…104>. */
   menScroll?: { value: number; thumb: number };
   /** Нажатая кнопка панели (id элемента; этап 38, строка 20 — зажатая «+»/«−»): картинка нажатия. */
-  down?: string }
+  down?: string;
+  /** Прокрутка списков Province Info (этап 78): iscroll=<значение построек>,<бегунок>,<значение людей>,<бегунок>. */
+  infoScroll?: InfoScroll }
 
 export function panelLabOpts(q: URLSearchParams, base: ProvinceLabOpts): PanelLabOpts {
   const bld = q.get('bld'), men = q.get('men'), page = q.get('page'), menPage = q.get('menpage'), place = q.get('place');
@@ -44,7 +47,14 @@ export function panelLabOpts(q: URLSearchParams, base: ProvinceLabOpts): PanelLa
     menPage: menPage !== null && menPage !== '' && !Number.isNaN(Number(menPage)) ? Number(menPage) : undefined,
     placing: place !== null && place !== '' && !Number.isNaN(Number(place)) ? Number(place) : undefined,
     menScroll: q.get('mscroll') || q.get('mthumb') ? { value: Number(q.get('mscroll')) || 0, thumb: Number(q.get('mthumb')) || 0 } : undefined,
-    down: q.get('down') || undefined };
+    down: q.get('down') || undefined, infoScroll: infoScrollOf(q.get('iscroll')) };
+}
+
+/** iscroll=<v0>,<t0>,<v1>,<t1> → прокрутка списков Province Info (недостающее — 0). */
+function infoScrollOf(v: string | null): InfoScroll | undefined {
+  if (!v) return undefined;
+  const n = v.split(',').map(x => Number(x) || 0);
+  return [{ value: n[0] ?? 0, thumb: n[1] ?? 0 }, { value: n[2] ?? 0, thumb: n[3] ?? 0 }];
 }
 
 const MEN_DEFAULT = 12; // число: сколько своих выделять по умолчанию (вид лаборатории ❓)
@@ -56,7 +66,7 @@ export function panelLabCtx(app: AppSession, state: GameState, view: PanelLabVie
   const province = o.prov ?? PROPHECY_START_PROVINCE, g = state.save.game;
   const tribe = g.scenarioId === 0 ? PROPHECY_TRIBE : g.playerTribe;
   const p = g.realm.provinces.items[province];
-  const ui = { ...panelUiIdle(), buildPage: o.page ? 1 : 0, ...(o.menPage !== undefined ? { bldMenPage: o.menPage } : {}), ...(view === 'panel-bldsel' ? { placing: o.placing ?? SCHOOL1 } : {}), ...(o.menScroll ? { menScroll: o.menScroll } : {}), ...(o.down ? { down: o.down } : {}) };
+  const ui = { ...panelUiIdle(), buildPage: o.page ? 1 : 0, ...(o.menPage !== undefined ? { bldMenPage: o.menPage } : {}), ...(view === 'panel-bldsel' ? { placing: o.placing ?? SCHOOL1 } : {}), ...(o.menScroll ? { menScroll: o.menScroll } : {}), ...(o.down ? { down: o.down } : {}), ...(o.infoScroll ? { infoScroll: o.infoScroll } : {}) };
   if (view === 'panel-bld' && p) {
     const own = p.buildings.filter(b => b.tribe === tribe);
     ui.selectedBuilding = o.bld ?? (own.find(b => b.type === BOSSBLD) ?? own[0] ?? p.buildings[0])?.index ?? null;

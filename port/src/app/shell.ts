@@ -23,7 +23,7 @@ import { battleShown, type BattleButton } from './battle-button.ts';
 import { camWindow, isArrowKey, KEY_ESCAPE as PROV_ESCAPE, nextScrollType, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUpHit, provScrollFrame, provSmoothFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import { menOf, type Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
-import { infoCommands, menSliderInput, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
+import { infoCommands, infoScrollInput, menSliderInput, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
 import { barShift, FAR, NEAR, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
 import { SCREEN_W } from '../view/frame.ts';
 import { slideFrame, slideToggle, type SideSlide, type SlideSound } from './side-slide.ts';
@@ -407,6 +407,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     // этап 38, строка 19: бегунок прокрутки блока значков каст (cVODragBox::Process) — панель людей открыта и на месте
     if (!info && ph && (e.kind === 'down' || e.kind === 'up' || e.kind === 'move')) pn = menSliderInput(pn, ph.ctx, shifted(e, dx), pn.side.open && !st.prov.slide?.off && sidePanelOf(pn.side, ph.panels)?.id === 'men');
     if (info) { // Province Info — карта и клавиши провинции не работают; ползунки работ наместника (этап 15)
+      if (ph && (pn.info || pn.infoDrag)) pn = infoScrollInput(pn, ph.ctx, e); // этап 78, замечание 49: бегунки списков построек и людей
       if (ph && (pn.info || pn.jobDrag)) { const js = jobSliderInput(pn, ph.ctx, e); pn = js.state; for (const c of js.commands) actions.push({ type: 'command', command: c }); }
     }
     else if (e.kind === 'key') {
