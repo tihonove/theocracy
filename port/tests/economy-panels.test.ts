@@ -254,7 +254,9 @@ describe('кнопки панелей → команды экономики (eco
       .toEqual([{ type: 'educate', ...base, building: 99999, caste: 31, count: 0 }]);
     expect(panelCommand({ type: 'setGovernor', ...base, on: true }, s.state, m)).toEqual([{ type: 'governor', ...base, on: true }]);
     expect(panelCommand({ type: 'openProvinceInfo', ...base }, s.state, m)).toEqual([{ type: 'provinceInfo', ...base }]);
-    const same: Command[] = [{ type: 'build', ...base, building: 17, x: 1, y: 1 }, { type: 'closeProvinceInfo', ...base }, { type: 'timeLock' }];
+    // этап 78 (замечание 48): закрытие — она же как есть и Governor_Run закрытия (FUN_0807b7e0 стр. 4227–4231)
+    expect(panelCommand({ type: 'closeProvinceInfo', ...base }, s.state, m)).toEqual([{ type: 'closeProvinceInfo', ...base }, { type: 'provinceInfoClose', ...base }]);
+    const same: Command[] = [{ type: 'build', ...base, building: 17, x: 1, y: 1 }, { type: 'timeLock' }];
     for (const c of same) expect(panelCommand(c, s.state, m)).toEqual([c]);
     const st = await stub('econ-hut-slaves');
     const a: Command = { type: 'assignMen', ...base, building: hut.index, caste: C.Slave, add: true };
