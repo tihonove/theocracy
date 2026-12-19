@@ -116,7 +116,12 @@ worktree на коммите до правки (02a8bb1b) и после (6c4de12
 
 ## Эталон
 
-Пока не снят (очередь блокировки). См. выше.
+**Пока не снят** — блокировку эталона по очереди держали полные `npm run check` соседних этапов (16:11, 17:48, 18:01…;
+flock не очередь). Запись запущена отдельным процессом (setsid, `ORACLE_LOCK_TIMEOUT=21600`), журнал —
+`work/78-feedback-16/oracle49/run.log`; кадры появятся в `work/78-feedback-16/oracle49/`. После неё:
+`cd port && npx vitest run tests/feedback-78-49-oracle.test.ts` — тот же ход в порте, области обоих списков кадра Info
+против кадров эталона после каждого шага (сейчас без кадров тест пропущен), затем `python3 -I stages/78-feedback-16/src/oracle49.py manifest`.
+До сверки ход бегунка и сдвиг — 📖 (по коду: cVODragBox::Process, cVOSlider::Notify, cVOScrollWindow::Notify).
 
 ## Решено без человека
 
