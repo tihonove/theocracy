@@ -97,26 +97,49 @@ def run(kind):
             cur = O.sel(m, P)
             O.ev(meta, s, 'select-box', n=len(cur), rect=[x0, y0, x1 + 10, y1 + 8])
             meta['selBox'] = cur
+        # враг должен быть виден игроку (вне тумана щелчок — «идти»): ждём, пока ближайший к 760 подойдёт на NEAR клеток
+        near = int(__import__('os').environ.get('NEAR', '10'))
         O.wait_frames(s, ORDER_AT - 12)
-        c = comm_of(m)
-        cand = [f for f in foes_of(m, P) if f['mode'] == 7 and f['do'] in (0, 3)]   # стоит в охране (идущего щелчок промахивается)
-        cand.sort(key=lambda f: (f['x'] - c['x']) ** 2 + ((f['y'] - c['y']) ** 2) / 4)
+        t0 = time.time()
+        while True:
+            c = comm_of(m)
+            cand = foes_of(m, P)
+            cand.sort(key=lambda f: (f['x'] - c['x']) ** 2 + ((f['y'] - c['y']) ** 2) / 4)
+            if cand and ((cand[0]['x'] - c['x']) ** 2 + ((cand[0]['y'] - c['y']) ** 2) / 4) ** 0.5 <= near:
+                break
+            if time.time() - t0 > 480:
+                raise RuntimeError('враг не подошёл')
+            time.sleep(0.2)
         if not cand:
             raise RuntimeError('нет врага')
         t = cand[0]
         meta['target'] = t
         O.ev(meta, s, 'target', **t)
-        O.cam(s, P, t['x'], t['y'], meta)
+        O.cam(s, P, (t['x'] + c['x']) // 2, (t['y'] + c['y']) // 2, meta)
+        if kind == 'atk':   # выделение заново (камера сдвинута): щелчок по 760
+            x, y = O.screen_of(m, c['x'], c['y'])
+            s.live(f'move {x} {y - 10}', 'sleep 0.3', f'click {x} {y - 10}', 'sleep 0.4')
+            O.ev(meta, s, 'reselect', sel=O.sel(m, P)[:4])
         ok = False
         for dy in (-10, -14, -6, -18):
-            cur = next((f for f in foes_of(m, P) if f['i'] == t['i']), None)
-            if not cur:
-                break
+            fs = foes_of(m, P)
+            cur = next((f for f in fs if f['i'] == t['i']), None)
+            if not cur:   # цель погибла / ушла в постройку — ближайший к 760 другой
+                c = comm_of(m)
+                fs.sort(key=lambda f: (f['x'] - c['x']) ** 2 + ((f['y'] - c['y']) ** 2) / 4)
+                if not fs:
+                    break
+                t = cur = fs[0]
+                meta['target'] = t
+                O.ev(meta, s, 'target2', **t)
+            O.cam(s, P, cur['x'], cur['y'], meta)   # цель — в середине окна карты (окно уже экрана: справа панель)
+            cur = next((f for f in foes_of(m, P) if f['i'] == t['i']), cur)
             x, y = O.screen_of(m, cur['x'], cur['y'])
-            s.live(f'move {x} {y + dy}', 'sleep 0.3', f'rclick {x} {y + dy}', 'sleep 0.5')
+            s.live(f'move {x} {y + dy}', 'sleep 0.2', f'rclick {x} {y + dy}', 'sleep 0.5')
             c = comm_of(m)
-            O.ev(meta, s, 'rclick', at=[x, y + dy], cell=[cur['x'], cur['y']], commAt=c['at'], commMode=c['mode'])
-            if c['at'] == t['i']:
+            uc = m.i32(m.u32(MANS_ADDR + 4 * O.COMM) + 0x98)
+            O.ev(meta, s, 'rclick', at=[x, y + dy], cell=[cur['x'], cur['y']], commAt=c['at'], commMode=c['mode'], uc=uc)
+            if c['at'] == t['i'] or (c['mode'] == 4 and c['at']) or uc == 7:
                 ok = True
                 break
             if c['mode'] == 0:   # промах — ушёл «идти»: сцена испорчена
