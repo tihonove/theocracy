@@ -31,8 +31,9 @@ import {
   STORAGE_AT, TRADE_AT, tradeClick, tradeFiles, tradePanel, tradePressed, tradeUiOf, type TradeUi,
   inUnitReq, unitReqDragTo, unitReqThumbAt, unitCmdFiles, unitCmdPanel, unitReqFiles, unitReqPanel, unitReqRowAt, UNITCMD_KINDS, type UnitCmdKind, type UnitCmdUi, type UnitReqUi,
   type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi, trashCommands, trashStep,
-  msgHistFiles, msgHistPanel, msgHistRowAt, MSGHIST_KEYS, realmBarMsgs,
+  msgHistFiles, msgHistPanel, msgHistRowAt, MSGHIST_KEYS, realmBarMsgs, type InfoScroll,
 } from '../../view/panels/index.ts';
+import { infoScrollInput, infoWheelInput, type PanelsState } from './input.ts';
 import { BAR_MSG, PROV_EXTRA, UNIT_EXTRA } from '../../core/index.ts';
 import { letterFiles } from '../../view/index.ts';
 import { exitFiles, realmExitPanel } from '../../view/panels/windows/index.ts';
@@ -73,6 +74,9 @@ export interface RealmPanelsState {
   trash?: number[] | null;
   /** Этап 68: окно Message History открыто (кнопка письма / l; FUN_0818f030). */
   msgHist?: boolean;
+  /** Этап 78, замечание 49: прокрутка списков открытого Province Info (info / tradeInfo) и взятый бегунок (app/panels/input.ts). */
+  infoScroll?: InfoScroll | null;
+  infoDrag?: { list: number; grab: number } | null;
 }
 export const realmPanelsIdle = (): RealmPanelsState => ({ mode: 0, settings: null, diplomacy: null, info: null, storage: null });
 export const realmPanelOpen = (r: RealmPanelsState): boolean =>
@@ -109,14 +113,14 @@ const tradeSubject = (t: TradeUi, c: RealmPanelCtx): number => (c.state.save.gam
 const LOCK = cmd({ type: 'timeLock' }), UNLOCK = cmd({ type: 'timeUnlock' });
 
 /** Контекст вида панели (PanelCtx): провинция окна, нажатая кнопка. */
-export function realmPanelCtx(c: RealmPanelCtx, province: number, down: string | null, pressed: string[] = [], trash?: number[]): PanelCtx {
-  return { state: c.state, province, tribe: c.tribe, res: c.res, values: c.values ?? STUB_VALUES, params: c.params, ui: { ...panelUiIdle(), down, pressed, ...(trash ? { trash } : {}) } }; // params — места построек Province Info (этап 16)
+export function realmPanelCtx(c: RealmPanelCtx, province: number, down: string | null, pressed: string[] = [], trash?: number[], infoScroll?: InfoScroll): PanelCtx {
+  return { state: c.state, province, tribe: c.tribe, res: c.res, values: c.values ?? STUB_VALUES, params: c.params, ui: { ...panelUiIdle(), down, pressed, ...(trash ? { trash } : {}), ...(infoScroll ? { infoScroll } : {}) } }; // params — места построек Province Info (этап 16)
 }
 
 /** Окна в порядке отрисовки (последнее — верхнее, ему идёт ввод): Info, Storage, Settings, Diplomacy, диалог Diplomacy. */
-export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: number; pressed: string[]; trash?: number[] }[] {
-  const out: { panel: Panel; province: number; pressed: string[]; trash?: number[] }[] = [];
-  const tr = r.trash ? { trash: r.trash } : {};
+export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: number; pressed: string[]; trash?: number[]; infoScroll?: InfoScroll }[] {
+  const out: { panel: Panel; province: number; pressed: string[]; trash?: number[]; infoScroll?: InfoScroll }[] = [];
+  const tr = { ...(r.trash ? { trash: r.trash } : {}), ...(r.infoScroll ? { infoScroll: r.infoScroll } : {}) }; // этап 78: прокрутка — как Trash, у окна, которому идёт ввод
   if (r.info !== null) out.push({ panel: INFO_PANEL, province: r.info, pressed: [], ...(r.tradeInfo == null ? tr : {}) });
   if (r.storage) out.push({ panel: storagePanel(r.storage), province: r.storage.province, pressed: [] });
   if (r.settings) out.push({ panel: settingsPanel(r.settings), province: 0, pressed: settingsPressed(r.settings) });
@@ -147,7 +151,7 @@ export function paintRealmPanels(f: Frame, r: RealmPanelsState, c: RealmPanelCtx
   afterInfo?: (f: Frame) => void): void {
   const st = realmPanelStack(r);
   st.forEach((p, i) => {
-    const pc = realmPanelCtx(c, p.province, down, p.pressed, p.trash);
+    const pc = realmPanelCtx(c, p.province, down, p.pressed, p.trash, p.infoScroll);
     paintPanel(f, p.panel, { ...pc, ui: { ...pc.ui, focus: i === st.length - 1 ? focus : r.frozen?.[p.panel.id] ?? null } });
     if (p.panel === INFO_PANEL) afterInfo?.(f); // этап 31, кусок Б: полоса Province Info (своя на время экрана) — на его нижней полосе
   });
@@ -304,6 +308,7 @@ function panelsInput(r: RealmPanelsState, e: InputEvent, fired: readonly string[
   }
   if (e.kind === 'key' && !fired.length) s = panelKey(s, e.code, c, actions);
   if (top.panel.id === 'unitreq' && s.unitReq) s = unitReqSlide(s, e); // этап 40: бегунок ползунка списка (cVODragBox)
+  if (top.panel === INFO_PANEL) s = realmInfoScroll(s, realmPanelCtx(c, top.province, null, top.pressed), e); // этап 78: бегунки списков Province Info
   if (top.panel.id === 'unitreq' && s.unitReq && e.kind === 'down') s = unitReqDown(s, e, c, actions);
   if (top.panel.id === 'msghist' && e.kind === 'down' && !fired.length) s = msgHistDown(s, e, c, actions); // этап 68
   // Settings: перетаскивание бегунка (cVODragBox)
@@ -341,12 +346,27 @@ function closeInfo(s: RealmPanelsState, c: RealmPanelCtx, actions: RealmAction[]
   if (p === null || p === undefined) return s;
   for (const t of trashCommands(realmPanelCtx(c, p, null), s.trash)) actions.push(cmd(t)); // Trash — FUN_080853f0 до квот наместника
   actions.push(cmd({ type: 'closeProvinceInfo', tribe: c.tribe, province: p })); // timeUnlock нет (📖)
-  return { ...s, [k]: null, trash: null };
+  return { ...s, [k]: null, trash: null, infoScroll: null, infoDrag: null };
 }
 /** Province Info провинции (построитель FUN_0807b7e0): timeLock и догон провинции. */
 function openInfo(s: RealmPanelsState, key: 'info' | 'tradeInfo', p: number, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
   actions.push(LOCK, cmd({ type: 'openProvinceInfo', tribe: c.tribe, province: p }));
-  return { ...s, [key]: p };
+  return { ...s, [key]: p, infoScroll: null, infoDrag: null };
+}
+
+/** Этап 78: Province Info в Realm — те же бегунки списков, что в провинции (app/panels/input.ts infoScrollInput); состояние —
+ *  в RealmPanelsState (окно, которому идёт ввод). */
+const asInfo = (s: RealmPanelsState): PanelsState => ({ side: { open: false, child: 'men' }, info: true, buildPage: 0, placing: null, infoScroll: s.infoScroll ?? null, infoDrag: s.infoDrag ?? null });
+function realmInfoScroll(s: RealmPanelsState, pc: PanelCtx, e: InputEvent): RealmPanelsState {
+  const before = asInfo(s), n = infoScrollInput(before, pc, e);
+  return n === before ? s : { ...s, infoScroll: n.infoScroll ?? null, infoDrag: n.infoDrag ?? null };
+}
+/** Этап 78, веб-режим: колесо над списком Province Info в Realm (окно сверху) — null, если не забрано. */
+export function realmInfoWheel(s: RealmPanelsState, c: RealmPanelCtx, x: number, y: number, px: number): RealmPanelsState | null {
+  const top = realmPanelStack(s).at(-1);
+  if (!top || top.panel !== INFO_PANEL) return null;
+  const n = infoWheelInput(asInfo(s), realmPanelCtx(c, top.province, null, top.pressed), x, y, px);
+  return n ? { ...s, infoScroll: n.infoScroll ?? null } : null;
 }
 
 /** Бегунок ползунка списка отрядов (этап 40; cVODragBox::Process — view unitreq.ts): левая нажата в бегунке — взят; движение

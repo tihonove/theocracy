@@ -17,7 +17,7 @@ import { MIX_RATE, type AudioCtx } from '../platform/webaudio.ts';
 import { bootMusic } from './music-page.ts';
 import { introHtml } from './intro.ts';
 import { formatCdLine } from '../sound/index.ts';
-import { centerShift, frameFit, isRealmFill, maxStepPx, modeOf, REALM_FILL, REALM_FILLS, realmFillOf, SCALE, SCALE_METHODS, SCROLL } from './web-mode.ts';
+import { centerShift, frameFit, isRealmFill, maxStepPx, modeOf, REALM_FILL, REALM_FILLS, realmFillOf, SCALE, SCALE_METHODS, SCROLL, wheelPx } from './web-mode.ts';
 import { isScaleMethod, scaleMethodOf } from './scale.ts';
 import { createPresenter, type Presenter } from './present.ts';
 import { createPageKeys, pageKeyDown, pageKeysBlur, pageKeyUp } from './page-keys.ts';
@@ -277,6 +277,14 @@ async function main(): Promise<void> {
     if (m !== 'swallow') send({ kind: 'up', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e) });
   });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
+  // этап 78 (веб-режим): колесо над списками Province Info — прокрутка списка (web-mode.ts WHEEL); забранное — не прокручивает страницу
+  let wheelAcc = 0;
+  canvas.addEventListener('wheel', e => {
+    const w = wheelPx(wheelAcc, e.deltaY, e.deltaMode);
+    wheelAcc = w.acc;
+    const p = lk.locked ? lockPoint(lk) : at(e);
+    if (app.wheel(p.x, p.y, w.px)) e.preventDefault();
+  }, { passive: false });
   const shiftSide = { ShiftLeft: false, ShiftRight: false, ControlLeft: false }; // матрица клавиш cIntuition +0x73 / +0x74 — левый / правый Shift; +0x75 — левый Ctrl (этап 69)
   const pk = createPageKeys(); // этап 53: клавиши страницы (Alt+Enter — полный экран; page-keys.ts)
   window.addEventListener('blur', () => { shiftSide.ShiftLeft = shiftSide.ShiftRight = shiftSide.ControlLeft = false; pageKeysBlur(pk); lockBlur(lk); });

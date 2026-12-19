@@ -26,11 +26,11 @@ import { run } from '../view/realm/synth.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
-import { ghostStage, LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
+import { ghostStage, infoWheelInput, LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { LETTER_BUTTON, PROPHECY_TRIBE } from '../view/province/index.ts';
 import { menOf, readGameSettings, readSave, writeGameSettings, type Man, type Province, type UiSound } from '../core/index.ts';
-import { paintModePointer, paintRealmPanels, realmPanelCtx, realmPanelFiles, realmPanelOpen, realmPanelStack, type RealmPanelCtx } from './panels/realm.ts';
+import { paintModePointer, paintRealmPanels, realmInfoWheel, realmPanelCtx, realmPanelFiles, realmPanelOpen, realmPanelStack, type RealmPanelCtx } from './panels/realm.ts';
 import { infoBarFrame, infoBarOpen, infoHelpAt } from './info-help.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf, realmPulseRgb } from '../view/index.ts';
@@ -624,6 +624,29 @@ export class AppSession {
     this.relayer();
   }
 
+  /** Этап 78, замечание 49 — модификация веб-режима (stages/78-feedback-16/out/differences-49.md): колесо мыши над списком
+   *  построек или людей Province Info (провинция или Realm) — сдвиг списка на px пикс. (у оригинала колеса нет: X-драйвер
+   *  libmvos берёт кнопки 1–3). Классический режим — ничего. (x, y) — точка логического кадра. true — колесо забрано. */
+  wheel(x: number, y: number, px: number): boolean {
+    if (this.modeId !== 'web' || !px || this.videoNow() !== null || this.credits || this.gameOver || this.missionWins.modal) return false;
+    const p = this.fw === SCREEN_W ? { x, y } : this.toScreen({ x, y });
+    const c = this.shell.prov, pc = this.panelCtx();
+    if (this.shell.screen === 'game' && c?.panels?.info && pc && !this.shell.team) {
+      const n = infoWheelInput(c.panels, pc, p.x, p.y, px);
+      if (!n) return false;
+      this.shell = { ...this.shell, prov: { ...c, panels: n } };
+      this.inputs++;
+      return true;
+    }
+    const rp = this.shell.screen === 'realm' ? this.shell.realmPanels : undefined, rc = rp ? this.realmPanelCtx() : null;
+    if (!rp || !rc) return false;
+    const n = realmInfoWheel(rp, rc, p.x, p.y, px);
+    if (!n) return false;
+    this.shell = { ...this.shell, realmPanels: n };
+    this.inputs++;
+    return true;
+  }
+
   /** Событие ввода в координатах экрана 800×600. Действия, которым нужны файлы (загрузка init.dat), — асинхронно; `settled()` ждёт их. */
   private deliver(e: InputEvent): void {
     this.inputs++; // этап 19: любой ввод — кадр мог измениться
@@ -983,7 +1006,7 @@ export class AppSession {
     const rp = this.shell.screen === 'realm' ? this.shell.realmPanels : undefined, rc = rp ? this.realmPanelCtx() : null;
     if (!rp || !rc) return null;
     const st = realmPanelStack(rp), k = st.map(x => x.panel).lastIndexOf(INFO_PANEL);
-    return k < 0 ? null : { ctx: realmPanelCtx(rc, st[k]!.province, null, st[k]!.pressed, st[k]!.trash), focus: k === st.length - 1 };
+    return k < 0 ? null : { ctx: realmPanelCtx(rc, st[k]!.province, null, st[k]!.pressed, st[k]!.trash, st[k]!.infoScroll), focus: k === st.length - 1 };
   }
 
   /** Этап 31, кусок Б: кадр экрана Province Info — Process полосы и подсказка под курсором; закрыт — полоса снята (часы
