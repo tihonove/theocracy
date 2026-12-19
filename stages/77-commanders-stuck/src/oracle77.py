@@ -13,6 +13,8 @@ Realm → правый щелчок по городу 35 (крест (647, 372) 
   one: камера на середину между 760 и целью → щелчок по 760 (проверка — набор выделения = [760]) → правый щелчок по клетке
        цели (21, 203) → ≥ 200 кадров.
   early: как one, но без пауз и кадров до приказа — приказ, пока 760 ещё зажат своими (все 8 соседей заняты).
+  atE[-L]: как one, но правый щелчок отправляется, когда счётчик кадров дошёл до E − L (по умолчанию L = 1) — приказ к кадру E
+       (at137 — просьба менеджера спринта: порт при приказе на 137 шагает на 195).
   box: рамка вокруг войска (клетки 5..16 × 175..197) → правый щелчок по (21, 203) → ≥ 200 кадров.
 """
 import json, shutil, struct, sys, threading, time
@@ -176,13 +178,13 @@ def run(kind):
         tr = Tracer(m, P)
         meta['prov'] = P
         ev(meta, s, 'entered', view=list(view_xy(m)))
-        if kind != 'early':
+        if kind != 'early' and not kind.startswith('at'):   # at*: без кадров до приказа — успеть к кадру E
             s.live('sleep 1')
             s.shot('entered', park=PARK)
         cx, cy = (10 + TARGET[0]) // 2, (182 + TARGET[1]) // 2
         cam(s, P, cx, cy, meta)
         tx, ty = screen_of(m, *TARGET)
-        if kind in ('one', 'early'):
+        if kind in ('one', 'early') or kind.startswith('at'):
             d = m.man(m.u32(MANS_ADDR + 4 * COMM))
             ok = False
             for dy in (-10, -14, -6, -18, 0, -22):
@@ -205,9 +207,22 @@ def run(kind):
             cur = sel(m, P)
             ev(meta, s, 'select-box', n=len(cur), rect=[x0, y0, x1 + 10, y1 + 8])
             meta['selBox'] = cur
-        if kind != 'early':
+        if kind != 'early' and not kind.startswith('at'):
             s.shot('selected')
-        s.live(f'move {tx} {ty}', 'sleep 0.3', f'rclick {tx} {ty}')
+        if kind.startswith('at'):   # atE[-L]: приказ к кадру E — щелчок, когда счётчик дошёл до E − L (L — запаздывание ввода, 1)
+            E, _, lead = kind[2:].partition('-')
+            E, lead = int(E), int(lead or 1)
+            meta['aim'] = {'exec': E, 'lead': lead}
+            s.live(f'move {tx} {ty}', 'sleep 0.3')
+            if m.frame() >= E - lead:
+                raise RuntimeError(f'опоздали: кадр {m.frame()} ≥ {E - lead}')
+            while m.frame() < E - lead:
+                time.sleep(0.003)
+            fc = m.frame()
+            s.live(f'rclick {tx} {ty}')
+            ev(meta, s, 'rclick-sent', frameAtSend=fc)
+        else:
+            s.live(f'move {tx} {ty}', 'sleep 0.3', f'rclick {tx} {ty}')
         f0 = m.frame()
         ev(meta, s, 'order', at=[tx, ty], cell=list(TARGET))
         meta['orderFrame'] = f0

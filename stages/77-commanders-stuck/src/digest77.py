@@ -15,7 +15,8 @@
           кадр посреди такта (часть людей ещё в прошлом кадре), см. research.md «Снято посреди такта»;
   cells — клетки всех людей игрока по кадрам: {номер: [[кадр, x, y], …]}, строка — когда клетка сменилась;
   frames — снятые кадры (поток пропускает кадры: между соседними строками бывает 2–3 кадра).
-Выжимка для теста порта — port/tests/data/commanders-77-cells.json (cells и orderExec всех прогонов; пишется вместе с дайджестом).
+Выжимки для теста порта — port/tests/data/commanders-77-cells.json (cells и orderExec всех прогонов RUNS) и
+port/tests/data/commanders-77.json (отряд 760: кадр, x, y, mode, status); пишутся вместе с дайджестом.
 bw (+0x164) и acc — младшие 16 бит (дальше — скорость +0x166).
 """
 import json, sys
@@ -26,6 +27,7 @@ REPO = HERE.parents[2]
 WORK = Path.home() / 'workspace/theocracy/work/77-commanders-stuck/oracle'
 OUT = REPO / 'stages/77-commanders-stuck/out/oracle'
 COMM = 760
+RUNS = ('one', 'early', 'box', 'ord144')   # ord144 — приказ исполнен на кадре 144 (целились в 137, ввод запоздал), этап 77
 SQ = ('x', 'y', 'mode', 'st', 'do', 'rs', 'destX', 'destY', 'bw', 'tw')
 
 
@@ -85,9 +87,29 @@ def digest(run):
     print(f'{run}: кадры {F[0]}..{F[-1]}, приказ {order}, отряд {len(members)}, {p.stat().st_size} байт → {p}')
 
 
+def squad_for_port():
+    """port/tests/data/commanders-77.json: отряд 760 по кадрам [кадр, x, y, mode, status], строка — когда что-то из них сменилось."""
+    d = {}
+    for r in RUNS:
+        g = json.loads((OUT / f'{r}.json').read_text())
+        sq = {}
+        for i, rows in g['squad'].items():
+            out, last = [], None
+            for row in rows:
+                t = row[:5]
+                if last is None or t[1:] != last[1:]:
+                    out.append(t)
+                    last = t
+            sq[i] = out
+        d[r] = {'orderFrame': g['orderFrame'], 'lastFrame': g['lastFrame'], 'target': g['target'], 'sel': g.get('sel'), 'squad': sq}
+    p = REPO / 'port/tests/data/commanders-77.json'
+    p.write_text(json.dumps(d, separators=(',', ':')))
+    print(f'выжимка отряда → {p} ({p.stat().st_size} байт)')
+
+
 def cells_for_port():
     d = {}
-    for r in ('one', 'early', 'box'):
+    for r in RUNS:
         g = json.loads((OUT / f'{r}.json').read_text())
         d[r] = {'orderExec': g['orderExec'], 'lastFrame': g['lastFrame'], 'target': g['target'], 'sel': g.get('sel'), 'frames': g['frames'], 'cells': g['cells']}
     p = REPO / 'port/tests/data/commanders-77-cells.json'
@@ -99,3 +121,4 @@ if __name__ == '__main__':
     for r in sys.argv[1:]:
         digest(r)
     cells_for_port()
+    squad_for_port()
