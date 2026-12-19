@@ -63,6 +63,7 @@ import { FB66_STATES } from './feedback-66.ts';
 import { SA73_STATES } from './slaves-attack.ts';
 import { FB69_STATES } from './feedback-69.ts';
 import { C77_STATES } from './commanders-77.ts';
+import { FB78_STATES } from './feedback-78-49.ts';
 import { G69_STATES } from './group-g.ts';
 import { HK69_STATES } from './hotkeys-69.ts';
 import { FOOD70_STATES } from './food-70.ts';
@@ -420,6 +421,7 @@ const BUILT_RAW: readonly BuiltState[] = [
   ...T74_STATES, // этап 74, п. 4: states/built/tails-74.ts (верховный жрец в лесной клетке — знака сферы нет, только флажок)
   ...SA73_STATES, // этап 73, замечание 44: states/built/slaves-attack.ts (рабы при нападении на провинцию: тревога, захват, испанцы)
   ...PP76_STATES, // этап 76, замечание 45: states/built/pyramid-76.ts (жрец и пирамида: все сферы, внутри, чужая сфера, стройка, выпуск, церемония)
+  ...FB78_STATES, // этап 78, замечание 49: states/built/feedback-78-49.ts (Province Info 25: списки длиннее окна — прокрутка)
 ];
 
 /** Этап 76: жрецы (касты 0, 21–24) — работники cWorker: место работы у них есть в памяти всегда (0 — свободен), как после

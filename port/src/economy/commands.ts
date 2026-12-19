@@ -41,6 +41,9 @@ declare module '../core/command.ts' {
     /** Province Info открыт (построитель FUN_0807b7e0, стр. 299–300 декомпиляции): «догон» провинции — cProvince::Emulate
      *  (vtable+0xec) и Province_EatHealBirth 0x81db7e0 за сегодня, затем Province_UpdateBirthRate (число панели) 📖. */
     provinceInfo: { tribe: number; province: number };
+    /** Province Info закрыт (FUN_0807b7e0, стр. 4207–4231): после Trash и квот обучения — Governor_Run, если есть наместник 📖
+     *  (этап 78, замечание 48). Квоты обучения порт пишет сразу командой train. */
+    provinceInfoClose: { tribe: number; province: number };
   }
 }
 
@@ -253,6 +256,17 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
     const day = s.save.game.realm.day;
     emulateProvince(s, c.province, day, ctx);
     eatHealBirth({ st: s, p, index: c.province, params, ctx }, day);
+    // этап 78, замечание 48: Governor_Run — дважды, как у оригинала: построитель (стр. 2995–2998: Province_HasGovernor →
+    // Governor_Run) и таблица работ FUN_08085480 (то же в начале; она же подключает ползунки включённых работ, сообщение
+    // 0x803 по cJob +0x10). Без этого ползунок новой стройки (работа 7) появлялся только после выхода из провинции 📖
+    if (hasGovernor(p)) governorRun(s, c.province, ctx);
+    if (hasGovernor(p)) governorRun(s, c.province, ctx);
+    return true;
+  }
+  if (isCommand(c, 'provinceInfoClose')) {
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p) return reject('не своя провинция');
+    if (hasGovernor(p)) governorRun(s, c.province, ctx); // FUN_0807b7e0 стр. 4227–4231 📖
     return true;
   }
   if (isCommand(c, 'train')) {

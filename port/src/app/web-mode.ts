@@ -63,6 +63,26 @@ export function maxStepPx(S: number): { x: number; y: number } {
   return { x: Math.ceil((SCROLL.arrowsPxPerSec.x + SCROLL.edgePxPerSec) * k), y: Math.ceil((SCROLL.arrowsPxPerSec.y + SCROLL.edgePxPerSec) * k) };
 }
 
+/** Этап 78, замечание 49 (stages/78-feedback-16/out/differences-49.md): колесо мыши над списками построек и людей Province Info
+ *  — только веб-режим (у оригинала колеса нет: X-драйвер libmvos берёт кнопки 1–3; классика — как оригинал). Один щелчок
+ *  колеса (notchPx пикс. браузера) — сдвиг списка на stepPx пикс. кадра; тачпад (мелкие deltaY) — пропорционально, остаток
+ *  копится. */
+export const WHEEL = {
+  /** Сдвиг списка за щелчок колеса — один ряд значков (cVOScrollItem 0x26, FUN_0808c020: ряд · 0x26). */
+  stepPx: 0x26, // число: высота ряда списка Info (view/panels/province/info.ts ITEM_H)
+  /** deltaY одного щелчка колеса в пикселях (WheelEvent.deltaMode 0): Chromium и Firefox — 100 при масштабе 1. */
+  notchPx: 100, // число: пикс. браузера на щелчок колеса (Chromium, Firefox)
+  /** Строка (deltaMode 1 — Firefox старых версий, 3 строки на щелчок) и страница (deltaMode 2) в пикселях. */
+  linePx: 100 / 3, pagePx: 300, // число: щелчок колеса = 3 строки; страница — 3 щелчка
+} as const;
+
+/** deltaY колеса (WheelEvent) → целый сдвиг списка в пикс. кадра и новый остаток (acc — дробная часть прошлых событий). */
+export function wheelPx(acc: number, deltaY: number, deltaMode: number): { px: number; acc: number } {
+  const k = deltaMode === 1 ? WHEEL.linePx : deltaMode === 2 ? WHEEL.pagePx : 1; // число: WheelEvent.DOM_DELTA_LINE / DOM_DELTA_PAGE
+  const v = acc + (deltaY * k * WHEEL.stepPx) / WHEEL.notchPx, px = Math.trunc(v);
+  return { px, acc: v - px };
+}
+
 /** Режим страницы игры по адресу: `?classic` / `?web`; иначе — `fallback` (VITE_PLAY_MODE сборки; нет — веб). */
 export function modeOf(search: string, fallback?: string): ModeId {
   const p = new URLSearchParams(search);

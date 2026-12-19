@@ -11,7 +11,9 @@
 //   setEducation {caste}              → educate {caste, count = прежний счётчик школы} — радио школы / дворца;
 //   educationCount (стрелки числа рабов пирамиды, этап 16) — исполняет экономика как есть;
 //   setGovernor {on}                  → governor {on} — кнопка наместника Province Info;
-//   openProvinceInfo                  → provinceInfo — «догон» провинции при открытии Info (Emulate + EatHealBirth);
+//   openProvinceInfo                  → provinceInfo — «догон» провинции при открытии Info (Emulate + EatHealBirth,
+//                                        Governor_Run ×2 — этап 78, замечание 48);
+//   closeProvinceInfo                 → она же как есть + provinceInfoClose (Governor_Run закрытия, этап 78);
 //   trashResource (Trash Province Info при закрытии, этап 16) — исполняет экономика как есть;
 //   остальные (leaveBuilding и menOrder — исполняет модуль боя: этапы 37, 17, 76; closeProvinceInfo, setStoreLimit) —
 //   исполнителя в экономике нет (out/assumptions.md этапа 15): идут как есть.
@@ -83,5 +85,7 @@ export function panelCommand(c: Command, state: GameState, m: Pick<ModuleSet, 'e
   }
   if (isCommand(c, 'setGovernor')) return [{ type: 'governor', tribe: c.tribe, province: c.province, on: c.on }];
   if (isCommand(c, 'openProvinceInfo')) return [{ type: 'provinceInfo', tribe: c.tribe, province: c.province }];
+  // закрытие: команда-заготовка идёт как есть (исполнителя нет), за ней — Governor_Run закрытия (этап 78, замечание 48)
+  if (isCommand(c, 'closeProvinceInfo')) return [c, { type: 'provinceInfoClose', tribe: c.tribe, province: c.province }];
   return [c];
 }
