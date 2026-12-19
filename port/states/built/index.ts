@@ -9,7 +9,7 @@ import { BLD_CLASS_STATES } from './bld-classes.ts';
 import { MEN_EXTRA_STATES } from './men-extra.ts';
 import { REALM_PANEL_STATES } from './realm-panels.ts';
 import { WINDOW_STATES } from './windows.ts';
-import { dateToDay, menOf, RESOURCES, startNewGame, type GameState, type ModuleSet, type Params, type Province, type World } from '../../src/core/index.ts';
+import { dateToDay, manExtraOf, menOf, RESOURCES, startNewGame, type GameState, type ModuleSet, type Params, type Province, type World } from '../../src/core/index.ts';
 import { ECONOMY_STATES } from './economy.ts';
 import { COMBAT_STATES } from './combat.ts';
 import { REALM_STATES } from './realm.ts';
@@ -129,7 +129,7 @@ const TRIBE_COLORS = 8; // число: палитр племён у спрайт
 const WALK = 1; // число: действие «идёт» (cMan+0x11c)
 const FAR_VIEW = { x: 340, y: 192 }; // число: камера дальнего вида сохранений эталона («Coord1 340;192» ✅)
 
-export const BUILT_STATES: readonly BuiltState[] = [
+const BUILT_RAW: readonly BuiltState[] = [
   {
     id: 'new-game',
     title: 'новая партия Prophecy',
@@ -421,6 +421,19 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...SA73_STATES, // этап 73, замечание 44: states/built/slaves-attack.ts (рабы при нападении на провинцию: тревога, захват, испанцы)
   ...PP76_STATES, // этап 76, замечание 45: states/built/pyramid-76.ts (жрец и пирамида: все сферы, внутри, чужая сфера, стройка, выпуск, церемония)
 ];
+
+/** Этап 76: жрецы (касты 0, 21–24) — работники cWorker: место работы у них есть в памяти всегда (0 — свободен), как после
+ *  createManObject и чтения сохранения (`isWorkerCaste`, core/save/codec.ts), но в файл не пишется. Сборщики состояний
+ *  делают жрецов правкой касты (`delete m.workBuilding` + каста жреца) — поле пропадает, а без него жрец для порта «не
+ *  работник» («+» MIB, клавиши выделения работников). Дописываем 0 тем, у кого поля нет; назначенных не трогаем. */
+function priestWorkplaces(s: GameState): GameState {
+  for (const p of s.save.game.realm.provinces.items)
+    for (const l of p.men) for (const m of l ? menOf(l) : []) if (manExtraOf(m.caste) === 'priest' && m.workBuilding === undefined) m.workBuilding = 0;
+  return s;
+}
+
+for (const b of BUILT_RAW) { const build = b.build; b.build = (s: GameState, env?: BuildEnv) => priestWorkplaces(build.call(b, s, env)); } // те же объекты (тесты сверяют вхождение)
+export const BUILT_STATES: readonly BuiltState[] = BUILT_RAW;
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */
 export function playerPeople(s: GameState): number {

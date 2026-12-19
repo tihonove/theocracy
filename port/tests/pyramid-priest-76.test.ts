@@ -15,6 +15,8 @@ import { mibDismissMan, panelCommand } from '../src/app/economy-panels.ts';
 import { mibCastes } from '../src/view/panels/province/palace.ts';
 import { REGISTRY } from '../src/registry.ts';
 import { PP76_SPHERES } from '../states/built/pyramid-76.ts';
+import { BUILT_STATES } from '../states/built/index.ts';
+import { MEN_EXTRA_STATES } from '../states/built/men-extra.ts';
 import { ctxOf, hall, hallIndex, selap, start, typeId } from './lib/economy.ts';
 
 const mods = () => resolveModules('economy=original', REGISTRY);
@@ -145,6 +147,15 @@ describe('этап 76: формат сохранения и повторяемо
     // ✅ запись a-newgame этапа 76: after.tsg — жрецы внутри (+0xe9), AssignedMen пирамид пусты
     expect([priest.building, priest.workBuilding, pyr.assignedMen[C.JudasPriest]]).toEqual([pyr.index, 0, 0]);
     expect([slave.workBuilding, pyr.assignedMen[C.Slave]]).toEqual([pyr.index, 1]);
+  });
+  it('собранные состояния каталога: у жреца, сделанного правкой касты, место работы 0 (как после чтения .tsg), «+» его берёт', () => {
+    const wrapped = MEN_EXTRA_STATES.find(b => b.id === 'panels-man-priests')!;
+    expect(BUILT_STATES).toContain(wrapped); // тот же объект — обёртка сборки на месте
+    const priestsOf = (s: ReturnType<typeof start>) => s.save.game.realm.provinces.items[0x19].men[0].singles.filter(m => [0, 21, 22, 23, 24].includes(m.caste)); // число: провинция 25, касты жрецов
+    const s = wrapped.build(start()), ps = priestsOf(s);
+    expect(ps.map(m => m.workBuilding)).toEqual([0, 0, 0, 0, 0]);
+    expect(ps.every(isWorker)).toBe(true);
+    expect(readSave(saveGame(s))).toEqual(s.save); // без потерь: в файл место работы жреца не пишется, при чтении — 0
   });
   it('тот же ввод — то же состояние (байты сохранения)', () => {
     const once = () => { const { s, i, pyr } = scene('Pyrame2', [C.JudasPriest3, C.Slave]); plus(s, i, pyr.index, C.JudasPriest3); plus(s, i, pyr.index, C.Slave); return saveGame(s); };
