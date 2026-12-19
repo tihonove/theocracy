@@ -135,7 +135,7 @@ build; шахты — ещё «без запаса») × все 39 каст лю
 Скрипт — по образцу `stages/73-slaves-attack/src/oracle73.py` (+ `olib73.py`: память только читается, поля по кадрам) и
 `stages/9-magic/src/ceremony.py` (консоль `man <сфера>priest 0 1`, правка сохранения кодеком `tsgedit.ts`). Пишем
 `work/76-pyramid-priest/oracle/<сцена>/`, выжимку — `port/tests/data/pyramid-priest-76.json`, манифест —
-`out/manifest-oracle.sha256`. По кадрам: у жрецов провинции — +0x20c (место работы), +0xe9 (здание), клетка, mode/userCmd;
+`out/manifest-oracle-pyramid.sha256`. По кадрам: у жрецов провинции — +0x20c (место работы), +0xe9 (здание), клетка, mode/userCmd;
 у пирамид — `AssignedMen` (+0xf0…), «внутри» +0xac, школа +0x220/+0x224/+0x228; племя — мана, `hasHighPriest`.
 | сцена | старт | действия | что сверяем |
 |---|---|---|---|
