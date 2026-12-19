@@ -68,7 +68,7 @@ for (const web of [false, true]) {
     const sent = () => page.evaluate(() => (window as never as Theo).theo.log.some(x => x.type === 'command' && x.command?.type === 'menOrder' && x.command.order === 'promote'));
     await expect.poll(sent, { timeout: 10_000 }).toBe(true);
     await expect.poll(() => manOf(page, a!.index), { timeout: 30_000 }).toEqual({ caste: COMM1, heroId: ARCHER });
-    // выделение по номеру — повышенный остаётся выделенным, панель одного показывает уже Comm1 ❓ (у оригинала — out/assumptions.md)
+    // выделение по номеру — повышенный остаётся выделенным, панель одного показывает уже Comm1 ✅ (запись эталона P1, этап 76 out/research-commander.md)
     await expect.poll(() => page.evaluate(() => (window as never as Theo).theo.shell.prov.selectedMen)).toEqual([a!.index]);
     await page.waitForTimeout(500); // число: мс — кадр панели
     await page.screenshot({ path: test.info().outputPath(`promote-${web ? 'web' : 'classic'}.png`) }); // глазами: в панели «Commander»
