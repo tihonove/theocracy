@@ -360,7 +360,9 @@ export function attackPerson(c: MoveCtx, m: Man): void {
   const lv = liveOf(m), rt = lv.rt, ft = fightOf(m);
   const t = attackTargetOf(c, m);
   if (!t || t.building || !isAlive(t) || !hostile(c, m, t)) { goToWork(c, m); return; }
-  if (!isShooter(m) && !isMelee(m) && !isFormationLeader(m)) { goToWork(c, m); return; }
+  // не стрелок и не боец ближнего боя — дальше только строевой командир командирской касты С подчинёнными (vtable +0x98,
+  // FUN_080acb10, +0x10 не пуст — 0x80a20ed…0x80a211d), иначе Man_GoToWork 📖 (этап 77: «с подчинёнными» не проверялось)
+  if (!isShooter(m) && !isMelee(m) && !(isFormationLeader(m) && (groupOf(c, m)?.members.length ?? 0) > 0)) { goToWork(c, m); return; }
   switch (rt.status) {
     case FST.attack:
       if (isMelee(m) && adjacent(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = FST.ready; return; }
