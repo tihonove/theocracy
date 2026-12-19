@@ -5,7 +5,7 @@
   ORACLE_LOCK_TIMEOUT=10800 python3 -I stages/77-commanders-stuck/src/oracle77b.py run atk      # 760 — атаковать врага
   ORACLE_LOCK_TIMEOUT=10800 python3 -I stages/77-commanders-stuck/src/oracle77b.py run boxatk   # рамкой всему войску — атаковать
 
-  atk: save07 → 35 → щелчок по 760 → к кадру ~139 камера на ближайшего к 760 стоящего врага (mode 7 или doing 0, вне построек)
+  atk: save07 → 35 → щелчок по 760 → к кадру ~139 камера на ближайшего к 760 врага в охране (mode 7, стоит; вне построек)
        → правый щелчок по нему (проверка: у 760 attackTarget +0x10f = он) → ≥ AFTER кадров.
   boxatk: рамка вокруг войска (как box) → тот же выбор врага → правый щелчок → ≥ AFTER кадров.
 Прогоны — work/77-commanders-stuck/oracle/<сцена>/ (frames.jsonl, meta.json — `target`, `orderFrame`).
@@ -99,7 +99,7 @@ def run(kind):
             meta['selBox'] = cur
         O.wait_frames(s, ORDER_AT - 12)
         c = comm_of(m)
-        cand = [f for f in foes_of(m, P) if f['mode'] == 7 or f['do'] == 0]
+        cand = [f for f in foes_of(m, P) if f['mode'] == 7 and f['do'] in (0, 3)]   # стоит в охране (идущего щелчок промахивается)
         cand.sort(key=lambda f: (f['x'] - c['x']) ** 2 + ((f['y'] - c['y']) ** 2) / 4)
         if not cand:
             raise RuntimeError('нет врага')
