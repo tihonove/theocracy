@@ -106,14 +106,36 @@ class Tracer:
             v[KEYS.index('leader')] = self.p2i.get(v[KEYS.index('leader')], -1 if v[KEYS.index('leader')] else 0)
             v[KEYS.index('route')] = 1 if v[KEYS.index('route')] else 0
             men[i] = v
-        return {'men': men, 'rng': L.rng(self.m)}
+        rsp, lsp = struct.unpack('<ii', self.m.read(0x865aa84, 8))   # цены шага 18: DAT_0865aa84 (пути), DAT_0865aa88 (осмотр)
+        # очередь сервера осмотра 0x859ae40 (rng_oracle.py этапа 26): номера людей по порядку; запрос +0x19c — тип, радиус, задержка
+        req2man, looks = {}, {}
+        for i, p in self.idx:
+            try:
+                lp = struct.unpack('<I', self.m.read(p + 0x19c, 4))[0]
+            except OSError:
+                continue
+            if lp:
+                req2man[lp] = i
+                b = self.m.read(lp, 0x44)
+                looks[i] = [int(bool(struct.unpack_from('<I', b, 0)[0] and struct.unpack_from('<I', b, 4)[0])), struct.unpack_from('<i', b, 0x18)[0],
+                            b[0x14], struct.unpack_from('<h', b, 0x40)[0], struct.unpack_from('<i', b, 0xc)[0], struct.unpack_from('<i', b, 0x10)[0]]
+        q, node, n = [], struct.unpack('<I', self.m.read(0x859ae40, 4))[0], 0
+        while node and n < 4096:
+            nxt = struct.unpack('<I', self.m.read(node, 4))[0]
+            if not nxt:
+                break
+            q.append(req2man.get(node, f'0x{node:x}'))
+            node, n = nxt, n + 1
+        return {'men': men, 'rng': L.rng(self.m), 'rsp': rsp, 'lsp': lsp, 'lq': q, 'looks': looks}
 
     def _run(self):
         while not self.ev.is_set():
             try:
-                a = self.m.frame()
+                a, ra = self.m.frame(), L.rng(self.m)
                 v = self.snap()
-                b = self.m.frame()
+                b, rb = self.m.frame(), L.rng(self.m)
+                if ra != rb:
+                    continue
             except (OSError, struct.error):
                 time.sleep(0.01)
                 continue
