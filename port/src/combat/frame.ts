@@ -31,11 +31,11 @@ import { chPriestTimer, heroRegen, isHero, regenTick, shadowRegen } from './hero
 import { gridFor, menOfFrame, onMap, removeFromGrid, type MenGrid } from './grid.ts';
 import { DOING, MODE, STATUS, fightOf, liveOf, provLive, resetLive } from './live.ts';
 import {
-  animOf, animate, cellType, fidget, fighterFor, goToWork, needRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
+  animOf, animate, cellType, fidget, fighterFor, goToWork, needRoute, requestRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
 } from './move.ts';
-import { blindWander, processUserCommand } from './orders.ts';
+import { blindWander, orderMove, processUserCommand } from './orders.ts';
 import { patrolMode, patrolPlace } from './patrol.ts';
-import { clearRoute, dequeue, inQueue, postRequest, serviceQueue } from './requests.ts';
+import { clearRoute, dequeue, inQueue, serviceQueue } from './requests.ts';
 
 const BIT_VIS = 0x40000, BIT_CLEAN = 0x80000; // число: биты tribeMask 18 «виден», 19 «не отравлен»
 const CHECKSUM_N = 1000001; // число: контрольная сумма сети — trunc(1000001·Rnd) (FUN_081d7770), 1 Rnd каждый кадр
@@ -137,7 +137,7 @@ function gather(c: MoveCtx, m: Man, leader: Man): void {
   // 0x80a48e5: путь есть — status 0xf (идти); нет — запрос пути к dest FUN_0809c660(this, −1, −1) (0x80a6088), остаётся 0x10
   // и в следующий кадр место считается заново 📖, ✅ трасса c2/B1 (16 → 15 через кадр после приказа «сесть»; этап 26)
   if (mv.route && mv.routeLen) liveOf(m).rt.status = 0xf; // число: status 0xf — идёт к месту у командира
-  else postRequest(c.g, c.p, m, { x: mv.destX, y: mv.destY });
+  else requestRoute(c, m, { x: mv.destX, y: mv.destY });
 }
 
 const ATTACKERS_PERIOD = 100; // число: attackers −1 раз в 100 кадров (VM_GetFrameCounter % 100)
@@ -280,6 +280,10 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
         // осмотра) 📖, ✅ трасса c2/B1 этапа 26 (Comm1 с отрядом идёт без запроса осмотра: тип 10)
         if (!team && !mv.cmdFlag) lookAround(c, m); // 0x80a19a8: и после Man_GoToWork (дошёл) — vslot13 идёт ✅ B4 @96
         if (rt.mode === MODE.move && rt.status === STATUS.walk && c.hooks.needGuard?.(m) && mv.unk17f === 0 && mv.cmdFlag) { // «застрял» — в охрану, цель-точка сохраняется
+          // строевой командир (vtable +0x98) — не в охрану, а приказ заново: FUN_080a85d0(this, цель, флаг, без рекурсии)
+          // 0x80a19ef → LAB_080a522c 📖; ✅ эталон oracle/one (этап 77, замечание 47): у 760, зажатого своими, +0x17f доходит
+          // до 0 (кадры 165, 186) — userCmd 1, следующий кадр MoveTo (+0x17f = 20, +0x1a6 = 0), охраны нет
+          if (isFormationLeader(m)) { orderMove(c, m, { x: mv.destX, y: mv.destY }, mv.cmdFlag, false); break; }
           const x = mv.destX, y = mv.destY;
           goToWork(c, m);
           mv.destX = x; mv.destY = y; mv.unk17f = STUCK_GUARD;

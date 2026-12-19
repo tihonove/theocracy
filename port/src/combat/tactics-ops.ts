@@ -12,7 +12,7 @@ import { DOING, fightOf, liveOf, MODE, provLive, type UserCmd } from './live.ts'
 import { bodyOf } from './cast.ts';
 import { battleEndFlag } from './battle.ts';
 import { buildingAccepts } from './stay.ts';
-import { enterBuilding as enterInFrame } from './move.ts';
+import { animOf, enterBuilding as enterInFrame } from './move.ts';
 import { canRetaliate, isCaster } from './fight.ts';
 import { lookCollectNow } from './look.ts';
 import { takeItem } from './pickup.ts';
@@ -106,6 +106,15 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
       m.x = at.x; m.y = at.y;
       m.unkF8 = (m.unkF8 & 0xf0) | subcellBits(at.x, at.y); // число: младшие 4 бита — подклетка
       m.voidPosReason = 3; m.unk100 = 0; // число: причина 3 — «стоит»
+      // этап 77 (замечание 47): человек точки входа (FUN_081c6500) стоит с первого кадра — doing 0, анимация стояния с кадра входа
+      // ✅ эталон oracle/one (save07 → 35): кадр 5 — у всех 176 людей игрока doing 0, кадр анимации 5, в т. ч. у 100 сохранённых
+      // шедшими (doing 1). Без этого шедший в .tsg (скорость +0x166 = 0) навсегда «в шаге»: логика cMan::Process не доходит
+      // (ворота конца анимации), подчинённые стоят в Rest 0xd, войско у входа не разбирается. Где именно оригинал зовёт SetDoing(0)
+      // для людей точки входа — в декомпиляте не найдено ❓ (как Man_PlaceOnMap у прочих людей — combatEnter, frame.ts)
+      if (m.cur[0] > 0 && m.doing !== DOING.dying && m.doing !== DOING.ghost && m.doing !== DOING.stand) {
+        m.doing = DOING.stand;
+        liveOf(m).mv.endFrame = animOf(m, DOING.stand)?.n ?? liveOf(m).mv.endFrame;
+      }
       g.byIndex.set(m.index, m);
       occupy(m);
     },
