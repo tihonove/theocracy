@@ -211,7 +211,7 @@ export const REALM_HOTKEYS: Readonly<Record<string, number>> = {
 };
 const KEY_ESCAPE = PROV_ESCAPE;
 const KEY_PAUSE = 0x36; // число: eKeyCode BackSpace (KeyTableConvert) — пауза провинции (этап 69)
-const BATTLE_REGION = 'prov-battle'; // кнопка боя верхней полосы (province-input.ts provinceBarRegions, этап 69)
+const BATTLE_REGION = 'prov-battle'; // кнопка боя — на нижней полосе (province-input.ts provinceBarRegions, этап 69; место — этап 81)
 const KEY_SCROLL_TYPE = 0x2a; // число: eKeyCode F5 (KeyTableConvert) — «Scroll Type» в провинции (этап 69)
 const KEY_SCREENSHOT = 0x2d, SHIFT = 1; // число: eKeyCode F8 (KeyTableConvert); бит Shift квалификатора — снимок экрана (этап 69)
 /** Клавиши скорости Realm (cBigMap::Notify 0x81a9780, таблица переходов 0x8380060): b (eKeyCode 0xd) → FUN_081f9390(1),
