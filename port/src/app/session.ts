@@ -17,7 +17,7 @@ import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type Pro
 import { battleBlinkOn, battleButtonStep, battleShown } from './battle-button.ts';
 import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import { paceRealm, type PaceResult } from './realm-pace.ts';
-import { centerShift, fitWidth, MENU_WEB, MODES, REALM_FILL, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
+import { centerShift, fitWidth, MENU_WEB, MODES, REALM_FILL, REPEAT_CLOCK, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
 import { buildRealmWide, buildRealmWideSteps, buildSaveBg, buildSideFill, composeCenter, composeRealmWide, quiltStoneSteps, realmWideFiles, stoneRows, type QuiltStone, type RealmWide } from '../view/realm/wide.ts';
 import { REALM_MAP } from '../view/realm/map.ts';
 import { REALM_TOPBAR } from '../view/realm/realm.ts';
@@ -27,7 +27,7 @@ import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
 import { ghostStage, infoWheelInput, LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
-import { pressedOf } from '../input/index.ts';
+import { clockFrames, pressedOf } from '../input/index.ts';
 import { LETTER_BUTTON, PROPHECY_TRIBE } from '../view/province/index.ts';
 import { menOf, readGameSettings, readSave, writeGameSettings, type Man, type Province, type UiSound } from '../core/index.ts';
 import { paintModePointer, paintRealmPanels, realmInfoWheel, realmPanelCtx, realmTradeWheel, realmPanelFiles, realmPanelOpen, realmPanelStack, type RealmPanelCtx } from './panels/realm.ts';
@@ -285,6 +285,10 @@ export class AppSession {
   readonly msgInterval = new MsgInterval();
   /** Этап 68: время оболочки, мкс (сумма dt кадров) — для интервала сообщений. */
   wallUs = 0;
+  /** Этап 83 (замечание 53): часы кадров окон без ограничителя (ящики ▲/▼ с разгоном, JewelBox) — остаток периода, мкс, и
+   *  счётчик кадров с открытия (только чтение: e2e считает по нему кадры удержания). */
+  windowAccUs = 0;
+  windowFrames = 0;
   /** Этап 68: номера сообщений очереди ядра для «та же строка» (+0x80 сравнивает указатели) — по объекту сообщения. */
   private msgIds = new WeakMap<object, number>();
   private msgNextId = 1;
@@ -942,7 +946,10 @@ export class AppSession {
     this.realmUs = (this.realmUs + Math.max(0, Math.trunc(dtUs))) % 1000000; // число: мкс в секунде (cDayTime tv_usec)
     this.wallUs += Math.max(0, Math.trunc(dtUs)); // этап 68: время оболочки (интервал сообщений)
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
-    this.repeatActions(shellBoxFrame(this.shell, this.lay, this.hit())); // этап 38, М2: разгон зажатой стрелки ящика — кадр оболочки
+    // этап 38, М2: разгон зажатой стрелки ящика; этап 83: кадры — по часам окна (фиксированный период, не кадр браузера)
+    const wc = clockFrames(this.windowAccUs, dtUs, REPEAT_CLOCK.windowFrameUs);
+    this.windowAccUs = wc.accUs; this.windowFrames += wc.frames;
+    this.repeatActions(shellBoxFrame(this.shell, this.lay, this.hit(), wc.frames));
     if (this.credits) return; // этап 30: титры — свой цикл, партия стоит
     if (this.gameOver) { this.gameOver.scroll = scrollTick(this.gameOver.scroll, dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.gameOver.layout.scrollEnd); return; }
     // этап 40: окно миссии — свой цикл (партия стоит), часы звука идут: каналы кнопок окна и кнопки паузы освобождаются, как у
