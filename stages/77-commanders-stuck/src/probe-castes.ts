@@ -1,13 +1,14 @@
-// Этап 77, критерий 3: те же приказы «особым» кастам (герои, жрецы, погонщики с ламами, всадники Lovas) в сохранениях человека.
+// Этап 77, критерий 3: те же приказы «особым» кастам (герои, жрецы, погонщики с ламами, всадники Lovas и их командир MainKnight)
+// в сохранениях человека и в собранных (всадники — work/77-commanders-stuck/c77-riders.tsg, src/probe-77b.ts march).
 // Своя провинция: вход, 5 кадров, приказ одному человеку касты (из самых зажатых своими): «идти» за ~15 клеток, «в постройку»
-// (ближайшая своя постройка, не та, где стоит), в save07/35 (атака) — «атаковать» ближайшего врага. Итог: шагнул ли за 150 кадров,
+// (ближайшая своя постройка, не та, где стоит), в save07/35 (атака) — «атаковать» ближайшего врага. Цель «идти» — свой в 10…60 клетках. Итог: шагнул ли за 150 кадров,
 // кадров в охране, отказов пути (rsState 4) подряд в конце.
-//   node --import ./src/alias.ts src/probe-castes.ts [save07] [провинция]
+//   node --import ./src/alias.ts src/probe-castes.ts [save07 | /путь/без/.tsg] [провинция]
 import { CASTES, menOf, type Man } from '../../../port/src/core/index.ts';
 import { liveOf, MODE } from '../../../port/src/combat/live.ts';
 import { step } from '../../../port/src/combat/grid.ts';
 import { open } from './probe-home.ts';
-const KIND: Record<string, RegExp> = { hero: /_Hero$/, priest: /Priest/, driver: /^LamaDriver$/, rider: /^Lovas$/ };
+const KIND: Record<string, RegExp> = { hero: /_Hero$/, priest: /Priest/, driver: /^LamaDriver$/, rider: /^Lovas$/, knight: /^MainKnight$/ };
 const [save = 'save07', prov = ''] = process.argv.slice(2);
 const FRAME = 83333; // число: кадр провинции, мкс
 async function scene(P: number, kind: string, order: 'move' | 'bld' | 'attack') {
@@ -26,9 +27,9 @@ async function scene(P: number, kind: string, order: 'move' | 'bld' | 'attack') 
   const team = l.groups.find(g => g.leader === m)?.members ?? [];
   const nb = busy(m), x0 = m.x, y0 = m.y;
   let cmd: object | null = null, what = '';
-  if (order === 'move') { // цель — клетка своего человека в 10…25 клетках (проходима: он там стоит), ближе к 15
+  if (order === 'move') { // цель — клетка своего человека в 10…60 клетках (проходима: он там стоит), ближе к 15
     const d = (o: Man) => Math.hypot(o.x - m.x, (o.y - m.y) / 2); // число: y людей — шаг 2
-    const t = menOf(l).filter(o => !o.building && o.x !== 0xffff && d(o) >= 10 && d(o) <= 25).sort((a, b) => Math.abs(d(a) - 15) - Math.abs(d(b) - 15))[0]; // число: клеток
+    const t = menOf(l).filter(o => !o.building && o.x !== 0xffff && d(o) >= 10 && d(o) <= 60).sort((a, b) => Math.abs(d(a) - 15) - Math.abs(d(b) - 15))[0]; // число: клеток
     if (!t) return null;
     cmd = { type: 'manMove', tribe: T, province: P, men: [m.index], x: t.x, y: t.y }; what = `(${t.x},${t.y})`;
   }

@@ -2,7 +2,8 @@
 // Каждая сцена: вход, N кадров, приказ (как ввод app/combat-orders.ts: один — manMove/manAttack; рамка — групповой groupTargets),
 // дальше кадры; итог — кадр первого шага командира (от кадра приказа), кадров в Guard, отказов пути (rsState 4) подряд, сколько
 // подчинённых сменили клетку, тревога (hostilesPresent) в кадре приказа.
-//   node --import ./stages/77-commanders-stuck/src/alias.ts stages/77-commanders-stuck/src/probe-77b.ts alarm|forms|tent|riders|march|save
+//   node --import ./stages/77-commanders-stuck/src/alias.ts stages/77-commanders-stuck/src/probe-77b.ts alarm|forms|tent|tenthuman|riders|march|save
+// Итоги — work/77-commanders-stuck/probe-77b-<режим>.txt (сводка — out/research.md).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRunner, loadGame, menOf, resolveModules, saveGame, type GameState, type Man } from '../../../port/src/core/index.ts';
 import { diskFiles } from '../../../port/src/platform/node/disk.ts';
@@ -215,6 +216,23 @@ if (mode === 'march') {
       say(await scene({ name: `всадники → ${to} w${wait} одиночка`, state: st(), P: to, wait, before: r => { r.send({ type: 'resume' }); r.stepBy(0); }, order: (x, g) => { const i = sg(x)[0]; return moveBy(6, 30, () => [i], i, to)(x, g); } }));
     }
     break;
+  }
+}
+if (mode === 'tenthuman') {
+  // палатки в сохранениях человека (save01: 18 — 78 человек, 25 — 46 и 48; save02: 42 — 25): вход, люди палатки встают рядом
+  // (FUN_081ce810), приказ командирам из палатки — одному (щелчком) и всем сразу (рамкой)
+  for (const [save, P] of [['save01', 18], ['save01', 25], ['save02', 42]] as const) {
+    const s0 = loadGame(new Uint8Array(readFileSync(`${HUMAN}/${save}.tsg`)));
+    const p0 = s0.save.game.realm.provinces.items[P], tents = new Set(p0.buildings.filter(b => b.type === 52).map(b => b.index)); // число: тип Tent
+    const l0 = p0.men[0], inTent = (m: Man) => tents.has(m.building);
+    const leaders = l0.groups.filter(g => inTent(g.leader) && g.members.length).map(g => g.leader.index);
+    say(`${save}/${P}: палаток ${tents.size}, внутри ${menOf(l0).filter(inTent).length}; командиров с отрядом в палатке: ${leaders.length} (${leaders.join(',')})`);
+    for (const wait of [5, 60]) for (const i of leaders.slice(0, 3)) {
+      say(await scene({ name: `${save}/${P} палатка w${wait} один`, state: loadGame(new Uint8Array(readFileSync(`${HUMAN}/${save}.tsg`))), P, wait, leader: i,
+        before: r => { r.send({ type: 'resume' }); r.stepBy(0); }, order: moveBy(6, 30, () => [i], i, P) }));
+    }
+    if (leaders.length > 1) say(await scene({ name: `${save}/${P} палатка w5 рамкой`, state: loadGame(new Uint8Array(readFileSync(`${HUMAN}/${save}.tsg`))), P, wait: 5, leader: leaders[0],
+      before: r => { r.send({ type: 'resume' }); r.stepBy(0); }, order: moveBy(6, 30, () => leaders, leaders[0]!, P) }));
   }
 }
 writeFileSync(`${process.env.HOME}/workspace/theocracy/work/77-commanders-stuck/probe-77b-${mode}.txt`, out.join('\n') + '\n');
