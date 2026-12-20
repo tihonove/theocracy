@@ -10,6 +10,7 @@ import { cycleScroll } from '../src/app/keygroups.ts';
 import { camWindow } from '../src/app/province-input.ts';
 import { centerShift, WIDE_CHROME } from '../src/app/web-mode.ts';
 import { regionsOf, type ShellHit } from '../src/app/shell.ts';
+import { BATTLE_HELP, provinceHelp } from '../src/app/hover-help.ts';
 import { saveGame, type GameState } from '../src/core/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { buildEnv } from '../src/lab/build-env.ts';
@@ -108,7 +109,17 @@ describe('кнопка боя — ребёнок нижней полосы (эт
       // щелчок по середине картинки: камера к клетке раненого (cVOProvince::Notify 0xc4 → FUN_081e74d0)
       const c = app.shell.prov!, mv = cycleScroll(c.battle!, c.view, camWindow(c), c.viewId !== 0, NEAR, FAR);
       const p = { x: want.x + (want.w >> 1), y: want.y + (want.h >> 1) };
-      app.input({ kind: 'move', ...p }); app.tick(0); app.input({ kind: 'down', ...p, button: 0 }); app.tick(0); app.input({ kind: 'up', ...p, button: 0 });
+      app.input({ kind: 'move', ...p }); app.tick(0);
+      expect(app.hoverHelp(), `подсказка ${fw}`).toMatchObject({ id: BATTLE_HELP }); // строка кнопки +0x50 (FUN_080c1690)
+      expect(app.hoverHelp()!.text).toBe(app.res.str(BATTLE_HELP));
+      expect(app.hoverHelp()!.text.length).toBeGreaterThan(0);
+      { // кнопки нет в дереве — то же место: строка полосы сообщений (HTLE_MessageBar, «NULL»)
+        const sc = app.provinceScreen()!;
+        const hs = { province: sc.province, view: sc.view, viewId: sc.viewId, panel: sc.panel, mana: sc.top.mana, fw };
+        expect(provinceHelp(app.res, { ...hs, battle: false }, null, p)?.id).toBe('HTLE_MessageBar');
+        expect(provinceHelp(app.res, { ...hs, battle: true }, null, p)?.id).toBe(BATTLE_HELP);
+      }
+      app.input({ kind: 'down', ...p, button: 0 }); app.tick(0); app.input({ kind: 'up', ...p, button: 0 });
       expect(app.shell.prov!.input?.mv, `щелчок ${fw}`).toEqual(mv);
       // старое место (верхняя полоса, этап 69) — не кнопка боя
       expect(regionsOf(app.shell, app.lay, hit(app)).some(x => x.id === 'prov-battle' && x.rect.y < 30)).toBe(false); // число: высота верхней полосы
