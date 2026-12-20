@@ -64,7 +64,7 @@ describe('замечание 26: ползунок времени Realm — бе�
       expect(x0).toBeDefined();
       if (x0 === undefined) return;
       for (let x = x0; x <= x0 + 90; x += 6) { app.input({ kind: 'move', x, y }); app.tick(0); }
-      expect(app.shell.sliderDrag).toBeGreaterThan(50);
+      expect(app.realmView()!.scale).toBeGreaterThan(50); // этап 82: sliderDrag — точка взятия, значение — у вида
       for (let x = x0 + 90; x >= x0; x -= 6) { app.input({ kind: 'move', x, y }); app.tick(0); }
       app.input({ kind: 'up', x: x0, y, button: 0, qualifier: 0 }); app.tick(0);
       expect(app.shell.sliderDrag).toBeNull();

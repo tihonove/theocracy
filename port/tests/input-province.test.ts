@@ -7,7 +7,7 @@ import { provInputIdle, provScrollFrame, selRect, setView, type ProvCamLike, typ
 import { PROVINCE_FRAME_US, saveGame, timerLocked, type Man } from '../src/core/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { boundView, mapWindow, nearToFar, farToNear, manRect, peopleOnScreen, worldPx, type Pt } from '../src/view/province/index.ts';
-import { SLIDER, type TextButton } from '../src/view/index.ts';
+import { knobX, realmSliderDragTo, SLIDER, type TextButton } from '../src/view/index.ts';
 
 const files = diskFiles();
 const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + (r.w >> 1), y: r.y + (r.h >> 1) });
@@ -251,23 +251,25 @@ describe('Realm: пауза, скорость (ползунок, клавиши 
     expect(app.game!.state.save.game.realm.msPerDay).toBe(1000);
     expect(app.log.filter(a => a.type === 'speedKey').length).toBe(3);
   });
-  it('ползунок: нажали на бегунок и тянут — timeScale при каждой смене значения; отпустили — конец', async () => {
+  it('ползунок (этап 82): бегунок взят за точку нажатия — timeScale при каждой смене значения; отпустили — конец', async () => {
     const app = await inRealm();
-    const y = SLIDER.y + 3, x0 = SLIDER.x + 4;
+    const y = SLIDER.y + 3, k0 = knobX(app.res, app.realmView()!.scale), x0 = k0 + 4; // взять в 4 пикс. от левого края
     app.input({ kind: 'move', x: x0, y }); app.tick(0);
     app.input({ kind: 'down', x: x0, y, button: 0 }); app.tick(0);
-    expect(app.shell.sliderDrag).toBe(1);
+    expect(app.shell.sliderDrag).toBe(4); // точка взятия
+    expect(app.log.filter(a => a.type === 'timeScale').length).toBe(0); // нажатие значение не меняет
     app.input({ kind: 'move', x: x0 + 30, y: y + 40 }); app.tick(0); // строка не важна
-    const v = app.shell.sliderDrag!;
-    expect(v).toBeGreaterThan(1);
+    const v = realmSliderDragTo(app.res, 4, x0 + 30);
+    expect(app.realmView()!.scale).toBe(v);
     app.input({ kind: 'move', x: x0 + 30, y: y + 40 }); app.tick(0); // то же значение — без команды
+    app.input({ kind: 'move', x: x0 + 1000, y }); app.tick(0); // за правый край — 100
     app.input({ kind: 'up', x: x0 + 1000, y, button: 0 }); app.tick(0);
     expect(app.shell.sliderDrag).toBeNull();
     const sent = app.log.filter((a): a is { type: 'timeScale'; value: number } => a.type === 'timeScale' && 'value' in a).map(a => a.value);
-    expect(sent).toEqual([1, v, 100]);
+    expect(sent).toEqual([v, 100]);
     expect(app.game!.state.save.game.realm.msPerDay).toBe(10);
-    app.input({ kind: 'move', x: x0 + 200, y }); app.tick(0); // не тянут — ничего
-    expect(app.log.filter(a => a.type === 'timeScale' && 'value' in a).length).toBe(3);
+    app.input({ kind: 'move', x: x0 - 200, y }); app.tick(0); // не взят — ничего
+    expect(app.log.filter(a => a.type === 'timeScale' && 'value' in a).length).toBe(2);
   });
 });
 

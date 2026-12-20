@@ -109,9 +109,16 @@ export function jugLevel(mana: number, gradient: number): number {
   return Math.trunc((1 - gradient / (gradient + mana)) * JUG_LEVELS);
 }
 
-/** Ползунок из мс на сутки: обратное к msPerDay = ⌊1000/шкала⌋ (ядро, time.ts) ❓ (assumptions.md). */
-export function scaleOf(msPerDay: number, msAtScale1: number): number {
-  const v = Math.round(msAtScale1 / Math.max(1, msPerDay));
+/**
+ * Значение ползунка (cVOSlider +0x84 = cVOTime +0x1f0) по мс на сутки (ядро: msPerDay = ⌊1000/шкала⌋, cVOTime::Notify).
+ * cVOTime::vslot2 0x81af620 (каждый кадр): мс/сутки ≠ ⌊1000/значение⌋ — значение := ⌊1000/мс⌋, бегунок по нему; иначе значение
+ * остаётся, каким его поставил ползунок (`held` — последнее значение ползунка; этап 82, замечание 51) 📖. `pinned` — бегунок
+ * взят: у оригинала мс/сутки ставятся в том же вызове (cVOTime::Notify), у порта команда ждёт такта — значение ползунка не
+ * сверяем, чтобы бегунок не дёргался на кадр.
+ */
+export function scaleOf(msPerDay: number, msAtScale1: number, held?: number | null, pinned = false): number {
+  if (held != null && (pinned || Math.floor(msAtScale1 / held) === msPerDay)) return held;
+  const v = Math.floor(msAtScale1 / Math.max(1, msPerDay));
   return Math.min(SLIDER.max, Math.max(SLIDER.min, v));
 }
 
@@ -162,7 +169,11 @@ export interface RealmViewOpts { manaGradient: number; msAtScale1: number; press
   /** Провинция под курсором с флагом +0x40aac (FUN_081d6300 = 3; app/realm-help.ts) — подсвечивается серым пульсом. */
   lit?: number | null;
   /** Микросекунды системного времени (пульс FUN_081f8ff0). */
-  pulseUs?: number }
+  pulseUs?: number;
+  /** Последнее значение, поставленное ползунком (cVOTime +0x1f0; scaleOf) — этап 82; нет — по мс на сутки. */
+  sliderValue?: number | null;
+  /** Бегунок взят (оболочка sliderDrag) — значение ползунка без сверки с мс на сутки (scaleOf pinned). */
+  sliderHeld?: boolean }
 
 /**
  * Племя игрока для верхней полосы: в Prophecy (scenarioId 0) — 0 (✅ .tsg эталона: +0x2d = 0, казна 450 на старте —
@@ -186,7 +197,7 @@ export function realmViewOf(s: GameState, o: RealmViewOpts): RealmView {
     })),
     crosses, date: formatDay(r.day), jewels: tribe.jewel,
     jugs: tribe.mana.map(m => jugLevel(m, o.manaGradient)),
-    paused: timerLocked(s.timer), scale: scaleOf(r.msPerDay, o.msAtScale1), pressed: o.pressed ?? null, pulseUs: o.pulseUs ?? 0,
+    paused: timerLocked(s.timer), scale: scaleOf(r.msPerDay, o.msAtScale1, o.sliderValue, o.sliderHeld), pressed: o.pressed ?? null, pulseUs: o.pulseUs ?? 0,
   };
 }
 
@@ -309,13 +320,28 @@ export function paintRealmPointer(f: Frame, res: Resources, x: number, y: number
 }
 
 /**
- * Значение шкалы под точкой ползунка (клик по дорожке) или null — вне ползунка. Обратное к knobX: середина бегунка
- * встаёт в точку ❓ (перетаскивание cVODragBox не разобрано — assumptions.md).
+ * Шкала времени (этап 82, замечание 51): ввод — только у бегунка cVODragBox (FUN_081ae4d0: рамка хода (0, 0, ширина дорожки,
+ * высота дорожки), бегунок — картинка sliderhez.raw). cVODragBox::Process 0x82cf780: левая нажата в бегунке (IsInFocus) — взят,
+ * точка взятия = указатель − бегунок (+0x8a); движение взятого — место = указатель − точка взятия, Bound (0 … ход), GetXX =
+ * место·0xffff/ход & 0xffff, сообщение ползунку на каждое движение; отпущена — не взят. cVOSlider::Notify 0x82cea60
+ * (горизонтальный — старшее слово): значение = 1 + XX·(100 − 1 − (1 − 1))/0xffff; изменилось — cVOTime::Notify (мс/сутки =
+ * 1000/значение); бегунок встаёт по значению (+0x90 = 1, knobX). Щелчок по дорожке (cVOSlider::vslot2 0x82ceee0 — только
+ * сообщение 0x40) — ничего 📖.
  */
-export function realmSliderAt(res: Resources, x: number, y: number): number | null {
-  const track = res.image(SLIDER.img), knob = res.image(SLIDER.knob);
-  if (x < SLIDER.x || y < SLIDER.y || x >= SLIDER.x + track.width || y >= SLIDER.y + track.height) return null;
-  const span = track.width - knob.width;
-  const v = SLIDER.min + Math.round(((x - SLIDER.x - (knob.width >> 1)) * (SLIDER.max - SLIDER.min)) / span);
-  return Math.min(SLIDER.max, Math.max(SLIDER.min, v));
+export function realmSliderTravel(res: Resources): number {
+  return res.image(SLIDER.img).width - res.image(SLIDER.knob).width;
+}
+
+/** Бегунок под точкой (IsInFocus): точка взятия по x (указатель − левый край бегунка) или null — не в бегунке. */
+export function realmKnobAt(res: Resources, scale: number, x: number, y: number): number | null {
+  const knob = res.image(SLIDER.knob), kx = knobX(res, scale);
+  return x >= kx && x < kx + knob.width && y >= SLIDER.y && y < SLIDER.y + knob.height ? x - kx : null;
+}
+
+/** Значение взятого бегунка при указателе в x: Bound → GetXX → cVOSlider::Notify (y не важен: рамка хода по высоте = бегунку). */
+export function realmSliderDragTo(res: Resources, grab: number, x: number): number {
+  const travel = realmSliderTravel(res);
+  const pos = Math.min(travel, Math.max(0, x - grab - SLIDER.x)); // Bound
+  const xx = travel === 0 ? 0 : Math.trunc((pos * 0xffff) / travel) & 0xffff; // число: GetXX — шкала 0…0xffff
+  return SLIDER.min + Math.trunc((xx * (SLIDER.max - SLIDER.min)) / 0xffff); // число: cVOSlider::Notify — та же шкала
 }

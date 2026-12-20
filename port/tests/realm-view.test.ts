@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { MS_PER_DAY_AT_SCALE_1, paramsFromSelap, SELAP_PATH, type GameState } from '../src/core/index.ts';
 import {
   buildProvinceMask, compareRgba, createFrame, jugLevel, knobX, ownerColor, paintRealm, paintRealmPointer, provinceAtMap,
-  realmButtonRects, realmProvinceAt, realmSliderAt, realmViewOf, renderShell, scaleOf, scrollStart, SLIDER, TIME_AT,
+  realmButtonRects, realmKnobAt, realmProvinceAt, realmSliderDragTo, realmViewOf, renderShell, scaleOf, scrollStart, SLIDER, TIME_AT,
   TRIBE_RGB, type RealmView,
 } from '../src/view/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
@@ -77,14 +77,16 @@ describe('Realm: раскладка и данные по коду', () => {
     expect(ownerColor(0xff)).toBe(0);
     expect(TRIBE_RGB).toHaveLength(16);
   });
-  it('ползунок: 1 — левый край, 100 — правый; клик по дорожке → значение (обратное)', async () => {
+  it('ползунок: 1 — левый край, 100 — правый; дорожка — ничего, бегунок берётся за точку нажатия (этап 82)', async () => {
     const { res } = await shellRes();
     const track = res.image(SLIDER.img), knob = res.image(SLIDER.knob);
     expect(knobX(res, 1)).toBe(SLIDER.x);
     expect(knobX(res, 100)).toBe(SLIDER.x + track.width - knob.width);
-    expect(realmSliderAt(res, SLIDER.x + (knob.width >> 1), SLIDER.y + 1)).toBe(1);
-    expect(realmSliderAt(res, SLIDER.x + track.width - 1, SLIDER.y + 1)).toBe(100);
-    expect(realmSliderAt(res, SLIDER.x - 1, SLIDER.y + 1)).toBeNull();
+    expect(realmKnobAt(res, 1, SLIDER.x + 5, SLIDER.y + 1)).toBe(5);
+    expect(realmKnobAt(res, 1, SLIDER.x + track.width - 1, SLIDER.y + 1)).toBeNull(); // дорожка
+    expect(realmKnobAt(res, 1, SLIDER.x - 1, SLIDER.y + 1)).toBeNull();
+    expect(realmSliderDragTo(res, 5, SLIDER.x + 5)).toBe(1);
+    expect(realmSliderDragTo(res, 5, SLIDER.x + 5 + track.width)).toBe(100);
     expect(scaleOf(1000, MS_PER_DAY_AT_SCALE_1)).toBe(1);
     expect(scaleOf(10, MS_PER_DAY_AT_SCALE_1)).toBe(100);
     expect(scaleOf(1, MS_PER_DAY_AT_SCALE_1)).toBe(100);
