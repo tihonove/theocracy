@@ -6,7 +6,7 @@
 // _other/080b0000 стр. 3660…4150) и строки +0x50, которые он ставит (english.sdb):
 //   боковая панель cVOSidePanel (+0x4d8) — HTLE_SidePanel «NULL»; окно карты cVOProvinceMap (+0x12210) — HTLE_ProvinceMap «NULL»
 //   (но у карты свой GetHelpText, ниже); верхняя полоса (+0x12478) — HTLE_MenuBar «NULL»; полоса сообщений (+0x12b8c) —
-//   HTLE_MessageBar «NULL»; кнопки верхней полосы — TOP_HELP; дата cVODate (0x80bebf0) — HTLE_DateDisplay; драгоценности
+//   HTLE_MessageBar «NULL», её ребёнок — кнопка боя (пока в дереве; этап 81) — battle_button; кнопки верхней полосы — TOP_HELP; дата cVODate (0x80bebf0) — HTLE_DateDisplay; драгоценности
 //   cVOJewel (0x80be950, 0x50×0x14) — HTLE_JewelDisplay; кувшины маны cVOManaJug::GetHelpText 0x81a12c0 — «%d mana of … sphere».
 //   Панели боковой панели (cVOBldPanel HTLE_GT_BldPanel, cVOManPanel HTLE_GT_ManPanel — «NULL») — кнопки с подсказкой у порта
 //   несут её в `button.help` (view/panels); прочие элементы панелей подсказки у порта не несут ❓ (out/assumptions.md, кусок В).
@@ -21,7 +21,7 @@ import type { Man, MapCellEdit, Province } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
 import { SCREEN_W } from '../view/frame.ts';
 import {
-  barShift, BOTTOM_AT, DATE_BOX, JUG_DX, JUG_X0, JUG_Y, manAtFar, manAtNear, mapWindow, sceneMap, screenToWorld, SIDE_AT, TOP_BAR, TOP_BUTTONS, VIEW_FAR, VIEW_NEAR,
+  barShift, BATTLE_BUTTON, BOTTOM_AT, DATE_BOX, JUG_DX, JUG_X0, JUG_Y, manAtFar, manAtNear, mapWindow, sceneMap, screenToWorld, SIDE_AT, TOP_BAR, TOP_BUTTONS, VIEW_FAR, VIEW_NEAR,
   type PeopleOptions, type Pt, type Rect, type ViewId,
 } from '../view/province/index.ts';
 import { manClass, sidePanelOf, type ButtonElement, type Panel, type PanelCtx, type SidePanels, type SideState } from '../view/panels/index.ts';
@@ -42,6 +42,8 @@ export const TOP_HELP: Readonly<Record<string, string>> = {
   build: 'HTLE_BuildBuilding', // DAT_085a7590 (кнопка DAT_085a7540)
   sp: 'HTLE_SidePanelSwitch', // +0x13084 (+0x13034; клавиша +0x130f0 = 0x51)
 };
+/** Строка +0x50 кнопки боя: FUN_080c1690 — запись DAT_085b249c «battle_button» (cLocaleEntry, конструктор строк, decomp.c стр. 104694). */
+export const BATTLE_HELP = 'battle_button';
 const JEWEL_BOX: Rect = { x: 0x20d, y: 5, w: 0x50, h: 0x14 }; // число: cVOJewel (0x20d, 5), +0x30 = 0x50, +0x34 = 0x14 (0x80be950)
 const JUG_W = 25, JUG_H = 24, SPHERES = 5; // число: cVOManaJug 25×24, 5 сфер
 export const JUG_KEYS = ['manajug_sun', 'manajug_moon', 'manajug_stars', 'manajug_nature', 'manajug_soul']; // DAT_08648160 + 0x18·сфера (cVOManaJug.c)
@@ -83,6 +85,8 @@ export interface HelpScreen {
   mapEdits?: readonly MapCellEdit[];
   /** Этап 53 (веб): ширина кадра провинции (ProvCam.fw); нет — 800. */
   fw?: number;
+  /** Этап 81: кнопка боя в дереве (ребёнок полосы сообщений) — её строка +0x50 battle_button (FUN_080c1690). */
+  battle?: boolean;
 }
 export interface HelpPanels { side: SideState; ctx: PanelCtx; panels: SidePanels }
 
@@ -174,6 +178,10 @@ export function provinceHelp(res: Resources, s: HelpScreen, side: HelpPanels | n
   if (inRect(p, { ...JEWEL_BOX, x: JEWEL_BOX.x + dx })) return entry(res, 'HTLE_JewelDisplay');
   const top = res.has(TOP_BAR) ? res.image(TOP_BAR).height : SIDE_AT.y;
   if (p.y < top) return nullOf('HTLE_MenuBar');
+  if (s.battle && res.has(BATTLE_BUTTON.img)) { // этап 81: кнопка боя — ребёнок полосы, фокус глубже её (+0x50 = battle_button)
+    const i = res.image(BATTLE_BUTTON.img);
+    if (inRect(p, { x: BATTLE_BUTTON.x + barShift(BATTLE_BUTTON.x, dx), y: BATTLE_BUTTON.y, w: i.width, h: i.height })) return entry(res, BATTLE_HELP);
+  }
   if (p.y >= BOTTOM_AT.y && p.y < BOTTOM_AT.y + BAR_H) return nullOf('HTLE_MessageBar');
   // боковая панель (на месте или посреди выезда) и карта
   const win = mapWindow(s.panel, s.slide, s.fw), off = win.x + win.w - SIDE_AT.x;

@@ -14,7 +14,7 @@ import {
 import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, ghostCell, manSelectOf, provinceLayer, shellBoxFrame, shellCameraFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
-import { battleBlinkOn, battleButtonStep } from './battle-button.ts';
+import { battleBlinkOn, battleButtonStep, battleShown } from './battle-button.ts';
 import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import { paceRealm, type PaceResult } from './realm-pace.ts';
 import { centerShift, fitWidth, MENU_WEB, MODES, REALM_FILL, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
@@ -1124,7 +1124,7 @@ export class AppSession {
     if (!this.game || !c || i === null || this.shell.screen !== 'game' || c.panels?.info || this.shell.team) return undefined;
     const sc = screenOf(this.game.state, i), pc = this.panelCtx();
     const top = windowsOpen(this.shell.windows) ? windowStack(this.shell.windows).at(-1) : undefined; // кусок В2: модальное окно — его объекты
-    const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, fw: this.layerCam(c).fw, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana, mapEdits: sc.mapEdits }; // этап 51: sight — GetHelpText берёт +0x40e44
+    const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, fw: this.layerCam(c).fw, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana, mapEdits: sc.mapEdits, battle: battleShown(c.battle) }; // этап 51: sight — GetHelpText берёт +0x40e44; этап 81: кнопка боя в дереве
     return provinceHelp(this.res, s, pc ? { side: (c.panels ?? panelsIdle(c.panel)).side, ctx: pc, panels: this.panels } : null, this.shell.pointer,
       top ? { panel: top, ctx: windowCtx(this.res) } : null);
   }
