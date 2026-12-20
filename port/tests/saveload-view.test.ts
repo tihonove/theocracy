@@ -11,7 +11,7 @@ import { formatDay, loadGame, saveGame, timerLocked } from '../src/core/index.ts
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { memoryStore } from '../src/platform/store.ts';
 import {
-  compareRgba, createFrame, rgb565, paintRealmPointer, paintSaveLoad, SLIDER, renderShell, SAVE_SLOTS, saveLoadLayout, scrollStart, slotTitle,
+  compareRgba, createFrame, knobX, rgb565, paintRealmPointer, paintSaveLoad, SLIDER, renderShell, SAVE_SLOTS, saveLoadLayout, scrollStart, slotTitle,
   type Rect, type SaveLoadView,
 } from '../src/view/index.ts';
 import { workDir } from './lib/data.ts';
@@ -159,7 +159,14 @@ describe('Realm и слоты в сессии (ввод → команды яд�
     expect(app.log.some(e => e.type === (was ? 'resumed' : 'paused'))).toBe(true);
     key(app, REALM_HOTKEYS.pause);
     expect(timerLocked(g.state.timer)).toBe(was);
-    click(app, { x: SLIDER.x + 60, y: 10 }); // по дорожке ползунка
+    // ползунок: щелчок по дорожке — ничего (этап 82, cVOSlider ввода не берёт); бегунок взять и вести вправо — timeScale
+    click(app, { x: SLIDER.x + 100, y: 10 });
+    expect(app.log.some(e => e.type === 'timeScale')).toBe(false);
+    const k = knobX(app.res, app.realmView()!.scale) + 5; // число: точка взятия — 5 пикс. от левого края бегунка
+    app.input({ kind: 'move', x: k, y: 10 }); app.tick(0);
+    app.input({ kind: 'down', x: k, y: 10, button: 0 }); app.tick(0);
+    app.input({ kind: 'move', x: k + 60, y: 10 }); app.tick(0);
+    app.input({ kind: 'up', x: k + 60, y: 10, button: 0 }); app.tick(0);
     expect(app.log.some(e => e.type === 'timeScale')).toBe(true);
     expect(g.state.save.game.realm.msPerDay).toBeLessThan(1000);
     click(app, center(app.lay.realm.find(b => b.id === 'exit')!.rect)); // окно cVOExit; Return — Yes

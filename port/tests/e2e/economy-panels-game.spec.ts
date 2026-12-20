@@ -9,6 +9,7 @@
 // SetEducatedType(0xf)); строителя (мастер стройки) учить негде без School3 (180 драгоценностей в провинции нет) — мастер
 // назначается на готовую ферму (out/assumptions.md, «e2e»).
 import { expect, test, type Page } from '@playwright/test';
+import { SECONDS_PER_DAY } from '../../src/core/index.ts';
 
 async function at(page: Page, x: number, y: number) {
   const b = (await page.locator('#screen').boundingBox())!;
@@ -22,15 +23,15 @@ async function clickAt(page: Page, x: number, y: number, button: 'left' | 'right
 }
 async function press(page: Page, k: string) { await page.keyboard.press(k); await page.waitForTimeout(150); }
 
-type B = { index: number; type: number; underConstruction: number; unkB9: number; assignedMen: number[]; stock: number[] };
+type B = { index: number; type: number; underConstruction: number; unkB9: number; assignedMen: number[]; stock: number[]; learnTimer: number | null };
 type J = { type: number; value: number; unk10: number; flag: boolean };
 type Prov = { buildings: B[]; jobs: J[]; governorOn: number; castes: number[] };
 /** Провинция 25 (только чтение): постройки, работы наместника, касты живых своих одиночек. */
 const prov = (page: Page) => page.evaluate(() => {
   const st = (window as never as { theo: { game: { state: { save: { game: { realm: { provinces: { items: Record<number, {
-    buildings: B[]; jobs: J[]; governorOn: number; owner: number; men: Record<number, { singles: { caste: number; cur: number[] }[] }> }> } } } } } } } }).theo.game.state;
+    buildings: (B & { school?: { learnTimer: number } | null })[]; jobs: J[]; governorOn: number; owner: number; men: Record<number, { singles: { caste: number; cur: number[] }[] }> }> } } } } } } } }).theo.game.state;
   const p = st.save.game.realm.provinces.items[25]!;
-  return { buildings: p.buildings.map(b => ({ index: b.index, type: b.type, underConstruction: b.underConstruction, unkB9: b.unkB9, assignedMen: [...b.assignedMen], stock: [...b.stock] })),
+  return { buildings: p.buildings.map(b => ({ index: b.index, type: b.type, underConstruction: b.underConstruction, unkB9: b.unkB9, assignedMen: [...b.assignedMen], stock: [...b.stock], learnTimer: b.school?.learnTimer ?? null })),
     jobs: p.jobs.map(j => ({ type: j.type, value: j.value, unk10: j.unk10, flag: j.flag })), governorOn: p.governorOn,
     castes: (p.men[p.owner]?.singles ?? []).filter(m => (m.cur[0] ?? 0) > 0).map(m => m.caste) } satisfies Prov;
 });
@@ -211,8 +212,12 @@ test('play.html: стройка, рабы и мастер, выработка, �
   expect(daysLeft1).toBeGreaterThan(0);
   expect(daysLeft1).not.toBe(daysLeft0);
   const farmers0 = (await prov(page)).castes.filter(c => c === FARMER).length;
+  const timer1 = (await prov(page)).buildings.find(b => b.index === school.index)!.learnTimer!;
   await toRealm(page);
-  await runUntil(page, p => p.castes.filter(c => c === FARMER).length > farmers0, 'выпускник-земледелец');
+  // выпускник есть, и у следующего ученика прошли сутки: на сутках выпуска таймер снова полный (school.ts: learnTimer = срок) —
+  // Days left тот же, что у только что поставленных (120), и сравнение ниже зависело бы от того, когда успела пауза
+  await runUntil(page, p => p.castes.filter(c => c === FARMER).length > farmers0
+    && (p.buildings.find(b => b.index === school.index)!.learnTimer ?? timer1) <= timer1 - SECONDS_PER_DAY, 'выпускник-земледелец');
   await toProvince(page);
   await selectBuilding(page, SCHOOL_AT, school.index);
   expect(await val(page, 'bld.daysLeft'), 'Days left сменился').not.toBe(daysLeft1);

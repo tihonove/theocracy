@@ -10,7 +10,7 @@ import { SLIDER } from '../../src/view/index.ts';
 
 const WEB_WINDOW = { width: 1920, height: 1080 }; // число: окно веб-режима (как feedback-47-web-game.spec.ts)
 const PAUSE = { x: 277, y: 13 }; // число: кнопка Pause Realm (картинка 800×600)
-const KNOB = { x: SLIDER.x + 10, y: SLIDER.y + 15 }; // число: на бегунке при шкале 6 (sliderhez 21×30 с x = SLIDER.x + 4)
+const KNOB = { x: SLIDER.x + 10, y: SLIDER.y + 15 }; // число: на бегунке при малой шкале (sliderhez 21×30 у левого края дорожки)
 const RIGHT_DX = 90; // число: протащить вправо, px картинки (дорожка 104, бегунок 21)
 
 const soundLog = (page: Page): Promise<string[]> =>
@@ -19,6 +19,17 @@ const look = (page: Page) => page.evaluate(() => {
   const t = (window as never as { theo: { shell: { screen: string; sliderDrag?: number | null }; game: { state: { save: { game: { realm: { msPerDay: number } } } } } } }).theo;
   return { screen: t.shell.screen, drag: t.shell.sliderDrag ?? null, msPerDay: t.game.state.save.game.realm.msPerDay };
 });
+
+/** Левый край бегунка (x картинки) по значению шкалы страницы: knobX (cVOSlider::Notify, +0x90 = 1) — 16-битная доля значения
+ *  1…100 на ход (дорожка − бегунок; ширины картинок — у ресурсов страницы). */
+async function knobLeft(page: Page): Promise<number> {
+  const { scale, track, knob } = await page.evaluate(([ti, ki]) => {
+    const t = (window as never as { theo: { realmView(): { scale: number } | null; res: { image(p: string): { width: number } } } }).theo;
+    return { scale: t.realmView()!.scale, track: t.res.image(ti).width, knob: t.res.image(ki).width };
+  }, [SLIDER.img, SLIDER.knob] as const);
+  const frac = Math.floor(((scale - SLIDER.min) * 0xffff) / (SLIDER.max - SLIDER.min)) & 0xffff; // число: 16-битная доля
+  return SLIDER.x + Math.floor((frac * (track - knob)) / 0xffff); // число: то же
+}
 
 /** Точка картинки 800×600 вне Realm (меню) — по центру кадра W×600 → точка страницы. */
 async function menuPoint(page: Page, x: number, y: number): Promise<Pt> {
@@ -57,12 +68,14 @@ async function dragSliderSilent(page: Page): Promise<void> {
   const a = await realmPage(page, KNOB.x, KNOB.y), b = await realmPage(page, KNOB.x + RIGHT_DX, KNOB.y);
   const before = (await soundLog(page)).length;
   const ms0 = (await look(page)).msPerDay;
+  const k0 = await knobLeft(page);
+  expect(KNOB.x - k0).toBeGreaterThanOrEqual(0); // KNOB — на бегунке (шкала новой партии мала: бегунок у левого края)
   await page.mouse.move(a.x, a.y); await page.waitForTimeout(150); // число: мс
   await page.mouse.down(); await page.waitForTimeout(150); // число: мс
   expect((await look(page)).drag).not.toBeNull(); // тянут шкалу времени
   await page.mouse.move(b.x, b.y, { steps: 20 }); await page.waitForTimeout(500); // число: шагов мыши, мс
   const mid = await look(page);
-  expect(mid.drag).toBe(KNOB.x - SLIDER.x - 4); // этап 82: точка взятия от левого края бегунка (бегунок в SLIDER.x + 4)
+  expect(mid.drag).toBe(KNOB.x - k0); // этап 82: точка взятия — от левого края бегунка, где он стоял при нажатии
   expect(mid.msPerDay).toBeLessThan(ms0); // время пошло быстрее
   expect(mid.msPerDay).toBe(10); // число: за правый край — шкала 100, ⌊1000/100⌋
   await page.mouse.move(a.x, a.y, { steps: 20 }); await page.waitForTimeout(300); // число: то же
