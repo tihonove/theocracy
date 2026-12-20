@@ -33,6 +33,7 @@ SPAWN = (560, 120)              # точка консоли: край начал
 PARK = (320, 300)               # курсор посреди карты — не над полосами
 BTN_AT = (610, 578)             # ожидаемое место (этап 81) — для щелчка: середина картинки
 SHOTS = 30
+FAR_AT = (100, 450)            # vanish: точка консоли для дальнего чужого — после прокрутки влево ❓
 
 
 def find_button(m):
@@ -172,7 +173,14 @@ def run(mode='battle'):
         ev(meta, tr, 'start')
         shot(s, tr, meta, 'peace')
         stop_check()
-        out = s.console('man swordsman 1 9' if mode in ('keys', 'freeze') else 'man swordsman 1 3', at=SPAWN)
+        if mode == 'vanish':
+            # чужой вдали: бой с ближним не кончается окном «Victory» — счётчик кнопки должен дойти до 0
+            s.live('keydown Left', 'sleep 2.5', 'keyup Left', 'sleep 0.5')
+            ev(meta, tr, 'far-view')
+            meta['far'] = s.console('man swordsman 1 5', at=FAR_AT)   # один чужой сразу сдаётся (попытка 1: «Enemy surrenders» → окно итогов)
+            s.live('keydown Right', 'sleep 2.5', 'keyup Right', 'sleep 0.5', f'move {PARK[0]} {PARK[1]}')
+            ev(meta, tr, 'back-view')
+        out = s.console({'keys': 'man swordsman 1 9', 'freeze': 'man swordsman 1 9', 'vanish': 'man swordsman 1 3'}.get(mode, 'man swordsman 1 3'), at=SPAWN)
         s.live(f'move {PARK[0]} {PARK[1]}')
         ev(meta, tr, 'console', out=out)
         if not wait_cnt(tr, lambda r: r[2] > 0 and r[3], 120 * slow):
@@ -185,7 +193,14 @@ def run(mode='battle'):
             for k in range(60):
                 frozen_shot(s, tr, meta, f'f{k:02d}')
                 time.sleep(random.uniform(0.02, 0.2))   # разные фазы мигания
-        if mode in ('battle', 'keys'):
+        if mode == 'vanish':
+            if not wait_cnt(tr, lambda r: r[2] == 0 and not r[3], 180):
+                raise RuntimeError('счётчик не дошёл до 0 (окно «Victory» или новые удары)')
+            ev(meta, tr, 'gone')
+            for k in range(10):
+                frozen_shot(s, tr, meta, f'g{k:02d}')
+                time.sleep(random.uniform(0.02, 0.2))   # разные фазы мигания
+        if mode in ('battle', 'keys', 'vanish'):
             stop_check()
             # w — камера к месту боя (FUN_081e74d0): сначала камеру стрелкой влево
             s.live('keydown Left', 'sleep 1', 'keyup Left', 'sleep 0.3')
@@ -258,7 +273,7 @@ def crop(path, x, y):
     return b''.join(rows[y + k][3 * x:3 * (x + BTN_W)] for k in range(BTN_H))
 
 
-MODES = ('battle', 'keys', 'freeze')   # blink (THEO_SPEED=0,1) — тупик: снимок всё равно за 2–3 fc, отсчёт кнопки не по кадрам (research.md)
+MODES = ('battle', 'keys', 'freeze')   # vanish — две попытки без результата (research.md, записи vanish-try1/2 не в манифесте); blink (THEO_SPEED=0,1) — тупик: снимок всё равно за 2–3 fc, отсчёт кнопки не по кадрам (research.md)
 
 
 def manifest():
