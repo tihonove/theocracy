@@ -64,8 +64,13 @@ export const viewButtonSound = (viewId: number): UiSound => ({ kind: 'button', i
  *    Upgrade +0x620);
  *  - снос dem 0xc3 (FUN_080e3ab0 +0x78; emp 0xd9 и tkhg 0xdb — со звуком);
  *  - верхняя полоса провинции: form (0x10b, 3; 0xc1) и sp (0x26f, 0; 0xc0) — FUN_080bc060: SetSoundSrv идёт всем кнопкам
- *    полосы, кроме этих двух. */
-const SILENT_BUTTONS: readonly RegExp[] = [/^men-(drop|caste)-\d+$/, /^bldsel-\d+$/, /^bld-men-out-\d+$/, /^bld-edu-\d+$/, /^bld-demolish$/, /^prov-(form|sp)$/];
+ *    полосы, кроме этих двух;
+ *  - строй в панели человека — cVOFormationPanel FUN_080de8d0: j/b (4, 5) и переключатели 9…0xc (звук щелчка — только отклик
+ *    людей parancs, сервер игры);
+ *  - заклинания жреца — FUN_080d0060, 30 переключателей 0x9a…0xb7; предметы — cVOMagicItemButton (ctor: cVOAButton(…, 0, 0, 1, msg));
+ *  - Governor в Province Info — FUN_0807b7e0 (0x802; в функции SetSoundSrv нет вовсе). */
+const SILENT_BUTTONS: readonly RegExp[] = [/^men-(drop|caste)-\d+$/, /^bldsel-\d+$/, /^bld-men-out-\d+$/, /^bld-edu-\d+$/, /^bld-demolish$/,
+  /^prov-(form|sp)$/, /^form-(j|b|\d)$/, /^spell-\d+$/, /^item-\d+$/, /^info-governor$/];
 /** Есть ли у кнопки звук нажатия (cVOAButton с сервером звука). */
 export const buttonSounds = (id: string): boolean => !SILENT_BUTTONS.some(r => r.test(id));
 

@@ -60,8 +60,9 @@ async function open(web: boolean): Promise<AppSession> {
 }
 
 describe('кнопки без звука нажатия (cVOAButton без SetSoundSrv) — список', () => {
-  it('без звука: «−» и значок касты, выбор касты постройки, epm, обучение, снос, form/sp; со звуком — прочие', () => {
-    for (const id of ['men-drop-10', 'men-caste-25', 'bldsel-19', 'bld-men-out-0', 'bld-men-out-8', 'bld-edu-14', 'bld-demolish', 'prov-form', 'prov-sp'])
+  it('без звука: «−» и значок касты, выбор касты постройки, epm, обучение, снос, form/sp, строй, заклинания, предметы, Governor Info; со звуком — прочие', () => {
+    for (const id of ['men-drop-10', 'men-caste-25', 'bldsel-19', 'bld-men-out-0', 'bld-men-out-8', 'bld-edu-14', 'bld-demolish', 'prov-form', 'prov-sp',
+      'form-j', 'form-b', 'form-0', 'form-3', 'spell-0', 'spell-29', 'item-0', 'info-governor'])
       expect(buttonSounds(id), id).toBe(false);
     for (const id of ['mib-202', 'mib-203', 'bld-men', 'bld-tkhg', 'bld-men-next', 'bld-men-back', 'man-stop', 'man-holdpos', 'man-patrol', 'man-promote',
       'man-demote', 'men-group', 'men-ungroup', 'prov-info', 'prov-mo', 'prov-build', 'prov-near', 'prov-exit', 'sto-up-0', 'info-trash-0-plus'])
