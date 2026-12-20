@@ -7,6 +7,7 @@
 //   realm-trade      — Transportation Panel отряда unit=<индекс> (по умолчанию 0; нет отрядов — Realm без окна), dest=<провинция>;
 //   realm-info       — режим выбора провинции (курсор provinf) или Province Info провинции prov (open=1), limit=1 — Storage поверх.
 //   realm-trade      — (этап 16) ещё pinfo=1|2 — Province Info subject / destination поверх окна, price=1|2 — Storage Limit поверх;
+//   realm-trade      — (этап 80) ещё tscroll=<значение>,<бегунок> — прокрутка людей (cClient +0x74) и x бегунка ползунка;
 //   realm-unitreq    — (этап 16) список своих отрядов у города провинции prov (cUnitReq), scroll=<строка>;
 //   realm-unitcmd    — (этап 16) Caravan Command Panel отряда unit (по умолчанию 0) к провинции dest (по умолчанию prov); кнопки —
 //                      по условиям исполнителя Realm, если он настоящий (modules=realm=original), иначе все доступны.
@@ -25,6 +26,8 @@ export const REALM_PANEL_LAB_VIEWS: readonly RealmPanelLabView[] = ['realm-setti
 export interface RealmPanelLabOpts {
   values?: PanelValues; unit?: number; dest?: number; prov?: number; sel?: number; dialog?: string; jewels?: number; mode?: number; open?: number; limit?: number;
   px?: number; py?: number; pinfo?: number; price?: number; scroll?: number;
+  /** Этап 80: прокрутка людей Transportation Panel и место бегунка (tscroll=<значение>,<бегунок>). */
+  tscroll?: { scroll: number; thumb: number };
   /** Условия кнопок Caravan Command Panel (исполнитель Realm; нет — все доступны). */
   canOrder?: RealmPanelCtx['canOrder'];
 }
@@ -34,7 +37,13 @@ const PROV_25 = 0x19; // число: Halls of Freedom (сценарии этал
 export function realmPanelLabOpts(q: URLSearchParams): RealmPanelLabOpts {
   const n = (k: string) => { const v = q.get(k); return v === null || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v); };
   return { unit: n('unit'), dest: n('dest'), prov: n('prov'), sel: n('sel'), dialog: q.get('dialog') ?? undefined, jewels: n('jewels'), mode: n('mode'), open: n('open'), limit: n('limit'), px: n('px'), py: n('py'),
-    pinfo: n('pinfo'), price: n('price'), scroll: n('scroll') };
+    pinfo: n('pinfo'), price: n('price'), scroll: n('scroll'), tscroll: tscrollOf(q.get('tscroll')) };
+}
+
+/** tscroll=<значение>,<бегунок> → прокрутка людей и место бегунка (неполное или не числа — нет). */
+function tscrollOf(v: string | null): { scroll: number; thumb: number } | undefined {
+  const a = (v ?? '').split(',').map(Number);
+  return a.length === 2 && a.every(x => Number.isInteger(x) && x >= 0) ? { scroll: a[0]!, thumb: a[1]! } : undefined;
 }
 
 /** Состояние окон для вида (из адреса). */
@@ -51,7 +60,7 @@ export function realmPanelLabState(view: RealmPanelLabView, state: GameState, o:
     case 'realm-trade': {
       const i = o.unit ?? 0, u = state.save.game.realm.realmUnits.items[i];
       if (!u) return r;
-      const t = tradeUiOf(state, i, params ?? { CORNSTRENGTH: 1, MEATSTRENGTH: 1 }, o.dest ?? -1); // число: без параметров ❓
+      const t = { ...tradeUiOf(state, i, params ?? { CORNSTRENGTH: 1, MEATSTRENGTH: 1 }, o.dest ?? -1), ...o.tscroll }; // число: без параметров ❓
       const at = (k: number | undefined) => (k === 1 ? t.subject : k === 2 ? t.province : -1); // число: 1 — subject, 2 — destination
       const pi = at(o.pinfo), pr = at(o.price);
       return { ...r, trade: t, tradeInfo: pi >= 0 ? pi : null, tradeStorage: pr >= 0 ? storageUiOf(state, pr) : null };
