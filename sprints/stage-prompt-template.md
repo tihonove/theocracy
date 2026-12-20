@@ -31,7 +31,7 @@
 - **Человек ждёт исправления.** Как только правка готова, а её тесты и быстрый набор
   `cd port && npm run check:ci -- --maxWorkers=2` (tsc + CI-набор, ~40 с; перед ним `npm run gen:assumptions` и
   `node stages/49-playthrough-3/src/gen-assumptions-all.ts` из корня, если менялись допущения) зелёные, а для правки
-  симуляции ещё и все сверки с записями эталона и снимки — `ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock
+  симуляции ещё и сверки с файлами игры (записи эталона, снимки, симуляция; в том числе пропускаемые в check:ci) — `ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock
   sh -c "cd port && npm run check:sim"` (два воркера, ≤ 15 мин; правка только вида/ввода/страницы — без него) — **на дереве со
   слитым `main`**, не дожидаясь полного check и валидатора, закоммить и сообщи в sprint-N строкой «Этап 48: правка 25 готова к
   досрочному слиянию, коммит <хеш>, что проверено, что нет» (хеш проверь `git rev-parse --short HEAD`). Красная сверка в
