@@ -35,11 +35,20 @@ async function click(app: AppSession, p: { x: number; y: number }) {
 const key = (app: AppSession, k: string) => ev(app, { kind: 'key', code: keyCodeOf(k), qualifier: 0 });
 
 /** Область ползунка и людей кадра окна порта против кадра эталона: [совпало, всего]. */
-function compare(app: AppSession, name: string, ptr: { x: number; y: number } | null) {
+function portFrame(app: AppSession) {
   const u = app.shell.realmPanels!.trade!, c = realmPanelCtx(app.realmPanelCtx()!, 0, null, tradePressed(u)), f = createFrame();
   paintPanel(f, tradePanel(u), c);
+  return f;
+}
+function compare(app: AppSession, name: string, ptr: { x: number; y: number } | null) {
   const masks = ptr ? [{ x: ptr.x - 4, y: ptr.y - 4, w: CURSOR, h: CURSOR }] : []; // число: курсор — от точки указателя
-  return diffArea(f, ref(name), AREA, masks);
+  return diffArea(portFrame(app), ref(name), AREA, masks);
+}
+/** Сколько пикселей области отличается от кадра при открытии (список уехал или нет — эталон равен порту). */
+function moved(a: ReturnType<typeof createFrame>, b: ReturnType<typeof createFrame>): number {
+  let n = 0;
+  for (let y = AREA.y; y < AREA.y + AREA.h; y++) for (let x = AREA.x; x < AREA.x + AREA.w; x++) if (a.px[y * a.width + x] !== b.px[y * b.width + x]) n++;
+  return n;
 }
 
 describe('замечание 50 против эталона e80-trade', () => {
@@ -52,10 +61,10 @@ describe('замечание 50 против эталона e80-trade', () => {
       expect(app.shell.screen).toBe('realm');
       const open = async () => { await click(app, UNIT_AT[tag]); await click(app, UNIT_AT[tag]); expect(app.shell.realmPanels?.trade).toBeTruthy(); };
       await open();
-      const out: string[] = [];
+      const out: string[] = [], f0 = portFrame(app);
       const check = (name: string, ptr: { x: number; y: number } | null) => {
         const d = compare(app, `${tag}-${name}`, ptr);
-        out.push(`${name}: ${d.matched}/${d.total}`);
+        out.push(`${name}: ${d.matched}/${d.total} (сдвиг ${moved(portFrame(app), f0)})`);
         expect.soft(d.matched, name).toBe(d.total);
       };
       check('open', null);
