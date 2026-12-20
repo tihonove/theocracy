@@ -50,9 +50,10 @@ function outsideReason(f: string): string {
   return dirs.length ? dirs.join(', ') : 'нет импортов порта';
 }
 
+const esc = (x: string) => x.replace(/\|/g, '\\|');
 const signTable = ['| признак | что значит | как узнаётся в коде (строки и имена, без комментариев) |', '|---|---|---|',
-  ...SIGNS.map(s => `| \`${s.name}\` | ${s.why} | ${[s.str && `строка ~ \`${s.str.source}\``, s.id && `имя ~ \`${s.id.source}\``,
-    s.imports && `импорт ~ \`${s.imports.source.replace(/\\/g, '')}\``].filter(Boolean).join('; ')} |`)].join('\n');
+  ...SIGNS.map(s => `| \`${s.name}\` | ${s.why} | ${[s.str && `строка ~ \`${esc(s.str.source)}\``, s.id && `имя ~ \`${esc(s.id.source)}\``,
+    s.imports && `импорт ~ \`${esc(s.imports.source.replace(/\\/g, ''))}\``].filter(Boolean).join('; ')} |`)].join('\n');
 
 const onlySim = sets.fast.concat(sets.slow).filter(f => entry(f).signs.join() === 'sim');
 const red = Object.entries(times.files).filter(([, x]) => x.failed || x.status === 'failed').map(([f, x]) => `\`${f}\` (${x.failed} из ${x.tests})`);
@@ -69,7 +70,7 @@ ${Object.entries(NO_PROPAGATE).map(([f, why]) => `- \`${f}\` — ${why}`).join('
 \`check:sim:all\`: **${sets.slow.length}**; вне наборов: **${sets.outside.length}**. Из файлов check:sim/check:sim:all только с признаком
 \`sim\` (без записей и снимков) — ${onlySim.length}.
 
-Время по файлам — полный прогон vitest (${times.source}); сумма времён файлов (≈ вдвое больше стены при двух воркерах):
+Время по файлам — полный прогон vitest (${times.source}); сумма времён файлов (стена при двух воркерах ≈ 0,57 × сумма):
 check:sim — ${min(sum(sets.fast))}, check:sim:all — ${min(sum(sets.slow))}, check:ci — ${min(sum([...CI_SET]))}, вне наборов — ${min(sum(sets.outside))}.
 Красные файлы полного прогона: ${red.length ? red.join(', ') : 'нет'}.
 

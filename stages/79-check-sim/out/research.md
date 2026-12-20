@@ -57,7 +57,13 @@
 
 ## Замеры `check:sim` (критерий 3)
 <!-- замеры:begin -->
-(заполняется)
+Все замеры — под блокировкой эталона, `npm run check:sim` (два воркера), стена — `date` до и после; итог — vitest.
+
+| № | дата, время (UTC) | набор | стена | итог | нагрузка (load average) до → после; память |
+|---|---|---|---|---|---|
+| 0 | 2026-12-20 03:32–04:03 | полный прогон всех 547 файлов (не check:sim; источник времён по файлам) | 1842 с | 546 ✅, 1 пропуск | — |
+| 1 | 2026-12-20 04:11:35–04:26:59 | check:sim, первый вариант (410 файлов, `SLOW` из 15) | 924 с (15,4 мин) | 409 ✅, 1 пропуск | 0,99 → 7,8 (чужие tsc и check:ci основного каталога шли параллельно); свободно 6078 МБ |
+| 2 | 2026-12-20 05:58:15–06:09:08 | check:sim, итоговый (397 файлов, `SLOW` из 28) | 653 с (10,9 мин) | 396 ✅, 1 пропуск | 1,41 → 4,86 (свои два воркера; соседних прогонов нет); свободно 6126 МБ |
 <!-- замеры:end -->
 
 ## Проба сторожа (критерий 2)
@@ -108,13 +114,13 @@
 ### Признаки (`port/tests/sim-set.ts`, `SIGNS`)
 | признак | что значит | как узнаётся в коде (строки и имена, без комментариев) |
 |---|---|---|
-| `work` | читает общий work/ — записи, сохранения и кадры, снятые с эталона | строка ~ `THEO_WORK|workspace\/theocracy\/work(\/|$)`; имя ~ `^(workDir|workFile|workFileStatus|listedWorkFiles|readOracleDescs)$` |
-| `records` | читает записи эталона stages/*/out/records* | строка ~ `(^|\/)records(-[\w-]+)?(\/|$)` |
-| `manifest` | сверяет с манифестом записей или кадров эталона (manifest-*.sha256, refs) | строка ~ `manifest-[\w-]+\.sha256|(^|\/)refs(\.sha256|\/|$)` |
-| `oracle-states` | состояния эталона port/states/oracle (файлы — в work/, со сверкой sha256) | строка ~ `states\/oracle`; имя ~ `^(oracleStates|stateFile|STATES_DIR)$` |
-| `data` | записи, снятые с эталона и сохранённые в tests/data/*.json | строка ~ `(^|\/)data\/[\w.-]+\.json$` |
-| `snapshot` | снимок (регрессия картинки или чисел): toMatchSnapshot / __snapshots__ | строка ~ `__snapshots__`; имя ~ `^(toMatchSnapshot|toMatchFileSnapshot|toMatchInlineSnapshot)$` |
-| `sim` | гоняет модуль симуляции (src/modules.ts, слой sim) на данных игры: числа — сверенные в эталоне (verified.md, записи) или по коду оригинала | импорт ~ `^(src/core|states|src/economy|src/combat|src/magic|src/realm|src/ai|src/ai/tactics|src/missions)/` |
+| `work` | читает общий work/ — записи, сохранения и кадры, снятые с эталона | строка ~ `THEO_WORK\|workspace\/theocracy\/work(\/\|$)`; имя ~ `^(workDir\|workFile\|workFileStatus\|listedWorkFiles\|readOracleDescs)$` |
+| `records` | читает записи эталона stages/*/out/records* | строка ~ `(^\|\/)records(-[\w-]+)?(\/\|$)` |
+| `manifest` | сверяет с манифестом записей или кадров эталона (manifest-*.sha256, refs) | строка ~ `manifest-[\w-]+\.sha256\|(^\|\/)refs(\.sha256\|\/\|$)` |
+| `oracle-states` | состояния эталона port/states/oracle (файлы — в work/, со сверкой sha256) | строка ~ `states\/oracle`; имя ~ `^(oracleStates\|stateFile\|STATES_DIR)$` |
+| `data` | записи, снятые с эталона и сохранённые в tests/data/*.json | строка ~ `(^\|\/)data\/[\w.-]+\.json$` |
+| `snapshot` | снимок (регрессия картинки или чисел): toMatchSnapshot / __snapshots__ | строка ~ `__snapshots__`; имя ~ `^(toMatchSnapshot\|toMatchFileSnapshot\|toMatchInlineSnapshot)$` |
+| `sim` | гоняет модуль симуляции (src/modules.ts, слой sim) на данных игры: числа — сверенные в эталоне (verified.md, записи) или по коду оригинала | импорт ~ `^(src/core\|states\|src/economy\|src/combat\|src/magic\|src/realm\|src/ai\|src/ai/tactics\|src/missions)/` |
 
 Признак библиотеки (`tests/**/*.ts`, относительный импорт, транзитивно) переходит на импортёра; исключения (`NO_PROPAGATE`):
 - `tests/lib/data.ts` — словарь путей: workDir/workFile (work/) рядом с gameFile (только файлы игры); признак — по именам, которые файл из него берёт
@@ -124,7 +130,7 @@
 `check:sim:all`: **28**; вне наборов: **17**. Из файлов check:sim/check:sim:all только с признаком
 `sim` (без записей и снимков) — 108.
 
-Время по файлам — полный прогон vitest (2026-12-20 03:32–04:03, все 547 файлов вне tests/full/, vitest run --maxWorkers=2, стена 1842 с); сумма времён файлов (≈ вдвое больше стены при двух воркерах):
+Время по файлам — полный прогон vitest (2026-12-20 03:32–04:03, все 547 файлов вне tests/full/, vitest run --maxWorkers=2, стена 1842 с); сумма времён файлов (стена при двух воркерах ≈ 0,57 × сумма):
 check:sim — 19.5 мин, check:sim:all — 33.2 мин, check:ci — 2.8 мин, вне наборов — 0.6 мин.
 Красные файлы полного прогона: нет.
 
