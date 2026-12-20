@@ -89,7 +89,7 @@
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 149 | 44 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 103 | 10 | 16 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 104 | 10 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 129 | 53 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 157 | 44 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1639 | 649 | 676 |
+| **всего** | 46 документов | 1640 | 649 | 676 |
 
 <a id="этап-5-core"></a>
 
@@ -638,12 +638,13 @@
 - `port/src/app/shell.ts` — `*  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */`
 - `port/src/app/shell.ts` — `*  передаёт; «подобрать» 0x19 — исполнитель читает флаг за концом сообщения ❓ — assumptions.md. */`
 - `port/src/app/shell.ts` — `// Add (FUN_081c03f0) — счётчик Tab := −1: цифра (Clear + набор) с людьми, иначе — если кто-то добавлен ❓ (повторный Add`
-- `port/src/app/shell.ts` — `*  ограничителя кадра (Realm FUN_081a67a0, Province Info) 📖, у порта — кадр оболочки (такт приложения, кадр браузера) ❓`
+- `port/src/app/shell.ts` — `*  ограничителя кадра (Realm FUN_081a67a0, Province Info) 📖, у порта — часы кадров окна ❓ (до этапа 83 — кадр браузера)`
 - `port/src/app/shell.ts` — `const live = new Map(pc.province.men.flatMap(menOf).map(m => [m.index, m])); // в постройке — остаётся (снимает только смерть ❓)`
 - `port/src/app/video-cues.ts` — `//   • звук ролика — канал микшера cVolume(100, 100) из 256 под мастером Soundfx (п. 9 📖 ❓);`
 - `port/src/app/warnings.ts` — `case 'warning': return x.text === GROUP_NOT_ALL ? 'warning_group_manypeople' : x.text && WARNING_KEYS.has(x.text) ? x.text : null; // GROUP — племя в событии нет ❓`
 - `port/src/app/warnings.ts` — `*  warning_noman2assign. Порт: одиночки игрока ❓ (обход отрядов перед ними — FUN_080e1f70 ранее — не разобран). */`
 - `port/src/app/warnings.ts` — `*  посланных (кроме тех, кто уже здесь) — у игрока warning_manytobld. Посланные — выделенные, не внутри этой постройки ❓`
+- `port/src/app/web-mode.ts` — `/** Период кадра 0x40 окна, мкс. ❓ У оригинала числа нет (зависит от машины): 1/60 с — частота, при которой ящики сверены и`
 - `port/src/input/buttons.ts` — `/** Этап 38, М1: кнопка с повтором и её счётчик удержания k (+0xe5); накопитель acc (+0xe9) — по кнопке, живёт с экраном ❓. */`
 - `port/src/input/keys.ts` — `* молчала (этап 34, замечания человека 4, 5, 8). Своё порта: в оригинале (X) keysym зависит от раскладки ❓ — порт берёт место`
 - `port/src/view/province/anim.ts` — `//            вызова (в порте — кадров провинции в ближнем виде, out/anim.md §1 ❓);`
