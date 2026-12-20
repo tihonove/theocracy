@@ -10,6 +10,8 @@ import { cycleScroll } from '../src/app/keygroups.ts';
 import { camWindow } from '../src/app/province-input.ts';
 import { centerShift, WIDE_CHROME } from '../src/app/web-mode.ts';
 import { regionsOf, type ShellHit } from '../src/app/shell.ts';
+import { createPointerLock, lockAcquired, lockArea, lockMove } from '../src/app/pointer-lock.ts';
+import { barShift } from '../src/view/province/index.ts';
 import { BATTLE_HELP, provinceHelp } from '../src/app/hover-help.ts';
 import { saveGame, type GameState } from '../src/core/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
@@ -127,4 +129,21 @@ describe('кнопка боя — ребёнок нижней полосы (эт
     }
     for (const s of sims.slice(1)) expect(s === sims[0], 'тот же ввод — то же состояние партии').toBe(true);
   }, 600_000);
+  it('захват курсора (полный экран): виртуальный курсор доходит до каждой точки кнопки и до угла кадра — кадры 800…1440, масштаб страницы 0.75…2.4', () => {
+    for (const W of [800, 1066, 1422, 1440]) for (const k of [0.75, 1, 1.2, 1.8, 2.4]) { // число: кадры веб-режима и масштабы окна
+      const a = lockArea(W, true), x0 = BATTLE_BUTTON.x + barShift(BATTLE_BUTTON.x, W - 800); // число: кадр оригинала
+      expect(a).toEqual({ x0: 0, x1: W, h: 600 }); // число: провинция — весь кадр W×600
+      for (const [tx, ty] of [[x0, BATTLE_BUTTON.y], [x0 + 24, BATTLE_BUTTON.y + 16], [x0 + 12, BATTLE_BUTTON.y + 8]]) { // число: углы и середина 25×17
+        const s = createPointerLock();
+        lockAcquired(s, { x: W >> 1, y: 300 }); // число: середина кадра
+        lockMove(s, -1e5, -1e5, k, a); // число: далеко в угол
+        let p = { x: 0, y: 0 };
+        for (let n = 0; n < 40; n++) p = lockMove(s, ((tx + 0.5) * k) / 40, ((ty + 0.5) * k) / 40, k, a); // число: мелкими шагами
+        expect(p, `W=${W} k=${k}`).toEqual({ x: tx, y: ty });
+      }
+      const s = createPointerLock();
+      lockAcquired(s, { x: 0, y: 0 });
+      expect(lockMove(s, 1e5, 1e5, k, a)).toEqual({ x: W - 1, y: 599 }); // число: прижат к последней точке кадра
+    }
+  });
 });

@@ -88,15 +88,29 @@ async function toBattle(page: Page, info: TestInfo, mode: 'classic' | 'web', vp:
     await page.waitForTimeout(400); // число: мс — раскладка
     // под захватом курсор игры движется относительными событиями (как tests/e2e/wide-fullscreen.spec.ts): в угол, затем
     // посреди карты — иначе он у края кадра и камера ползёт сама
-    const b = (await page.locator('#screen').boundingBox())!, k = b.width / (await canvasW(page));
-    const rel = (dx: number, dy: number) => page.evaluate(([movementX, movementY]) => { window.dispatchEvent(new MouseEvent('mousemove', { movementX, movementY, bubbles: true })); }, [dx, dy]);
     await page.waitForTimeout(400); // число: мс — пара движений headless после захвата
-    await rel(-5000, -5000); // число: далеко в угол
-    await rel(Math.round((await canvasW(page)) / 2 * k), Math.round(300 * k)); // число: середина кадра по x, строка карты
-    await expect.poll(() => page.evaluate(() => (window as never as { __theo: { lock(): { point: Pt } } }).__theo.lock().point.y)).toBeGreaterThan(200); // число: курсор на карте
+    await aim(page, { x: (await canvasW(page)) >> 1, y: 300 }); // число: середина кадра по x, строка карты
   }
   await expect.poll(() => battle(page), { timeout: BATTLE_GUARD, intervals: [500] }).toBe(true);
 }
+
+type Lock = { locked: boolean; held: boolean; point: Pt };
+const lockOf = (page: Page) => page.evaluate(() => (window as never as { __theo: { lock(): Lock } }).__theo.lock());
+/** Относительное движение мыши под захватом (как tests/e2e/wide-fullscreen.spec.ts): page.mouse под захватом даёт пары ±Δ. */
+const rel = (page: Page, dx: number, dy: number) => page.evaluate(([movementX, movementY]) => { window.dispatchEvent(new MouseEvent('mousemove', { movementX, movementY, bubbles: true })); }, [dx, dy]);
+/** Виртуальный курсор игры — в точку кадра p: далеко в угол (0, 0), затем на p·k пикс. страницы; ждём точку. */
+async function aim(page: Page, p: Pt) {
+  const b = (await page.locator('#screen').boundingBox())!, k = b.width / (await canvasW(page));
+  await rel(page, -5000, -5000); // число: далеко в угол
+  await rel(page, Math.round((p.x + 0.5) * k), Math.round((p.y + 0.5) * k)); // число: середина пикселя кадра — без потери на округлении
+  await expect.poll(async () => (await lockOf(page)).point).toEqual(p);
+}
+/** Щелчок под захватом: события нажатия на canvas — игре идёт точка виртуального курсора. */
+const lockedClick = (page: Page) => page.evaluate(() => {
+  const c = document.getElementById('screen')!;
+  c.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true }));
+  c.dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true }));
+});
 
 /** Кнопка на нижней полосе справа (мигает: ждём кадр с ней), не на верхней; снимок. */
 async function pictureCheck(page: Page, name: string) {
@@ -139,7 +153,7 @@ const RUNS: { name: string; mode: 'classic' | 'web'; vp: { width: number; height
 ];
 
 for (const r of RUNS) {
-  test(`замечание 52 (${r.name}): кнопка боя — на нижней полосе справа, w${r.fs ? '' : ' и щелчок'} — камера к бою`, async ({ page }, info) => {
+  test(`замечание 52 (${r.name}): кнопка боя — на нижней полосе справа, w и щелчок${r.fs ? ' под захватом курсора' : ''} — камера к бою`, async ({ page }, info) => {
     test.setTimeout(600_000);
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(String(e)));
@@ -148,13 +162,28 @@ for (const r of RUNS) {
     expect(await canvasW(page)).toBe(r.frame);
     await pictureCheck(page, r.name);
     await cameraBack(page, () => page.keyboard.press('w'));
+    const { w, h } = await size(page), dx = r.frame - 800; // число: кадр оригинала
+    const target = { x: BTN.x + dx + (w >> 1), y: BTN.y + (h >> 1) };
     if (!r.fs) {
-      const { w, h } = await size(page), dx = r.frame - 800; // число: кадр оригинала
-      const p = await framePoint(page, { x: BTN.x + dx + (w >> 1), y: BTN.y + (h >> 1) });
+      const p = await framePoint(page, target);
       await cameraBack(page, async () => {
         await clickPage(page, p);
         await park(page);
       });
+    } else { // полный экран под захватом курсора — как играет человек: виртуальный курсор доведён до кнопки, щелчок
+      const l = await lockOf(page);
+      expect(l.locked && l.held, 'захват курсора есть').toBe(true);
+      await cameraBack(page, async () => {
+        await aim(page, target);
+        const reg = await page.evaluate(() => (window as never as { theo: { shell: { pointer: Pt } } }).theo.shell.pointer);
+        expect(reg, 'курсор игры — на кнопке').toEqual(target);
+        await lockedClick(page);
+        await aim(page, { x: r.frame >> 1, y: 300 }); // число: курсор обратно на карту
+      });
+      // курсор доходит до правого нижнего угла кадра (кнопка у правого края нижней полосы достижима при любом кадре)
+      await aim(page, { x: r.frame - 1, y: 599 }); // число: последняя точка кадра 600
+      await rel(page, 5000, 5000); // число: дальше края
+      expect((await lockOf(page)).point, 'курсор прижат к углу кадра').toEqual({ x: r.frame - 1, y: 599 });
     }
     expect(errors).toEqual([]);
   });
