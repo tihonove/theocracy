@@ -84,6 +84,7 @@ export const CI_SET: readonly string[] = [
   'tests/save-manifest.test.ts',
   'tests/scale.test.ts',
   'tests/side-slide.test.ts',
+  'tests/sim-set.test.ts',
   'tests/sound/formulas.test.ts',
   'tests/sound/music-scenarios.test.ts',
   'tests/sound/music.test.ts',

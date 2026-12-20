@@ -11,6 +11,8 @@
     "build:pages": "VITE_GAME_FILES=user VITE_PAGES=1 VITE_BASE=${VITE_BASE:-/theocracy/} vite build --outDir dist-pages",
     "preview:pages": "node scripts/pages-preview.ts",
     "check:ci": "node scripts/check-ci.ts",
+    "check:sim": "node scripts/check-sim.ts",
+    "check:sim:all": "node scripts/check-sim.ts --all",
     "dev:user": "VITE_GAME_FILES=user vite",
     "preview": "vite preview",
     "typecheck": "tsc",

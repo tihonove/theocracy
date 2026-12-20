@@ -1,0 +1,3287 @@
+{
+ "source": "2026-12-20 03:32–04:03, все 547 файлов вне tests/full/, vitest run --maxWorkers=2, стена 1842 с",
+ "files": {
+  "tests/ai-commands.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/ai-empire.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 17,
+   "failed": 0
+  },
+  "tests/ai-formulas.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 22,
+   "failed": 0
+  },
+  "tests/ai-lab.test.ts": {
+   "s": 5.8,
+   "status": "passed",
+   "tests": 19,
+   "failed": 0
+  },
+  "tests/ai-men.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/ai-oracle-enter.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 20,
+   "failed": 0
+  },
+  "tests/ai-oracle-records.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/ai-oracle-trace.test.ts": {
+   "s": 4.3,
+   "status": "passed",
+   "tests": 44,
+   "failed": 0
+  },
+  "tests/ai-tactics-attack-oracle.test.ts": {
+   "s": 7.8,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/ai-tactics-clusters-oracle.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/ai-tactics-enter-oracle.test.ts": {
+   "s": 1.4,
+   "status": "passed",
+   "tests": 18,
+   "failed": 0
+  },
+  "tests/ai-tactics-enter-rng.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/ai-tactics-formulas-doc.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 88,
+   "failed": 0
+  },
+  "tests/ai-tactics-formulas.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 19,
+   "failed": 0
+  },
+  "tests/ai-tactics-lab.test.ts": {
+   "s": 6,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/ai-tactics-patrol-demote.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/ai-tactics-patrol.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/ai-tactics-play.test.ts": {
+   "s": 3.6,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/ai-tactics-priests.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/ai-tactics-process-oracle.test.ts": {
+   "s": 4.5,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/ai-tactics-rnd.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/ai-tactics-surrender.test.ts": {
+   "s": 1,
+   "status": "passed",
+   "tests": 27,
+   "failed": 0
+  },
+  "tests/ai-tactics-teams.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/ai-toy.test.ts": {
+   "s": 2.3,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/anim-birds.test.ts": {
+   "s": 3.7,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/anim-bld.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 18,
+   "failed": 0
+  },
+  "tests/anim-lab.test.ts": {
+   "s": 8.3,
+   "status": "passed",
+   "tests": 21,
+   "failed": 0
+  },
+  "tests/anim-map.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/anim-oracle.test.ts": {
+   "s": 6.9,
+   "status": "passed",
+   "tests": 86,
+   "failed": 0
+  },
+  "tests/anim-priest.test.ts": {
+   "s": 3.6,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/anim-ufo-wire.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/anim-ufo.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/app-flow.test.ts": {
+   "s": 4.1,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/app-frame-version.test.ts": {
+   "s": 15.4,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/app-pause-race.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/app-shell.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/app-slots-race.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/armoury-daysleft-frames.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/assumptions.test.ts": {
+   "s": 1.3,
+   "status": "passed",
+   "tests": 20,
+   "failed": 0
+  },
+  "tests/b41-lab.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/b41-missions.test.ts": {
+   "s": 7.3,
+   "status": "passed",
+   "tests": 18,
+   "failed": 0
+  },
+  "tests/balance-constants.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/battle-exact-lab.test.ts": {
+   "s": 11.2,
+   "status": "passed",
+   "tests": 17,
+   "failed": 0
+  },
+  "tests/bldsel-oracle.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/bldsel.test.ts": {
+   "s": 2,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/boundaries.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/build.test.ts": {
+   "s": 2.7,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/calendar.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/camp.test.ts": {
+   "s": 1.3,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/ceremony-help-frames.test.ts": {
+   "s": 1.5,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/ci-set.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/cloud-saves.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/combat-appear-forest.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/combat-battles-oracle.test.ts": {
+   "s": 7.5,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/combat-battlestat-frames.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/combat-capture-oracle.test.ts": {
+   "s": 16.9,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/combat-capture.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 20,
+   "failed": 0
+  },
+  "tests/combat-dragon-oracle.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 18,
+   "failed": 0
+  },
+  "tests/combat-dragon.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 20,
+   "failed": 0
+  },
+  "tests/combat-economy-route.test.ts": {
+   "s": 2.5,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/combat-end.test.ts": {
+   "s": 6.3,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/combat-fight.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 20,
+   "failed": 0
+  },
+  "tests/combat-formulas-doc.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/combat-formulas.test.ts": {
+   "s": 1,
+   "status": "passed",
+   "tests": 61,
+   "failed": 0
+  },
+  "tests/combat-game.test.ts": {
+   "s": 2,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/combat-gameover-frames.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/combat-grid-cache.test.ts": {
+   "s": 243.5,
+   "status": "passed",
+   "tests": 950,
+   "failed": 0
+  },
+  "tests/combat-heroes-items.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 75,
+   "failed": 0
+  },
+  "tests/combat-lab.test.ts": {
+   "s": 11.8,
+   "status": "passed",
+   "tests": 38,
+   "failed": 0
+  },
+  "tests/combat-leave.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/combat-lightning-oracle.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/combat-lightning.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/combat-manifests.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/combat-manrefs.test.ts": {
+   "s": 1.6,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/combat-move.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 24,
+   "failed": 0
+  },
+  "tests/combat-orders-oracle.test.ts": {
+   "s": 1,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/combat-owner-oracle.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/combat-panels-frames.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/combat-rng-exact.test.ts": {
+   "s": 13.4,
+   "status": "passed",
+   "tests": 14,
+   "failed": 0
+  },
+  "tests/combat-rng-sources.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/combat-route.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 23,
+   "failed": 0
+  },
+  "tests/combat-routes-oracle.test.ts": {
+   "s": 5.4,
+   "status": "passed",
+   "tests": 21,
+   "failed": 0
+  },
+  "tests/combat-squad.test.ts": {
+   "s": 9.9,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/combat-verified.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/combat-walk-exact.test.ts": {
+   "s": 2,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/command-augment.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/commanders-77-castes.test.ts": {
+   "s": 2.1,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/commanders-77-fight.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/commanders-77-oracle.test.ts": {
+   "s": 29,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/commanders-77.test.ts": {
+   "s": 1.4,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/credits.test.ts": {
+   "s": 2.7,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/dragon-lab.test.ts": {
+   "s": 4.3,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/e2e-configs.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 34,
+   "failed": 0
+  },
+  "tests/economy-armoury.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 28,
+   "failed": 0
+  },
+  "tests/economy-buildings.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 58,
+   "failed": 0
+  },
+  "tests/economy-commands.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/economy-food-window.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 20,
+   "failed": 0
+  },
+  "tests/economy-formulas-doc.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/economy-formulas.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 40,
+   "failed": 0
+  },
+  "tests/economy-frame.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/economy-governor.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 22,
+   "failed": 0
+  },
+  "tests/economy-job-slider.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/economy-lab.test.ts": {
+   "s": 26.4,
+   "status": "passed",
+   "tests": 39,
+   "failed": 0
+  },
+  "tests/economy-manifests.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/economy-men.test.ts": {
+   "s": 1.3,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/economy-oracle-b3.test.ts": {
+   "s": 5,
+   "status": "passed",
+   "tests": 17,
+   "failed": 0
+  },
+  "tests/economy-oracle.test.ts": {
+   "s": 4.8,
+   "status": "passed",
+   "tests": 34,
+   "failed": 0
+  },
+  "tests/economy-panels-frames.test.ts": {
+   "s": 7.6,
+   "status": "passed",
+   "tests": 133,
+   "failed": 0
+  },
+  "tests/economy-panels-play.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/economy-panels-targets.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/economy-panels.test.ts": {
+   "s": 7.2,
+   "status": "passed",
+   "tests": 47,
+   "failed": 0
+  },
+  "tests/economy-place.test.ts": {
+   "s": 6.2,
+   "status": "passed",
+   "tests": 33,
+   "failed": 0
+  },
+  "tests/economy-play.test.ts": {
+   "s": 2.3,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/economy-province-rate.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/economy-sim.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 29,
+   "failed": 0
+  },
+  "tests/economy-verified.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 31,
+   "failed": 0
+  },
+  "tests/far-order-e2.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/far-orders-lab.test.ts": {
+   "s": 1.1,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/far-select.test.ts": {
+   "s": 2.1,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/feedback-34b.test.ts": {
+   "s": 2.1,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/feedback-35a.test.ts": {
+   "s": 2.6,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/feedback-35b-place.test.ts": {
+   "s": 2.7,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/feedback-35b.test.ts": {
+   "s": 3.5,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/feedback-36a.test.ts": {
+   "s": 7.7,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/feedback-36b.test.ts": {
+   "s": 4.1,
+   "status": "passed",
+   "tests": 20,
+   "failed": 0
+  },
+  "tests/feedback-37.test.ts": {
+   "s": 9,
+   "status": "passed",
+   "tests": 18,
+   "failed": 0
+  },
+  "tests/feedback-38a-frames.test.ts": {
+   "s": 1.5,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/feedback-38a.test.ts": {
+   "s": 1.3,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/feedback-38b.test.ts": {
+   "s": 3.5,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/feedback-39a-branches.test.ts": {
+   "s": 1.9,
+   "status": "passed",
+   "tests": 53,
+   "failed": 0
+  },
+  "tests/feedback-39a-reach.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/feedback-39a-school.test.ts": {
+   "s": 3.9,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/feedback-39a-states.test.ts": {
+   "s": 3.9,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/feedback-39a.test.ts": {
+   "s": 5,
+   "status": "passed",
+   "tests": 25,
+   "failed": 0
+  },
+  "tests/feedback-39b.test.ts": {
+   "s": 9.9,
+   "status": "passed",
+   "tests": 36,
+   "failed": 0
+  },
+  "tests/feedback-39c-oracle.test.ts": {
+   "s": 11.8,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/feedback-39c-pipe.test.ts": {
+   "s": 5.5,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/feedback-39c-states.test.ts": {
+   "s": 1.4,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/feedback-39c.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 19,
+   "failed": 0
+  },
+  "tests/feedback-47-lair.test.ts": {
+   "s": 1,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/feedback-47-oracle.test.ts": {
+   "s": 27.7,
+   "status": "passed",
+   "tests": 34,
+   "failed": 0
+  },
+  "tests/feedback-47-states.test.ts": {
+   "s": 3.1,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/feedback-48-oracle.test.ts": {
+   "s": 10.1,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/feedback-48-states.test.ts": {
+   "s": 3,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/feedback-48.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/feedback-50-hutwait.test.ts": {
+   "s": 5.1,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/feedback-50-k-tail.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/feedback-50-k-wave.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/feedback-50-k.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 30,
+   "failed": 0
+  },
+  "tests/feedback-50-k11.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/feedback-50-mut-enter.test.ts": {
+   "s": 1.7,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/feedback-50-mut-exit.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/feedback-50-mut-orders.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/feedback-50-mut-place.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/feedback-50-mut-seams.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/feedback-50-mut-work.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/feedback-50-n.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 20,
+   "failed": 0
+  },
+  "tests/feedback-50-n13.test.ts": {
+   "s": 2,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/feedback-50-n16.test.ts": {
+   "s": 2.1,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/feedback-50-ranchfull.test.ts": {
+   "s": 7.7,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/feedback-50-squad.test.ts": {
+   "s": 1.3,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/feedback-50-states.test.ts": {
+   "s": 3.2,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/feedback-50-t12.test.ts": {
+   "s": 4.8,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/feedback-60-26.test.ts": {
+   "s": 1.1,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/feedback-60-27-screens.test.ts": {
+   "s": 4.7,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/feedback-60-27.test.ts": {
+   "s": 2.1,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/feedback-60-28.test.ts": {
+   "s": 1.9,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/feedback-62-29.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/feedback-62-30.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/feedback-63-31.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/feedback-66-33.test.ts": {
+   "s": 2.3,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/feedback-66-34.test.ts": {
+   "s": 5,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/feedback-69-circles-frames.test.ts": {
+   "s": 51,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/feedback-69-circles.test.ts": {
+   "s": 1.4,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/feedback-71-jeweler.test.ts": {
+   "s": 13.4,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/feedback-71-mitem-game.test.ts": {
+   "s": 3.1,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/feedback-71-mitem.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/feedback-71-save-io.test.ts": {
+   "s": 1.9,
+   "status": "passed",
+   "tests": 55,
+   "failed": 0
+  },
+  "tests/feedback-71-spells-fx-lab.test.ts": {
+   "s": 6.7,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/feedback-71-spells-fx-oracle.test.ts": {
+   "s": 8.4,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/feedback-71-spells-fx-sim.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/feedback-71-spells-fx.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/feedback-71-spells-men-lab.test.ts": {
+   "s": 7.6,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/feedback-71-spells-men-oracle.test.ts": {
+   "s": 9.4,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/feedback-71-spells-men.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 27,
+   "failed": 0
+  },
+  "tests/feedback-71-spells-s-lab.test.ts": {
+   "s": 9.8,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/feedback-71-spells-s.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/feedback-71-stars1-lab.test.ts": {
+   "s": 3.4,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/feedback-71-stars1-oracle.test.ts": {
+   "s": 13.2,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/feedback-71-stars1.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/feedback-78-48-frames.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/feedback-78-48.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/feedback-78-49-oracle.test.ts": {
+   "s": 3.1,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/feedback-78-49.test.ts": {
+   "s": 3.3,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/feedback-fog.test.ts": {
+   "s": 7,
+   "status": "passed",
+   "tests": 17,
+   "failed": 0
+  },
+  "tests/feedback-hit.test.ts": {
+   "s": 3.5,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/feedback-landing.test.ts": {
+   "s": 4.1,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/file-cache.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/files.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/food-70.test.ts": {
+   "s": 2.6,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/food-window-frames.test.ts": {
+   "s": 1,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/food-window-lab.test.ts": {
+   "s": 1.6,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/gameend.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/group-g-oracle.test.ts": {
+   "s": 2,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/group-g.test.ts": {
+   "s": 2.6,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/help-frames.test.ts": {
+   "s": 1.5,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/help-panels-keys.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/help-panels.test.ts": {
+   "s": 2.8,
+   "status": "passed",
+   "tests": 30,
+   "failed": 0
+  },
+  "tests/help-spells.test.ts": {
+   "s": 3.2,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/hotkeys-69-keys.test.ts": {
+   "s": 3.1,
+   "status": "passed",
+   "tests": 14,
+   "failed": 0
+  },
+  "tests/hotkeys-69-keys2.test.ts": {
+   "s": 3.4,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/hotkeys-69-pause-frame.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/hotkeys-69-spread-oracle.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/hotkeys-69-tab-oracle.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/hotkeys-69-web.test.ts": {
+   "s": 37.7,
+   "status": "passed",
+   "tests": 25,
+   "failed": 0
+  },
+  "tests/hover-help.test.ts": {
+   "s": 3.8,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/info-help-frames.test.ts": {
+   "s": 1.8,
+   "status": "passed",
+   "tests": 29,
+   "failed": 0
+  },
+  "tests/info-help.test.ts": {
+   "s": 1.7,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/input-province.test.ts": {
+   "s": 7.3,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/input-repeat.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/input.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/intro.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/keys-layout.test.ts": {
+   "s": 2.3,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/keysel-oracle.test.ts": {
+   "s": 4.4,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/keysel.test.ts": {
+   "s": 1.5,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/lab-address.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/lab-catalog.test.ts": {
+   "s": 260.9,
+   "status": "passed",
+   "tests": 945,
+   "failed": 0
+  },
+  "tests/lab-frame-views.test.ts": {
+   "s": 7,
+   "status": "passed",
+   "tests": 46,
+   "failed": 0
+  },
+  "tests/late-end.test.ts": {
+   "s": 3.6,
+   "status": "passed",
+   "tests": 20,
+   "failed": 0
+  },
+  "tests/late-fixes.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/late-lab.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 23,
+   "failed": 0
+  },
+  "tests/late-missions.test.ts": {
+   "s": 7.2,
+   "status": "passed",
+   "tests": 26,
+   "failed": 0
+  },
+  "tests/late-spain.test.ts": {
+   "s": 3.4,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/layout-doc.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/lightning-lab.test.ts": {
+   "s": 4,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/magic-cast.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 50,
+   "failed": 0
+  },
+  "tests/magic-exact-lab.test.ts": {
+   "s": 23.6,
+   "status": "passed",
+   "tests": 47,
+   "failed": 0
+  },
+  "tests/magic-exact-rules.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/magic-exact.test.ts": {
+   "s": 41.2,
+   "status": "passed",
+   "tests": 42,
+   "failed": 0
+  },
+  "tests/magic-lab.test.ts": {
+   "s": 11,
+   "status": "passed",
+   "tests": 54,
+   "failed": 0
+  },
+  "tests/magic-mana.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 31,
+   "failed": 0
+  },
+  "tests/magic-moon.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/magic-nature.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 19,
+   "failed": 0
+  },
+  "tests/magic-oracle-mana.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/magic-oracle-nature-soul.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 65,
+   "failed": 0
+  },
+  "tests/magic-oracle-stars.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 32,
+   "failed": 0
+  },
+  "tests/magic-oracle.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 73,
+   "failed": 0
+  },
+  "tests/magic-pyramid.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 33,
+   "failed": 0
+  },
+  "tests/magic-soul.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/magic-stars.test.ts": {
+   "s": 1,
+   "status": "passed",
+   "tests": 24,
+   "failed": 0
+  },
+  "tests/magic-sun.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 18,
+   "failed": 0
+  },
+  "tests/magic-vampire.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/manifests.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/missions-app.test.ts": {
+   "s": 1.9,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/missions-body.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/missions-coverage-doc.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/missions-daily.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 23,
+   "failed": 0
+  },
+  "tests/missions-dragon.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/missions-lab.test.ts": {
+   "s": 2.2,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/missions-layout-doc.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/missions-machine.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 33,
+   "failed": 0
+  },
+  "tests/missions-oracle.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/missions-province.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 31,
+   "failed": 0
+  },
+  "tests/missions-records-province.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/missions-records.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/missions-spain.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/missions-windows-frames.test.ts": {
+   "s": 2.4,
+   "status": "passed",
+   "tests": 23,
+   "failed": 0
+  },
+  "tests/missions-windows-layout.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/msgbar-frames.test.ts": {
+   "s": 1.3,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/msgbar-lab.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/msgbar-session.test.ts": {
+   "s": 1.6,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/msgbar.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/newgame-oracle.test.ts": {
+   "s": 19.4,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/newgame.test.ts": {
+   "s": 1.1,
+   "status": "passed",
+   "tests": 40,
+   "failed": 0
+  },
+  "tests/oracle-fields.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 28,
+   "failed": 0
+  },
+  "tests/pages-build.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/panels-a5-commands.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/panels-a5-frames.test.ts": {
+   "s": 4.7,
+   "status": "passed",
+   "tests": 49,
+   "failed": 0
+  },
+  "tests/panels-bld-classes.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/panels-bld-frames.test.ts": {
+   "s": 2.1,
+   "status": "passed",
+   "tests": 36,
+   "failed": 0
+  },
+  "tests/panels-bld-other.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/panels-bld-targets.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/panels-build.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/panels-building.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/panels-buttons.test.ts": {
+   "s": 2.8,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/panels-commands.test.ts": {
+   "s": 1.5,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/panels-doc.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/panels-frames.test.ts": {
+   "s": 1.7,
+   "status": "passed",
+   "tests": 25,
+   "failed": 0
+  },
+  "tests/panels-group.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/panels-info-windows.test.ts": {
+   "s": 2.7,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/panels-info.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/panels-lab.test.ts": {
+   "s": 178.4,
+   "status": "passed",
+   "tests": 473,
+   "failed": 0
+  },
+  "tests/panels-man.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/panels-manifests.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/panels-special-frames.test.ts": {
+   "s": 1.7,
+   "status": "passed",
+   "tests": 23,
+   "failed": 0
+  },
+  "tests/panels-special.test.ts": {
+   "s": 1.5,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/panels-targets.test.ts": {
+   "s": 5.5,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/panels-v1-frames.test.ts": {
+   "s": 2.7,
+   "status": "passed",
+   "tests": 25,
+   "failed": 0
+  },
+  "tests/panels-v1.test.ts": {
+   "s": 2.4,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/panels-v2-ceremony.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/panels-v2-nm.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/panels-v2-settings.test.ts": {
+   "s": 3.4,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/panels-v2-tent.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/panels-v2-trash.test.ts": {
+   "s": 1.7,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/params.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 22,
+   "failed": 0
+  },
+  "tests/perf72-guard.test.ts": {
+   "s": 60.1,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/perf72-states.test.ts": {
+   "s": 29,
+   "status": "passed",
+   "tests": 14,
+   "failed": 0
+  },
+  "tests/perf72-units.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/placemen.test.ts": {
+   "s": 5.3,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/platform/cloud-privacy.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/platform/cloud-sync.test.ts": {
+   "s": 12.4,
+   "status": "passed",
+   "tests": 43,
+   "failed": 0
+  },
+  "tests/platform/disc-real.test.ts": {
+   "s": 18.8,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/platform/disc.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 17,
+   "failed": 0
+  },
+  "tests/platform/import-any.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 20,
+   "failed": 0
+  },
+  "tests/platform/inflate.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 47,
+   "failed": 0
+  },
+  "tests/platform/music-formats.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 21,
+   "failed": 0
+  },
+  "tests/platform/music-import.test.ts": {
+   "s": 3.4,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/platform/music-player.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/platform/music-server.test.ts": {
+   "s": 1,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/platform/source.test.ts": {
+   "s": 2.2,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/platform/video/video-platform.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 25,
+   "failed": 0
+  },
+  "tests/platform/video/video61.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 17,
+   "failed": 0
+  },
+  "tests/platform/wise.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/playthrough-assumptions.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/playthrough-lab.test.ts": {
+   "s": 15,
+   "status": "passed",
+   "tests": 18,
+   "failed": 0
+  },
+  "tests/playthrough/c0-start.test.ts": {
+   "s": 1.1,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/playthrough/c1-march.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/playthrough/c2-battle.test.ts": {
+   "s": 2.9,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/playthrough/c3-spell.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/playthrough/c4-year.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/playthrough/c5-port-save.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/playthrough/c6-years.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/playthrough/formulas-all.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/playthrough/lab-smoke.test.ts": {
+   "s": 53.4,
+   "status": "passed",
+   "tests": 682,
+   "failed": 0
+  },
+  "tests/playthrough/p2-b32.test.ts": {
+   "s": 22.9,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/playthrough/p2-c5-port-save.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/playthrough/p2-chain.test.ts": {
+   "s": 3.8,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/playthrough/p2-chunks.test.ts": {
+   "s": 2.8,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/playthrough/p2-fixes.test.ts": {
+   "s": 1,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/playthrough/p2-records.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/playthrough/p2-sound.test.ts": {
+   "s": 27.8,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/playthrough/p3-b32.test.ts": {
+   "s": 20.2,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/playthrough/p3-c5-port-save.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/playthrough/p3-chain.test.ts": {
+   "s": 4.1,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/playthrough/p3-chunks.test.ts": {
+   "s": 3.8,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/playthrough/p3-enter.test.ts": {
+   "s": 3.2,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/playthrough/p3-records.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/playthrough/p3-sound.test.ts": {
+   "s": 30.2,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/playthrough/play-chain.test.ts": {
+   "s": 3.7,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/playthrough/play-records.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/playthrough/soak-browser-known.test.ts": {
+   "s": 12.4,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/playthrough/soak-constants.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/playthrough/soak-dump.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/playthrough/soak-known.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/playthrough/soak.test.ts": {
+   "s": 20.5,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/playthrough/win-path.test.ts": {
+   "s": 1.1,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/plugins.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/pointer-anim.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/port-saves.test.ts": {
+   "s": 1.1,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/privacy-page.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/promote-46-oracle.test.ts": {
+   "s": 2.9,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/promote-46.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/province-fog.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/province-frame-pace.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/province-panel.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/province-radar.test.ts": {
+   "s": 2.3,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/province-unit.test.ts": {
+   "s": 1.8,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/province-view.test.ts": {
+   "s": 72,
+   "status": "passed",
+   "tests": 27,
+   "failed": 0
+  },
+  "tests/province-walk.test.ts": {
+   "s": 7.1,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/punt-lab.test.ts": {
+   "s": 3.8,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/punt-oracle.test.ts": {
+   "s": 4.2,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/punt.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/pyramid-priest-76-assign.test.ts": {
+   "s": 85.4,
+   "status": "passed",
+   "tests": 116,
+   "failed": 0
+  },
+  "tests/pyramid-priest-76-game.test.ts": {
+   "s": 23.6,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/pyramid-priest-76-oracle.test.ts": {
+   "s": 2.2,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/pyramid-priest-76.test.ts": {
+   "s": 1.3,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/r51-frame.test.ts": {
+   "s": 3.6,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/random.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 17,
+   "failed": 0
+  },
+  "tests/realm-app.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/realm-autobattle.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/realm-cargo.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/realm-commands.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/realm-diplomacy.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/realm-events.test.ts": {
+   "s": 6.3,
+   "status": "passed",
+   "tests": 21,
+   "failed": 0
+  },
+  "tests/realm-lab.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/realm-move.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/realm-oracle-battles.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/realm-oracle-diplomacy.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/realm-oracle-routes.test.ts": {
+   "s": 2.2,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/realm-oracle-time.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/realm-panels-frames.test.ts": {
+   "s": 4.4,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/realm-panels-lab.test.ts": {
+   "s": 195.2,
+   "status": "passed",
+   "tests": 474,
+   "failed": 0
+  },
+  "tests/realm-panels.test.ts": {
+   "s": 1.9,
+   "status": "passed",
+   "tests": 14,
+   "failed": 0
+  },
+  "tests/realm-states.test.ts": {
+   "s": 2.3,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/realm-trade-flow.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/realm-trade-frames.test.ts": {
+   "s": 3.7,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/realm-trade-lab.test.ts": {
+   "s": 1.4,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/realm-trade.test.ts": {
+   "s": 1,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/realm-unit-marks.test.ts": {
+   "s": 1.6,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/realm-view.test.ts": {
+   "s": 1.1,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/realm75-pace-state.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/realm75-pace.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 20,
+   "failed": 0
+  },
+  "tests/save-download.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/save-manifest.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/save-normalize.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/save-oracle.test.ts": {
+   "s": 1.4,
+   "status": "passed",
+   "tests": 17,
+   "failed": 0
+  },
+  "tests/save.test.ts": {
+   "s": 12.7,
+   "status": "passed",
+   "tests": 29,
+   "failed": 0
+  },
+  "tests/saveload-view.test.ts": {
+   "s": 2.4,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/scale.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/scenario-oracle.test.ts": {
+   "s": 2.5,
+   "status": "passed",
+   "tests": 22,
+   "failed": 0
+  },
+  "tests/seams.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/selbit.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/shell-lab-matrix.test.ts": {
+   "s": 269,
+   "status": "passed",
+   "tests": 472,
+   "failed": 0
+  },
+  "tests/shell-manifests.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/side-slide-frames.test.ts": {
+   "s": 3.3,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/side-slide-lab.test.ts": {
+   "s": 1.7,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/side-slide.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/slaves-attack-oracle.test.ts": {
+   "s": 15.6,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/slaves-attack-states.test.ts": {
+   "s": 4.6,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/slaves-attack.test.ts": {
+   "s": 4.1,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/smooth-camera-sim.test.ts": {
+   "s": 4.5,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/smooth-camera.test.ts": {
+   "s": 1.7,
+   "status": "passed",
+   "tests": 41,
+   "failed": 0
+  },
+  "tests/smooth-scroll-mut53.test.ts": {
+   "s": 5.5,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/sound/buildings.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/sound/channels.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/sound/dragon.test.ts": {
+   "s": 1,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/sound/extract-sync.test.ts": {
+   "s": 4.3,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/sound/formulas.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/sound/lab.test.ts": {
+   "s": 12,
+   "status": "passed",
+   "tests": 27,
+   "failed": 0
+  },
+  "tests/sound/module.test.ts": {
+   "s": 2.2,
+   "status": "passed",
+   "tests": 19,
+   "failed": 0
+  },
+  "tests/sound/music-app.test.ts": {
+   "s": 2.4,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/sound/music-lab.test.ts": {
+   "s": 4.2,
+   "status": "passed",
+   "tests": 19,
+   "failed": 0
+  },
+  "tests/sound/music-scenarios.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 14,
+   "failed": 0
+  },
+  "tests/sound/music.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 22,
+   "failed": 0
+  },
+  "tests/sound/page-ui.test.ts": {
+   "s": 2.8,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/sound/scenarios.test.ts": {
+   "s": 14.3,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/sound/shell-sounds-40.test.ts": {
+   "s": 3,
+   "status": "passed",
+   "tests": 14,
+   "failed": 0
+  },
+  "tests/sound/sound-40-lab.test.ts": {
+   "s": 1.1,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/sound/webaudio-stats.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/sound/webaudio.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/spell-blit.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/state.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/step.test.ts": {
+   "s": 5.5,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/tails-74-lab.test.ts": {
+   "s": 1.8,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/tails-74-mitem.test.ts": {
+   "s": 6.8,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/tails-74-priest.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/tails-saves.test.ts": {
+   "s": 0.6,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/tails3-catalog.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/tails3-far-spell.test.ts": {
+   "s": 4.3,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/tails3-lab.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/tails3-men-scroll.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/tails3-realm-help.test.ts": {
+   "s": 1.3,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/tails3-realm-lab.test.ts": {
+   "s": 1.3,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/tails3-realm-oracle.test.ts": {
+   "s": 17.8,
+   "status": "passed",
+   "tests": 37,
+   "failed": 0
+  },
+  "tests/tails3-repeat.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/tails3-stars3-oracle.test.ts": {
+   "s": 2.1,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/tails3-stars3.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/tails3-team.test.ts": {
+   "s": 1.6,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/tails3-trade-index.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/tails3-unitreq.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/team-fight-oracle.test.ts": {
+   "s": 6.1,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/team-frames.test.ts": {
+   "s": 2.5,
+   "status": "passed",
+   "tests": 26,
+   "failed": 0
+  },
+  "tests/team-help-oracle.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/team-lab.test.ts": {
+   "s": 1.2,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/team-oracle.test.ts": {
+   "s": 5.2,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/team-window-oracle.test.ts": {
+   "s": 34.1,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/team-window.test.ts": {
+   "s": 8.2,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/team.test.ts": {
+   "s": 1.6,
+   "status": "passed",
+   "tests": 23,
+   "failed": 0
+  },
+  "tests/tent-frames.test.ts": {
+   "s": 1.1,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/tent-hand.test.ts": {
+   "s": 2.2,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/tent-lab.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/terrain-cache.test.ts": {
+   "s": 69.4,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/time.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/upload.test.ts": {
+   "s": 1.6,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/verify-41a-annex.test.ts": {
+   "s": 1.1,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/verify-41a.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/verify-41d-lab.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/verify-41d-units.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/verify-41d-wall.test.ts": {
+   "s": 4.1,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/verify-41g-fog.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/verify-41g-lab.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/verify-41g-m11.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/verify-41g-m3.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/verify-41g-rclick-grid.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/verify-41g-rclick.test.ts": {
+   "s": 0.7,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/verify-41m-gate.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/verify-41m-realm.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/verify-41m-view.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/verify-41m.test.ts": {
+   "s": 1.6,
+   "status": "passed",
+   "tests": 21,
+   "failed": 0
+  },
+  "tests/verify-41v-jaguar.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/verify-41v-lab.test.ts": {
+   "s": 9.5,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/verify-41v-magic.test.ts": {
+   "s": 23.1,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/verify-41v-records.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/verify-41v-spellsel.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/verify-51-merge52.test.ts": {
+   "s": 1.3,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/verify-51-mut-app.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/verify-51-mut.test.ts": {
+   "s": 0.8,
+   "status": "passed",
+   "tests": 16,
+   "failed": 0
+  },
+  "tests/verify-51-mut2.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 18,
+   "failed": 0
+  },
+  "tests/verify-51-mut3-app.test.ts": {
+   "s": 2,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/verify-51-mut3.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/verify-51-mut4.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 26,
+   "failed": 0
+  },
+  "tests/verify-51e-emulate.test.ts": {
+   "s": 1,
+   "status": "passed",
+   "tests": 13,
+   "failed": 0
+  },
+  "tests/verify-51e-lab.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/verify-51k-ghost.test.ts": {
+   "s": 1.1,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/verify-51k-lab.test.ts": {
+   "s": 1,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/verify-51k-wall.test.ts": {
+   "s": 5.3,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/verify-51t-fog.test.ts": {
+   "s": 4.7,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/verify-51t-hover.test.ts": {
+   "s": 2,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/verify-51t-lab.test.ts": {
+   "s": 1.5,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/verify-51t-livefog.test.ts": {
+   "s": 0.9,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/verify-51t-nodes.test.ts": {
+   "s": 4.3,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/verify-51t-order.test.ts": {
+   "s": 1,
+   "status": "passed",
+   "tests": 1,
+   "failed": 0
+  },
+  "tests/verify-51t-readers.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  },
+  "tests/verify-51ya-fog.test.ts": {
+   "s": 19.6,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/verify-51ya-jaguars.test.ts": {
+   "s": 9.1,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/verify-51ya-lab.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/video61-cues.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 18,
+   "failed": 0
+  },
+  "tests/video61-session.test.ts": {
+   "s": 2.8,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/view-frame.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/view-intro.test.ts": {
+   "s": 8.3,
+   "status": "passed",
+   "tests": 7,
+   "failed": 0
+  },
+  "tests/view-menu.test.ts": {
+   "s": 0.4,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/view-resources-inflight.test.ts": {
+   "s": 0.1,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/walk-shift.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/warn-frames.test.ts": {
+   "s": 1.5,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/warn-session.test.ts": {
+   "s": 4.8,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/web-mode.test.ts": {
+   "s": 0.2,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/wide-e2e-configs.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/wide-edges.test.ts": {
+   "s": 5.4,
+   "status": "passed",
+   "tests": 4,
+   "failed": 0
+  },
+  "tests/wide-layout.test.ts": {
+   "s": 3.2,
+   "status": "passed",
+   "tests": 30,
+   "failed": 0
+  },
+  "tests/wide-merge51.test.ts": {
+   "s": 2.4,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/wide-page-keys.test.ts": {
+   "s": 0,
+   "status": "passed",
+   "tests": 5,
+   "failed": 0
+  },
+  "tests/wide-pointer-lock.test.ts": {
+   "s": 0.5,
+   "status": "passed",
+   "tests": 40,
+   "failed": 0
+  },
+  "tests/wide-province.test.ts": {
+   "s": 18,
+   "status": "passed",
+   "tests": 32,
+   "failed": 0
+  },
+  "tests/wide-realm-compose.test.ts": {
+   "s": 34,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/wide-realm-fill.test.ts": {
+   "s": 6.1,
+   "status": "passed",
+   "tests": 9,
+   "failed": 0
+  },
+  "tests/wide-realm-quilt.test.ts": {
+   "s": 2.5,
+   "status": "passed",
+   "tests": 12,
+   "failed": 0
+  },
+  "tests/wide-realm-windows.test.ts": {
+   "s": 5.1,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/wide-screens.test.ts": {
+   "s": 7.7,
+   "status": "passed",
+   "tests": 3,
+   "failed": 0
+  },
+  "tests/wide-sim.test.ts": {
+   "s": 3.7,
+   "status": "passed",
+   "tests": 2,
+   "failed": 0
+  },
+  "tests/wide-slide-input.test.ts": {
+   "s": 7,
+   "status": "passed",
+   "tests": 6,
+   "failed": 0
+  },
+  "tests/windows-cursors.test.ts": {
+   "s": 3.9,
+   "status": "passed",
+   "tests": 11,
+   "failed": 0
+  },
+  "tests/windows-editrow.test.ts": {
+   "s": 2.5,
+   "status": "passed",
+   "tests": 10,
+   "failed": 0
+  },
+  "tests/windows-exit.test.ts": {
+   "s": 3.9,
+   "status": "passed",
+   "tests": 19,
+   "failed": 0
+  },
+  "tests/windows-lab.test.ts": {
+   "s": 147.8,
+   "status": "passed",
+   "tests": 477,
+   "failed": 0
+  },
+  "tests/wonderbow-lab.test.ts": {
+   "s": 1.8,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/wonderbow-oracle.test.ts": {
+   "s": 1.9,
+   "status": "passed",
+   "tests": 8,
+   "failed": 0
+  },
+  "tests/zip.test.ts": {
+   "s": 0.3,
+   "status": "passed",
+   "tests": 15,
+   "failed": 0
+  }
+ }
+}
