@@ -6,7 +6,7 @@
 |---|---|
 | `npm run check:ci -- --maxWorkers=2` | tsc + CI-набор (~40 с; в нём сторож набора `tests/sim-set.test.ts`) |
 | `npm run check:sim` | быстрые сверки: все файлы с признаком сверки вне `check:ci`, кроме долгих (`SLOW`); два воркера, ≤ 15 мин |
-| `npm run check:sim:all` | долгие сверки (`SLOW` в `tests/sim-set.ts`: сквозные партии и т. п.) |
+| `npm run check:sim:all` | долгие сверки (`SLOW` в `tests/sim-set.ts`: матрицы лаборатории, кэши, кадры вида, звук; ~15 мин) |
 | `npm run check:sim -- --list` | только напечатать файлы набора (`check:sim:all -- --list` — долгой части) |
 | `npm run check:sim -- -t <имя>` / `-- tests/x.test.ts` | прочие аргументы уходят в vitest (фильтр по имени теста или файлу) |
 | `SIM_WORKERS=1 npm run check:sim` | число воркеров (по умолчанию 2) |
