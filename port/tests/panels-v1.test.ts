@@ -18,6 +18,7 @@ import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import { BLD_PANEL, INFO_PANEL, JOB_WIN, jobKnobAt, jobKnobX, JOB_FILES, MAN_BUTTONS, MAN_AT, panelRegions, sidePanels, storageUiOf, type PanelCtx } from '../src/view/panels/index.ts';
 import { mapWindow, VIEW_FAR, VIEW_MAP } from '../src/view/province/index.ts';
 import { defaultParams } from '../src/core/index.ts';
+import { REPEAT_CLOCK } from '../src/app/web-mode.ts';
 
 const files = diskFiles();
 const PROV = 25; // число: Halls of Freedom — провинция новой партии
@@ -167,7 +168,7 @@ describe('окно «понизить» и Storage Limit на AppSession', () =>
     const pt = center(up.rect);
     app.input({ kind: 'move', ...pt }); app.tick(0);
     app.input({ kind: 'down', ...pt, button: 0 });
-    for (let i = 0; i < 12; i++) app.tick(0); // число: кадров удержания
+    for (let i = 0; i < 12; i++) app.tick(REPEAT_CLOCK.windowFrameUs); // число: кадров удержания (этап 83: кадр — по часам окна, не такт)
     app.input({ kind: 'up', ...pt, button: 0 }); app.tick(0);
     expect(app.shell.prov!.panels!.storage!.limits[0]).toBeGreaterThan(s0.limits[0]! + 2);
     expect(app.shell.buttons.box ?? null).toBeNull(); // отпущена — ящик в покое (этап 38: общий М2, input/repeat.ts)

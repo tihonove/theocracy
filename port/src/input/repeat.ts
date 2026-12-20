@@ -43,6 +43,14 @@ export function abuttonFrame(st: AButtonRepeat, held: boolean, spec: AButtonSpec
   return { st: { k: k + 1, acc }, fire };
 }
 
+/** Этап 83 (замечание 53): часы кадров 0x40 окна без ограничителя кадра — сколько кадров периода periodUs уложилось в такт dt
+ *  (остаток копится: кадры идут по настенному времени, не по вызовам такта). Такт дольше нескольких периодов — столько же
+ *  кадров (догон); dt = 0 — ни одного. */
+export function clockFrames(accUs: number, dtUs: number, periodUs: number): { frames: number; accUs: number } {
+  const acc = accUs + Math.max(0, Math.trunc(dtUs)), frames = Math.floor(acc / periodUs);
+  return { frames, accUs: acc - frames * periodUs };
+}
+
 export interface ValueBoxHold { d: number; w: number }
 /** Ни одна стрелка не нажата: d = 0x28 (+0x2d0), w = 4 (+0x2d4). */
 export const valueBoxIdle = (): ValueBoxHold => ({ d: 0x28, w: 4 }); // число: cVOValueBox::vslot2 0x8080740

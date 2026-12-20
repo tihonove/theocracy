@@ -614,18 +614,26 @@ export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, curso
   if (pc && s.prov) provPointerFrame(st, s, cursorFrames, hit);
   // таймер cIntuition (0x21 мс) — Process текущего указателя: patrol / spellcast идут кадрами (этап 16, В1)
   if (pc && s.prov) st.ptrAnim = pointerAnimTick(s.ptrAnim ?? pointerAnimIdle(), st.provPointer ?? 'move', dtUs);
-  if (s.screen === 'realm' && s.realmPanels) st.realmPanels = realmPanelsFrame(s.realmPanels, pressedOf(st.buttons), hit?.realmPanels?.());
-  return st;
+  return st; // этап 83: разгон поля JewelBox (realmPanelsFrame) — по часам кадров окна, в shellBoxFrame
 }
 
 /** Этап 38, М2 (строка 20): кадр экрана ящиков cVOValueBox — разгон зажатой стрелки (cVOValueBox::vslot2 0x8080740 на 0x40;
  *  input/repeat.ts valueBoxFrame). Окна ящиков (Storage Limit, Tharm1, Province Info: Trash, обучение) у оригинала — циклы без
- *  ограничителя кадра (Realm FUN_081a67a0, Province Info) 📖, у порта — кадр оболочки (такт приложения, кадр браузера) ❓
+ *  ограничителя кадра (Realm FUN_081a67a0, Province Info) 📖, у порта — часы кадров окна ❓ (до этапа 83 — кадр браузера)
  *  (stages/38-feedback-8/out/assumptions.md). Шаг — тот же путь, что щелчок кнопки, с шагом n: Storage — значение окна,
- *  Trash — окна, обучение — команда train, Tharm1 — команда caravanCargo. Зовёт приложение сразу после shellFrame. */
-export function shellBoxFrame(s: ShellState, lay: ShellLayouts, hit?: ShellHit): { state: ShellState; actions: Action[] } {
-  const r = buttonsBoxFrame(s.buttons, regionsOf(s, lay, hit));
-  const st: ShellState = r.state === s.buttons ? s : { ...s, buttons: r.state };
+ *  Trash — окна, обучение — команда train, Tharm1 — команда caravanCargo. Зовёт приложение сразу после shellFrame.
+ *  Этап 83 (замечание 53, stages/83-feedback-20/out/research-53.md): кадров за вызов — `frames` по часам кадров окна
+ *  (web-mode.ts REPEAT_CLOCK, фиксированный период), а не один на кадр браузера: темп не зависит от частоты монитора и нагрузки. */
+export function shellBoxFrame(s: ShellState, lay: ShellLayouts, hit?: ShellHit, frames = 1): { state: ShellState; actions: Action[] } {
+  const r = buttonsBoxFrame(s.buttons, regionsOf(s, lay, hit), frames);
+  let st: ShellState = r.state === s.buttons ? s : { ...s, buttons: r.state };
+  // М3 (поле суммы JewelBox, cViewedSlider::Process; до этапа 83 — в shellFrame раз в кадр оболочки): те же часы кадров окна
+  if (st.screen === 'realm' && st.realmPanels) {
+    const rc = hit?.realmPanels?.(), down = pressedOf(st.buttons);
+    let rp = st.realmPanels;
+    for (let k = 0; k < frames; k++) rp = realmPanelsFrame(rp, down, rc);
+    if (rp !== st.realmPanels) st = { ...st, realmPanels: rp };
+  }
   const actions: Action[] = [];
   if (r.id === null || !r.step) return { state: st, actions };
   if (st.screen === 'realm' && st.realmPanels) {
