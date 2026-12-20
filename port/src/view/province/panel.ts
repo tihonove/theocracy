@@ -55,7 +55,7 @@ export const BOTTOM_AT = { x: 0, y: 0x240 }; // число: cVOProvMsgBar (0, 0x
 export const BATTLE_IN_BAR = { x: 0x262, y: 2 }; // число: FUN_080bc060 (0x262, 2) — точка от родителя (cVOProvince::vslot2: родитель — полоса +0x12b8c)
 /** Этап 69: кнопка боя cVOBattleButton, сообщение 0xc4, клавиша w (+0x12efc = 0x22) — в дереве, только пока идёт счётчик после
  *  урона человеку игрока (app/battle-button.ts); рисуется мигая. Этап 81: ребёнок нижней полосы — x, y здесь экранные (610, 578). */
-export const BATTLE_BUTTON: PanelButton = { id: 'battle', x: BOTTOM_AT.x + BATTLE_IN_BAR.x, y: BOTTOM_AT.y + BATTLE_IN_BAR.y, img: 'data/panel/battle0.raw', pressedImg: 'data/panel/battle1.raw', dim: false, hotkey: 0x22 }; // eKeyCode w
+export const BATTLE_BUTTON: PanelButton = { id: 'battle', x: BOTTOM_AT.x + BATTLE_IN_BAR.x, y: BOTTOM_AT.y + BATTLE_IN_BAR.y, img: 'data/panel/battle0.raw', pressedImg: 'data/panel/battle1.raw', dim: false, hotkey: 0x22 }; // число: клавиша w — eKeyCode +0x12efc = 0x22
 export const VIEW_BUTTONS = ['near', 'far', 'provmap'] as const;
 export const DATE_BOX: Rect = { x: 0x19d, y: 7, w: 0x48, h: 0x14 }; // число: cVODate (0x19d, 7), cTextBox 0x48×0x14
 export const JEWEL_AT = { x: 0x20d + 0x19, y: 5 + 2 }; // число: cVOJewel (0x20d, 5) + PutText (+0x19, +2)
