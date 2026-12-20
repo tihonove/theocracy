@@ -93,11 +93,13 @@ const cellIdx = (p: { x: number; y: number }) => p.x + p.y * SIZE;
 const inGrid = (p: { x: number; y: number }) => p.x >= 0 && p.y >= 0 && p.x < SIZE && p.y < SIZE;
 
 /** Сетки строевого командира (cFormationLeader 0x80ae850: если их нет — 4 пустые 11×11, сам в (5, 5) во всех, шаблоны
- *  −1, 0, 1, 4; активная 0, ориентация 0) 📖. В .tsg сетки пишутся (Man.grids, unk1bc, unk1bd, unk1be). */
+ *  −1, 0, 1, 4) 📖. В .tsg сетки пишутся (Man.grids, unk1bc, unk1bd, unk1be). У оригинала сетки делает конструктор, у порта —
+ *  первое обращение; активную сетку +0x1bc и ориентацию +0x1bd конструктор не трогает (они 0 у нового человека — cMan::cMan,
+ *  core/man.ts). Этап 77: прежде здесь +0x1bc/+0x1bd := 0 — и первый F10…F12 (SetActFormation: +0x1bc := строй, затем сетки)
+ *  у командира без сеток (новый, повышенный, собранный) давал строй 0, а первый поворот терялся. */
 export function gridsOf(leader: Man): NonNullable<Man['grids']> {
   if (!leader.grids) {
     leader.grids = { w: SIZE, h: SIZE, cells: NEW_TEMPLATES.map(() => new Array<number>(SIZE * SIZE).fill(0)), tail: [...NEW_TEMPLATES].map(x => x >>> 0) };
-    leader.unk1bc = 0; leader.unk1bd = 0;
     for (let i = 0; i < GRIDS; i++) { setPlaceField(leader, i, { x: MID, y: MID }); leader.grids.cells[i][cellIdx({ x: MID, y: MID })] = leader.index; }
   }
   return leader.grids;

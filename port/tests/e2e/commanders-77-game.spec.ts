@@ -67,14 +67,14 @@ const cellPt = (page: Page, c: { x: number; y: number }) => page.evaluate(c => {
   const v = (window as never as Theo).theo.shell.prov.view;
   return { x: c.x * 32 - (c.y & 1 ? 16 : 0) + 16 - v.x, y: c.y * 10 + 30 - v.y }; // число: клетка людей 32×20
 }, c);
-const manCell = (page: Page, i: number) => page.evaluate(([prov, i]) => {
-  const l = (window as never as Theo).theo.game.state.save.game.realm.provinces.items[prov].men[0];
-  const m = [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles].find(x => x.index === i)!;
+const manCell = (page: Page, i: number, prov = PROV) => page.evaluate(([prov, i]) => {
+  const ls = (window as never as Theo).theo.game.state.save.game.realm.provinces.items[prov].men;
+  const m = ls.flatMap(l => (l ? [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles] : [])).find(x => x.index === i)!;
   return { x: m.x, y: m.y };
-}, [PROV, i] as const);
+}, [prov, i] as const);
 
 /** Выборка на каждый вызов rAF: по кадру провинции — клетка, mode, rsState людей `ids` и клетки подчинённых командиров. */
-const startTrace = (page: Page, ids: readonly number[]) => page.evaluate(([prov, ids]) => {
+const startTrace = (page: Page, ids: readonly number[], prov0 = PROV) => page.evaluate(([prov, ids]) => {
   type Row = { f: number; men: Record<number, [number, number, number, number]>; members: Record<number, [number, number][]>; ord: number[] };
   const w = window as never as Theo & { __c77: Row[] }, out: Row[] = []; w.__c77 = out;
   let n = w.theo.log.length;
@@ -83,7 +83,7 @@ const startTrace = (page: Page, ids: readonly number[]) => page.evaluate(([prov,
     if (!out.length || out[out.length - 1]!.f !== f) {
       const l = t.game.state.save.game.realm.provinces.items[prov].men[0];
       const all = new Map([...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles].map(m => [m.index, m]));
-      const ord = t.log.slice(n).flatMap(x => x.type === 'command' && x.command!.type === 'manMove' ? x.command!.men ?? [] : []); n = t.log.length;
+      const ord = t.log.slice(n).flatMap(x => x.type === 'command' && ['manMove', 'manAttack', 'manToBuilding'].includes(x.command!.type) ? x.command!.men ?? [] : []); n = t.log.length;
       const row: Row = { f, men: {}, members: {}, ord };
       for (const i of ids) { const m = all.get(i); if (m) row.men[i] = [m.x, m.y, m.combat?.rt.mode ?? -1, m.combat?.mv.rsState ?? -1]; }
       for (const g of l.groups) if (ids.includes(g.leader.index)) row.members[g.leader.index] = g.members.map(m => [m.x, m.y]);
@@ -92,10 +92,10 @@ const startTrace = (page: Page, ids: readonly number[]) => page.evaluate(([prov,
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
-}, [PROV, ids] as const);
+}, [prov0, ids] as const);
 type Row = { f: number; men: Record<number, [number, number, number, number]>; members: Record<number, [number, number][]>; ord: number[] };
 const trace = (page: Page): Promise<Row[]> => page.evaluate(() => (window as never as { __c77: Row[] }).__c77);
-/** Кадр приказа: первый кадр выборки, на котором в журнале появился manMove человеку `i` (−1 — нет). */
+/** Кадр приказа: первый кадр выборки, на котором в журнале появился manMove (manAttack, manToBuilding) человеку `i` (−1 — нет). */
 const orderFrame = (rows: Row[], i: number): number => rows.find(r => r.ord.includes(i))?.f ?? -1;
 /** Первый кадр с `from`, на котором человек `i` не в клетке последнего кадра до `from`; −1 — не сдвинулся. */
 function firstStep(rows: Row[], i: number, from: number): number {
@@ -133,14 +133,14 @@ const logLen = (page: Page) => page.evaluate(() => (window as never as Theo).the
 const sentSince = (page: Page, n: number) => page.evaluate(n => (window as never as Theo).theo.log.slice(n).filter(x => x.type === 'command').map(x => x.command!), n);
 
 /** Щелчок по человеку (середина рамки над центром клетки); возврат — выделен ли он один. */
-async function clickMan(page: Page, i: number): Promise<boolean> {
-  const p = await cellPt(page, await manCell(page, i));
+async function clickMan(page: Page, i: number, prov = PROV): Promise<boolean> {
+  const p = await cellPt(page, await manCell(page, i, prov));
   await clickPage(page, await framePt(page, p.x, p.y - 12)); // число: середина рамки над центром клетки
   await untilFrames(page, 2);
   const sel = await page.evaluate(() => (window as never as Theo).theo.shell.prov.selectedMen);
   return sel.length === 1 && sel[0] === i;
 }
-async function selectOne(page: Page, i: number) { expect(await clickMan(page, i), `выделен ${i}`).toBe(true); }
+async function selectOne(page: Page, i: number, prov = PROV) { expect(await clickMan(page, i, prov), `выделен ${i}`).toBe(true); }
 /** Одиночка-лучник (каста 24, стоит в Guard), которого щелчок выделяет одного; в коме щелчок может попасть в соседа. */
 async function selectSingle(page: Page): Promise<number> {
   const ids = await page.evaluate(prov => (window as never as Theo).theo.game.state.save.game.realm.provinces.items[prov].men[0].singles
@@ -148,9 +148,9 @@ async function selectSingle(page: Page): Promise<number> {
   for (const i of ids) if (await clickMan(page, i)) return i;
   throw new Error('одиночку не выделить');
 }
-/** Правый щелчок в клетку TARGET; возврат — кадр приказа человеку `i` (по выборке rAF) и ушедшие команды. */
-async function orderTarget(page: Page, i: number) {
-  const n = await logLen(page), p = await cellPt(page, TARGET);
+/** Правый щелчок в клетку `to` (TARGET); возврат — кадр приказа человеку `i` (по выборке rAF) и ушедшие команды. */
+async function orderTarget(page: Page, i: number, to: { x: number; y: number } = TARGET) {
+  const n = await logLen(page), p = await cellPt(page, to);
   await clickPage(page, await framePt(page, p.x, p.y - 4), 'right'); // число: чуть выше центра клетки — внутри неё
   await untilFrames(page, 2);
   const sent = await sentSince(page, n);
@@ -242,6 +242,328 @@ test.describe('замечание 47 (веб-режим, save07, пр. 35): ко
       expect(steps[i]! - o.frame, `командир ${i}: кадров до шага`).toBeLessThanOrEqual(BOX_STEP);
     }
     await page.screenshot({ path: test.info().outputPath('box.png') });
+    expect(errors).toEqual([]);
+  });
+});
+
+// ------------------------------------------------------------------ заход 2: строи F9–F12, повышенный командир, по врагу, по зданию
+// (stages/77-commanders-stuck/out/research.md «Перебор: тревога, палатка, строи, по врагу — в браузере»). Кадр приказа — из журнала
+// (выборка rAF: manMove / manAttack / manToBuilding человеку), шаг — первая смена клетки после него; окна — с запасом к Node
+// (src/probe-77b.ts: шаг через 5…8 кадров, у 760 в коме save07 — до +164).
+const STEP_ANY = 240; // число: кадров до первого шага — «идёт, а не стоит вечно» (как EARLY_STEP)
+const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original'; // модули игры (как feedback-35b-game)
+const HOME = 25; // число: своя провинция Prophecy
+const C77 = 1612; // число: командир состояний c77-* (states/built/commanders-77.ts C77_LEADER)
+type Cmd = { type: string; men?: number[]; man?: number; formation?: number; target?: number; building?: number; order?: string };
+const gridOf = (page: Page, i: number, prov: number) => page.evaluate(([prov, i]) => {
+  const l = (window as never as Theo).theo.game.state.save.game.realm.provinces.items[prov].men[0];
+  const m = [...l.groups.map(g => g.leader), ...l.singles].find(x => x.index === i && (x.cur[0] ?? 0) > 0) as never as { unk1bc: number } | undefined;
+  return m?.unk1bc ?? -1;
+}, [prov, i] as const);
+/** Ждать первого шага `i` после кадра приказа `from` (не больше `lim` кадров); выборка — startTrace. */
+async function waitStep(page: Page, i: number, from: number, lim = STEP_ANY): Promise<Row[]> {
+  await page.waitForFunction(([i, f, lim]) => { const rs = (window as never as { __c77: Row[] }).__c77, r0 = [...rs].reverse().find(r => r.f < f && r.men[i]);
+    const last = rs[rs.length - 1]!; return last.f > f + lim || (!!r0 && !!last.men[i] && (last.men[i]![0] !== r0.men[i]![0] || last.men[i]![1] !== r0.men[i]![1])); },
+  [i, from, lim] as const, { timeout: 480_000, polling: 100 }); // число: мс — страховка
+  return trace(page);
+}
+/** После приказа на кадре `o` до шага `step`: ни Guard, ни отказа пути у `i` (кадры запроса пути после приказа — +2). */
+function noStall(rows: Row[], i: number, o: number, step: number) {
+  const after = rows.filter(r => r.f > o + 2 && r.f < step && r.men[i]); // число: кадры запроса пути после приказа
+  expect(after.filter(r => r.men[i]![2] === GUARD).map(r => r.f), `${i}: в Guard до шага`).toEqual([]);
+  expect(after.filter(r => r.men[i]![3] === FAIL).map(r => r.f), `${i}: rsState 4 до шага`).toEqual([]);
+}
+/** Камера (стрелками, как человек) так, чтобы клетка `c` оказалась в середине окна карты; у края карты камера встаёт —
+ *  тогда достаточно, что клетка в окне карты. */
+async function showCell(page: Page, c: () => Promise<{ x: number; y: number }>) {
+  const W = await canvasW(page), box = { x: [200, W - 420], y: [150, 420] } as const; // число: середина окна карты (панель справа)
+  const view = () => page.evaluate(() => ({ ...(window as never as Theo).theo.shell.prov.view }));
+  for (let round = 0; round < 3; round++) { // число: попыток (камера едет плавно, может проскочить)
+    let done = true;
+    for (const axis of ['x', 'y'] as const) {
+      const p = await cellPt(page, await c()), [lo, hi] = box[axis];
+      if (p[axis] >= lo && p[axis] <= hi) continue;
+      done = false;
+      const k = axis === 'x' ? (p.x < lo ? 'ArrowLeft' : 'ArrowRight') : (p.y < lo ? 'ArrowUp' : 'ArrowDown');
+      await page.keyboard.down(k);
+      let last = (await view())[axis], still = 0;
+      for (let t = 0; t < 600; t++) { // число: опросов по 30 мс — до 18 с
+        const q = (await cellPt(page, await c()))[axis];
+        if (q >= lo + 40 && q <= hi - 40) break; // число: запас от краёв
+        const v = (await view())[axis];
+        still = v === last ? still + 1 : 0; last = v;
+        if (still > 30) break; // число: опросов — камера у края карты
+        await page.waitForTimeout(30); // число: мс
+      }
+      await page.keyboard.up(k);
+      await page.waitForTimeout(300); // число: мс — докат камеры
+    }
+    if (done) return;
+  }
+  const p = await cellPt(page, await c());
+  expect(p.x > 20 && p.x < W - 200 && p.y > 60 && p.y < 560, `клетка в окне карты: ${JSON.stringify(p)}`).toBe(true); // число: окно карты без панели
+}
+/** Проходимая клетка для «идти»: клетка своего человека не из отряда `leader` (он там стоит) в 8…40 клетках, ближе к 15. */
+const walkTarget = (page: Page, leader: number, prov: number) => page.evaluate(([prov, i]) => {
+  const l = (window as never as Theo).theo.game.state.save.game.realm.provinces.items[prov].men[0];
+  const all = [...l.groups.flatMap(x => [x.leader, ...x.members]), ...l.singles], c = all.find(x => x.index === i)!;
+  const team = new Set((l.groups.find(x => x.leader.index === i)?.members ?? []).map(m => m.index));
+  const d = (o: M) => Math.hypot(o.x - c.x, (o.y - c.y) / 2); // число: y людей — шаг 2
+  const t = all.filter(o => o.index !== i && !team.has(o.index) && o.x !== 0xffff
+    && !(o as never as { building: number }).building && d(o) >= 8 && d(o) <= 40).sort((a, b) => Math.abs(d(a) - 15) - Math.abs(d(b) - 15))[0]; // число: клеток
+  return t ? { x: t.x, y: t.y } : { x: c.x, y: c.y - 16 }; // число: клеток вверх
+}, [prov, leader] as const);
+/** Состояние каталога → .tsg (лаборатория, «сохранить») → /play.html?web → Load → слот 1 → Realm → правый щелчок по городу prov. */
+async function enterBuilt(page: Page, errors: string[], id: string, prov = HOME) {
+  await page.goto(`/?view=play&state=built/${id}&modules=${ALL}`);
+  await expect(page.locator('#status')).toContainText(`открыто: built/${id}`, { timeout: 120_000 });
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
+  const file = test.info().outputPath(`${id}.tsg`);
+  await dl.saveAs(file);
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.setViewportSize(WEB);
+  await page.goto('/play.html?mute&web');
+  await ready(page, 'menu');
+  await page.locator('#open-tsg').setInputFiles(file);
+  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 20_000 });
+  await clickPic(page, 43, 291); // Load
+  await ready(page, 'load', 30_000);
+  await clickPic(page, 400, 156); // слот 1
+  await ready(page, 'realm', 60_000);
+  await settled(page);
+  const town = await page.evaluate(p => { const r = (window as never as Theo).theo.game.state.save.game.realm; return r.crosses.items[r.provinces.items[p].town].fields; }, prov);
+  await clickPage(page, await framePoint(page, await realmPoint(page, town[0]!, town[1]! + MAP_TOP)), 'right');
+  await ready(page, 'game', 120_000);
+  await entered(page, prov);
+}
+const foesOn = (page: Page, prov: number) => page.evaluate(prov => (window as never as Theo).theo.game.state.save.game.realm.provinces.items[prov].men
+  .flatMap((l, t) => (l && t !== 0 && t !== 9 ? [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles] : [])) // число: племя игрока, предметы
+  .filter(m => (m.cur[0] ?? 0) > 0 && m.x !== 0xffff).map(m => ({ index: m.index, x: m.x, y: m.y, mode: m.combat?.rt.mode ?? -1 })), prov);
+
+test.describe('замечание 47, заход 2: строи F9–F12 (save07, пр. 35)', () => {
+  test.skip(!existsSync(SAVE07), 'нет сохранения человека');
+  test.setTimeout(900_000);
+
+  test('760 выделен → F9…F12 (строй 0…3) → правый щелчок: шаг ≤ 240 кадров, без Guard и отказа пути; отряд идёт', async ({ page }) => {
+    const errors: string[] = [];
+    await enter35(page, errors);
+    await startTrace(page, [COMM]);
+    await untilFrame(page, ONE_ORDER - 21); // число: как one
+    const to = [TARGET, { x: 14, y: 167 }]; // число: клетки (research-browser.md: (21,203), (14,167))
+    for (const [k, key] of ['F9', 'F10', 'F11', 'F12'].entries()) {
+      if (k) await startTrace(page, [COMM]); // кадр приказа — первый manMove 760 в новой выборке
+      await selectOne(page, COMM);
+      const n = await logLen(page);
+      await page.keyboard.press(key);
+      await expect.poll(() => gridOf(page, COMM, PROV), key).toBe(k);
+      expect((await sentSince(page, n) as Cmd[]).filter(c => c.type === 'formation').map(c => [c.man, c.formation]), key).toEqual([[COMM, k]]);
+      const t = to[k % 2]!;
+      const o = await orderTarget(page, COMM, t);
+      expect(o.sent.map(c => [c.type, c.men, c.x, c.y]), key).toEqual([['manMove', [COMM], t.x, t.y]]);
+      expect(o.frame, `${key}: кадр приказа`).toBeGreaterThan(0);
+      const rows = await waitStep(page, COMM, o.frame);
+      const step = firstStep(rows, COMM, o.frame);
+      console.log(`[c77] ${key}: строй ${k}, приказ ${o.frame}, шаг 760 ${step}`);
+      expect(step, `${key}: шагнул`).toBeGreaterThan(0);
+      expect(step - o.frame, `${key}: кадров до шага`).toBeLessThanOrEqual(STEP_ANY);
+      noStall(rows, COMM, o.frame, step);
+      await untilFrame(page, step + 60); // число: кадров — отряд трогается (эталон one: сразу в Follow)
+      const mm = membersMoved(await trace(page), COMM, o.frame, step + 60); // число: то же
+      console.log(`[c77] ${key}: подчинённых сдвинулось ${mm.moved} из ${mm.n}`);
+      expect(mm.moved, `${key}: подчинённых сдвинулось из ${mm.n}`).toBeGreaterThan(0);
+      await page.waitForFunction(([i, t]) => { const rs = (window as never as { __c77: Row[] }).__c77, r = rs[rs.length - 1]!.men[i]; // дойти (или 300 кадров)
+        return !!r && Math.abs(r[0] - t.x) <= 2 && Math.abs(r[1] - t.y) <= 4; }, [COMM, t] as const, { timeout: 60_000, polling: 200 }).catch(() => undefined); // число: клетки; мс
+    }
+    await page.screenshot({ path: test.info().outputPath('forms.png') });
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('замечание 47, заход 2: собранные состояния (веб-режим, без сохранений человека)', () => {
+  test.setTimeout(600_000);
+
+  test('повышенный командир (сеток строя нет): F10 → строй 1 с первого нажатия; приказ — идёт', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.setViewportSize(WEB);
+    await page.goto('/play.html?mute&web');
+    await ready(page, 'menu');
+    await clickPic(page, 60, 261); // Prophecy
+    await ready(page, 'intro', 30_000);
+    await clickPic(page, 464, 537); // Ok → провинция 25
+    await ready(page, 'game', 90_000);
+    await entered(page, HOME);
+    if (!(await page.evaluate(() => (window as never as { theo: { shell: { prov: { panel: boolean } } } }).theo.shell.prov.panel))) await page.keyboard.press('Space');
+    await expect.poll(() => page.evaluate(() => { const c = (window as never as { theo: { shell: { prov: { panel: boolean; slide?: number } } } }).theo.shell.prov; return c.panel && !c.slide; })).toBe(true);
+    const W = await canvasW(page);
+    const a = await page.evaluate(([home, w]) => { // лучник-одиночка в середине окна карты (как promote-46-game)
+      const t = (window as never as Theo).theo, v = t.shell.prov.view, l = t.game.state.save.game.realm.provinces.items[home].men[0];
+      return l.singles.filter(m => m.caste === 6 && (m as never as { building: number }).building === 0 && (m.cur[0] ?? 0) > 0) // число: каста лучника
+        .map(m => ({ index: m.index, sx: m.x * 32 - (m.y & 1 ? 16 : 0) + 16 - v.x, sy: m.y * 10 + 30 - v.y - 10 })) // число: клетка 32×20; рамка выше центра
+        .find(p => p.sx > 150 && p.sx < w - 250 && p.sy > 150 && p.sy < 450) ?? null; // число: подальше от краёв и панели
+    }, [HOME, W] as const);
+    expect(a, 'лучник в окне карты').not.toBeNull();
+    await clickPage(page, await framePt(page, a!.sx, a!.sy));
+    await expect.poll(() => page.evaluate(() => (window as never as Theo).theo.shell.prov.selectedMen)).toEqual([a!.index]);
+    const PROMOTE = { x: 0x280 + 0x17 + 8, y: 0x1e + 0x89 + 0x85 + 6 + 8 }; // число: кнопка «повысить» (как promote-46-game)
+    await clickPage(page, await framePt(page, PROMOTE.x + (W - 800), PROMOTE.y)); // число: боковая панель у правого края
+    const promoted = () => page.evaluate(([h, i]) => { const l = (window as never as Theo).theo.game.state.save.game.realm.provinces.items[h].men[0];
+      const m = [...l.groups.map(g => g.leader), ...l.singles].find(x => x.index === i && (x.cur[0] ?? 0) > 0);
+      return m ? { caste: m.caste, grids: (m as never as { grids: unknown }).grids ?? null } : null; }, [HOME, a!.index] as const);
+    await expect.poll(async () => (await promoted())?.caste, { timeout: 30_000 }).toBe(10); // число: Comm1
+    expect((await promoted())!.grids, 'сеток строя ещё нет').toBeNull();
+    const n = await logLen(page);
+    await page.keyboard.press('F10');
+    await expect.poll(() => gridOf(page, a!.index, HOME), 'F10 — строй 1 (до правки этапа 77 — 0)').toBe(1);
+    expect((await sentSince(page, n) as Cmd[]).filter(c => c.type === 'formation').map(c => [c.man, c.formation])).toEqual([[a!.index, 1]]);
+    await startTrace(page, [a!.index], HOME);
+    const to = await walkTarget(page, a!.index, HOME);
+    await showCell(page, async () => to);
+    const o = await orderTarget(page, a!.index, to);
+    expect(o.sent.map(x => [x.type, x.men])).toEqual([['manMove', [a!.index]]]);
+    const rows = await waitStep(page, a!.index, o.frame);
+    const step = firstStep(rows, a!.index, o.frame);
+    console.log(`[c77] повышенный ${a!.index}: F10 → строй 1, приказ ${o.frame}, шаг ${step}`);
+    expect(step).toBeGreaterThan(0);
+    expect(step - o.frame).toBeLessThanOrEqual(STEP_ANY);
+    noStall(rows, a!.index, o.frame, step);
+    await page.screenshot({ path: test.info().outputPath('promoted-f10.png') });
+    expect(errors).toEqual([]);
+  });
+
+  test('по врагу при тревоге (built/c77-alarm): 1612 у точки входа → камера к врагу → правый щелчок по врагу → manAttack, шаг ≤ 240 кадров', async ({ page }) => {
+    const errors: string[] = [];
+    await enterBuilt(page, errors, 'c77-alarm');
+    await startTrace(page, [C77], HOME);
+    await untilFrames(page, 3); // число: кадра
+    expect(await page.evaluate(h => !!((window as never as Theo).theo.game.state.save.game.realm.provinces.items[h] as never as { combat?: { battle?: { hostiles: boolean } } }).combat?.battle?.hostiles, HOME),
+      'тревога (hostilesPresent)').toBe(true);
+    expect((await foesOn(page, HOME)).length, 'враги в 25').toBeGreaterThan(0);
+    await showCell(page, () => manCell(page, C77, HOME));
+    await selectOne(page, C77, HOME);
+    let sent: Cmd[] = [], frame = -1, foe = -1;
+    for (let k = 0; k < 4 && !sent.some(c => c.type === 'manAttack'); k++) { // число: попыток (враг идёт, щелчок может попасть мимо)
+      const fs = (await foesOn(page, HOME)).sort((a, b) => Number(b.mode === GUARD) - Number(a.mode === GUARD));
+      foe = fs[0]!.index;
+      await showCell(page, () => manCell(page, foe, HOME));
+      const n = await logLen(page), p = await cellPt(page, await manCell(page, foe, HOME));
+      await clickPage(page, await framePt(page, p.x, p.y - 12), 'right'); // число: середина рамки над центром клетки
+      await untilFrames(page, 2);
+      sent = await sentSince(page, n) as Cmd[];
+      frame = orderFrame(await trace(page), C77);
+      console.log(`[c77] по врагу #${foe}: ${JSON.stringify(sent)}`);
+      if (!sent.some(c => c.type === 'manAttack')) await selectOne(page, C77, HOME).catch(() => undefined);
+    }
+    const atk = sent.find(c => c.type === 'manAttack');
+    expect(atk, 'правый щелчок по врагу — «атаковать»').toBeDefined();
+    expect(atk!.men).toEqual([C77]);
+    expect(frame, 'кадр приказа').toBeGreaterThan(0);
+    const rows = await waitStep(page, C77, frame);
+    const step = firstStep(rows, C77, frame);
+    console.log(`[c77] по врагу: приказ ${frame}, шаг 1612 ${step}`);
+    expect(step, '1612 шагнул').toBeGreaterThan(0);
+    expect(step - frame).toBeLessThanOrEqual(STEP_ANY);
+    expect(rows.filter(r => r.f > frame + 2 && r.f < step && r.men[C77]?.[3] === FAIL).map(r => r.f), 'rsState 4 до шага').toEqual([]); // число: кадры запроса
+    await page.screenshot({ path: test.info().outputPath('attack.png') });
+    expect(errors).toEqual([]);
+  });
+
+  test('по зданию (built/c77-entry): 1612 из точки входа → правый щелчок по постройке → manToBuilding, шаг ≤ 240 кадров', async ({ page }) => {
+    const errors: string[] = [];
+    await enterBuilt(page, errors, 'c77-entry');
+    await startTrace(page, [C77], HOME);
+    await untilFrames(page, 3); // число: кадра
+    await showCell(page, () => manCell(page, C77, HOME));
+    await selectOne(page, C77, HOME);
+    const c = await manCell(page, C77, HOME);
+    const b = await page.evaluate(([h, x, y]) => { // ближайшая постройка (не палатка/камень); клетка людей угла следа — (3X + (~Y & 1), 3Y)
+      const p = (window as never as Theo).theo.game.state.save.game.realm.provinces.items[h] as never as { buildings: { index: number; x: number; y: number; w: number; h: number }[] };
+      return p.buildings.filter(b => b.w > 1 && b.h > 1).map(b => ({ index: b.index, x: b.x * 3 + (~b.y & 1), y: b.y * 3 })) // число: клетка карты = 3 клетки людей
+        .sort((a, q) => Math.hypot(a.x - x, (a.y - y) / 2) - Math.hypot(q.x - x, (q.y - y) / 2))[0]!; // число: y людей — шаг 2
+    }, [HOME, c.x, c.y] as const);
+    let sent: Cmd[] = [];
+    for (const [dx, dy] of [[0, 3], [0, 0], [1, 6], [-1, 6], [2, 3], [0, 9]] as const) { // число: клетки людей внутри следа (ромб клеток карты)
+      const at = { x: b.x + dx, y: b.y + dy };
+      await showCell(page, async () => at);
+      const n = await logLen(page), p = await cellPt(page, at);
+      await clickPage(page, await framePt(page, p.x, p.y), 'right');
+      await untilFrames(page, 2);
+      sent = await sentSince(page, n) as Cmd[];
+      console.log(`[c77] по зданию ${b.index} (${at.x},${at.y}): ${JSON.stringify(sent)}`);
+      if (sent.some(x => x.type === 'manToBuilding')) break;
+      await showCell(page, () => manCell(page, C77, HOME));
+      await selectOne(page, C77, HOME);
+      await startTrace(page, [C77], HOME); // кадр приказа — по последнему приказу
+    }
+    const go = sent.find(x => x.type === 'manToBuilding');
+    expect(go, 'правый щелчок по постройке — «в здание»').toBeDefined();
+    expect(go!.men).toEqual([C77]);
+    const frame = orderFrame(await trace(page), C77);
+    expect(frame).toBeGreaterThan(0);
+    const rows = await waitStep(page, C77, frame);
+    const step = firstStep(rows, C77, frame);
+    console.log(`[c77] по зданию: приказ ${frame}, шаг 1612 ${step}`);
+    expect(step, '1612 шагнул').toBeGreaterThan(0);
+    expect(step - frame).toBeLessThanOrEqual(STEP_ANY);
+    noStall(rows, C77, frame, step);
+    await page.screenshot({ path: test.info().outputPath('building.png') });
+    expect(errors).toEqual([]);
+  });
+
+  test('палатка (built/c77-tent, классика): отряд → правый по 25 → Tent → Pause — вошёл палаткой; вход в 25 → 1612 у палатки → «идти»: шаг ≤ 240 кадров', async ({ page }) => {
+    const errors: string[] = [];
+    await page.goto(`/?view=play&state=built/c77-tent&modules=${ALL}`);
+    await expect(page.locator('#status')).toContainText('открыто: built/c77-tent', { timeout: 120_000 });
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
+    const file = test.info().outputPath('c77-tent.tsg');
+    await dl.saveAs(file);
+    page.on('pageerror', e => errors.push(String(e)));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.goto('/play.html?mute&classic');
+    await ready(page, 'menu');
+    await page.locator('#open-tsg').setInputFiles(file);
+    await expect(page.locator('#open-status')).toContainText('слот 1', { timeout: 20_000 });
+    await clickPic(page, 43, 291); // Load
+    await ready(page, 'load', 30_000);
+    await clickPic(page, 400, 156); // слот 1
+    await ready(page, 'realm', 60_000);
+    await settled(page);
+    const ownUnits = () => page.evaluate(() => (window as never as { theo: { game: { state: { save: { game: { realm: { realmUnits: { items: { fields: number[] }[] } } } } } } } }).theo
+      .game.state.save.game.realm.realmUnits.items.filter(u => u.fields[4] === 0).length); // число: поле племени отряда
+    expect(await ownUnits()).toBe(1);
+    const u = await page.evaluate(() => (window as never as { theo: { game: { state: { save: { game: { realm: { realmUnits: { items: { fields: number[] }[] } } } } } } } }).theo
+      .game.state.save.game.realm.realmUnits.items.find(u => u.fields[4] === 0)!.fields); // число: поле племени отряда
+    await clickPic(page, u[10]!, u[11]! + MAP_TOP - 3); // число: точка отряда (как feedback-35b-game), чуть выше
+    await expect.poll(() => page.evaluate(() => (window as never as { theo: { shell: { realmPanels?: { sel?: unknown[] } } } }).theo.shell.realmPanels?.sel?.length)).toBe(1);
+    const town = await page.evaluate(p => { const r = (window as never as Theo).theo.game.state.save.game.realm; return r.crosses.items[r.provinces.items[p].town].fields; }, HOME);
+    await clickPage(page, await framePt(page, town[0]!, town[1]! + MAP_TOP), 'right');
+    await expect.poll(() => page.evaluate(() => (window as never as { theo: { shell: { realmPanels?: { unitCmd?: { enabled: { tent: boolean } } } } } }).theo.shell.realmPanels?.unitCmd?.enabled.tent)).toBe(true);
+    await clickPage(page, await framePt(page, 285, 165)); // число: кнопка Tent окна команды отряду (feedback-35b-game TENT_BTN)
+    await clickPage(page, await framePt(page, 277, 13)); // число: Pause — время пошло
+    await expect.poll(ownUnits, { timeout: 30_000, intervals: [100] }).toBe(0);
+    await clickPage(page, await framePt(page, 277, 13)); // число: Pause
+    await clickPage(page, await framePt(page, town[0]!, town[1]! + MAP_TOP), 'right'); // вход в 25
+    await ready(page, 'game', 120_000);
+    await entered(page, HOME);
+    const tent = await page.evaluate(h => { const b = ((window as never as Theo).theo.game.state.save.game.realm.provinces.items[h] as never as { buildings: { type: number; x: number; y: number; menInside: number }[] }).buildings.find(b => b.type === 52)!; // число: Tent
+      return [b.x, b.y, b.menInside]; }, HOME);
+    expect(tent.slice(0, 2), 'палатка у центра').not.toEqual([0, 0]);
+    expect(tent[2], 'все вышли').toBe(0);
+    await startTrace(page, [C77], HOME);
+    await showCell(page, () => manCell(page, C77, HOME));
+    await selectOne(page, C77, HOME);
+    const to = await walkTarget(page, C77, HOME);
+    await showCell(page, async () => to);
+    const o = await orderTarget(page, C77, to);
+    expect(o.sent.map(x => [x.type, x.men])).toEqual([['manMove', [C77]]]);
+    const rows = await waitStep(page, C77, o.frame);
+    const step = firstStep(rows, C77, o.frame);
+    console.log(`[c77] палатка: палатка ${JSON.stringify(tent)}, приказ ${o.frame}, шаг 1612 ${step}`);
+    expect(step, '1612 шагнул').toBeGreaterThan(0);
+    expect(step - o.frame).toBeLessThanOrEqual(STEP_ANY);
+    noStall(rows, C77, o.frame, step);
+    await page.screenshot({ path: test.info().outputPath('tent.png') });
     expect(errors).toEqual([]);
   });
 });

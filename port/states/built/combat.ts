@@ -15,7 +15,8 @@ const DIR_RIGHT = 2; // число: направление 2 — вправо (D
 /** Наибольший номер человека в сохранении — новые «консольные» люди берут следующие ❓ (как states/built/economy.ts). */
 function maxManIndex(s: GameState): number {
   const g = s.save.game;
-  const all = [...g.realm.provinces.items.flatMap(p => p.men.flatMap(menOf)), ...g.realm.realmUnits.items.flatMap(u => menOf(u.men))];
+  const all = [...g.realm.provinces.items.flatMap(p => [...p.men.flatMap(menOf), ...p.enterPositions.flatMap(e => menOf(e.men))]), // этап 77: и люди точек входа
+    ...g.realm.realmUnits.items.flatMap(u => menOf(u.men))];
   return all.reduce((a, m) => Math.max(a, m.index), 0);
 }
 
@@ -46,8 +47,9 @@ function begin(start: GameState, env: BuildEnv | undefined): { s: GameState; P: 
 }
 const ALIVE = 0x10000; // число: tribeMask бит 16 «жив» (Man_RecalcStats)
 const AXE_OF_NATURE = 15, AXE_BONUS = [50, 0, 20, 0]; // число: mitem 15 и его прибавки HP +50, ATT +20 (✅ B5 setup: maninfo)
-/** «Консольный» человек племени `tribe` (консоль эталона `man <каста> <племя> <n>`): качество — этого племени. */
-function tribeMan(s: GameState, P: Params, p: Province, name: string, tribe: number, x: number, y: number, dir: number): Man {
+/** «Консольный» человек племени `tribe` (консоль эталона `man <каста> <племя> <n>`): качество — этого племени. Им же собирает
+ *  людей этап 77 (states/built/commanders-77.ts: всадники, враг тревоги). */
+export function tribeMan(s: GameState, P: Params, p: Province, name: string, tribe: number, x: number, y: number, dir: number): Man {
   const m = consoleMan(s, P, p, name, x, y);
   m.tribe = tribe; m.dir = dir; m.unk1a0 = ((1 << tribe) | ALIVE) >>> 0;
   recalcStats(m, s.save.game.tribes[tribe]?.unkRect ?? [100, 100, 100, 100], P); // число: качество 100 %, если записи нет ❓
