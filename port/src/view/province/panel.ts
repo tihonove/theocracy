@@ -5,7 +5,7 @@
 //   кнопки cVOAButton (картинка; нажатая — «…b.raw»): выход в Realm map.raw 83 (сообщение 0xbb), sound 108, w1 150 / w2 175 /
 //   w3 200 (переключатели вида cVOSwitch: нажат текущий), Province Info data/realm/5.raw 242 (0xb9 — FUN_0807b7e0; этап 14:
 //   у этапа 6 было «выход в Realm» — ошибка, исправлено), form 267, mo 292, sator 335, build 360 (все y = 3),
-//   кнопка боя cVOBattleButton (610, 2), sp (623, 0);
+//   sp (623, 0);
 //   дата cVODate (413, 7, 72×20) — cTextBox: строка по центру ((w − (ширина + 2)) >> 1) + 1, шрифт small_black.mft;
 //   драгоценности cVOJewel (525, 5): PutText(small_black.mft, "%d", казна) в (x + 0x19, y + 2) (cVOJewel::vslot1 0x80beb10);
 //   кувшины маны cVOManaJug (666 + 24·сфера, 3, 25×24) — cVOManaJug::vslot1 0x81a1380: data/panel/manajug/uveg.raw
@@ -13,6 +13,10 @@
 //   уровень = ⌊(1 − MANA_GRADIENT / (MANA_GRADIENT + мана))·11⌋ — с отсечением (FUN_0815a0a0, параметр selap [Man]; jugLevel).
 // Нижняя полоса — cVOProvMsgBar FUN_0818c8f0: data/panel/fopanel3.raw в (0, 576), по ней бегут подсказки (по настоящему
 //   времени — в порте не рисуются, место — маска тестов BAR_TEXT).
+//   Её ребёнок — кнопка боя cVOBattleButton (0x262, 2) от полосы → (610, 578) на экране (этап 81, замечание 52): конструктор
+//   FUN_080bc060 только создаёт её (родитель 0), в дерево её вешает cVOProvince::vslot2 (decomp.c ≈ 70305–70318:
+//   +0x12e4c := полоса +0x12b8c, CalcAbsCoordTree от абсолютной точки полосы +0x12be2) — libmvos CalcAbsCoordTree 0x9cc40:
+//   абсолютная = своя (+0x28, +0x2c) + родителя. Этап 69 принял (0x262, 2) за точку экрана — кнопка была на верхней полосе.
 // Украшения рамки (cVOProvinceMap::vslot1 0x80bf8b0, после карты): f1.raw (0, 30), dd2.raw (0, 571), d1.raw (0, 521),
 //   d2.raw (768, 521) — ключ 0.
 
@@ -46,15 +50,17 @@ export const TOP_BUTTONS: PanelButton[] = [
   { id: 'build', x: 0x168, y: 3, img: `${U}build.raw`, pressedImg: `${U}buildb.raw`, hotkey: 0xd }, // число: (0x168, 3) — refs.md ✅ (360, 3); клавиша b (DAT_085a75fc = 0xd)
   { id: 'sp', x: 0x26f, y: 0, img: `${U}sp.raw`, pressedImg: `${U}spb.raw`, dim: false, hotkey: 0x51 }, // число: (0x26f, 0); +0xb4 = 0; пробел (+0x130f0 = 0x51)
 ];
-/** Этап 69: кнопка боя cVOBattleButton (0x262, 2), сообщение 0xc4, клавиша w (+0x12efc = 0x22) — в дереве, только пока идёт
- *  счётчик после урона человеку игрока (app/battle-button.ts); рисуется мигая. */
-export const BATTLE_BUTTON: PanelButton = { id: 'battle', x: 0x262, y: 2, img: 'data/panel/battle0.raw', pressedImg: 'data/panel/battle1.raw', dim: false, hotkey: 0x22 }; // число: FUN_080bc060 (0x262, 2); eKeyCode w
+export const BOTTOM_AT = { x: 0, y: 0x240 }; // число: cVOProvMsgBar (0, 0x240)
+/** Кнопка боя от нижней полосы (её родителя). */
+export const BATTLE_IN_BAR = { x: 0x262, y: 2 }; // число: FUN_080bc060 (0x262, 2) — точка от родителя (cVOProvince::vslot2: родитель — полоса +0x12b8c)
+/** Этап 69: кнопка боя cVOBattleButton, сообщение 0xc4, клавиша w (+0x12efc = 0x22) — в дереве, только пока идёт счётчик после
+ *  урона человеку игрока (app/battle-button.ts); рисуется мигая. Этап 81: ребёнок нижней полосы — x, y здесь экранные (610, 578). */
+export const BATTLE_BUTTON: PanelButton = { id: 'battle', x: BOTTOM_AT.x + BATTLE_IN_BAR.x, y: BOTTOM_AT.y + BATTLE_IN_BAR.y, img: 'data/panel/battle0.raw', pressedImg: 'data/panel/battle1.raw', dim: false, hotkey: 0x22 }; // eKeyCode w
 export const VIEW_BUTTONS = ['near', 'far', 'provmap'] as const;
 export const DATE_BOX: Rect = { x: 0x19d, y: 7, w: 0x48, h: 0x14 }; // число: cVODate (0x19d, 7), cTextBox 0x48×0x14
 export const JEWEL_AT = { x: 0x20d + 0x19, y: 5 + 2 }; // число: cVOJewel (0x20d, 5) + PutText (+0x19, +2)
 export const JUG_X0 = 0x29a, JUG_DX = 0x18, JUG_Y = 3; // число: cVOManaJug 0x29a, 0x2b2… (шаг 0x18), y = 3
 const JUG_TOP = 0x12, JUG_LEVELS = 11, JUG_LAST_FRAME = 10; // число: cVOManaJug::vslot1 — y + 0x12 − уровень, кадр 10 − уровень; FUN_0815a0a0(…, 0xb)
-export const BOTTOM_AT = { x: 0, y: 0x240 }; // число: cVOProvMsgBar (0, 0x240)
 /** Где бегут подсказки нижней полосы (текст по настоящему времени) — маска тестов. */
 export const BAR_TEXT: Rect = { x: 0x9a, y: 0x241, w: 0x1e6, h: 0x16 }; // число: внутренность полосы между украшениями (по кадру fopanel3.raw) ❓
 /** Украшение над нижней полосой во всю ширину (800×5). */
@@ -140,10 +146,6 @@ export function paintTopBar(f: Frame, res: Resources, d: TopBarData, params: Pic
     blit(f, img, x, b.y, img.pal, 'copy');
     if (st.disabled.has(b.id) && b.dim !== false) { const n = res.image(b.img); blit(f, n, x, b.y, DPAL, 'sub'); }
   }
-  if (d.battle && res.has(BATTLE_BUTTON.img)) { // этап 69: подключена последней (InitTree при подключении) — поверх полосы
-    const img = res.image(st.pressed.has(BATTLE_BUTTON.id) ? BATTLE_BUTTON.pressedImg : BATTLE_BUTTON.img);
-    blit(f, img, BATTLE_BUTTON.x + barShift(BATTLE_BUTTON.x, dx), BATTLE_BUTTON.y, img.pal, 'copy');
-  }
   const font = res.font(FONT_SMALL);
   const date = formatDay(d.day);
   putText(f, font, date, DATE_BOX.x + dx + ((DATE_BOX.w - (textLength(font, date) + 2)) >> 1) + 1, DATE_BOX.y); // число: cTextBox::vslot1 — ((w − (ширина + 2)) >> 1) + 1
@@ -163,6 +165,15 @@ export function paintBottomBar(f: Frame, res: Resources, wide?: WideBars): void 
   const bar = res.image(BOTTOM_BAR);
   if (wide) blitStrip(f, bar, BOTTOM_AT.x, BOTTOM_AT.y, 'copy', wide.dx, wide.chrome.bottom);
   else blit(f, bar, BOTTOM_AT.x, BOTTOM_AT.y, bar.pal, 'copy');
+}
+
+/** Этап 81: кнопка боя — ребёнок нижней полосы: рисуется после полосы и её текста (PaintTree libmvos 0x9caf0: сначала сам объект, потом
+ *  дети), в границах полосы (CalcAbsCoordTree режет по прямоугольнику родителя). Видна — `d.battle` (в дереве и мигание «вкл»);
+ *  нажата — `d.pressed` 'battle'. Широкий кадр: правая часть полосы — со сдвигом dx (x = 610 ≥ разреза fopanel3.raw), кнопка — с ней. */
+export function paintBattleButton(f: Frame, res: Resources, d: Pick<TopBarData, 'battle' | 'pressed'>, wide?: WideBars): void {
+  if (!d.battle || !res.has(BATTLE_BUTTON.img)) return;
+  const img = res.image(d.pressed?.has(BATTLE_BUTTON.id) ? BATTLE_BUTTON.pressedImg : BATTLE_BUTTON.img);
+  blit(f, img, BATTLE_BUTTON.x + barShift(BATTLE_BUTTON.x, wide?.dx ?? 0), BATTLE_BUTTON.y, img.pal, 'copy');
 }
 
 /** Украшения рамки; `wide` — d2 к правому краю, dd2 (во всю ширину) — с разрезом (этап 53). */

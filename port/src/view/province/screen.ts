@@ -10,7 +10,7 @@ import { boundView, farToNear, nearToFar, VIEW_FAR, VIEW_MAP, VIEW_NEAR, WIN_FUL
 import { appearHide, computeVisibility, fogKey, manInForest, manSight, type FogEye, type Visibility } from './fog.ts';
 import { liveVisibility, type LiveFog } from '../../core/fog.ts';
 import { FAR, NEAR, type Pt } from './geometry.ts';
-import { paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData, type WideChrome } from './panel.ts';
+import { paintBattleButton, paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData, type WideChrome } from './panel.ts';
 import { msgBarFiles } from './msgbar.ts';
 import type { PeopleOptions } from './people.ts';
 import type { MissileSprite } from './missiles.ts';
@@ -128,6 +128,7 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
     paintTopBar(f, res, s.top, params, bars);
     paintBottomBar(f, res, bars);
     s.bar?.(f);
+    paintBattleButton(f, res, s.top, bars); // этап 81: ребёнок нижней полосы — после её текста
     return;
   }
   const win = mapWindow(s.panel, s.slide, fw), off = sideOffset(s.panel, s.slide);
@@ -140,6 +141,7 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
   paintTopBar(f, res, s.top, params, bars);
   paintBottomBar(f, res, bars);
   s.bar?.(f);
+  paintBattleButton(f, res, s.top, bars); // этап 81: ребёнок нижней полосы — после её текста
 }
 
 /** Этап 53: черновой кадр оригинала 800×600 (вид 2, боковая панель широкого кадра) — один на модуль. */

@@ -80,7 +80,7 @@ export async function stateLabFrame(files: FileSource, view: StateLabView, state
 // ---------------------------------------------------------------- кусок В: провинция, карта провинции, полосы
 import { createFrame as newFrame, fill as fillFrame } from '../view/index.ts';
 import {
-  paintBottomBar, paintProvinceScreen, paintTopBar, panelFiles, PROVINCE_POINTER, screenFiles, screenFromState, screenPeople, switchView,
+  paintBattleButton, paintBottomBar, paintProvinceScreen, paintTopBar, panelFiles, PROVINCE_POINTER, screenFiles, screenFromState, screenPeople, switchView,
   type ProvinceScreen,
 } from '../view/province/index.ts';
 import { paintRealmPointer } from '../view/realm/realm.ts';
@@ -142,6 +142,7 @@ export async function provinceLabFrame(files: FileSource, view: ProvinceLabView,
     fillFrame(f, 0);
     paintTopBar(f, app.res, sc.top, app.params);
     paintBottomBar(f, app.res);
+    paintBattleButton(f, app.res, sc.top); // этап 81: кнопка боя — на нижней полосе
   }
   paintRealmPointer(f, app.res, o.px ?? PROVINCE_PARK.x, o.py ?? PROVINCE_PARK.y, 0);
   return f;

@@ -1,6 +1,7 @@
-// Этап 69: кнопка боя верхней полосы провинции cVOBattleButton (клавиша w) — слой оболочки (вид + ввод), симуляцию не трогает.
+// Этап 69: кнопка боя провинции cVOBattleButton (клавиша w) — слой оболочки (вид + ввод), симуляцию не трогает.
 // Источник — theocracy.real 📖 (cVOBattleButton.c, cVOProvince.c, cMan.c), эталоном не сверено ❓:
-//   кнопка cVOAButton (0x262, 2) data/panel/battle0.raw / battle1.raw, сообщение 0xc4, горячая клавиша w (+0x12efc = 0x22),
+//   кнопка cVOAButton (0x262, 2) от нижней полосы cVOProvMsgBar (её ребёнок, cVOProvince::vslot2 — этап 81: на экране (610, 578),
+//     view/province/panel.ts BATTLE_BUTTON) data/panel/battle0.raw / battle1.raw, сообщение 0xc4, горячая клавиша w (+0x12efc = 0x22),
 //     подсказка battle_button (FUN_080bc060 → cVOBattleButton 0x80c1690); подписана на «battleonposition»;
 //   «battleonposition» шлёт урон человеку (FUN_08097860 / FUN_08097c90 / FUN_08098180, после FUN_080988c0(−урон)), если
 //     племя раненого — игрока: (x << 16) | y его клетки → FUN_080c1860: место (+0xf8, +0xfc) := клетка, счётчик +0x100 := 100;

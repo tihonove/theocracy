@@ -128,7 +128,7 @@ const KEY_X_MUL = 32, KEY_X_DIV = 100, KEY_Y_DIV = 5; // число: FUN_081e75b
 
 const half = (v: number) => Math.trunc(v / 2); // число: деление C на 2 (к нулю)
 
-/** Прямоугольники кнопок верхней полосы провинции (картинки загружены). */
+/** Прямоугольники кнопок полос провинции (картинки загружены): верхней и кнопки боя на нижней (этап 81 — экранная точка BATTLE_BUTTON). */
 export function provinceBarRegions(res: Resources): Region[] {
   return [...TOP_BUTTONS, BATTLE_BUTTON].filter(b => res.has(b.img)).map(b => { const i = res.image(b.img); return { id: `prov-${b.id}`, rect: { x: b.x, y: b.y, w: i.width, h: i.height }, hotkey: b.hotkey }; });
 }

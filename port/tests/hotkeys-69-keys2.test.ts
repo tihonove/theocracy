@@ -276,10 +276,10 @@ describe('w — кнопка боя cVOBattleButton (app/battle-button.ts)', () 
     expect(battleButtonStep(b, 0, [], p, HOME, 0)).toBe(b);
     expect([0, 1, 2, 3, 4, 5].map(f => battleBlinkOn(b, f))).toEqual([true, true, true, false, false, true]); // % 5 < 3
     expect(battleBlinkOn(undefined, 0)).toBe(false);
-    expect(BATTLE_BUTTON).toMatchObject({ x: 0x262, y: 2, img: 'data/panel/battle0.raw', pressedImg: 'data/panel/battle1.raw', hotkey: 0x22 });
+    expect(BATTLE_BUTTON).toMatchObject({ x: 0x262, y: 0x240 + 2, img: 'data/panel/battle0.raw', pressedImg: 'data/panel/battle1.raw', hotkey: 0x22 });
     expect(W).toBe(0x22); // число: eKeyCode w
   });
-  it('hk69-battle: удар по своему — кнопка (610, 2) в дереве и мигает; w — камера к клетке раненого (FUN_081e74d0); без кнопки w — ничего', async () => {
+  it('hk69-battle: удар по своему — кнопка (610, 578) на нижней полосе (этап 81) в дереве и мигает; w — камера к клетке раненого (FUN_081e74d0); без кнопки w — ничего', async () => {
     const app = await enter(BUILT_STATES.find(b => b.id === 'hk69-battle')!.build(await initEntry.load(src), await buildEnv(files)));
     const ids = () => regionsOf(app.shell, app.lay, hit(app)).map(r => r.id);
     expect(ids()).not.toContain('prov-battle');
@@ -293,7 +293,7 @@ describe('w — кнопка боя cVOBattleButton (app/battle-button.ts)', () 
     const own = menOf(prov(app).men[0]!);
     expect(own.length).toBeGreaterThan(0);
     const r = regionsOf(app.shell, app.lay, hit(app)).find(x => x.id === 'prov-battle')!;
-    expect(r).toMatchObject({ rect: { x: 0x262, y: 2 }, hotkey: 0x22 });
+    expect(r).toMatchObject({ rect: { x: 0x262, y: 0x240 + 2 }, hotkey: 0x22 }); // число: этап 81 — (0x262, 2) от нижней полосы (0, 0x240)
     const blink = new Set<boolean>();
     for (let i = 0; i < 5; i++) { app.tick(FRAME); blink.add(app.provinceScreen()!.top.battle === true); } // число: период мигания
     expect([...blink].sort()).toEqual([false, true]);
