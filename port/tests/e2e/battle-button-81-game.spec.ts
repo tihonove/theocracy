@@ -28,6 +28,11 @@ type T = { theo: { frameWidth(): number; shell: { prov: { battle?: unknown; view
 const canvasW = (page: Page) => page.locator('#screen').evaluate(c => (c as HTMLCanvasElement).width);
 const view = (page: Page): Promise<Pt> => page.evaluate(() => ({ ...(window as never as T).theo.shell.prov!.view }));
 const battle = (page: Page): Promise<boolean> => page.evaluate(() => !!(window as never as T).theo.shell.prov?.battle);
+/** Для сообщений об ошибке: счётчик кнопки, окно итогов боя, экран, фокус, захват. */
+const diag = (page: Page) => page.evaluate(() => {
+  const t = (window as never as { theo: { shell: { screen: string; prov: { battle?: { left: number } } | null; windows?: { battleStat?: unknown } } } }).theo.shell;
+  return { left: t.prov?.battle?.left ?? null, battleStat: !!t.windows?.battleStat, screen: t.screen, focus: document.hasFocus(), locked: !!document.pointerLockElement, fs: !!document.fullscreenElement };
+});
 
 /** Несовпадения canvas с картинкой кнопки (565) в точках `at` кадра: [низ, верх]. */
 const mismatch = (page: Page, at: Pt[]) => page.evaluate(([at, img]) => {
@@ -133,15 +138,23 @@ async function pictureCheck(page: Page, name: string) {
 /** Камеру — стрелкой влево; затем `act` (w или щелчок) — камера идёт обратно (к бою); без действия стоит. */
 async function cameraBack(page: Page, act: () => Promise<void>) {
   expect(await battle(page), 'кнопка в дереве').toBe(true);
-  await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(1200); await page.keyboard.up('ArrowLeft'); // число: мс
+  // камеру — стрелкой влево до упора (край карты). w / щелчок двигают камеру на (точка боя − камера)/2 − окно>>сдвиг
+  // (cycleScroll = FUN_081e74d0): если камера недалеко от боя (раненые 10 на 10 разбросаны), сдвиг бывает отрицательным —
+  // камера честно идёт влево, и «x растёт» не выполняется (так падал прогон полного экрана в проекте dev). От края карты бой
+  // заведомо справа дальше окна.
+  await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(500); // число: мс — прокрутка набрала ход
+  await expect.poll(async () => { const x = await view(page); await page.waitForTimeout(300); const y = await view(page); return x.x === y.x; }, { timeout: 30_000 }).toBe(true); // число: мс
+  await page.keyboard.up('ArrowLeft');
   // прокрутка встала: два чтения камеры через 300 мс совпали (веб — плавная прокрутка с торможением)
   await expect.poll(async () => { const x = await view(page); await page.waitForTimeout(300); const y = await view(page); return x.x === y.x && x.y === y.y; }, { timeout: 10_000 }).toBe(true); // число: мс
   const a = await view(page);
   await page.waitForTimeout(500); // число: мс
   const ptr = await page.evaluate(() => (window as never as { theo: { shell: { pointer: Pt } } }).theo.shell.pointer);
   expect(await view(page), `без действия камера стоит (курсор игры ${JSON.stringify(ptr)})`).toEqual(a);
+  const d0 = await diag(page);
   await act();
-  await expect.poll(async () => (await view(page)).x, { timeout: 5_000 }).toBeGreaterThan(a.x);
+  const d1 = await diag(page);
+  await expect.poll(async () => (await view(page)).x, { timeout: 5_000, message: `камера к бою; до действия ${JSON.stringify(d0)}, после ${JSON.stringify(d1)}` }).toBeGreaterThan(a.x);
 }
 
 const RUNS: { name: string; mode: 'classic' | 'web'; vp: { width: number; height: number }; frame: number; fs?: boolean }[] = [
