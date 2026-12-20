@@ -3,7 +3,7 @@
 // по «консольному» человеку ещё 13 каст: каст в отряде больше, чем помещается в область людей cClient (0x1fc пикс. —
 // FB80_CASTES.length + 2 портрета по 44 пикс. > 0x1fb), — бегунок ползунка уже дорожки, его можно тащить. Отряд собран
 // командой march модуля Realm (states/built/trade.ts camp). Правил игры здесь нет. Модуль `states` — слой sim: только ядро.
-import { CASTES, startNewGame, type GameState } from '../../src/core/index.ts';
+import { CASTES, manExtraOf, menOf, startNewGame, type GameState } from '../../src/core/index.ts';
 import type { BuildEnv, BuiltState } from './index.ts';
 import { camp, needRealm } from './trade.ts';
 
@@ -15,7 +15,10 @@ const LAMAS = 3; // число: ламы с погонщиком (своё; ка
 
 function build(s0: GameState, env?: BuildEnv): GameState {
   const e = needRealm(env), s = startNewGame(s0);
-  camp(s, e, [...FB80_CASTES], LAMAS);
+  const u = s.save.game.realm.realmUnits.items[camp(s, e, [...FB80_CASTES], LAMAS)]!;
+  // жрец — работник cWorker: место работы в памяти есть всегда (0), как после чтения сохранения (index.ts priestWorkplaces —
+  // только для провинций; здесь жрец в отряде)
+  for (const m of menOf(u.men)) if (manExtraOf(m.caste) === 'priest' && m.workBuilding === undefined) m.workBuilding = 0;
   return s;
 }
 
