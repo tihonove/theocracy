@@ -1,6 +1,6 @@
 // Этап 81, замечание человека 52 (stages/81-feedback-18/out/research.md): «значок боя — появляется, когда начинается сражение,
 // мигает — должен быть внизу справа, на нижней панели, а возникает справа сверху». Путь человека на /play.html: лаборатория
-// built/hk69-battle (в 25 свой мечник бьётся с чужим) → «сохранить .tsg» → /play.html: Load → слот 1 → Realm → правый щелчок
+// built/fight-10v10 (в 25 бой 10 на 10 — дольше, чем 1 на 1 hk69-battle: успевают и w, и щелчок) → «сохранить .tsg» → /play.html: Load → слот 1 → Realm → правый щелчок
 // по 25 → ждём первый удар по своему (кнопка боя в дереве, крючок theo — только чтение) →
 //   (1) на canvas в (610 + dx, 578) — ровно картинка battle0.raw (пиксели в 565), в старом месте (610 + dx, 2) — нет её;
 //   (2) клавиша w: камеру увели стрелкой влево — w ведёт её обратно к бою (без w камера стоит);
@@ -57,8 +57,8 @@ async function picPt(page: Page, x: number, y: number) { return framePoint(page,
 let tsg: string | null = null;
 async function stateFile(page: Page, info: TestInfo): Promise<string> {
   if (tsg) return tsg;
-  await page.goto(`/?view=play&state=built/hk69-battle&modules=${ALL}`);
-  await expect(page.locator('#status')).toContainText('открыто: built/hk69-battle', { timeout: 180_000 });
+  await page.goto(`/?view=play&state=built/fight-10v10&modules=${ALL}`);
+  await expect(page.locator('#status')).toContainText('открыто: built/fight-10v10', { timeout: 180_000 });
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
   const f = info.outputPath(dl.suggestedFilename());
   await dl.saveAs(f);
@@ -86,6 +86,14 @@ async function toBattle(page: Page, info: TestInfo, mode: 'classic' | 'web', vp:
     await page.keyboard.press('Alt+Enter');
     await expect.poll(() => page.evaluate(() => (window as never as { __theo: { lock(): { fullscreen: string | null } } }).__theo.lock().fullscreen)).toBe('game');
     await page.waitForTimeout(400); // число: мс — раскладка
+    // под захватом курсор игры движется относительными событиями (как tests/e2e/wide-fullscreen.spec.ts): в угол, затем
+    // посреди карты — иначе он у края кадра и камера ползёт сама
+    const b = (await page.locator('#screen').boundingBox())!, k = b.width / (await canvasW(page));
+    const rel = (dx: number, dy: number) => page.evaluate(([movementX, movementY]) => { window.dispatchEvent(new MouseEvent('mousemove', { movementX, movementY, bubbles: true })); }, [dx, dy]);
+    await page.waitForTimeout(400); // число: мс — пара движений headless после захвата
+    await rel(-5000, -5000); // число: далеко в угол
+    await rel(Math.round((await canvasW(page)) / 2 * k), Math.round(300 * k)); // число: середина кадра по x, строка карты
+    await expect.poll(() => page.evaluate(() => (window as never as { __theo: { lock(): { point: Pt } } }).__theo.lock().point.y)).toBeGreaterThan(200); // число: курсор на карте
   }
   await expect.poll(() => battle(page), { timeout: BATTLE_GUARD, intervals: [500] }).toBe(true);
 }
@@ -100,7 +108,7 @@ async function pictureCheck(page: Page, name: string) {
   expect(W - (BTN.x + dx + w), 'от правого края — как у оригинала').toBe(800 - BTN.x - w);
   if (SHOTS) { // снимок для глаз — в кадре с кнопкой (мигает): до и после снимка она на canvas
     mkdirSync(SHOTS, { recursive: true });
-    for (let k = 0; k < 40; k++) { // число: попыток
+    for (let k = 0; k < 150; k++) { // число: попыток
       if ((await mismatch(page, [{ x: BTN.x + dx, y: BTN.y }]))[0]) { await page.waitForTimeout(20); continue; } // число: мс
       await page.screenshot({ path: join(SHOTS, `${name}.png`) });
       if (!(await mismatch(page, [{ x: BTN.x + dx, y: BTN.y }]))[0]) break;
@@ -112,10 +120,12 @@ async function pictureCheck(page: Page, name: string) {
 async function cameraBack(page: Page, act: () => Promise<void>) {
   expect(await battle(page), 'кнопка в дереве').toBe(true);
   await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(1200); await page.keyboard.up('ArrowLeft'); // число: мс
-  await page.waitForTimeout(800); // число: мс — прокрутка встала
+  // прокрутка встала: два чтения камеры через 300 мс совпали (веб — плавная прокрутка с торможением)
+  await expect.poll(async () => { const x = await view(page); await page.waitForTimeout(300); const y = await view(page); return x.x === y.x && x.y === y.y; }, { timeout: 10_000 }).toBe(true); // число: мс
   const a = await view(page);
   await page.waitForTimeout(500); // число: мс
-  expect(await view(page), 'без действия камера стоит').toEqual(a);
+  const ptr = await page.evaluate(() => (window as never as { theo: { shell: { pointer: Pt } } }).theo.shell.pointer);
+  expect(await view(page), `без действия камера стоит (курсор игры ${JSON.stringify(ptr)})`).toEqual(a);
   await act();
   await expect.poll(async () => (await view(page)).x, { timeout: 5_000 }).toBeGreaterThan(a.x);
 }

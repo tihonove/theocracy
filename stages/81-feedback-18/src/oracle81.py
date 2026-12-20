@@ -2,7 +2,7 @@
 """Этап 81 (замечание 52): запись эталона — кнопка боя cVOBattleButton. Память игры только читается.
 
   ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/81-feedback-18/src/oracle81.py run battle
-  … run blink;  … run keys
+  … run blink;  … run keys;  … run freeze
   python3 -I stages/81-feedback-18/src/oracle81.py digest     # → port/tests/data/oracle-81-battle.json, out/manifest-oracle.sha256
 
 Новая партия → 25 (сценарии menu prophecy province) → консоль `man swordsman 1 3` у края вида (как этап 73: чужие бьют своих).
@@ -14,7 +14,7 @@ cVOProvince — поиском кнопки в памяти игры (чтени
 стрелка влево, щелчок по кнопке (камера до/после), `killtribe 1` и хвост до исчезновения кнопки (кадры g…).
 → work/81-feedback-18/oracle/battle/ (кадры, frames.jsonl, meta.json).
 """
-import hashlib, json, os, shutil, struct, sys, threading, time, zlib
+import hashlib, json, os, random, shutil, signal, struct, sys, threading, time, zlib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from olib81 import *  # noqa
@@ -124,6 +124,18 @@ def shot(s, tr, meta, name):
     return png
 
 
+def frozen_shot(s, tr, meta, name):
+    """Кадр при остановленной игре (SIGSTOP процессу игры — потомку сеанса): Frame_Counter не меняется за снимок, кадр на
+    экране X — последний нарисованный (мигание — по одному значению fc). Потом SIGCONT."""
+    pid = s.mem.pid
+    os.kill(pid, signal.SIGSTOP)
+    try:
+        time.sleep(0.05)
+        shot(s, tr, meta, name)
+    finally:
+        os.kill(pid, signal.SIGCONT)
+
+
 def wait_cnt(tr, pred, limit):
     t0 = time.time()
     while time.time() - t0 < limit:
@@ -134,8 +146,9 @@ def wait_cnt(tr, pred, limit):
 
 
 def run(mode='battle'):
-    """mode: battle — обычная скорость, серия кадров, w, щелчок, хвост; blink — такт ×0,1 (THEO_SPEED: 330 мс), серия кадров
-    по одному Frame_Counter (мигание); keys — обычная скорость, 9 чужих (бой дольше), сразу w и щелчок."""
+    """mode: battle — обычная скорость, серия кадров, w, щелчок, хвост; blink — такт ×0,1 (THEO_SPEED), серия кадров (кадр
+    снимается за 2–3 Frame_Counter — мигание не по одному значению); keys — обычная скорость, 9 чужих (бой дольше), сразу w и
+    щелчок; freeze — обычная скорость, 9 чужих, серия кадров при остановленной игре (SIGSTOP): мигание по одному fc."""
     out_dir = WORK / mode
     shutil.rmtree(out_dir, ignore_errors=True)
     out_dir.mkdir(parents=True)
@@ -159,7 +172,7 @@ def run(mode='battle'):
         ev(meta, tr, 'start')
         shot(s, tr, meta, 'peace')
         stop_check()
-        out = s.console('man swordsman 1 9' if mode == 'keys' else 'man swordsman 1 3', at=SPAWN)
+        out = s.console('man swordsman 1 9' if mode in ('keys', 'freeze') else 'man swordsman 1 3', at=SPAWN)
         s.live(f'move {PARK[0]} {PARK[1]}')
         ev(meta, tr, 'console', out=out)
         if not wait_cnt(tr, lambda r: r[2] > 0 and r[3], 120 * slow):
@@ -168,6 +181,10 @@ def run(mode='battle'):
         if mode in ('battle', 'blink'):
             for k in range(SHOTS if mode == 'battle' else 60):
                 shot(s, tr, meta, f'b{k:02d}')
+        if mode == 'freeze':
+            for k in range(60):
+                frozen_shot(s, tr, meta, f'f{k:02d}')
+                time.sleep(random.uniform(0.02, 0.2))   # разные фазы мигания
         if mode in ('battle', 'keys'):
             stop_check()
             # w — камера к месту боя (FUN_081e74d0): сначала камеру стрелкой влево
@@ -203,7 +220,45 @@ def run(mode='battle'):
     log(f'готово: {OUT}')
 
 
-MODES = ('battle', 'blink', 'keys')
+def png_rgb(path):
+    """PNG эталона (8 бит, RGB, без чересстрочности) → (ширина, строки байтов RGB)."""
+    b = Path(path).read_bytes()
+    w, h, depth, ctype, _, _, inter = struct.unpack('>IIBBBBB', b[16:29])
+    assert (depth, ctype, inter) == (8, 2, 0), (depth, ctype, inter)
+    pos, idat = 8, b''
+    while pos < len(b):
+        n, t = struct.unpack('>I4s', b[pos:pos + 8])
+        if t == b'IDAT':
+            idat += b[pos + 8:pos + 8 + n]
+        pos += 12 + n
+    raw, bpp, stride = zlib.decompress(idat), 3, w * 3
+    rows, prev = [], bytearray(stride)
+    for y in range(h):
+        f, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = line[i - bpp] if i >= bpp else 0
+            c = prev[i - bpp] if i >= bpp else 0
+            up = prev[i]
+            if f == 1: line[i] = (line[i] + a) & 255
+            elif f == 2: line[i] = (line[i] + up) & 255
+            elif f == 3: line[i] = (line[i] + ((a + up) >> 1)) & 255
+            elif f == 4:
+                pa, pb, pc = abs(up - c), abs(a - c), abs(a + up - 2 * c)
+                line[i] = (line[i] + (a if pa <= pb and pa <= pc else up if pb <= pc else c)) & 255
+        rows.append(bytes(line))
+        prev = line
+    return w, rows
+
+
+BTN_W, BTN_H = 25, 17               # battle0.raw (порт: res.image) — область сравнения
+
+
+def crop(path, x, y):
+    w, rows = png_rgb(path)
+    return b''.join(rows[y + k][3 * x:3 * (x + BTN_W)] for k in range(BTN_H))
+
+
+MODES = ('battle', 'keys', 'freeze')   # blink (THEO_SPEED=0,1) — тупик: снимок всё равно за 2–3 fc, отсчёт кнопки не по кадрам (research.md)
 
 
 def manifest():
@@ -224,6 +279,11 @@ def digest():
             continue
         meta = json.loads((o / 'meta.json').read_text())
         rows = [json.loads(l)[1:] for l in (o / 'frames.jsonl').read_text().splitlines()[1:]]
+        bare = crop(o / 'peace.png', *BTN_AT)          # полоса без кнопки (до боя)
+        for sh in meta['shots']:                         # видна ли кнопка: область ≠ полосе без кнопки
+            f = o / f"{sh['name']}.png"
+            sh['visible'] = (crop(f, *BTN_AT) != bare) if f.exists() else None
+            sh['top'] = (crop(f, BTN_AT[0], 2) != crop(o / 'peace.png', BTN_AT[0], 2)) if f.exists() else None
         d['runs'][mode] = {
             'events': [{'tag': e['tag'], 'snap': e['snap'], **({'at': e['at']} if 'at' in e else {})} for e in meta['events']],
             'shots': meta['shots'], 'error': meta.get('error'),
