@@ -25,8 +25,8 @@ export function targets(s: GameState, from: number): { to: number; days: number 
   return out.sort((a, b) => a.days - b.days);
 }
 
-/** Армия провинции from (командиры с отрядами и бойцы) — отрядом на to; сутки до прихода (осады своих — войти и выйти). */
-export async function arrive(save: string, from: number, to: number): Promise<{ file: string; log: string[] } | null> {
+/** Армия провинции from (командиры с отрядами и бойцы; `ids` — только эти) — отрядом на to; сутки до прихода (осады своих — войти и выйти). */
+export async function arrive(save: string, from: number, to: number, ids?: readonly number[]): Promise<{ file: string; log: string[] } | null> {
   mkdirSync(WORK, { recursive: true });
   const file = `${WORK}/arrive-${save.replace(/\W/g, '')}-${from}-${to}.tsg`;
   const log: string[] = [];
@@ -38,7 +38,8 @@ export async function arrive(save: string, from: number, to: number): Promise<{ 
   runner.send({ type: 'resume' }); runner.stepBy(0);
   const men0 = menIn(state, from, T).filter(m => m.cur[0] > 0 && !m.building);
   const lead = new Set(state.save.game.realm.provinces.items[from].men[T].groups.flatMap(gr => [gr.leader, ...gr.members]));
-  const army = men0.filter(m => COMM.has(m.caste) || lead.has(m) || [6, 1, 26, 28, 17, 18, 33, 34, 35, 2, 23, 29].includes(m.caste));
+  const army = ids ? men0.filter(m => ids.includes(m.index)) // заданные (лидер — с отрядом: march берёт отряд целиком)
+    : men0.filter(m => COMM.has(m.caste) || lead.has(m) || [6, 1, 26, 28, 17, 18, 33, 34, 35, 2, 23, 29].includes(m.caste));
   if (!army.length) return null;
   runner.send({ type: 'march', tribe: T, from, to, count: army.length, men: army.map(m => m.index) });
   const e0 = runner.stepBy(0);
