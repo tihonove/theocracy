@@ -89,5 +89,5 @@ const rp = join(stage, 'out/research.md');
 const doc = readFileSync(rp, 'utf8');
 const re = /<!-- sets:begin -->[\s\S]*<!-- sets:end -->/;
 if (!re.test(doc)) throw new Error(`${rp}: нет блока <!-- sets:begin --> … <!-- sets:end -->`);
-writeFileSync(rp, doc.replace(re, block));
+writeFileSync(rp, doc.replace(re, () => block));
 console.log(`research.md: check:sim ${sets.fast.length}, check:sim:all ${sets.slow.length}, вне ${sets.outside.length}`);
