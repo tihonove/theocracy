@@ -5,7 +5,7 @@
 // до шага и без отказа пути. У cMan_Lovas / cMan_MainKnight своих vslot движения нет (cMan_Lovas.c, cMan_MainKnight.c 📖 —
 // путь и шаг общие с прочими); эталоном эти сцены не сняты ❓ (out/assumptions.md).
 import { describe, expect, it } from 'vitest';
-import { CASTES, loadGame, menOf, PROVINCE_FRAME_US, readSave, saveGame, stepInPlace, writeSave, type GameState, type Man, type ModuleSet, type World } from '../src/core/index.ts';
+import { CASTES, loadGame, menOf, PROVINCE_FRAME_US, readSave, saveGame, startNewGame, stepInPlace, writeSave, type GameState, type Man, type ModuleSet, type World } from '../src/core/index.ts';
 import { freePositions, gridFor, liveOf, MODE, provLive, RS } from '../src/combat/index.ts';
 import { groupTargets } from '../src/app/combat-orders.ts';
 import { C77_FOES, C77_KNIGHT_TEAM, C77_LEADER, C77_MEMBERS, C77_RIDER_SINGLES, C77_STATES, c77AddFoes, c77Alarm, c77Entry, c77Riders, c77Tent } from '../states/built/commanders-77.ts';
@@ -172,4 +172,31 @@ describe('этап 77: в строю 0…3 (F9–F12) командир с отр
       }
     }
   }, 180_000);
+});
+
+// Найдено перебором строев (этап 77, заход 2): у командира без сеток строя в .tsg (новый — повышенный кнопкой, собранный) первый
+// F10…F12 давал строй 0: SetActFormation писал +0x1bc := строй, а ленивое создание сеток (squad.ts gridsOf) затем ставило
+// +0x1bc := 0. У оригинала сетки делает конструктор cFormationLeader 0x80ae850 и +0x1bc не трогает 📖 — строй тот, что нажат.
+describe('этап 77: строй повышенного командира (сеток ещё нет) — с первого нажатия', () => {
+  it('новая партия, 25: лучник → «повысить» (труба 0x23) → Comm1 без сеток; formation 1…3 — +0x1bc = строй; поворот не теряется', async () => {
+    for (const k of [1, 2, 3]) { // число: строи F10…F12
+      const r = await run(startNewGame(init()));
+      enter(r, 1); // число: кадр
+      const a = own(r.s).singles.find(m => CASTES[m.caste] === 'Archer' && m.cur[0] > 0 && !m.building && m.x !== 0xffff)!;
+      r.st([{ type: 'menOrder', tribe: 0, province: HOME, men: [a.index], order: 'promote', code: 0x23 }], 0); // число: труба «повысить»
+      const c = man(r.s, a.index);
+      expect(CASTES[c.caste]).toBe('Comm1');
+      expect(c.grids).toBeNull();
+      r.st([{ type: 'formation', tribe: 0, province: HOME, man: c.index, formation: k }], 0);
+      expect(c.unk1bc, `строй ${k}`).toBe(k);
+      expect(c.grids).not.toBeNull();
+    }
+    const r = await run(startNewGame(init()));
+    enter(r, 1); // число: кадр
+    const a = own(r.s).singles.find(m => CASTES[m.caste] === 'Archer' && m.cur[0] > 0 && !m.building && m.x !== 0xffff)!;
+    r.st([{ type: 'menOrder', tribe: 0, province: HOME, men: [a.index], order: 'promote', code: 0x23 }], 0); // число: труба «повысить»
+    const c = man(r.s, a.index);
+    r.st([{ type: 'formation', tribe: 0, province: HOME, man: c.index, turn: 'j' }], 0);
+    expect(c.unk1bd, 'поворот').toBe(1);
+  }, 60_000);
 });
