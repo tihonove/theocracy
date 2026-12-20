@@ -1,9 +1,12 @@
-// Этап 79: набор `npm run check:sim` — сверки порта с записями эталона и снимки, которых нет в `check:ci` (tests/ci-set.ts).
-// Набор вычисляется на лету по тексту тестов, не списком имён: файл tests/**/*.test.ts (кроме tests/full/ — живой эталон)
-// входит, если его код (без комментариев) или код его локальных библиотек (относительные импорты внутри tests/, транзитивно)
-// несёт признак сверки из SIGNS: читает work/ (записи, сохранения, кадры эталона), записи stages/*/out/records*, манифесты
-// записей и кадров (manifest-*.sha256, refs), состояния эталона port/states/oracle, записи tests/data/*.json, снимки
-// (toMatchSnapshot, __snapshots__). Файлы CI_SET в check:sim не дублируются (они уже в check:ci).
+// Этап 79: набор `npm run check:sim` — все файлы тестов со сверкой порта (записи эталона, хэши, кадры, снимки, симуляция на
+// файлах игры), С файлами игры и work/. Набор вычисляется на лету по тексту тестов, не списком имён: файл tests/**/*.test.ts
+// (кроме tests/full/ — живой эталон) входит, если его код (без комментариев) или код его локальных библиотек (относительные
+// импорты внутри tests/, транзитивно) несёт признак сверки из SIGNS: читает work/ (записи, сохранения, кадры эталона), записи
+// stages/*/out/records*, манифесты записей и кадров (manifest-*.sha256, refs), состояния эталона port/states/oracle, записи
+// tests/data/*.json, снимки (toMatchSnapshot, __snapshots__), гоняет модуль симуляции или всю игру (AppSession), есть
+// условный пропуск skipIf/runIf (в check:ci такой тест не идёт).
+// Файлы CI_SET с признаком идут И в check:sim (заход 2, вердикт валидатора): check:ci прячет файлы игры и work/, и сверки в
+// них стоят под skipIf/runIf — в check:ci они пропускаются. Дублирование дёшево (весь CI-набор ~35 с).
 // Деление по времени: SLOW — явный список долгих файлов (с причиной) → `check:sim:all`; всё остальное с признаком,
 // в том числе новый файл, — в быстрый `check:sim`. Сторож — tests/sim-set.test.ts; что и почему — stages/79-check-sim/out/research.md.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -32,7 +35,13 @@ export const SIGNS: readonly Sign[] = [
     id: /^(toMatchSnapshot|toMatchFileSnapshot|toMatchInlineSnapshot)$/, str: /__snapshots__/ },
   { name: 'sim', why: 'гоняет модуль симуляции (src/modules.ts, слой sim) на данных игры: числа — сверенные в эталоне (verified.md, записи) или по коду оригинала',
     imports: SIM_IMPORT },
+  { name: 'app', why: 'гоняет всю игру через AppSession (src/app/session.ts) — симуляция на файлах игры (новая партия, такты, миссии)',
+    id: /^AppSession$/ },
+  { name: 'skipif', why: 'тест под условием (skipIf/runIf — обычно по наличию файлов игры или work/): в check:ci он молча пропускается, здесь идёт с файлами',
+    id: /^(skipIf|runIf)$/ },
 ];
+
+
 
 /**
  * Явные исключения из распространения признака по импортам (с причиной). Признак самой библиотеки на импортёров не
@@ -137,10 +146,14 @@ export interface Sets {
   all: string[];
   /** Файлы с признаком сверки (с признаками). */
   signed: Entry[];
-  /** check:sim — быстрые: признак, не CI_SET, не SLOW. */
+  /** check:sim — быстрые: признак, не SLOW (файлы CI_SET с признаком — тоже). */
   fast: string[];
   /** check:sim:all — долгие (SLOW). */
   slow: string[];
+  /** Только в check:ci (без признака). */
+  ciOnly: string[];
+  /** Файлы с признаком, которые есть и в check:ci (CI_SET), и в check:sim(:all). */
+  both: string[];
   /** Ни в check:ci, ни в check:sim (нет признака). */
   outside: string[];
 }
@@ -149,12 +162,15 @@ export function simSets(): Sets {
   const all = testFiles();
   const signed = all.map(entry).filter(e => e.signs.length);
   const ci = new Set(CI_SET);
-  const sim = signed.map(e => e.file).filter(f => !ci.has(f));
+  const sim = signed.map(e => e.file);
   const simSet = new Set(sim);
   return {
     all, signed,
     fast: sim.filter(f => !(f in SLOW)),
     slow: sim.filter(f => f in SLOW),
+    ciOnly: all.filter(f => ci.has(f) && !simSet.has(f)),
+    both: sim.filter(f => ci.has(f)),
     outside: all.filter(f => !ci.has(f) && !simSet.has(f)),
   };
 }
+

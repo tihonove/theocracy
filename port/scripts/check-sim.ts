@@ -1,4 +1,5 @@
-// Этап 79: сверки порта с записями эталона и снимки, которых нет в `check:ci`, — `npm run check:sim` (быстрая часть) и
+// Этап 79: все файлы тестов со сверкой (записи эталона, снимки, симуляция на файлах игры, тесты под skipIf/runIf) — в том
+// числе те, что есть в `check:ci`, где файлы игры спрятаны и сверки пропускаются, — `npm run check:sim` (быстрая часть) и
 // `npm run check:sim:all` (долгая часть, список SLOW). Набор — tests/sim-set.ts (по признаку сверки, на лету); почему так —
 // stages/79-check-sim/out/research.md. Перед досрочной сдачей правки симуляции: `npm run check:ci` (там tsc) + `npm run check:sim`.
 //   Без живого эталона (THEO_FULL пустой), но С файлами игры и work/ (в отличие от check:ci ничего не прячет).
@@ -22,7 +23,7 @@ const name = all ? 'check:sim:all' : 'check:sim';
 
 if (list) { for (const f of files) console.log(f); process.exit(0); }
 console.log(`${name}: ${files.length} файлов (check:sim — ${sets.fast.length}, check:sim:all — ${sets.slow.length}, `
-  + `check:ci — ${CI_SET.length}, вне наборов — ${sets.outside.length}; признак — tests/sim-set.ts)`);
+  + `check:ci — ${CI_SET.length}, из них и в check:sim(:all) — ${sets.both.length}, вне наборов — ${sets.outside.length}; признак — tests/sim-set.ts)`);
 if (!files.length) process.exit(0);
 const workers = process.env.SIM_WORKERS ?? '2';
 const env = { ...process.env, THEO_FULL: '', THEO_SIM_PART: all ? 'all' : 'fast' };
