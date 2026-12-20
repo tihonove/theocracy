@@ -27,7 +27,7 @@ export const FB80_STATES: readonly BuiltState[] = [
     id: 'fb80-caravan-scroll',
     title: 'Transportation Panel: каст в караване больше, чем видно (замечание 50)',
     description: `Новая партия; у города 25 — отряд из погонщика, ${LAMAS} лам и по человеку ${FB80_CASTES.length} каст — ` +
-      `${FB80_CASTES.length + 2} портретов в области людей Transportation Panel шириной 0x1fc пикс.: бегунок ползунка уже дорожки, его можно тащить. ` +
+      `${FB80_CASTES.length + 2} портретов в области людей Transportation Panel шириной 0x1fc пикс.: бегунок ползунка уже дорожки, его можно тащить. ` + // число: + погонщик и лама
       'Смотреть: view=play — щелчок по отряду у города 25 (выделить), второй щелчок — Transportation Panel; или вид realm-trade (unit=0) ' +
       'с tscroll=<значение>,<бегунок>.',
     build,

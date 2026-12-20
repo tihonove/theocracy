@@ -43,7 +43,7 @@ export function realmPanelLabOpts(q: URLSearchParams): RealmPanelLabOpts {
 /** tscroll=<значение>,<бегунок> → прокрутка людей и место бегунка (неполное или не числа — нет). */
 function tscrollOf(v: string | null): { scroll: number; thumb: number } | undefined {
   const a = (v ?? '').split(',').map(Number);
-  return a.length === 2 && a.every(x => Number.isInteger(x) && x >= 0) ? { scroll: a[0]!, thumb: a[1]! } : undefined;
+  return a.length === 2 && a.every(x => Number.isInteger(x) && x >= 0) ? { scroll: a[0]!, thumb: a[1]! } : undefined; // число: два числа адреса
 }
 
 /** Состояние окон для вида (из адреса). */
