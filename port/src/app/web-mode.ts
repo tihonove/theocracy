@@ -74,7 +74,13 @@ export const WHEEL = {
   notchPx: 100, // число: пикс. браузера на щелчок колеса (Chromium, Firefox)
   /** Строка (deltaMode 1 — Firefox старых версий, 3 строки на щелчок) и страница (deltaMode 2) в пикселях. */
   linePx: 100 / 3, pagePx: 300, // число: щелчок колеса = 3 строки; страница — 3 щелчка
+  /** Этап 80, замечание 50 (stages/80-feedback-17/out/differences.md): люди каравана в Transportation Panel — сдвиг за щелчок
+   *  колеса в портретах (портрет — ширина pap4, cClient::vslot1 0x82d5390); тачпад — пропорционально. */
+  tradeNotchItems: 1, // число: портретов за щелчок колеса (выбрано без человека)
 } as const;
+
+/** Этап 80: сдвиг wheelPx (stepPx пикс. на щелчок) → сдвиг списка людей каравана (tradeNotchItems портретов по itemPx на щелчок). */
+export const tradeWheelPx = (px: number, itemPx: number): number => Math.trunc((px * itemPx * WHEEL.tradeNotchItems) / WHEEL.stepPx);
 
 /** deltaY колеса (WheelEvent) → целый сдвиг списка в пикс. кадра и новый остаток (acc — дробная часть прошлых событий). */
 export function wheelPx(acc: number, deltaY: number, deltaMode: number): { px: number; acc: number } {
