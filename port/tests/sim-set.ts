@@ -48,11 +48,19 @@ export const NO_PROPAGATE: Readonly<Record<string, string>> = {
  */
 export const SLOW: Readonly<Record<string, string>> = {
   // время — полный прогон 2026-12-20 (два воркера), stages/79-check-sim/out/times-full.json
+  'tests/app-frame-version.test.ts': 'версия кадра AppSession (когда перерисовывать — вид), 15 с',
   'tests/combat-grid-cache.test.ts': 'кэш сетки = построенной заново (оптимизация, не правило), 244 с',
+  'tests/economy-lab.test.ts': 'вид лаборатории экономики и снимки таблиц; правила ловят economy-* и сверки в быстром наборе, 26 с',
   'tests/feedback-69-circles-frames.test.ts': 'кадры кружков отряда против эталона (вид), 51 с',
+  'tests/hotkeys-69-web.test.ts': 'клавиши в классике и веб-режиме (ввод), 38 с',
+  'tests/input-province.test.ts': 'ввод провинции → камера и выделение (ввод), 7 с',
   'tests/lab-catalog.test.ts': 'каталог состояний и сессия лаборатории по всем состояниям, 261 с',
+  'tests/lab-frame-views.test.ts': 'виды-кадры лаборатории на подставном canvas (вид), 7 с',
+  'tests/magic-exact-lab.test.ts': 'вид лаборатории «заклинание кадр в кадр»; сама сверка — magic-exact в быстром наборе, 24 с',
   'tests/panels-lab.test.ts': 'матрица «вид панели × состояние каталога» (вид), 178 с',
   'tests/perf72-guard.test.ts': 'счётчики операций на кадр (скорость, не правило), 60 с',
+  'tests/platform/disc-real.test.ts': 'чтение настоящих образов диска (платформа), 19 с',
+  'tests/playthrough-lab.test.ts': 'вид лаборатории play на состояниях партии (снимки), 15 с',
   'tests/playthrough/lab-smoke.test.ts': 'дымовой прогон каждого вида лаборатории, 53 с',
   'tests/playthrough/p2-sound.test.ts': 'журнал звуков и CD сквозной партии (слой звука), 28 с',
   'tests/playthrough/p3-sound.test.ts': 'журнал звуков и CD сквозной партии 3 (слой звука), 30 с',
@@ -60,8 +68,13 @@ export const SLOW: Readonly<Record<string, string>> = {
   'tests/pyramid-priest-76-assign.test.ts': 'перебор назначений жрецов по таблице из кода оригинала, 85 с; правку ловят pyramid-priest-76-oracle/-game в быстром наборе',
   'tests/realm-panels-lab.test.ts': 'матрица «окно Realm × состояние каталога» (вид), 195 с',
   'tests/shell-lab-matrix.test.ts': 'матрица «вид этапа 6 × состояние каталога» (вид), 269 с',
+  'tests/sound/lab.test.ts': 'вид лаборатории звука (слой звука), 12 с',
+  'tests/sound/scenarios.test.ts': 'сценарии звука против эталона (слой звука), 14 с',
   'tests/terrain-cache.test.ts': 'кэш земли = рисованию с нуля (оптимизация вида), 69 с',
+  'tests/view-intro.test.ts': 'заставка Prophecy (вид), 8 с',
+  'tests/wide-province.test.ts': 'широкая провинция веб-режима (вид), 18 с',
   'tests/wide-realm-compose.test.ts': 'перенос кадра широкого Realm (вид веб-режима), 34 с',
+  'tests/wide-screens.test.ts': 'экраны веб-режима при двух ширинах (вид), 8 с',
   'tests/windows-lab.test.ts': 'матрица «окно × состояние каталога» (вид), 148 с',
 };
 

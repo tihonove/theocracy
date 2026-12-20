@@ -40,7 +40,11 @@ const asRegex = (s: string) => { const m = /^\/(.+)\/([a-z]*)$/.exec(s); try { r
 /** Кто из наборов упоминает имя (подстрокой строки кода или регулярным выражением в коде). */
 const claimed = (() => {
   const strs = [...CI_SET, ...sets.fast, ...sets.slow].map(f => ({ f, s: codeStrings(f) }));
-  return (name: string) => strs.filter(({ s }) => s.some(x => x.includes(name) || asRegex(x)?.test(name) === true)).map(({ f }) => f);
+  // регулярное выражение засчитывается, только если в нём есть начало имени (feedback-47-… ← /^feedback-47-.*\.json$/), не /\.json$/
+  const head = (name: string) => name.split('/').pop()!.split(/[-.]/)[0];
+  const byRegex = (x: string, name: string) => head(name).length >= 2 && x.includes(head(name)) && asRegex(x)?.test(name) === true;
+  return (name: string) => strs.filter(({ s }) => s.some(x => x.includes(name) || byRegex(x, name)))
+    .map(({ f }) => f);
 })();
 
 describe('набор check:sim (tests/sim-set.ts)', () => {
