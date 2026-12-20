@@ -1,12 +1,16 @@
 // Этап 79, критерий 2: сторож набора `npm run check:sim` (tests/sim-set.ts). Идёт в check:ci — только читает исходники
 // тестов (файлов игры и work/ не нужно). Набор вычисляется на лету по признаку сверки, поэтому новый файл сверки сам попадает
 // в check:sim; сторож ловит то, что на лету не видно:
-//   - разбиение: каждый файл tests/**/*.test.ts (кроме tests/full/) — ровно в одном из check:ci, check:sim, check:sim:all
-//     или вне наборов; файл с признаком сверки — в check:ci или check:sim(:all); check:sim и check:ci не пересекаются;
+//   - разбиение: каждый файл tests/**/*.test.ts (кроме tests/full/) — ровно в одном из check:sim, check:sim:all, «только
+//     check:ci» (без признака), вне наборов; файл с признаком сверки — в check:sim ∪ check:sim:all, даже если он в CI_SET
+//     (check:ci прячет файлы игры, сверки там пропускаются по skipIf/runIf);
+//   - файл CI_SET с условным пропуском (skipIf/runIf) — в check:sim(:all): иначе его пропуски не идут нигде, кроме полного check;
 //   - записи tests/data/*.json и снимки tests/__snapshots__/* читает хоть один файл check:ci / check:sim (иначе тест читает
 //     запись так, что признак его не видит, — сверка вне наборов);
 //   - набор-шаблон из sprints/sprint-8.md (до этапа 79) целиком в check:ci ∪ check:sim;
 //   - явные списки (SLOW, NO_PROPAGATE): файлы есть, у каждой строки причина, SLOW — только файлы с признаком вне check:ci;
+//   - точные числа состава (таблица research.md) сторож НЕ сверяет: новый тест соседнего этапа не должен ронять check:ci;
+//     актуальный состав — `npm run check:sim -- --list`, таблица — `node stages/79-check-sim/src/report.ts`.
 //   - команды check:sim и check:sim:all в package.json, vitest.sim.config.ts берёт набор из tests/sim-set.ts.
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -19,6 +23,7 @@ const port = resolve(import.meta.dirname, '..');
 const sets = simSets();
 const ci = new Set(CI_SET), fast = new Set(sets.fast), slow = new Set(sets.slow);
 const inSets = (f: string) => ci.has(f) || fast.has(f) || slow.has(f);
+const inSim = (f: string) => fast.has(f) || slow.has(f);
 const HOW = 'набор и признак — tests/sim-set.ts; как устроено — stages/79-check-sim/out/research.md';
 
 /** Набор-шаблон sprints/sprint-8.md «Набор перед досрочной выкладкой» (как был до этапа 79), шаблонами имён. */
@@ -39,7 +44,7 @@ function codeStrings(file: string, seen = new Set<string>()): string[] {
 const asRegex = (s: string) => { const m = /^\/(.+)\/([a-z]*)$/.exec(s); try { return m ? new RegExp(m[1], m[2]) : null; } catch { return null; } };
 /** Кто из наборов упоминает имя (подстрокой строки кода или регулярным выражением в коде). */
 const claimed = (() => {
-  const strs = [...CI_SET, ...sets.fast, ...sets.slow].map(f => ({ f, s: codeStrings(f) }));
+  const strs = [...new Set([...CI_SET, ...sets.fast, ...sets.slow])].map(f => ({ f, s: codeStrings(f) }));
   // регулярное выражение засчитывается, только если в нём есть начало имени (feedback-47-… ← /^feedback-47-.*\.json$/), не /\.json$/
   const head = (name: string) => name.split('/').pop()!.split(/[-.]/)[0];
   const byRegex = (x: string, name: string) => head(name).length >= 2 && x.includes(head(name)) && asRegex(x)?.test(name) === true;
@@ -48,19 +53,26 @@ const claimed = (() => {
 })();
 
 describe('набор check:sim (tests/sim-set.ts)', () => {
-  it('разбиение: каждый файл тестов — ровно в одном из check:ci, check:sim, check:sim:all, вне наборов', () => {
-    const bad = sets.all.filter(f => [ci.has(f), fast.has(f), slow.has(f), sets.outside.includes(f)].filter(Boolean).length !== 1);
+  it('разбиение: каждый файл тестов — ровно в одном из check:sim, check:sim:all, только check:ci, вне наборов', () => {
+    const ciOnly = new Set(sets.ciOnly), outside = new Set(sets.outside);
+    const bad = sets.all.filter(f => [fast.has(f), slow.has(f), ciOnly.has(f), outside.has(f)].filter(Boolean).length !== 1);
     expect(bad, `файл не в одной части (${HOW})`).toEqual([]);
-    expect(sets.fast.filter(f => ci.has(f)), 'check:sim пересекается с check:ci (tests/ci-set.ts)').toEqual([]);
-    expect(sets.slow.filter(f => ci.has(f) || fast.has(f)), 'check:sim:all пересекается с check:ci или check:sim').toEqual([]);
+    expect(sets.ciOnly.every(f => ci.has(f)) && sets.outside.every(f => !ci.has(f))).toBe(true);
+    expect(sets.both, 'файлы CI_SET с признаком — и в check:sim(:all)').toEqual(sets.signed.map(e => e.file).filter(f => ci.has(f)));
     expect(sets.all.every(f => !f.startsWith('tests/full/')), 'tests/full/ (живой эталон) — не в наборах').toBe(true);
   });
 
-  it('файл с признаком сверки — в check:ci или check:sim; вне наборов — только без признака', () => {
-    const lost = sets.signed.map(e => e.file).filter(f => !inSets(f));
-    expect(lost, `файлы с признаком сверки вне check:ci и check:sim — убрать из исключений (${HOW})`).toEqual([]);
-    const wrong = sets.outside.filter(f => entry(f).signs.length);
-    expect(wrong, 'вне наборов — файл с признаком').toEqual([]);
+  it('файл с признаком сверки — в check:sim ∪ check:sim:all (в том числе из CI_SET); вне наборов — только без признака', () => {
+    const lost = sets.signed.map(e => e.file).filter(f => !inSim(f));
+    expect(lost, `файлы с признаком сверки вне check:sim и check:sim:all (${HOW})`).toEqual([]);
+    const wrong = sets.outside.concat(sets.ciOnly).filter(f => entry(f).signs.length);
+    expect(wrong, 'вне check:sim — файл с признаком').toEqual([]);
+  });
+
+  it('файл CI_SET с условным пропуском (skipIf/runIf) — и в check:sim(:all): в check:ci (без файлов игры) он не идёт', () => {
+    const cond = (f: string) => scan(readFileSync(join(port, f), 'utf8')).tokens.some(t => t.kind === 'id' && /^(skipIf|runIf)$/.test(t.text));
+    const lost = CI_SET.filter(cond).filter(f => !inSim(f));
+    expect(lost, `файл CI_SET с skipIf/runIf не в check:sim — его пропущенные в check:ci сверки не идут нигде, кроме полного check (${HOW})`).toEqual([]);
   });
 
   it('записи tests/data/*.json читает файл check:ci / check:sim', () => {
@@ -102,7 +114,7 @@ describe('набор check:sim (tests/sim-set.ts)', () => {
     expect(SIGNS.every(s => s.why.length > 10 && (s.str || s.id || s.imports))).toBe(true);
   });
 
-  it('признак видит сверку: строка пути записи, имя из work/, снимок, импорт модуля симуляции (свой пример)', () => {
+  it('признак видит сверку: строка пути записи, имя из work/, снимок, AppSession, skipIf (свой пример)', () => {
     const sign = (code: string) => {
       const { tokens } = scan(code);
       return SIGNS.filter(s => tokens.some(t => (t.kind === 'str' ? s.str : t.kind === 'id' ? s.id : undefined)?.test(t.text))).map(s => s.name);
@@ -115,6 +127,9 @@ describe('набор check:sim (tests/sim-set.ts)', () => {
     expect(sign('expect(frame).toMatchSnapshot();')).toEqual(['snapshot']);
     expect(sign("// stages/9-magic/out/records — только в комментарии\nconst x = 1;")).toEqual([]);
     expect(sign("gameFile('data/campaign/init.dat'); it('records сверены', () => {});")).toEqual([]);
+    expect(sign("const app = await AppSession.open(diskFiles());")).toEqual(['app']);
+    expect(sign("it.skipIf(!existsSync(f))('порт = эталон', () => {});")).toEqual(['skipif']);
+    expect(sign("describe.runIf(has)('кадры', () => {});")).toEqual(['skipif']);
   });
 
   it('команды: check:sim и check:sim:all в package.json; vitest.sim.config.ts — из tests/sim-set.ts', () => {
