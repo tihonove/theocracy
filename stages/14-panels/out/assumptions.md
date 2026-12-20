@@ -294,7 +294,7 @@
 - `port/src/app/panels/input.ts` — `// обучения — это правила (этап 7), поэтому открытие и закрытие — команды-заготовки ядра (поля уточнит этап 7) ❓ имена.`
 - `port/src/app/panels/input.ts` — `/** Клавиша i (FUN_081e2330 case 0x14 → FUN_0807b7e0). Province Info открыт — клавиши провинции молчат ❓. */`
 - `port/src/app/panels/lab.ts` — `const MEN_DEFAULT = 12; // число: сколько своих выделять по умолчанию (вид лаборатории ❓)`
-- `port/src/app/panels/realm-lab.ts` — `const t = tradeUiOf(state, i, params ?? { CORNSTRENGTH: 1, MEATSTRENGTH: 1 }, o.dest ?? -1); // число: без параметров ❓`
+- `port/src/app/panels/realm-lab.ts` — `const t = { ...tradeUiOf(state, i, params ?? { CORNSTRENGTH: 1, MEATSTRENGTH: 1 }, o.dest ?? -1), ...o.tscroll }; // число: без параметров ❓`
 - `port/src/app/panels/realm.ts` — `//                         Ok / p / Escape / Return — команда setStoreLimit и timeUnlock; Cancel недостижим (за краем окна ❓).`
 - `port/src/app/panels/realm.ts` — `/** Параметры selap.txt (торговля: CORNSTRENGTH, MEATSTRENGTH — дни корма; Province Info — места в постройках); нет — 1 ❓ (лаборатория). */`
 - `port/src/app/panels/realm.ts` — `/** Доступность кнопки Caravan Command Panel (условия исполнителя Realm — canOrder, FUN_081ab710); нет — все доступны ❓ (заглушка Realm). */`
@@ -352,5 +352,4 @@
 - `port/src/view/panels/realm/storage.ts` — `// Cancel (0x125, 0x14a) выходит за окно (293 + 55 > 311): отсечён окном ❓ — на кадре полоска 18 пикс. — резьба рамки (не рисуем)`
 - `port/src/view/panels/realm/trade.ts` — `*  команды cUCMDTrade(subject), cUCMDTrade(destination), cUnitCMDLast) — заготовка ❓ имя; исполнит этап 10. */`
 - `port/src/view/panels/realm/trade.ts` — `const ptr = (v: number) => v - 1; // указатель на провинцию в .tsg — номер + 1, 0 — нет ❓ (✅ кадр unit-click2: 1 → provincename_0)`
-- `port/src/view/panels/realm/trade.ts` — `const k = { x: r.x + KNOB.x, y: r.y + KNOB.y, w: kw, h: kh }; // ❓ положение бегунка при прокрутке ≠ 0 не разобрано (cVOSlider::Notify)`
 <!-- ❓ в коде: конец -->

@@ -106,8 +106,12 @@ export interface TradeUi extends TradeLive {
   province: number;
   /** CORNSTRENGTH / MEATSTRENGTH (selap.txt) — дни корма. */
   strength: { CORNSTRENGTH: number; MEATSTRENGTH: number };
-  /** Прокрутка области людей (cClient +0x74; сообщение 0x2a ползунка) — пикс. */
+  /** Прокрутка области людей (cClient +0x74 = значение ползунка +0x84; сообщение 0x2a — cClient::Notify 0x82d6000) — пикс. */
   scroll: number;
+  /** Этап 80, замечание 50: x бегунка cVODragBox от левой границы хода (+0x28 − 2); бегунок за значением не ходит (+0x90 = 0). */
+  thumb: number;
+  /** Бегунок взят (cVODragBox +0x89): точка взятия по x (+0x8a); null — не взят. */
+  grab?: number | null;
   loadHere: boolean[]; loadThere: boolean[]; feedHere: boolean; feedThere: boolean;
 }
 /** Числа окна, которые Process ядра и Tharm пересчитывают каждый кадр (событие 0x40) — из состояния партии. */
@@ -177,7 +181,7 @@ export function tradeUiOf(s: GameState, unit: number, strength: { CORNSTRENGTH: 
   const mode = cap === 0 ? 0 : province < 0 || traders === 0 ? 1 : 2; // число: режимы Tharm 0/1/2 (FUN_08196c70: FUN_0812cbb0, FUN_0812db50 = +0xc)
   const t = u?.tail ?? [];
   return {
-    ...tradeLive(s, unit, strength), unit, mode, province, strength, scroll: 0,
+    ...tradeLive(s, unit, strength), unit, mode, province, strength, scroll: 0, thumb: 0, grab: null, // FUN_08196c70: значение 0, бегунок у левого края
     loadHere: (u?.unk28 ?? []).map(Boolean), loadThere: (u?.unk2e ?? []).map(Boolean),
     feedHere: !!t[TAIL_FEED.here], feedThere: !!t[TAIL_FEED.there],
   };
@@ -361,10 +365,66 @@ function paintSlider(f: Frame, c: PanelCtx, u: TradeUi, o: { x: number; y: numbe
   const r = at(o, SLIDER), clip = intersect(r, panel);
   box(f, c.res, TRACK, r, 1, clip);
   frameAlpha(f, { x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 }, 1, BEVEL_RGB, true, clip); // число: rect − 1 с каждой стороны (cVOSlider::vslot1 0x82cef60)
-  const kw0 = SLIDER.w - 2 * KNOB.x, kh = SLIDER.h - 2 * KNOB.y, total = u.clients.length * c.res.image(CLIENT_ICONS[0]).width; // число: отступ бегунка с двух сторон (cVODragBox w − 4)
-  const kw = Math.min(kw0, Math.max(kh, total > 0 ? Math.floor((kw0 * SLIDER.view) / (total + 1)) : kw0));
-  const k = { x: r.x + KNOB.x, y: r.y + KNOB.y, w: kw, h: kh }; // ❓ положение бегунка при прокрутке ≠ 0 не разобрано (cVOSlider::Notify)
+  const g = sliderGeom(c.res, u.clients.length);
+  const k = { x: r.x + KNOB.x + Math.min(g.travel, Math.max(0, u.thumb)), y: r.y + KNOB.y, w: g.kw, h: g.kh }; // этап 80: бегунок в +2 + место
   box(f, c.res, TRACK, k, KNOB.frame, intersect(k, clip));
+}
+
+// ---------------------------------------------------------------- этап 80, замечание 50: перетаскивание бегунка
+// Ползунок людей (FUN_08196c70): cVOSlider горизонтальный (+0x8c = 0), страница +0x88 = 0x1fc, размер бегунка по диапазону
+// (+0x8f = 1), бегунок за значением не ходит (+0x90 = 0), значение +0x84 = 0, звука нет (+0x94 = 0); получатель сообщения
+// +0x48 = cClient. Диапазон: при сборке FUN_082cf1b0(0, −1) (бегунок во всю ширину), затем в том же построителе — (0, n·W),
+// n = FUN_082d6080 (каст в отряде), W = ширина pap4 (DAT_085a9b00), и та же формула ширины бегунка: (w − 4)·0x1fc / (n·W + 1),
+// не меньше h − 4, не больше w − 4 (printf «Slider settings: Client.GetNum:%d SVALUE:%d *:%d»). Ввод — только cVODragBox::Process
+// (libmvos 0x97ed0): левая нажата в бегунке (IsInFocus) — взят, точка взятия; движение — место = указатель − точка взятия,
+// Bound (в рамке (2, 2, w − 4, h − 4)), GetXX = (x − 2)·0xffff / (ход) & 0xffff (ход 0 — 0), сообщение ползунку; отпущена — не
+// взят. cVOSlider::Notify 0x82cea60 (горизонтальный — старшее слово): значение = мин + XX·((макс − мин) − (страница − 1)) / 0xffff
+// = XX·(n·W − 0x1fb) / 0xffff; изменилось — cClient::Notify (сообщение 0x2a): +0x74 = значение. Щелчок по дорожке
+// (cVOSlider::vslot2 0x82ceee0 — только звук), клавиши, колесо — ничего.
+const XX_MAX = 0xffff; // число: GetXX / cVOSlider::Notify — шкала 0…0xffff
+
+/** Геометрия ползунка людей при n кастах: ширина и высота бегунка, ход бегунка, наибольшее значение (FUN_08196c70, Notify). */
+function sliderGeom(res: Resources, n: number): { kw: number; kh: number; travel: number; max: number } {
+  const kw0 = SLIDER.w - 2 * KNOB.x, kh = SLIDER.h - 2 * KNOB.y, total = n * res.image(CLIENT_ICONS[0]).width; // число: отступ бегунка с двух сторон (cVODragBox w − 4)
+  const kw = Math.min(kw0, Math.max(kh, total > 0 ? Math.floor((kw0 * SLIDER.view) / (total + 1)) : kw0));
+  return { kw, kh, travel: kw0 - kw, max: Math.max(0, total - (SLIDER.view - 1)) }; // число: (макс − мин) − (страница − 1)
+}
+
+/** Геометрия ползунка людей окна (экранные координаты): левый верхний угол рамки хода бегунка (+2, +2), бегунок, ход, наибольшее
+ *  значение. Касты — по составу отряда сейчас (как кадр). */
+export function tradeSliderGeom(c: PanelCtx, u: TradeUi): { x: number; y: number; kw: number; kh: number; travel: number; max: number } {
+  const n = tradeLive(c.state, u.unit, u.strength).clients.length;
+  return { x: TRADE_AT.x + SLIDER.x + KNOB.x, y: TRADE_AT.y + SLIDER.y + KNOB.y, ...sliderGeom(c.res, n) };
+}
+
+/** Бегунок под точкой (cVODragBox::Process, sInput 4/0: IsInFocus) → точка взятия по x (+0x8a); не в бегунке — null. */
+export function tradeThumbAt(c: PanelCtx, u: TradeUi, x: number, y: number): number | null {
+  const g = tradeSliderGeom(c, u), kx = g.x + Math.min(g.travel, Math.max(0, u.thumb));
+  return x >= kx && x < kx + g.kw && y >= g.y && y < g.y + g.kh ? x - kx : null;
+}
+
+/** Движение взятого бегунка (sInput 1 → Bound → GetXX → cVOSlider::Notify → cClient::Notify): место бегунка и прокрутка. */
+export function tradeDragTo(c: PanelCtx, u: TradeUi, grab: number, x: number): { scroll: number; thumb: number } {
+  const g = tradeSliderGeom(c, u);
+  const thumb = Math.min(g.travel, Math.max(0, x - grab - g.x)); // Bound: (2, 2) … (2 + ход, 2)
+  const xx = g.travel === 0 ? 0 : Math.trunc((thumb * XX_MAX) / g.travel) & XX_MAX; // GetXX: ширина рамки = ширине бегунка — 0
+  return { scroll: Math.trunc((xx * g.max) / XX_MAX), thumb };
+}
+
+/** Точка над областью людей (cClient) или над ползунком — граница колеса веб-режима (у оригинала колеса нет). */
+export function tradeWheelAt(x: number, y: number): boolean {
+  const inR = (r: Rect) => x >= TRADE_AT.x + r.x && x < TRADE_AT.x + r.x + r.w && y >= TRADE_AT.y + r.y && y < TRADE_AT.y + r.y + r.h;
+  return inR(SLIDER) || inR(CLIENT);
+}
+
+/** Шаг колеса веб-режима в пикс. кадра на один портрет: ширина pap4 (DAT_085a9b00). */
+export const tradeItemPx = (res: Resources): number => res.image(CLIENT_ICONS[0]).width;
+
+/** Веб-режим (модификация, stages/80-feedback-17/out/differences.md): колесо — сдвиг на px пикс. в пределах [0, наибольшее
+ *  значение]; бегунок — на место, где перетаскивание дало бы это значение (обратное GetXX · Notify, округление). */
+export function tradeWheel(c: PanelCtx, u: TradeUi, px: number): { scroll: number; thumb: number } {
+  const g = tradeSliderGeom(c, u), scroll = Math.min(g.max, Math.max(0, u.scroll + px));
+  return { scroll, thumb: g.max === 0 ? 0 : Math.round((scroll * g.travel) / g.max) };
 }
 
 /** cClient::vslot1 0x82d5390: два куска фона alsoab~2 (сдвиг ⌊scroll/2⌋ mod ширина), затем люди по кастам: тень (Sub, +2, +2),

@@ -97,7 +97,7 @@
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
 | [12-missions](#этап-12-missions) | [`stages/12-missions/out/assumptions.md`](../../../stages/12-missions/out/assumptions.md) | 67 | 13 | 25 |
 | [13-playthrough](#этап-13-playthrough) | [`stages/13-playthrough/out/assumptions.md`](../../../stages/13-playthrough/out/assumptions.md) | 20 | 4 | 2 |
-| [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 137 | 37 | 38 |
+| [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 136 | 37 | 38 |
 | [15-economy-panels](#этап-15-economy-panels) | [`stages/15-economy-panels/out/assumptions.md`](../../../stages/15-economy-panels/out/assumptions.md) | 11 | 5 | 8 |
 | [16-panels-rest](#этап-16-panels-rest) | [`stages/16-panels-rest/out/assumptions.md`](../../../stages/16-panels-rest/out/assumptions.md) | 39 | 15 | 14 |
 | [17-ai-tactics](#этап-17-ai-tactics) | [`stages/17-ai-tactics/out/assumptions.md`](../../../stages/17-ai-tactics/out/assumptions.md) | 31 | 9 | 10 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1642 | 649 | 676 |
+| **всего** | 46 документов | 1641 | 649 | 676 |
 
 <a id="этап-5-core"></a>
 
@@ -2500,7 +2500,7 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/app/panels/input.ts` — `// обучения — это правила (этап 7), поэтому открытие и закрытие — команды-заготовки ядра (поля уточнит этап 7) ❓ имена.`
 - `port/src/app/panels/input.ts` — `/** Клавиша i (FUN_081e2330 case 0x14 → FUN_0807b7e0). Province Info открыт — клавиши провинции молчат ❓. */`
 - `port/src/app/panels/lab.ts` — `const MEN_DEFAULT = 12; // число: сколько своих выделять по умолчанию (вид лаборатории ❓)`
-- `port/src/app/panels/realm-lab.ts` — `const t = tradeUiOf(state, i, params ?? { CORNSTRENGTH: 1, MEATSTRENGTH: 1 }, o.dest ?? -1); // число: без параметров ❓`
+- `port/src/app/panels/realm-lab.ts` — `const t = { ...tradeUiOf(state, i, params ?? { CORNSTRENGTH: 1, MEATSTRENGTH: 1 }, o.dest ?? -1), ...o.tscroll }; // число: без параметров ❓`
 - `port/src/app/panels/realm.ts` — `//                         Ok / p / Escape / Return — команда setStoreLimit и timeUnlock; Cancel недостижим (за краем окна ❓).`
 - `port/src/app/panels/realm.ts` — `/** Параметры selap.txt (торговля: CORNSTRENGTH, MEATSTRENGTH — дни корма; Province Info — места в постройках); нет — 1 ❓ (лаборатория). */`
 - `port/src/app/panels/realm.ts` — `/** Доступность кнопки Caravan Command Panel (условия исполнителя Realm — canOrder, FUN_081ab710); нет — все доступны ❓ (заглушка Realm). */`
@@ -2558,7 +2558,6 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/view/panels/realm/storage.ts` — `// Cancel (0x125, 0x14a) выходит за окно (293 + 55 > 311): отсечён окном ❓ — на кадре полоска 18 пикс. — резьба рамки (не рисуем)`
 - `port/src/view/panels/realm/trade.ts` — `*  команды cUCMDTrade(subject), cUCMDTrade(destination), cUnitCMDLast) — заготовка ❓ имя; исполнит этап 10. */`
 - `port/src/view/panels/realm/trade.ts` — `const ptr = (v: number) => v - 1; // указатель на провинцию в .tsg — номер + 1, 0 — нет ❓ (✅ кадр unit-click2: 1 → provincename_0)`
-- `port/src/view/panels/realm/trade.ts` — `const k = { x: r.x + KNOB.x, y: r.y + KNOB.y, w: kw, h: kh }; // ❓ положение бегунка при прокрутке ≠ 0 не разобрано (cVOSlider::Notify)`
 <!-- ❓ в коде: конец -->
 
 <a id="этап-15-economy-panels"></a>

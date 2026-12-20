@@ -42,7 +42,7 @@ function mkMan(c: number, idx: () => number): Man {
   };
 }
 
-function needRealm(env?: BuildEnv): Required<BuildEnv> {
+export function needRealm(env?: BuildEnv): Required<BuildEnv> {
   if (!env?.realm) throw new Error('состояние собирается командами модуля Realm: нужен BuildEnv.realm (src/lab/build-env.ts)');
   return env as Required<BuildEnv>;
 }
@@ -58,7 +58,7 @@ function play(s: GameState, env: Required<BuildEnv>, cmds: Command[], days = 0):
 }
 /** Отряд из новых людей в городе 25 (march 25 → 25 — люди лагеря выходят отрядом, ждут в городе): одиночки кастей `cs`;
  *  ламы — группой с погонщиком (клавиша G эталона: у лам вожак — погонщик, наборы R0/C0 этапа 10 ✅). */
-function camp(s: GameState, env: Required<BuildEnv>, cs: number[], lamas = 0): number {
+export function camp(s: GameState, env: Required<BuildEnv>, cs: number[], lamas = 0): number {
   const idx = nextIndex(s), men = cs.map(c => mkMan(c, idx)), l = s.save.game.realm.provinces.items[HOME].men[0];
   l.singles.push(...men);
   const ids = men.map(m => m.index);

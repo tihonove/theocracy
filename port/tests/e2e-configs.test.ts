@@ -58,7 +58,8 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.fb76c.config.ts', // этапа 76 (замечание 46: «повысить» лучника в командиры)
   'playwright.dl77.config.ts', // этапа 77 (критерий 4: «скачать сохранение» из слота)
   'playwright.fb78s.config.ts', // этапа 78 (замечание 49: прокрутка списков Province Info)
-  'playwright.fb78g.config.ts']; // этапа 78 (замечание 48: ползунок строителей Province Info при наместнике)
+  'playwright.fb78g.config.ts', // этапа 78 (замечание 48: ползунок строителей Province Info при наместнике)
+  'playwright.fb80.config.ts']; // этапа 80 (замечание 50: бегунок людей каравана в Transportation Panel)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -118,6 +119,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.c77.config.ts', ['commanders-77-game.spec.ts']], // этап 77 (замечание 47)
       ['playwright.fb78s.config.ts', ['info-scroll-78-game.spec.ts']], // этап 78 (замечание 49)
       ['playwright.fb78g.config.ts', ['governor-78-48-game.spec.ts']], // этап 78 (замечание 48)
+      ['playwright.fb80.config.ts', ['trade-scroll-80-game.spec.ts']], // этап 80 (замечание 50)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк

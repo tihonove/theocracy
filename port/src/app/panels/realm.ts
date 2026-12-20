@@ -28,12 +28,13 @@ import {
   KEY_ESCAPE, KEY_RETURN, paintPanel, panelAction, panelFiles, panelRegions, panelUiIdle, SETTINGS_HOTKEY, settingsClick, settingsCommit,
   settingsDragValue, settingsKnobAt, settingsPanel, settingsPressed, settingsSlide, settingsUiOf, STORAGE_HOTKEY, storageClick, storageCommand,
   storageFiles, storagePanel, storageUiOf, STUB_VALUES, treasury, jewelTick,
-  STORAGE_AT, TRADE_AT, tradeClick, tradeFiles, tradePanel, tradePressed, tradeUiOf, type TradeUi,
+  STORAGE_AT, TRADE_AT, tradeClick, tradeDragTo, tradeFiles, tradeItemPx, tradePanel, tradePressed, tradeThumbAt, tradeUiOf, tradeWheel, tradeWheelAt, type TradeUi,
   inUnitReq, unitReqDragTo, unitReqThumbAt, unitCmdFiles, unitCmdPanel, unitReqFiles, unitReqPanel, unitReqRowAt, UNITCMD_KINDS, type UnitCmdKind, type UnitCmdUi, type UnitReqUi,
   type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi, trashCommands, trashStep,
   msgHistFiles, msgHistPanel, msgHistRowAt, MSGHIST_KEYS, realmBarMsgs, type InfoScroll,
 } from '../../view/panels/index.ts';
 import { infoScrollInput, infoWheelInput, type PanelsState } from './input.ts';
+import { tradeWheelPx } from '../web-mode.ts';
 import { BAR_MSG, PROV_EXTRA, UNIT_EXTRA } from '../../core/index.ts';
 import { letterFiles } from '../../view/index.ts';
 import { exitFiles, realmExitPanel } from '../../view/panels/windows/index.ts';
@@ -309,6 +310,7 @@ function panelsInput(r: RealmPanelsState, e: InputEvent, fired: readonly string[
   if (e.kind === 'key' && !fired.length) s = panelKey(s, e.code, c, actions);
   if (top.panel.id === 'unitreq' && s.unitReq) s = unitReqSlide(s, e); // этап 40: бегунок ползунка списка (cVODragBox)
   if (top.panel === INFO_PANEL) s = realmInfoScroll(s, realmPanelCtx(c, top.province, null, top.pressed), e); // этап 78: бегунки списков Province Info
+  if (top.panel.id === 'trade' && s.trade) s = tradeSlide(s, pc, e); // этап 80, замечание 50: бегунок людей Transportation Panel
   if (top.panel.id === 'unitreq' && s.unitReq && e.kind === 'down') s = unitReqDown(s, e, c, actions);
   if (top.panel.id === 'msghist' && e.kind === 'down' && !fired.length) s = msgHistDown(s, e, c, actions); // этап 68
   // Settings: перетаскивание бегунка (cVODragBox)
@@ -367,6 +369,26 @@ export function realmInfoWheel(s: RealmPanelsState, c: RealmPanelCtx, x: number,
   if (!top || top.panel !== INFO_PANEL) return null;
   const n = infoWheelInput(asInfo(s), realmPanelCtx(c, top.province, null, top.pressed), x, y, px);
   return n ? { ...s, infoScroll: n.infoScroll ?? null } : null;
+}
+
+/** Этап 80, замечание 50: бегунок ползунка людей Transportation Panel (cVODragBox::Process — view trade.ts tradeDragTo): левая
+ *  нажата в бегунке — взят; движение взятого — бегунок и прокрутка (cClient +0x74); отпущена — не взят. Дорожка, клавиши — ничего. */
+function tradeSlide(s: RealmPanelsState, pc: PanelCtx, e: InputEvent): RealmPanelsState {
+  const t = s.trade!;
+  if (e.kind === 'down' && e.button === 0) { const g = tradeThumbAt(pc, t, e.x, e.y); return g === null ? s : { ...s, trade: { ...t, grab: g } }; }
+  if (t.grab === undefined || t.grab === null) return s;
+  if (e.kind === 'up' && e.button === 0) return { ...s, trade: { ...t, grab: null } };
+  if (e.kind !== 'move') return s;
+  const n = tradeDragTo(pc, t, t.grab, e.x);
+  return n.scroll === t.scroll && n.thumb === t.thumb ? s : { ...s, trade: { ...t, ...n } };
+}
+/** Этап 80, веб-режим (модификация; stages/80-feedback-17/out/differences.md): колесо над людьми или ползунком Transportation
+ *  Panel (окно сверху, бегунок не взят) — сдвиг на tradeNotchItems портретов за щелчок; px — сдвиг wheelPx. null — не забрано. */
+export function realmTradeWheel(s: RealmPanelsState, c: RealmPanelCtx, x: number, y: number, px: number): RealmPanelsState | null {
+  const top = realmPanelStack(s).at(-1), t = s.trade;
+  if (!top || top.panel.id !== 'trade' || !t || (t.grab !== undefined && t.grab !== null) || !tradeWheelAt(x, y)) return null;
+  const pc = realmPanelCtx(c, top.province, null, top.pressed);
+  return { ...s, trade: { ...t, ...tradeWheel(pc, t, tradeWheelPx(px, tradeItemPx(c.res))) } };
 }
 
 /** Бегунок ползунка списка отрядов (этап 40; cVODragBox::Process — view unitreq.ts): левая нажата в бегунке — взят; движение
