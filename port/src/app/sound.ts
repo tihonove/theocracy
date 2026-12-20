@@ -51,6 +51,24 @@ export const VIEW_BUTTONS = ['prov-near', 'prov-far', 'prov-provmap'] as const;
  *  (сообщение 0x2c). ✅ views-1: кнопка вида звучит на нажатие и ещё раз на отпускание (Notify → смена вида) — тот же AO. */
 export const viewButtonSound = (viewId: number): UiSound => ({ kind: 'button', id: VIEW_BUTTONS[viewId] ?? VIEW_BUTTONS[0] });
 
+/** Этап 83 (замечание 54): кнопки без звука нажатия 📖. cVOAButton::Press (libmvos 0x46570) играет, только если задан сервер
+ *  +0xcc (SetSoundSrv 0x464e0); конструктор (libmvos 0x44fb0) ставит +0xcc = 0, +0xd0 (AO) = 0. Этим кнопкам SetSoundSrv не зовёт
+ *  никто (разбор — stages/83-feedback-20/out/research-54.md, таблица кнопок):
+ *  - «−» касты в панели выделенных — cVOAButton cVOManIcon +0x164 (ctor 0x80d5ea0; иконки создаёт cVOManQueue 0x32 шт.) ✅
+ *    f83-54-drop-1: один щелчок — один button1, и тот на сервере игры (команда выбора 0x10, звук «выбор»);
+ *  - значок касты там же и в окне выбора касты постройки — cVOManPic (ctor 0x80d6390: cVOAButton(…, 0, 1, 1, msg), без SetSoundSrv),
+ *    cVOManIcon +0x70, cVOBuildingSelection 0xee…0xf2 ✅ f83-54-drop-1 (значок касты);
+ *  - «выгнать» epm в списке людей постройки — FUN_080f5020, цикл 9 кнопок 0xc6 + i (SetRepeat*, без SetSoundSrv; tkhg 0xdb,
+ *    next 0xda, emv 0xea того же конструктора — со звуком);
+ *  - переключатели обучения: школа cVOBldSchool 0xf3…0xfa, дворец cVOBldPalace 0xfb/0xfc (+0xb9c/+0xc8c; звук задан только
+ *    Upgrade +0x620);
+ *  - снос dem 0xc3 (FUN_080e3ab0 +0x78; emp 0xd9 и tkhg 0xdb — со звуком);
+ *  - верхняя полоса провинции: form (0x10b, 3; 0xc1) и sp (0x26f, 0; 0xc0) — FUN_080bc060: SetSoundSrv идёт всем кнопкам
+ *    полосы, кроме этих двух. */
+const SILENT_BUTTONS: readonly RegExp[] = [/^men-(drop|caste)-\d+$/, /^bldsel-\d+$/, /^bld-men-out-\d+$/, /^bld-edu-\d+$/, /^bld-demolish$/, /^prov-(form|sp)$/];
+/** Есть ли у кнопки звук нажатия (cVOAButton с сервером звука). */
+export const buttonSounds = (id: string): boolean => !SILENT_BUTTONS.some(r => r.test(id));
+
 const REALM_PAUSE = 'pause'; // id кнопки Pause cVOTime на экране Realm (view/realm PAUSE_BUTTON)
 const KEY_F1 = 0x26, KEY_F3 = 0x28, SHIFT = 1; // число: eKeyCode F1…F3 (FUN_081e2330 case 0x26…0x28), бит Shift
 
@@ -63,7 +81,7 @@ export function soundInput(a: ShellState, b: ShellState, e?: InputEvent): UiSoun
   const pb = pressedOf(b.buttons);
   // кнопка паузы Realm — cVOTime: её нажатое состояние ведёт время (timeButton), щелчок по нажатой — Release без звука;
   // этап 40: переключатель (+0xb2), уже нажатый, мышью отпускается — cVOAButton::Process (событие 4, параметр 0) → Release, без звука
-  if (pressedOf(a.buttons) === null && pb !== null && !toggledOn(a, pb)) out.push(b.screen === 'realm' && pb === REALM_PAUSE ? { kind: 'timeButton', act: 'click' } : { kind: 'button', id: pb });
+  if (pressedOf(a.buttons) === null && pb !== null && !toggledOn(a, pb) && buttonSounds(pb)) out.push(b.screen === 'realm' && pb === REALM_PAUSE ? { kind: 'timeButton', act: 'click' } : { kind: 'button', id: pb });
   // этап 40: горячая клавиша (cVOAButton::Process, событие 8): у обычной кнопки — только сообщение (без звука), у переключателя —
   // Press (звук, если не нажат) или Release, затем сообщение ✅ c0 pf 108 (клавиша l: button1 ch 0 — кнопка лагеря)
   if (e?.kind === 'key') for (const id of TOGGLE_IDS) if (!toggledOn(a, id) && toggledOn(b, id)) out.push({ kind: 'button', id });
