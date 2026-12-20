@@ -8,7 +8,7 @@ import {
 } from '../core/index.ts';
 import type { InputEvent } from '../input/index.ts';
 import {
-  createFrame, cursorFrames, loadShellResources, SCREEN_W, realmProvinceAt, realmSliderAt, realmViewOf, renderShell, Resources, SAVE_SLOTS,
+  createFrame, cursorFrames, loadShellResources, SCREEN_W, realmProvinceAt, realmKnobAt, realmSliderDragTo, realmViewOf, renderShell, Resources, SAVE_SLOTS,
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
@@ -253,10 +253,14 @@ export class AppSession {
     return app;
   }
 
+  /** Этап 82, замечание 51: значение ползунка шкалы времени (cVOTime +0x1f0), последнее поставленное бегунком; null — по мс на
+   *  сутки (view realm.ts scaleOf). */
+  sliderValue: number | null = null;
   /** Вид Realm текущей партии (null — партии нет). */
   realmView(): RealmView | null {
     return this.game ? realmViewOf(this.game.state, { manaGradient: this.params.MANA_GRADIENT, msAtScale1: MS_PER_DAY_AT_SCALE_1,
-      sel: this.shell.realmPanels?.sel, lit: realmHoverLit(this.realmHover), pulseUs: this.realmUs }) : null;
+      sel: this.shell.realmPanels?.sel, lit: realmHoverLit(this.realmHover), pulseUs: this.realmUs, sliderValue: this.sliderValue,
+      sliderHeld: this.shell.screen === 'realm' && this.shell.sliderDrag != null }) : null;
   }
   /** Экран Realm для вида: + текст полосы cRealm (этап 40, кусок Б). */
   private realmScreenView(): RealmView | null {
@@ -360,11 +364,13 @@ export class AppSession {
     return {
       provinceAt: (x, y) => { const v = this.realmView(); return v ? realmProvinceAt(this.res, v, x, y) : null; },
       canEnter: p => !!this.game && mapEnterAllowed(this.game.state.save, p), // FUN_081a9500 (этап 30, К6)
-      scaleAt: (x, y) => realmSliderAt(this.res, x, y),
-      scaleAtX: x => {
-        const w = this.res.image(SLIDER.img).width;
-        return realmSliderAt(this.res, Math.min(SLIDER.x + w - 1, Math.max(SLIDER.x, x)), SLIDER.y);
+      sliderGrab: (x, y) => { // этап 82: взят — значение ползунка = показанное (cVOSlider +0x84), дальше его ведёт бегунок
+        const v = this.realmView(), g = v ? realmKnobAt(this.res, v.scale, x, y) : null;
+        if (v && g !== null) this.sliderValue = v.scale;
+        return g;
       },
+      sliderDragTo: (grab, x) => realmSliderDragTo(this.res, grab, x),
+      sliderValue: () => this.realmView()?.scale ?? 0,
       date: this.game ? formatDay(this.game.state.save.game.realm.day) : '',
       province: () => this.provinceCtx(),
       panels: () => { const ctx = this.panelCtx(); return ctx ? { ctx, panels: this.panels } : null; },
@@ -485,6 +491,7 @@ export class AppSession {
     runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
     this.game = { state, runner };
     this.dropPipe();
+    this.sliderValue = null; // этап 82: cVOTime строится заново (FUN_081ae4d0) — значение по мс на сутки
     this.credits = null; // этап 30: титры прошлой партии — закрыть
     this.missionWins.reset(this.log.length); // этап 12: окна прошлой партии не показывать
     this.pending = this.pending.then(() => this.res.load(TRIBE_DSC_FILES)).catch(() => {}); // этап 10: нет файлов — ИИ отказывает
@@ -583,8 +590,11 @@ export class AppSession {
    *  (кадр оригинала: сдвиг 0, сырая точка уже в [0, 800) — как есть). */
   private toScreen(p: { x: number; y: number }): { x: number; y: number } {
     if (this.layer === 'province') return { x: p.x, y: p.y };
-    const sp = this.splitRow(p);
-    if (sp) return { x: sp.x, y: sp.y };
+    // этап 82: бегунок шкалы времени взят — x по строке полосы (у оригинала строка указателя не важна: cVODragBox::Bound прижимает
+    // y), иначе в широком Realm указатель ниже полосы (строки карты — по центру) сдвигал бы бегунок на (W − 800)/2
+    const held = this.shell.screen === 'realm' && this.shell.sliderDrag != null;
+    const sp = this.splitRow(held ? { x: p.x, y: SLIDER.y } : p);
+    if (sp) return { x: sp.x, y: p.y };
     return { x: Math.min(SCREEN_W - 1, Math.max(0, p.x - centerShift(this.fw))), y: p.y };
   }
 
@@ -701,6 +711,7 @@ export class AppSession {
           runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
           this.game = { state, runner };
           this.dropPipe();
+          this.sliderValue = null; // этап 82: cVOTime заново (FUN_081ae4d0)
           this.tutor = tutorNew(); // этап 24: «Single Player» (cApplication::Start case 1) — DAT_0865a664 = 0, флаги 1
           this.missionWins.reset(this.log.length);
           this.music.enable(cdTracksOf(state.settings)); // этап 22: CD Tracks из .gamesettings при создании партии (FUN_0817b410) 📖 §4
@@ -729,6 +740,7 @@ export class AppSession {
         this.afterProvince(() => { if (this.game) this.game.runner.send({ type: timerLocked(this.game.state.timer) ? 'resume' : 'pause' }); });
         break;
       case 'timeScale':
+        this.sliderValue = a.value; // этап 82: значение ползунка (cVOTime +0x1f0) — бегунок по нему, пока мс/сутки = ⌊1000/значение⌋
         this.game?.runner.send({ type: 'timeScale', value: a.value });
         break;
       case 'speedKey':

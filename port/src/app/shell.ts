@@ -68,7 +68,8 @@ export interface ShellState {
   nameEdit?: Omit<EditRow, 'text'>;
   editPulse?: number;
   slotsFrom: 'menu' | 'realm';
-  /** Realm: бегунок ползунка шкалы тянут (cVODragBox) — последнее отправленное значение; null — не тянут. */
+  /** Realm: бегунок шкалы времени взят (cVODragBox +0x89) — точка взятия по x (+0x8a, от левого края бегунка); null — не взят
+   *  (этап 82, замечание 51). */
   sliderDrag?: number | null;
   /** Экран провинции (кусок В): камера, вид, боковая панель, выделение. Ставит сессия при входе (из сохранения провинции:
    *  viewX/viewY, enterView, panelToggle — как оригинал, «Coord1» ✅); ввод (кусок Г) меняет камеру и выделение. */
@@ -226,12 +227,14 @@ export interface ShellHit {
   provinceAt(x: number, y: number): number | null;
   /** Пускает ли правый клик по карте в провинцию (FUN_081a9500, app/realm-enter.ts); нет — пускает (лаборатория, тесты). */
   canEnter?(province: number): boolean;
-  /** Значение шкалы времени, если точка — на ползунке. */
-  scaleAt?(x: number, y: number): number | null;
+  /** Шкала времени (этап 82): точка взятия, если точка — в бегунке (cVODragBox IsInFocus), иначе null (дорожка — ничего). */
+  sliderGrab?(x: number, y: number): number | null;
   /** Дата партии — имя позиции по умолчанию (✅ кадр save-name). */
   date?: string;
-  /** Значение шкалы по x (бегунок тянут: строка ползунка не важна). */
-  scaleAtX?(x: number): number | null;
+  /** Значение шкалы взятого бегунка при указателе в x (Bound → GetXX → cVOSlider::Notify; y не важен). */
+  sliderDragTo?(grab: number, x: number): number;
+  /** Значение ползунка сейчас (cVOSlider +0x84 — как бегунок на кадре). */
+  sliderValue?(): number;
   /** Мир открытой провинции для ввода (null — провинция не открыта или не загружена). */
   province?(): ProvinceCtx | null;
   /** Панели провинции: контекст (состояние партии, ресурсы) и набор панелей (этап 14). */
@@ -334,17 +337,18 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       const p = hit.provinceAt(e.x, e.y);
       if (p !== null && (hit.canEnter?.(p) ?? true)) { st = goto(st, 'game', cursorFrames); st.province = p; actions.push({ type: 'enterProvince', province: p }); return { state: st, actions }; }
     } else if (e.button === 0) {
-      const v = hit.scaleAt?.(e.x, e.y) ?? null;
-      if (v !== null) { actions.push({ type: 'timeScale', value: v }); st.sliderDrag = v; }
+      const g = hit.sliderGrab?.(e.x, e.y) ?? null; // этап 82: только бегунок (cVODragBox), дорожка — ничего
+      if (g !== null) st.sliderDrag = g;
     }
   }
-  // Realm: бегунок тянут (cVODragBox) — значение по x, команда при смене; отпустили — конец
-  if (st.screen === 'realm' && st.sliderDrag != null && hit?.scaleAtX) {
-    if (e.kind === 'move' || e.kind === 'up') {
-      const v = hit.scaleAtX(e.x);
-      if (v !== null && v !== st.sliderDrag) { actions.push({ type: 'timeScale', value: v }); st.sliderDrag = v; }
+  // Realm: бегунок взят (cVODragBox::Process) — движение: значение по месту (точка взятия + Bound + GetXX · Notify), команда при
+  // смене (cVOSlider::Notify → cVOTime::Notify на каждое движение); левая отпущена — не взят (этап 82, замечание 51)
+  if (st.screen === 'realm' && st.sliderDrag != null && hit?.sliderDragTo) {
+    if (e.kind === 'move') {
+      const v = hit.sliderDragTo(st.sliderDrag, e.x);
+      if (v !== hit.sliderValue?.()) actions.push({ type: 'timeScale', value: v });
     }
-    if (e.kind === 'up') st.sliderDrag = null;
+    if (e.kind === 'up' && e.button === 0) st.sliderDrag = null;
   }
   if (st.screen === 'realm' && e.kind === 'key' && REALM_SPEED_KEYS[e.code] !== undefined) actions.push({ type: 'speedKey', value: REALM_SPEED_KEYS[e.code] });
   const leave = () => {

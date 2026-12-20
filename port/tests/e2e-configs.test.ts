@@ -121,6 +121,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.fb78g.config.ts', ['governor-78-48-game.spec.ts']], // этап 78 (замечание 48)
       ['playwright.fb80.config.ts', ['trade-scroll-80-game.spec.ts']], // этап 80 (замечание 50)
       ['playwright.fb81.config.ts', ['battle-button-81-game.spec.ts']], // этап 81 (замечание 52)
+      ['playwright.fb82.config.ts', ['time-slider-82-game.spec.ts']], // этап 82 (замечание 51)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк

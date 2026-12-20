@@ -89,7 +89,7 @@
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 149 | 44 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 105 | 10 | 16 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 103 | 10 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 129 | 53 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 157 | 44 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1641 | 649 | 676 |
+| **всего** | 46 документов | 1639 | 649 | 676 |
 
 <a id="этап-5-core"></a>
 
@@ -517,8 +517,9 @@
   рисуем все отряды (в оригинале — свои и видимые, флаг +0x48); значки грузов caravanbabu/nepeseg?.raw не рисуем.
 - **+0x40aac** (третье условие подсветки) в сохранении нет — не учитывается.
 - **Племя игрока в Prophecy = 0** для верхней полосы (казна, мана): в init.dat поле +0x2d = 7 (см. «Старт новой партии»).
-- **Ползунок по мс/сутки**: значение = round(1000 / мс на сутки) — обратное к команде timeScale ядра; клик по дорожке
-  ставит середину бегунка в точку клика (перетаскивание cVODragBox не разобрано).
+- ~~**Ползунок по мс/сутки**: значение = round(1000 / мс на сутки); клик по дорожке ставит середину бегунка в точку клика~~ —
+  снято этапом 82 (замечание 51): значение ⌊1000/мс⌋ или последнее значение ползунка (cVOTime::vslot2), дорожка — ничего,
+  бегунок за точку нажатия (stages/82-feedback-19/out/research.md).
 - **Пустой слот в Load** — клик ничего не делает (в оригинале не проверяли).
 - **Сохранения порта** — IndexedDB `theocracy-saves`, пути `save/saveNN.tsg`, байты `saveGame` ядра с именем позиции в
   заголовке (`withTitle`, остаток заголовка — нули, у оригинала — мусор памяти).
@@ -590,7 +591,8 @@
   (`port/src/app/province-input.ts`, `manAtWorld` / `buildingAtWorld`): **0x100** для людей и **0x200** для построек — свои
   числа ❓ (источника нет: функции попадания оригинала не разобраны); окно только ограничивает перебор и взято с запасом —
   рамки людей (таблица 0x85a2000) и картинки построек меньше, так что на результат не влияет.
-- **Ползунок шкалы** — перетаскивание: значение по x курсора, timeScale при каждой смене значения (cVODragBox не разобран).
+- ~~**Ползунок шкалы** — перетаскивание: значение по x курсора (cVODragBox не разобран)~~ — снято этапом 82: разобран
+  (точка взятия + Bound + GetXX · Notify, stages/82-feedback-19/out/research.md).
 - **realm+0x5c0** (условие клавиш скорости) считаем 0 — похоже, флаг сетевой игры.
 - Рамка выделения и курсоры режимов («выбор точки», «атака») не рисуются.
 - Правая кнопка в провинции (приказы людям) ничего не делает — приказы — этапы 7, 8.
@@ -677,12 +679,10 @@
 - `port/src/view/province/screen.ts` — `// племя игрока: в .tsg — playerTribe (0 ✅); в init.dat поле = 7 (значение редактора ❓) — тогда Prophecy-племя 0`
 - `port/src/view/province/screen.ts` — `/** Земля радара строится один раз при входе (FUN_08124a80 → FUN_08125e80); ГСЧ-сдвиг — с зерна (❓ rngDither). */`
 - `port/src/view/realm/map.ts` — `//     44 (✅ кадры), поэтому рисуем все (❓ какой из флагов включён — assumptions.md).`
-- `port/src/view/realm/realm.ts` — `/** Ползунок из мс на сутки: обратное к msPerDay = ⌊1000/шкала⌋ (ядро, time.ts) ❓ (assumptions.md). */`
 - `port/src/view/realm/realm.ts` — `/** Точка отряда Realm (+0x52/+0x56 объекта) — поля 10 и 11 записи cRealmUnit ❓ (по кадру s4-console ✅). */`
 - `port/src/view/realm/realm.ts` — `/** Племя отряда — поле 4 (u8) ❓; палитра спрайта = племя ✅ (s4-console: отряд племени 5 — палитра 5). Рисуются все`
 - `port/src/view/realm/realm.ts` — `*  отряды (в оригинале — свои и видимые, флаг +0x48 ❓). */`
 - `port/src/view/realm/realm.ts` — `* у племени 0); в init.dat поле = 7 (значение редактора ❓), где оригинал ставит 0 при старте кампании — не найдено ❓.`
-- `port/src/view/realm/realm.ts` — `* встаёт в точку ❓ (перетаскивание cVODragBox не разобрано — assumptions.md).`
 - `port/src/view/saveload/saveload.ts` — `//     (0x16, 0x2c) 0x126 × 0x16 шрифтом small_black.mft (cVOEditRow libmvos: рамка и курсор — не разобраны ❓);`
 - `port/src/view/saveload/saveload.ts` — `/** Текст строки ввода: сдвиг (1, 2) — подобран по кадру save-name ❓ (cVOEditRow::Paint не разобран). */`
 <!-- ❓ в коде: конец -->

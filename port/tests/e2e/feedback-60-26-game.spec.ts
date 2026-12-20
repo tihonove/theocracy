@@ -62,8 +62,9 @@ async function dragSliderSilent(page: Page): Promise<void> {
   expect((await look(page)).drag).not.toBeNull(); // тянут шкалу времени
   await page.mouse.move(b.x, b.y, { steps: 20 }); await page.waitForTimeout(500); // число: шагов мыши, мс
   const mid = await look(page);
-  expect(mid.drag).toBeGreaterThan(50); // число: бегунок у правого края
+  expect(mid.drag).toBe(KNOB.x - SLIDER.x - 4); // этап 82: точка взятия от левого края бегунка (бегунок в SLIDER.x + 4)
   expect(mid.msPerDay).toBeLessThan(ms0); // время пошло быстрее
+  expect(mid.msPerDay).toBe(10); // число: за правый край — шкала 100, ⌊1000/100⌋
   await page.mouse.move(a.x, a.y, { steps: 20 }); await page.waitForTimeout(300); // число: то же
   await page.mouse.up(); await page.waitForTimeout(300); // число: мс
   expect((await look(page)).drag).toBeNull();
