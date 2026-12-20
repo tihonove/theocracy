@@ -19,10 +19,12 @@
 
 ### Набор перед досрочной выкладкой (уроки спринта 7)
 `tsc` и `check:ci` недостаточно: 2026-12-19 правки симуляции четыре раза оставляли в `main` красные сверки с эталоном,
-которых быстрый набор не видит. До этапа 79 (ниже) менеджер спринта после слияния правки симуляции гоняет на `main`:
-`npx vitest run tests/playthrough/ $(ls tests/late-*.test.ts tests/b41-*.test.ts tests/r51-*.test.ts tests/*-lab.test.ts
-tests/lab-catalog.test.ts tests/perf72-states.test.ts tests/combat*.test.ts tests/economy*.test.ts tests/magic*.test.ts
-tests/ai*.test.ts tests/save.test.ts) --maxWorkers=2` (10–30 мин, в фоне). Сдвиг «числа известного расхождения» в тесте —
+которых быстрый набор не видит. Поэтому после слияния правки симуляции менеджер спринта (и этап — перед досрочной сдачей)
+гоняет на `main`: `cd port && npm run check:ci -- --maxWorkers=2`, затем под блокировкой эталона
+`ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock sh -c "cd port && npm run check:sim"` — все сверки
+с записями эталона и снимки вне `check:ci`, два воркера, ≤ 15 мин (этап 79; признак и состав —
+`stages/79-check-sim/out/research.md`). Долгая часть (матрицы лаборатории, кэши, кадры вида) — `npm run check:sim:all`
+(~15 мин), вместе с полным check — перед валидатором. Сдвиг «числа известного расхождения» в тесте —
 не поломка, но этап обязан назвать правку-виновника и сказать, ближе стало к эталону или дальше.
 Правки только вида/ввода/страницы — `tsc`, `check:ci`, снимки лаборатории, свои e2e. После push — `git status -sb`.
 
