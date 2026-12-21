@@ -14,7 +14,7 @@ import type { Command, GameState, Man, Province } from '../../core/index.ts';
 import { listEmpty } from '../../view/panels/province/hostiles.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
-import { paintPanel, panelRegions, panelUiIdle, settingsPanel, settingsPressed, STUB_VALUES, type Panel, type PanelCtx, type SettingsUi } from '../../view/panels/index.ts';
+import { paintPanel, panelRegions, panelUiIdle, settingsPanel, settingsPressed, STUB_VALUES, type FrozenMan, type Panel, type PanelCtx, type SettingsUi } from '../../view/panels/index.ts';
 import { battleStatPanel, confirmPanel, pausePanel, provExitPanel, type BattleStatData, type ConfirmKind } from '../../view/panels/windows/index.ts';
 import { charPanel, CHARPANEL_CLOSE, charPanelMan, charPanelSlotAt } from '../../view/panels/province/charpanel.ts';
 import type { Action } from '../shell.ts';
@@ -47,22 +47,21 @@ export interface CharPanelUi {
   over?: readonly [boolean, boolean];
   /** Описание какого слота показано вместо описания человека (Notify 0x80cb0d0: +0x1bfa — слот 0, +0x1bfb — слот 1); null — человека. */
   shown?: number | null;
-  /** Флаги «надет» предметов человека на открытии окна: кнопки предметов панели одного под окном не обновляются
-   *  (cVOMagicItemPanel::vslot2 0x80d2a20 перерисовывает их на событии 0x40, а его под модальным окном получает только окно) 📖 ✅ K09
-   *  (щит снят — кнопка в панели прежняя), K13 (окно закрыто — кнопка полупрозрачная). */
-  side?: readonly number[];
+  /** Числа и флаги «надет» человека на открытии окна: панель одного под окном не обновляется (её дети — cVOManInfo, cVOMagicItemPanel
+   *  vslot2 0x80d2a20 — перерисовываются на событии 0x40, а его под модальным окном получает только окно) 📖 ✅ K09 (маска снята —
+   *  полоса Def и кнопка маски в панели прежние), K13 (окно закрыто — по состоянию). */
+  side?: Omit<FrozenMan, 'man'>;
 }
 
 /** Окно Character Info открывается (cVOManInfo::Notify 0x80c6c00): флаги слотов — IsInFocus в момент создания (`at` — курсор в
  *  координатах картинки 800×600), снимок «надет» для панели одного. */
 export function charPanelOpen(c: PanelCtx | null, man: number, at: { x: number; y: number } | undefined): CharPanelUi {
   const m = c ? charPanelMan(c, man) : null, k = at ? charPanelSlotAt(at.x, at.y) : null;
-  return { man, over: [k === 0, k === 1], shown: null, ...(m ? { side: m.items.map(i => i.flag) } : {}) };
+  return { man, over: [k === 0, k === 1], shown: null, ...(m ? { side: { cur: [...m.cur], max: [...m.max], xp: m.xp, flags: m.items.map(i => i.flag) } } : {}) };
 }
 
-/** PanelUi.itemFlags для панели одного под открытым окном (снимок `side`); окна нет — ничего. */
-export const frozenItems = (cp: CharPanelUi | null | undefined): { itemFlags?: { man: number; flags: readonly number[] } } =>
-  (cp?.side ? { itemFlags: { man: cp.man, flags: cp.side } } : {});
+/** PanelUi.frozenMan для панели одного под открытым окном (снимок `side`); окна нет — ничего. */
+export const frozenItems = (cp: CharPanelUi | null | undefined): { frozenMan?: FrozenMan } => (cp?.side ? { frozenMan: { man: cp.man, ...cp.side } } : {});
 
 const SLOTS = [0, 1] as const; // число: два слота окна (+0x7c / +0x80)
 const LEFT = 0; // число: левая кнопка (событие 4, параметр 0)

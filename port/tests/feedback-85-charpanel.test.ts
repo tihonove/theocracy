@@ -10,7 +10,7 @@ import { CHAR_CLASSES, CHAR_HERO0 } from '../src/view/panels/province/charpanel.
 import { charPanelColumns, charPanelData, charDescBig, CHARPANEL_CLOSE, CHARINFO_BUTTON, CHARINFO_HOTKEY, CHARINFO_UI, itemLarge,
   MAN_CLASSES, manElements, type ButtonElement } from '../src/view/panels/index.ts';
 import { charPanelInput, charPanelOpen, frozenItems, windowsFired, windowsOpen, windowStack, type CharPanelUi } from '../src/app/panels/windows.ts';
-import { CHARPANEL_RECT, CHARPANEL_SLOTS, CHARPANEL_SLOT_SIZE, charPanelSlotAt, itemDescKey, itemElements, type PanelCtx } from '../src/view/panels/index.ts';
+import { CHARPANEL_RECT, CHARPANEL_SLOTS, CHARPANEL_SLOT_SIZE, charPanelSlotAt, frozenView, itemDescKey, type PanelCtx } from '../src/view/panels/index.ts';
 import { defaultParams } from '../src/core/index.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -144,16 +144,21 @@ describe('окно Character Info: слоты предметов (cVOOPBitmap::v
     expect(charPanelInput(cp, { kind: 'down', ...SLOT0, button: 0 }, one, null).commands).toEqual([]); // провинции нет — команды нет
   });
 
-  it('панель одного под окном — по флагам на открытии (✅ K09: щит снят — кнопка прежняя; K13: окно закрыто — по состоянию)', () => {
+  it('панель одного под окном — числа и флаги на открытии (✅ K09: маска снята — полоса Def и кнопка прежние; K13: закрыто — по состоянию)', () => {
     const st = { save: { game: { realm: { provinces: { items: { 25: { men: [{ groups: [], singles: [hero] }] } } } } } } }; // число: своя 25
     const c = { state: st, province: 25 } as unknown as PanelCtx; // число: своя 25
     const cp = charPanelOpen(c, 275, PARK); // число: Index героя
-    expect(cp.side).toEqual([1, 1]);
-    expect(frozenItems(cp)).toEqual({ itemFlags: { man: 275, flags: [1, 1] } }); // число: Index героя
+    expect(cp.side).toEqual({ cur: hero.cur, max: hero.max, xp: hero.xp, flags: [1, 1] });
+    const fz = frozenItems(cp);
+    expect(fz).toEqual({ frozenMan: { man: 275, ...cp.side } }); // число: Index героя
     expect(frozenItems(null)).toEqual({});
-    const off = { ...hero, items: [{ type: 5, flag: 1, handle: 0 }, { type: 9, flag: 0, handle: 0 }] } as Man; // число: щит снят
-    const mode = (fl?: readonly number[]) => itemElements(off, fl).filter((e): e is ButtonElement => e.kind === 'button').map(e => e.mode);
-    expect(mode()).toEqual(['copy', 'alfa']);
-    expect(mode(cp.side)).toEqual(['copy', 'copy']);
+    const off = { ...hero, cur: [150, 1, 2, 3], items: [{ type: 5, flag: 1, handle: 0 }, { type: 9, flag: 0, handle: 0 }] } as Man; // число: щит снят, числа другие
+    const v = frozenView(off, fz.frozenMan);
+    expect([v.cur, v.max, v.xp, v.items.map(i => i.flag)]).toEqual([hero.cur, hero.max, hero.xp, [1, 1]]);
+    expect(frozenView(off, { ...fz.frozenMan!, man: 1 })).toBe(off); // число: чужой номер — по состоянию
+    const mode = (ui: Partial<PanelCtx['ui']>) => manElements(off, defaultParams(), { ...c, ui: { selectedMen: [275], ...ui } } as unknown as PanelCtx) // число: Index героя
+      .filter((e): e is ButtonElement => e.kind === 'button' && e.id.startsWith('item-')).map(e => e.mode);
+    expect(mode({})).toEqual(['copy', 'alfa']);
+    expect(mode(fz)).toEqual(['copy', 'copy']);
   });
 });

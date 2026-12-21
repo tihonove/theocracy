@@ -203,7 +203,7 @@ describe('замечание 56: предметы в окне Character Info (к
     expect([hero().items.map(i => i.flag), hero().cur[3], hero().max[3]]).toEqual([[0, 1], 56, 56]); // число: DEF без маски ✅ K07
     app.input({ kind: 'up', ...at(SLOT0, cx), button: 0, qualifier: 0 }); app.tick(FRAME);
     expect(hero().items.map(i => i.flag)).toEqual([0, 1]);
-    expect(app.panelCtx()!.ui.itemFlags).toEqual({ man: idx, flags: [1, 1] }); // панель одного — флаги открытия ✅ K09
+    expect(app.panelCtx()!.ui.frozenMan).toEqual({ man: idx, cur: FB85_K02, max: FB85_K02, xp: 0, flags: [1, 1] }); // панель одного — как на открытии ✅ K09
     app.input({ kind: 'down', ...at(SLOT0, cx), button: 0, qualifier: 0 }); app.tick(FRAME);
     app.input({ kind: 'up', ...at(SLOT0, cx), button: 0, qualifier: 0 }); app.tick(FRAME);
     expect([hero().items.map(i => i.flag), hero().max]).toEqual([[1, 1], FB85_K02]); // ✅ K10
@@ -215,7 +215,7 @@ describe('замечание 56: предметы в окне Character Info (к
     expect([hero().items.map(i => i.flag), hero().max]).toEqual([[1, 0], FB85_K02]);
     key(app, ESC);
     expect(open(app)).toBeNull();
-    expect(app.panelCtx()!.ui.itemFlags).toBeUndefined(); // окно закрыто — по состоянию ✅ K13
+    expect(app.panelCtx()!.ui.frozenMan).toBeUndefined(); // окно закрыто — по состоянию ✅ K13
   }, 180_000);
 
   it('отказ: копьё — «cannot use», вторая маска — «another of this type» — красной строкой в полосе, предмет не надет (✅ H2, K17)', async () => {
