@@ -128,10 +128,11 @@ export const MAN_FILES: readonly string[] = [FONT, KKER, ERTEK, MOTE, ...MAN_EXT
 export const MAN_ICONS: readonly string[] = [...new Set([...MAN_CLASSES.flatMap(d => (d ? [d.icon].flat() : [])), ...HERO_ICONS, ...Object.values(HERO0).map(h => h[1]), MITEM_EMPTY[1]]
   .filter((x): x is string => !!x))];
 
-/** Элементы панели одного человека (относительно панели людей). */
-export function manElements(m: Man, p: ManParams, c?: PanelCtx): Element[] {
+/** cVOManInfo (0, 0, 0xa0×0x89 от `base`; vslot1 0x80c6980): имя, kker, портрет, пять полос — верх панели одного (base = MAN_AT) и
+ *  блок человека под курсором (этап 84, замечание 55: cVOManPanel +0x70 в (0, 0) панели людей ✅ кадры oracle55). */
+export function manInfoElements(m: Man, p: ManParams, base: { x: number; y: number }): Element[] {
   const k = manClass(m);
-  const at = (x: number, y: number) => ({ x: MAN_AT.x + x, y: MAN_AT.y + y });
+  const at = (x: number, y: number) => ({ x: base.x + x, y: base.y + y });
   const out: Element[] = [];
   const n = at(NAME_AT.x, NAME_AT.y);
   if (k.name) { const key = k.name; out.push({ kind: 'text', ...n, font: FONT, text: c => c.res.str(key) }); }
@@ -161,6 +162,13 @@ export function manElements(m: Man, p: ManParams, c?: PanelCtx): Element[] {
       bar(f, x, y, Math.trunc((cur * BAR_LEN) / PCT), v.cur, p.LIGHT_INTENSITY, p.SHADOW_INTENSITY);
     } });
   }
+  return out;
+}
+
+/** Элементы панели одного человека (относительно панели людей). */
+export function manElements(m: Man, p: ManParams, c?: PanelCtx): Element[] {
+  const k = manClass(m);
+  const out: Element[] = manInfoElements(m, p, MAN_AT);
   // vslot6 0x80c9050: UNGROUP, строй (vtable+0x98), заклинания (сфера ≠ 5), предметы (FUN_080d3090 / vslot2 0x80d2a20)
   if (c) out.push(...ungroupOneElements(c, m));
   if (k.leads) out.push(...formationElements(m));

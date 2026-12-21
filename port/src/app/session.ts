@@ -79,6 +79,7 @@ import { FONT_RED, msgFont } from '../view/panels/index.ts';
 import { LETTER_IMG, letterRect } from '../view/index.ts';
 import type { BarMsg } from '../core/index.ts';
 import { manUnderPointer, provinceHelp } from './hover-help.ts';
+import { HOVER_NONE, hoverTarget, hoverUi, type HoverTarget } from './hover-target.ts';
 import { realmHelpAt, realmWindowHelpAt, realmHoverIdle, realmHoverLit, realmHoverStep, type RealmHover } from './realm-help.ts';
 import { charinfoIdle, charinfoStep, type Charinfo } from './charinfo.ts';
 import { teamDragMan, teamFrame, teamHelpText, teamViewOf } from './teamhandler.ts';
@@ -459,7 +460,17 @@ export class AppSession {
     const tribe = g.scenarioId === 0 ? PROPHECY_TRIBE : g.playerTribe;
     const pn = c.panels ?? panelsIdle(c.panel);
     return { state: this.game.state, province: i, tribe, res: this.res, values: this.values(), params: this.params,
-      ui: panelUi(pn, this.shownProv(c), pressedOf(this.shell.buttons)) };
+      ui: { ...panelUi(pn, this.shownProv(c), pressedOf(this.shell.buttons)), hover: hoverUi(this.hoverNow()) } }; // этап 84: блок под курсором
+  }
+
+  /** Этап 84, замечание 55: кто под курсором экрана провинции (app/hover-target.ts) — человек (+0x40e44) или постройка
+   *  (+0x40e48); не экран партии, окно построений, модальное окно — никого. Только чтение. */
+  hoverNow(): HoverTarget {
+    const c = this.shell.prov, i = this.shell.province;
+    if (!this.game || !c || i === null || this.shell.screen !== 'game' || this.shell.team || c.panels?.info || windowsOpen(this.shell.windows)) return HOVER_NONE; // модальное окно, Province Info — никого ❓ (assumptions.md этапа 84)
+    const sc = screenOf(this.game.state, i);
+    return hoverTarget({ province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, fw: this.layerCam(c).fw,
+      people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana }, this.shell.pointer);
   }
 
   /** Мир открытой провинции для ввода (только чтение состояния игры). */
@@ -1389,7 +1400,7 @@ export class AppSession {
     return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, ...this.wideOf(c), top: { ...sc.top, view: c.viewId, pressed, battle: battleBlinkOn(c.battle, provinceFrames(this.game.state)), ...(mo ? { disabled: new Set<string>() } : {}) },
       bar: f => paintMsgBar(f, this.res, this.msgBar), // этап 24: полоса сообщений (предупреждения cWarningMsg)
       people: { ...sc.people, selected: new Set(this.shownProv(c).selectedMen), pose: combatPose, sight: this.sightOf(sc), spell: manSpellLooks(sc.province, this.params) }, // этап 71: эффект заклинания на людях
-       fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: ufoSprites(sc.province, undefined, this.sightOf(sc), this.params), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
+       fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: ufoSprites(sc.province, undefined, this.sightOf(sc), this.params), ghost: this.ghostOf(c), hover: r ? null : this.hoverNow().man, side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
   }
 
   /** Этап 32, кусок Б: окно построений TeamHandler (FUN_08180230 — свой экран): вид и строка полосы под курсором. */
