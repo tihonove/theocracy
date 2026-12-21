@@ -34,6 +34,11 @@ SCENES = {
     'p26': dict(save='save01.tsg', prov=26, build=(33, 170), frames=2000),
     'p5': dict(save='save01.tsg', prov=5, build=(8, 170), frames=1500),
     'p2': dict(save='save01.tsg', prov=2, build=(8, 170), frames=1500),
+    'p41': dict(save='save01.tsg', prov=41, build=(33, 170), frames=1200),
+    # с приказом: рамка по всему войску у входа → правый щелчок (идти) в клетку order; боевой ИИ запрещён миссией
+    'p26a': dict(save='save01.tsg', prov=26, build=(33, 170), frames=1500, order=(90, 180)),
+    'p5a': dict(save='save01.tsg', prov=5, build=(8, 170), frames=2600, order=(70, 215)),
+    'p2a': dict(save='save01.tsg', prov=2, build=(8, 170), frames=2600, order=(140, 250)),
 }
 
 
@@ -152,6 +157,61 @@ def rnd_digest(D):
     return dict(calls=len(b) // REC, gaps=gaps)
 
 
+def cam(s, cx, cy, meta):
+    """Камера (подмостки, запись viewX/viewY; на симуляцию не влияет): клетка (cx, cy) — в точке (320, 300) экрана."""
+    P = s.mem.u32(CURPROV_ADDR)
+    v = [cx * 32 + 16 - 320, cy * 10 + 30 - 300]
+    poke(s.mem, P + PROV_VIEW[0], '<i', v[0])
+    poke(s.mem, P + PROV_VIEW[1], '<i', v[1])
+    s.live('sleep 0.4')
+    meta.setdefault('pokes', []).append({'frame': s.mem.frame(), 'view': v})
+
+
+def give_order(s, tr, target, meta):
+    """Честный ввод: рамка вокруг своих → набор выделения → камера на цель → правый щелчок → первый кадр, где у выделенного mode 0."""
+    m = s.mem
+    P = m.u32(CURPROV_ADDR)
+    own = [d for d in (m.man(p, {'x', 'y', 'tribe', 'hp', 'prov', 'building'}) for p in m.man_ptrs(8192) if p)
+           if d['prov'] == P and d['tribe'] == 0 and d['hp'] > 0 and d['x'] >= 0 and not d['building']]
+    xs, ys = sorted(d['x'] for d in own), sorted(d['y'] for d in own)
+    cam(s, (xs[0] + xs[-1]) // 2, (ys[0] + ys[-1]) // 2, meta)
+    x0, y0 = screen_of(m, xs[0], ys[0])
+    x1, y1 = screen_of(m, xs[-1], ys[-1])
+    x0, y0, x1, y1 = max(4, x0 - 30), max(34, y0 - 40), min(630, x1 + 30), min(590, y1 + 15)
+    s.live(f'move {x0} {y0}', 'sleep 0.2', 'down', f'move {(x0 + x1) // 2} {(y0 + y1) // 2}', 'sleep 0.2', f'move {x1} {y1}', 'sleep 0.3', 'up', 'sleep 0.6')
+    who = sel(m, P)
+    if not who:
+        raise RuntimeError('рамка никого не выделила')
+    cam(s, *target, meta)
+    x, y = screen_of(m, *target)
+    s.live(f'move {x} {y}', 'sleep 0.4')
+    h = hover(m, P)
+    f0 = m.frame()
+    s.live(f'rclick {x} {y}')
+    meta['order'] = dict(sel=who, target=list(target), box=[x0, y0, x1, y1], at=[x, y], hover=h, sentAt=f0, view=list(view_xy(m)))
+    log('   приказ', meta['order'])
+
+
+def order_exec(D, meta):
+    """Кадр исполнения и клетки назначения — по трассе."""
+    o = meta['order']
+    ki, best, dest = {k: i for i, k in enumerate(KEYS)}, None, {}
+    with gzip.open(D / 'trace.jsonl.gz', 'rt') as fi:
+        next(fi)
+        for l in fi:
+            r = json.loads(l)
+            if r['f'] < o['sentAt']:
+                continue
+            for w in o['sel']:
+                v = r['men'].get(str(w))
+                if v and v[ki['mode']] == 0 and w not in dest:
+                    best = best or r['f']
+                    dest[w] = [v[ki['destX']], v[ki['destY']], r['f']]
+            if best and r['f'] > best + 40:
+                break
+    o['exec'], o['dest'] = best, dest
+
+
 def run(name):
     stop_check()
     sc, D = SCENES[name], WORK / name
@@ -163,7 +223,7 @@ def run(name):
     put(D / 'start.tsg', D / 'in' / 'save00.tsg')
     put(RNDSHIM, D / 'in' / 'rndshim.so')
     s = Session(f's88-{name}', scen=('menu',), saves=D / 'in', env=RNDSHIM_ENV, idle=1200)
-    meta = dict(id=name, **{k: v for k, v in sc.items() if k != 'town'}, town=list(town), startSha=hashlib.sha256((D / 'start.tsg').read_bytes()).hexdigest())
+    meta = dict(id=name, **{k: v for k, v in sc.items() if k not in ('town', 'order')}, town=list(town), startSha=hashlib.sha256((D / 'start.tsg').read_bytes()).hexdigest())
     tr = None
     try:
         s.load(0)
@@ -174,6 +234,8 @@ def run(name):
         if not s.live('wait_log "Shell Changed to Province Shell" 40'):
             s.shot('noenter')
             raise RuntimeError('не вошли в провинцию')
+        if 'order' in sc:
+            give_order(s, tr, sc['order'], meta)
         s.live('move 700 590')
         t0, over = time.time(), None
         while s.mem.frame() < sc['frames'] and time.time() - t0 < 900:
@@ -197,6 +259,8 @@ def run(name):
         if tr:
             meta['frames_rec'] = tr.stop()
         s.quit()
+    if meta.get('order'):
+        order_exec(D, meta)
     for f in ('game.log',):
         if (s.dir / f).exists():
             put(s.dir / f, D / f)

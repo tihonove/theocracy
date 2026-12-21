@@ -5,10 +5,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import type { GameState } from '../../src/core/index.ts';
+import { stepInPlace, type Command, type GameState } from '../../src/core/index.ts';
+import { groupTargets } from '../../src/app/combat-orders.ts';
 import { liveOf } from '../../src/combat/index.ts';
 import { workDir } from './data.ts';
-import { END, menDiff, portEnter, portFrame, portFrameNo, portMen, srvDiff, type ORow } from './rng-battles.ts';
+import { END, menDiff, portEnter, portFrame, portFrameNo, portMen, srvDiff, type ORow, type PortSim } from './rng-battles.ts';
+import { selapParams } from './economy-oracle.ts';
 
 export const SCENES88 = (): string => join(workDir(), '88-enemy-tactics/oracle');
 
@@ -108,12 +110,24 @@ export function density(rows: Iterable<Frame88>, player = 0): Density {
 }
 export const brief = (d: Density): string => `людей ${d.own0}/${d.foe0}; контакт ${d.contact}, кровь ${d.blood}; дошло ${d.arrived}: 10/50/90 % +${d.t10}/+${d.t50}/+${d.t90}, последний +${d.tLast}; волны ${d.waves.join('+')}; к контакту кучки ${d.clumpsAt.join('+')} разброс ${d.spread}; пик в контакте ${d.peak}; потери враг ${d.lostFoe}, игрок ${d.lostOwn}; конец ${d.end}/${d.frames}\n    кривая ${d.curve.map(c => c.join(':')).join(' ')}`;
 
+/** Единственный приказ сцены: выделенные (рамка — командиры и одиночки) и клетка правого щелчка; frame — кадр ввода: команда идёт перед
+ *  телом кадра frame + 1 (exec — первый кадр записи, где у выделенного mode 0 «идёт»). */
+export interface Order88 { sel: number[]; target: [number, number]; frame: number }
+/** Приказ «идти» группе — как ввод (app/combat-orders.ts, FUN_081c0fb0): каждому своя клетка. */
+export function giveOrder(p: PortSim, prov: number, o: Order88): void {
+  const men = portMen(p.s, prov), ms = o.sel.map(i => men.get(i)!).filter(Boolean), c = { x: o.target[0], y: o.target[1] };
+  const t = ms.length > 1 ? groupTargets(ms, c) : new Map(ms.map(m => [m.index, c]));
+  const commands = [{ type: 'manSelect', tribe: 0, province: prov, men: o.sel }, ...ms.map(m => ({ type: 'manMove', tribe: 0, province: prov, men: [m.index], ...t.get(m.index)! }))] as Command[];
+  p.events.push(...stepInPlace(p.s, { dtUs: 0, commands }, p.mods, selapParams(), p.world));
+}
+
 /** Сцена записи: провинция и кадр конца. */
-export interface Rec88 { dir: string; prov: number; count: Map<number, number>; rows: () => Generator<ORow & { rs: number; la: number; queue: (number | string)[] }>; last: number }
+export interface Rec88 { dir: string; prov: number; order?: Order88; count: Map<number, number>; rows: () => Generator<ORow & { rs: number; la: number; queue: (number | string)[] }>; last: number }
 export const hasScene = (n: string): boolean => ['start.tsg', 'rnd.json', 'trace.jsonl.gz', 'meta.json'].every(f => existsSync(join(SCENES88(), n, f)));
 export function loadScene88(n: string): Rec88 {
   const dir = join(SCENES88(), n);
-  const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as { prov: number };
+  const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as { prov: number; order?: { sel: number[]; target: [number, number]; exec: number } };
+  const order = meta.order ? { sel: meta.order.sel, target: meta.order.target, frame: meta.order.exec - 1 } : undefined;
   const buf = gunzipSync(readFileSync(join(dir, 'trace.jsonl.gz')), { maxOutputLength: 2 ** 31 });
   const nl = buf.indexOf(10), keys = (JSON.parse(buf.toString('utf8', 0, nl)) as { keys: string[] }).keys;
   let end = buf.length;
@@ -129,7 +143,7 @@ export function loadScene88(n: string): Rec88 {
       a = b + 1;
     }
   }
-  return { dir, prov: meta.prov, count: new Map(JSON.parse(readFileSync(join(dir, 'rnd.json'), 'utf8')) as [number, number][]), rows, last: lastLine.f };
+  return { dir, prov: meta.prov, order, count: new Map(JSON.parse(readFileSync(join(dir, 'rnd.json'), 'utf8')) as [number, number][]), rows, last: lastLine.f };
 }
 
 export interface Exact88 { enterPort: number; enterOracle: number; last: number; compared: number; rng: number; men: number; srv: number; why: string[]; oracle: Density; port: Density }
@@ -146,6 +160,7 @@ export async function runScene88(n: string): Promise<Exact88> {
     while (portFrameNo(p.s) >= 0 && portFrameNo(p.s) < r.f) {
       const f = portFrameNo(p.s), o = rec.count.get(f);
       if (!rng && f > 0 && o !== undefined && o !== p.s.rng.main.count + 1) { rng = f; why.push(`ГСЧ @${f}: ${p.s.rng.main.count + 1} ≠ ${o}`); }
+      if (rec.order?.frame === f) giveOrder(p, rec.prov, rec.order);
       portFrame(p);
     }
     if (portFrameNo(p.s) !== r.f) break;
@@ -157,3 +172,58 @@ export async function runScene88(n: string): Promise<Exact88> {
   return { enterPort: p.enterCount ?? -1, enterOracle: (rec.count.get(0) ?? 0) - 1, last, compared, rng: rng || END, men: men || END, srv: srv || END, why, oracle: density(oRows), port: density(pRows) };
 }
 const slim = (men: Row88): Row88 => Object.fromEntries(Object.entries(men).map(([i, m]) => [i, { x: m.x, y: m.y, hp: m.hp, tribe: m.tribe, caste: m.caste, doing: m.doing, mode: m.mode, status: m.status, leader: m.leader, building: m.building }]));
+
+// ---------------------------------------------------------------- выжимка записи (в git): out/records/enemy-88.json
+export const DIGEST_STEP = 10; // число: кадров между строками выжимки
+/** Выжимка сцены: rows — [кадр, count ГСЧ после кадра, хеш людей (peopleHash)], density — мера плотности эталона по всем кадрам записи. */
+export interface Digest88 { prov: number; startSha: string; battleAi: boolean; order?: Order88; last: number; rows: [number, number, string][]; density: Density }
+type H88 = { x: number; y: number; hp: number; tribe: number; dir: number; mode: number; status: number; doing: number };
+/** FNV-1a по живым людям на карте: номер, клетка, HP, племя, направление, режим, статус, действие — по порядку номеров. */
+export function peopleHash(men: Iterable<[number, H88]>): string {
+  let h = 0x811c9dc5; // число: FNV-1a
+  for (const [i, m] of [...men].filter(([, m]) => m.hp > 0 && m.x >= 0).sort((a, b) => a[0] - b[0]))
+    for (const v of [i, m.x, m.y, m.hp, m.tribe, m.dir, m.mode, m.status, m.doing]) { h ^= v & 0xffff; h = Math.imul(h, 0x01000193) >>> 0; } // число: FNV-1a
+  return h.toString(16);
+}
+export function portHash(s: GameState, prov: number): string {
+  return peopleHash([...portMen(s, prov)].map(([i, m]): [number, H88] => {
+    const lv = m.combat ? liveOf(m) : null;
+    return [i, { x: m.x === 0xffff ? -1 : m.x, y: m.y, hp: m.cur[0], tribe: m.tribe, dir: m.dir, mode: lv?.rt.mode ?? 6, status: lv?.rt.status ?? 0xd, doing: m.doing }];
+  }));
+}
+export function digestOf(n: string): Digest88 {
+  const rec = loadScene88(n), rows: Digest88['rows'] = [], all: Frame88[] = [];
+  let next = 1, ai = false;
+  for (const r of rec.rows()) {
+    if (r.f < 1 || r.f >= rec.last) continue;
+    ai ||= !!(r as unknown as { ai: unknown }).ai;
+    all.push({ f: r.f, men: slim(r.men as never) });
+    if (r.f < next) continue;
+    const c = rec.count.get(r.f);
+    if (c === undefined) continue;
+    rows.push([r.f, c, peopleHash(Object.entries(r.men).map(([i, m]): [number, H88] => [+i, m as unknown as H88]))]);
+    next = r.f + DIGEST_STEP;
+  }
+  const meta = JSON.parse(readFileSync(join(rec.dir, 'meta.json'), 'utf8')) as { startSha: string };
+  return { prov: rec.prov, startSha: meta.startSha, battleAi: ai, ...(rec.order ? { order: rec.order } : {}), last: rec.last - 1, rows, density: density(all) };
+}
+/** Порт против выжимки: первый кадр расхождения ГСЧ и людей (END — нет) и мера плотности порта (все кадры). */
+export async function runDigest(n: string, d: Digest88): Promise<{ rng: number; men: number; battleAi: boolean; port: Density }> {
+  const p = await portEnter({ dir: '', prov: d.prov, calls: [], trace: [], start: join(SCENES88(), n, 'start.tsg') });
+  const at = new Map(d.rows.map(r => [r[0], r])), rows: Frame88[] = [], battleAi = !!(p.s as { battleAi?: unknown }).battleAi;
+  let rng = 0, men = 0;
+  for (;;) {
+    const f = portFrameNo(p.s);
+    if (f < 0 || f > d.last) break;
+    if (f > 0) {
+      rows.push({ f, men: rowOf(p.s, d.prov) });
+      const o = at.get(f);
+      if (o && !rng && o[1] !== p.s.rng.main.count + 1) rng = f;
+      if (o && !men && o[2] !== portHash(p.s, d.prov)) men = f;
+    }
+    if (f === d.last) break;
+    if (d.order?.frame === f) giveOrder(p, d.prov, d.order);
+    portFrame(p);
+  }
+  return { rng: rng || END, men: men || END, battleAi, port: density(rows) };
+}
