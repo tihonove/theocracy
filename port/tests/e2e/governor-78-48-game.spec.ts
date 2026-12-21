@@ -124,8 +124,8 @@ for (const web of [false, true]) {
     // 4. i — ползунок строителей есть сразу (Governor_Run при открытии), строка 7 окна работ нарисована
     await press(page, 'i');
     await expect.poll(async () => (await look(page)).info).toBe(true);
-    await untilFrames(page, 2);
-    expect((await look(page)).jobs.find(j => j.type === BUILD_JOB)!.unk10, 'работа 7 включена при открытии').toBe(1);
+    // этап 86 (А): под Province Info кадров провинции нет (модальный цикл оригинала) — ждём условие, а не кадры
+    await expect.poll(async () => (await look(page)).jobs.find(j => j.type === BUILD_JOB)!.unk10, { message: 'работа 7 включена при открытии' }).toBe(1);
     await expect.poll(() => rowPixels(page, BUILD_JOB), { message: 'строка ползунка 7 нарисована' }).not.toBe(emptyRow);
     await shot(page, info, '3-info-after-build');
     await press(page, 'Escape');
