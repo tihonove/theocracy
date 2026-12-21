@@ -22,7 +22,7 @@ describe('мера плотности прихода (tests/lib/enemy-88.ts)', (
     expect(clumps([{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 6 }])).toEqual([2, 2]);
     const rows = Array.from({ length: 100 }, (_, f) => ({ f: f + 1, men: { 1: m(0, 0), 2: m(60 - f, 1), 3: m(61 - f, 1), 4: m(100 - f, 1) } }));
     const d = density(rows);
-    expect([d.contact, d.arrived, d.tLast, d.waves, d.peak, d.blood]).toEqual([51, 3, 40, [2, 1], 3, -1]);
+    expect([d.contact, d.arrived, d.tLast, d.waves, d.peak, d.blood]).toEqual([51, 3, 40, [2, 1], 2, -1]); // число: к приходу третьего первые двое уже вышли из круга;
   });
 });
 

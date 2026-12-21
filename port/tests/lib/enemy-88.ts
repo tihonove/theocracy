@@ -175,8 +175,9 @@ const slim = (men: Row88): Row88 => Object.fromEntries(Object.entries(men).map((
 
 // ---------------------------------------------------------------- выжимка записи (в git): out/records/enemy-88.json
 export const DIGEST_STEP = 10; // число: кадров между строками выжимки
-/** Выжимка сцены: rows — [кадр, count ГСЧ после кадра, хеш людей (peopleHash)], density — мера плотности эталона по всем кадрам записи. */
-export interface Digest88 { prov: number; startSha: string; battleAi: boolean; order?: Order88; last: number; rows: [number, number, string][]; density: Density }
+/** Выжимка сцены: rows — [кадр, count ГСЧ после кадра, хеш людей (peopleHash)]; density — мера плотности эталона по кадрам записи;
+ *  seen — сами эти кадры, шагами от предыдущего через пробел (порт меряется по ним же: иначе волны делятся по-разному). */
+export interface Digest88 { prov: number; startSha: string; battleAi: boolean; order?: Order88; last: number; rows: [number, number, string][]; seen: string; density: Density }
 type H88 = { x: number; y: number; hp: number; tribe: number; dir: number; mode: number; status: number; doing: number };
 /** FNV-1a по живым людям на карте: номер, клетка, HP, племя, направление, режим, статус, действие — по порядку номеров. */
 export function peopleHash(men: Iterable<[number, H88]>): string {
@@ -205,18 +206,20 @@ export function digestOf(n: string): Digest88 {
     next = r.f + DIGEST_STEP;
   }
   const meta = JSON.parse(readFileSync(join(rec.dir, 'meta.json'), 'utf8')) as { startSha: string };
-  return { prov: rec.prov, startSha: meta.startSha, battleAi: ai, ...(rec.order ? { order: rec.order } : {}), last: rec.last - 1, rows, density: density(all) };
+  return { prov: rec.prov, startSha: meta.startSha, battleAi: ai, ...(rec.order ? { order: rec.order } : {}), last: rec.last - 1, rows, seen: all.map((x, i) => x.f - (all[i - 1]?.f ?? 0)).join(' '), density: density(all) };
 }
-/** Порт против выжимки: первый кадр расхождения ГСЧ и людей (END — нет) и мера плотности порта (все кадры). */
+/** Порт против выжимки: первый кадр расхождения ГСЧ и людей (END — нет) и мера плотности порта. */
 export async function runDigest(n: string, d: Digest88): Promise<{ rng: number; men: number; battleAi: boolean; port: Density }> {
   const p = await portEnter({ dir: '', prov: d.prov, calls: [], trace: [], start: join(SCENES88(), n, 'start.tsg') });
   const at = new Map(d.rows.map(r => [r[0], r])), rows: Frame88[] = [], battleAi = !!(p.s as { battleAi?: unknown }).battleAi;
+  const seen = new Set<number>();
+  d.seen.split(' ').reduce((a, x) => { seen.add(a + +x); return a + +x; }, 0);
   let rng = 0, men = 0;
   for (;;) {
     const f = portFrameNo(p.s);
     if (f < 0 || f > d.last) break;
     if (f > 0) {
-      rows.push({ f, men: rowOf(p.s, d.prov) });
+      if (seen.has(f)) rows.push({ f, men: rowOf(p.s, d.prov) });
       const o = at.get(f);
       if (o && !rng && o[1] !== p.s.rng.main.count + 1) rng = f;
       if (o && !men && o[2] !== portHash(p.s, d.prov)) men = f;
