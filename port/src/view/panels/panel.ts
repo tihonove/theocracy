@@ -38,6 +38,9 @@ export interface PanelUi {
   /** Выделенные люди (Man.index) и постройка (Building.index). */
   selectedMen: readonly number[];
   selectedBuilding: number | null;
+  /** Этап 84, замечание 55: под курсором — человек (cProvince +0x40e44) или, если его нет, постройка (+0x40e48): блок сведений
+   *  в (0, 0) панели людей (cVOManPanel::vslot2 0x80c18a0: +0x70 cVOManInfo / +0x498 cVOBuildingInfo). Нет — блока нет. */
+  hover?: { man: number | null; building: number | null };
   /** Прокрутка блока значков каст (этап 38, строка 19): значение ползунка cVOSlider (+0x84 = cVOManBar +0xf4 — очередь в
    *  (−значение·0x2c, 0x29)) и x бегунка cVODragBox в ползунке (+0x28). Нет — 0 и 0. */
   menScroll?: { value: number; thumb: number };

@@ -145,6 +145,40 @@ export function workerIcon(b: Building): string | null {
 
 const tribeRgb = (t: number): readonly [number, number, number] => (FAR_COLORS_SELECTED[t] as [number, number, number] | undefined) ?? [0, 0, 0];
 
+/** Шапка cVOBuildingInfo (0x80c2650; vslot1 0x80c3a00) относительно панели: имя, eker1, картинка, надпись стройки, значок касты,
+ *  полоса готовности, счётчики. Та же шапка — у панели постройки (+0x70) и блок постройки под курсором в панели людей
+ *  (cVOManPanel +0x498 в (0, 0), FUN_080c2ea0 — этап 84, замечание 55 ✅ кадр oracle55 A5). */
+export function buildingInfoElements(c: PanelCtx, b: Building, pct: number | null): Element[] {
+  const out: Element[] = [];
+  // шапка cVOBuildingInfo
+  const key = BLD_NAME_KEYS[b.type];
+  out.push({ kind: 'text', x: 6, y: 5, font: FONT, text: x => (key ? x.res.str(key) : null) }); // число: cVOBuildingInfo::vslot1 (x + 6, y + 5)
+  out.push({ kind: 'image', x: 0, y: 0x15, img: EKER, mode: 'key' }); // число: (x, y + 0x15)
+  // картинка: vtable+0x70 (cBld_Bossbld::vslot26 — upgraded; у прочих 0) → bossu-c1, иначе BLD_ICONS[тип] ✅ кадры bld-s1-orders
+  const pic = b.type === 38 && b.upgraded ? CONSTR_ICON : BLD_ICONS[b.type]; // число: 38 — Bossbld
+  if (pic) out.push({ kind: 'image', x: 0x16, y: 0x1f, img: pic, mode: 'copy' }); // число: (x + 0x16, y + 0x1f)
+  // надпись стройки — cTextBox (x + 0x19, y + 0x23) шрифтом small_1pix.mft, палитра 8 (vslot2: стройка → Under_Construction,
+  // стройка со стадией 3 → Demolished); выравнивание по умолчанию — x + 1 (paintTextBox)
+  if (b.underConstruction) {
+    const key = b.stage === STAGE_DEMOLISHED ? 'BLDTEXT_Demolished' : 'BLDTEXT_Under_Construction';
+    out.push({ kind: 'custom', files: () => [PIX_FONT], paint: (f, x, a) => { // cTextBox: слова, пробел = высота 'A' / 3 (realm/common.ts)
+      const font = x.res.font(PIX_FONT), sp = Math.floor((font.mft.glyphs[0x41]?.height ?? 0) / 3); // число: глиф 'A', пробел — треть его высоты
+      let cx = a.x + 0x19 + 1; // число: cTextBox (0x19, 0x23), +1
+      for (const w of x.res.str(key).split(' ')) { if (w) putText(f, font, w, cx, a.y + 0x23, undefined, PIX_PALETTE); cx += textLength(font, w) + sp; } // число: (0x19, 0x23)
+    } });
+  }
+  // значок обучаемой касты (vtable+0xd8: у cSchoolBuilding — educatedCaste, у прочих 0x2a — нет), AMask в (0x1e, 0x43)
+  const wi = workerIcon(b);
+  if (wi) out.push({ kind: 'image', x: 0x1e, y: 0x43, img: wi, mode: 'key' }); // число: cVOBuildingInfo::vslot1 (x + 0x1e, y + 0x43)
+  out.push({ kind: 'fill', rect: { x: INFO_BAR.x, y: INFO_BAR.y, w: INFO_BAR.w, h: INFO_BAR.h }, rgb: [0, 0, 0] });
+  if (pct !== null) {
+    const h = pct < INFO_BAR_LIMIT ? Math.trunc(pct * INFO_BAR_K) : INFO_BAR_MAX;
+    if (h) out.push({ kind: 'fill', rect: { x: INFO_BAR.bx, y: INFO_BAR.bottom - h, w: INFO_BAR.bw, h }, rgb: tribeRgb(b.tribe) });
+  }
+  out.push(...counterElements(c, b));
+  return out;
+}
+
 export const BLD_PANEL: Panel = {
   id: 'bld',
   rect: { x: SIDE_RECT.x, y: SIDE_RECT.y, w: 0xa0, h: 0x21c }, // число: cVOBldPanel (0, 0, 0xa0, 0x21c) в боковой панели
@@ -161,32 +195,7 @@ export const BLD_PANEL: Panel = {
       const h = (pct * 3) >> 2; // число: cVOBldPanel::vslot1 — (% · 3) >> 2
       if (h) out.push({ kind: 'fill', rect: { x: PANEL_BAR.x, y: PANEL_BAR.bottom - h, w: PANEL_BAR.w, h }, rgb: tribeRgb(b.tribe) });
     }
-    // шапка cVOBuildingInfo
-    const key = BLD_NAME_KEYS[b.type];
-    out.push({ kind: 'text', x: 6, y: 5, font: FONT, text: x => (key ? x.res.str(key) : null) }); // число: cVOBuildingInfo::vslot1 (x + 6, y + 5)
-    out.push({ kind: 'image', x: 0, y: 0x15, img: EKER, mode: 'key' }); // число: (x, y + 0x15)
-    // картинка: vtable+0x70 (cBld_Bossbld::vslot26 — upgraded; у прочих 0) → bossu-c1, иначе BLD_ICONS[тип] ✅ кадры bld-s1-orders
-    const pic = b.type === 38 && b.upgraded ? CONSTR_ICON : BLD_ICONS[b.type]; // число: 38 — Bossbld
-    if (pic) out.push({ kind: 'image', x: 0x16, y: 0x1f, img: pic, mode: 'copy' }); // число: (x + 0x16, y + 0x1f)
-    // надпись стройки — cTextBox (x + 0x19, y + 0x23) шрифтом small_1pix.mft, палитра 8 (vslot2: стройка → Under_Construction,
-    // стройка со стадией 3 → Demolished); выравнивание по умолчанию — x + 1 (paintTextBox)
-    if (b.underConstruction) {
-      const key = b.stage === STAGE_DEMOLISHED ? 'BLDTEXT_Demolished' : 'BLDTEXT_Under_Construction';
-      out.push({ kind: 'custom', files: () => [PIX_FONT], paint: (f, x, a) => { // cTextBox: слова, пробел = высота 'A' / 3 (realm/common.ts)
-        const font = x.res.font(PIX_FONT), sp = Math.floor((font.mft.glyphs[0x41]?.height ?? 0) / 3); // число: глиф 'A', пробел — треть его высоты
-        let cx = a.x + 0x19 + 1; // число: cTextBox (0x19, 0x23), +1
-        for (const w of x.res.str(key).split(' ')) { if (w) putText(f, font, w, cx, a.y + 0x23, undefined, PIX_PALETTE); cx += textLength(font, w) + sp; } // число: (0x19, 0x23)
-      } });
-    }
-    // значок обучаемой касты (vtable+0xd8: у cSchoolBuilding — educatedCaste, у прочих 0x2a — нет), AMask в (0x1e, 0x43)
-    const wi = workerIcon(b);
-    if (wi) out.push({ kind: 'image', x: 0x1e, y: 0x43, img: wi, mode: 'key' }); // число: cVOBuildingInfo::vslot1 (x + 0x1e, y + 0x43)
-    out.push({ kind: 'fill', rect: { x: INFO_BAR.x, y: INFO_BAR.y, w: INFO_BAR.w, h: INFO_BAR.h }, rgb: [0, 0, 0] });
-    if (pct !== null) {
-      const h = pct < INFO_BAR_LIMIT ? Math.trunc(pct * INFO_BAR_K) : INFO_BAR_MAX;
-      if (h) out.push({ kind: 'fill', rect: { x: INFO_BAR.bx, y: INFO_BAR.bottom - h, w: INFO_BAR.bw, h }, rgb: tribeRgb(b.tribe) });
-    }
-    out.push(...counterElements(c, b));
+    out.push(...buildingInfoElements(c, b, pct));
     // открыта панель людей cVOBldMen (кнопка emp) — только она (FUN_080f9120: первая проверка +0x7658), этап 16
     const menPage = c.ui.bldMenPage;
     out.push(...(menPage === null || menPage === undefined ? subPanelElements(c, b) : bldMenElements(c, b, menPage)));

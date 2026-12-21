@@ -61,7 +61,8 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.fb78g.config.ts', // этапа 78 (замечание 48: ползунок строителей Province Info при наместнике)
   'playwright.fb80.config.ts', // этапа 80 (замечание 50: бегунок людей каравана в Transportation Panel)
   'playwright.fb83t.config.ts', // этапа 83 (замечание 53: замер темпа зажатых кнопок)
-  'playwright.fb83.config.ts']; // этапа 83 (замечание 53: кадры окна ящиков ▲/▼ — по часам, классика и веб)
+  'playwright.fb83.config.ts', // этапа 83 (замечание 53: кадры окна ящиков ▲/▼ — по часам, классика и веб)
+  'playwright.fb84.config.ts']; // этапа 84 (замечание 55: рамка и блок того, кто под курсором — классика и веб)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -124,6 +125,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.fb80.config.ts', ['trade-scroll-80-game.spec.ts']], // этап 80 (замечание 50)
       ['playwright.fb81.config.ts', ['battle-button-81-game.spec.ts']], // этап 81 (замечание 52)
       ['playwright.fb82.config.ts', ['time-slider-82-game.spec.ts']], // этап 82 (замечание 51)
+      ['playwright.fb84.config.ts', ['hover-84-game.spec.ts']], // этап 84 (замечание 55)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк

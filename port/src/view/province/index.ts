@@ -8,6 +8,7 @@ export * from './panel.ts';
 export * from './camera.ts';
 export * from './screen.ts';
 export * from './hit.ts';
+export * from './hover.ts';
 export * from './fog.ts';
 export * from './msgbar.ts';
 export * from './radar.ts';
