@@ -107,6 +107,24 @@ describe('замечание 55: кто под курсором и что вид
     expect(app.panelCtx()!.ui.hover?.man).toBe(own.index);
   }, 120_000);
 
+  it('идущий враг при выделенном своём: рамка на кадре — со сдвигом идущего, на нарисованном спрайте (e2e: враги с ИИ идут)', async () => {
+    const app = await enter();
+    const own = ownOf(app), foe = foeOf(app);
+    click(app, bodyOf(app, own)); app.tick(FRAME);
+    app.game!.runner.send({ type: 'manMove', tribe: 1, province: 25, men: [foe.index], x: foe.x - 6, y: foe.y }); // число: враг уходит влево
+    let f = foe;
+    for (let i = 0; i < 60; i++) { app.tick(FRAME); f = men(app).find(m => m.index === foe.index)!; if (manShift(f, combatPose(f)).x !== 0) break; } // число: предел кадров
+    expect(manShift(f, combatPose(f)).x).not.toBe(0);
+    move(app, bodyOf(app, f));
+    expect(app.hoverNow().man).toBe(f);
+    expect(app.provPointerOf(app.shell)).toBe('attack');
+    const r = rectOf(app, f), q = frameToRgba(app.render());
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, n = 0;
+    for (let y = 30; y < 576; y++) for (let x = 0; x < 640; x++) { const i = (y * 800 + x) * 4; if (q[i] === BLUE[0] && q[i + 1] === BLUE[1] && q[i + 2] === BLUE[2]) { n++; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } } // число: окно карты 640×546
+    expect({ x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }).toEqual(r); // рамка в кадре = hoverRect со сдвигом
+    expect(n).toBeGreaterThanOrEqual(60); // число: из 96 — часть под курсором
+  }, 120_000);
+
   it('постройка под курсором — блок постройки (PanelUi.hover.building), рамки нет', async () => {
     const app = await enter();
     const p = findBuilding(app);

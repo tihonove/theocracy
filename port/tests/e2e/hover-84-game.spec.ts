@@ -31,7 +31,7 @@ async function clickPic(page: Page, x: number, y: number) {
 
 type Seen = { fw: number; panel: boolean; man: { sx: number; sy: number; walking: boolean } | null; hover: { man: number | null; building: number | null };
   ui: { man: number | null; building: number | null } | null; pointer: string | null; blue: number; perim: number; rect: { x: number; y: number; w: number; h: number } | null;
-  panelTop: number[] };
+  box: { x: number; y: number; w: number; h: number } | null; panelTop: number[] };
 /** Что видно: место человека `idx` в кадре (ближний вид: центр клетки 32×20, окно карты с y = 30), кто под курсором, синие
  *  пиксели на периметре его рамки 20×30 (MAN_RECTS: x − 10, y − 26) и во всём окне карты, верх панели людей (0…0x89). */
 const see = (page: Page, idx: number): Promise<Seen> => page.evaluate(([home, idx, blue]) => {
@@ -53,13 +53,16 @@ const see = (page: Page, idx: number): Promise<Seen> => page.evaluate(([home, id
     if (x >= 0 && x < fw && y >= 30 && y < 576 && f.px[y * fw + x] === blue) perim++; // число: окно карты y 30…575
   }
   const winW = fw - (pr.panel ? 160 : 0); // число: панель 0xa0
-  let n = 0;
-  for (let y = 30; y < 576; y++) for (let x = 0; x < winW; x++) if (f.px[y * fw + x] === blue) n++; // число: окно карты
+  let n = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (let y = 30; y < 576; y++) for (let x = 0; x < winW; x++) if (f.px[y * fw + x] === blue) { // число: окно карты
+    n++; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+  }
+  const box = n ? { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } : null;
   const top: number[] = [];
   for (let y = 30; y < 30 + 0x89; y += 4) for (let x = winW; x < winW + 160; x += 4) top.push(f.px[y * fw + x]); // число: блок (0, 0, 0xa0×0x89) панели, шаг 4
   const h = t.hoverNow();
   return { fw, panel: pr.panel, man, hover: { man: h.man?.index ?? null, building: h.building?.index ?? null }, ui: t.panelCtx()?.ui.hover ?? null,
-    pointer: t.provPointerOf(t.shell), blue: n, perim, rect, panelTop: top };
+    pointer: t.provPointerOf(t.shell), blue: n, perim, rect, box, panelTop: top };
 }, [HOME, idx, BLUE565] as const);
 const differ = (a: number[], b: number[]) => a.reduce((s, v, i) => s + (v !== b[i] ? 1 : 0), 0);
 
@@ -113,12 +116,16 @@ async function loadState(page: Page, info: TestInfo, id: string, web: boolean) {
   await entered(page, HOME);
   await untilFrames(page, 6);
 }
-/** Рамка на человеке и блок: синих на периметре его рамки — почти весь периметр (часть может закрыть курсор), блок над панелью. */
+/** Рамка на человеке и блок: синие пиксели окна карты — рамка 20×30 (крайние) у человека, почти весь периметр (часть может
+ *  закрыть курсор); стоит — ровно на месте клетки (perim), идёт — со сдвигом идущего (до 32 пикс. от клетки, FUN_080997e0). */
 function expectOutlined(s: Seen, idx: number, empty: number[] | null, what: string) {
   expect(s.hover.man, `${what}: под курсором`).toBe(idx);
   expect(s.ui, `${what}: блок (PanelUi.hover)`).toEqual({ man: idx, building: null });
-  expect(s.perim, `${what}: рамка 20×30 на человеке`).toBeGreaterThanOrEqual(60); // число: из 96 периметра — часть под курсором
-  expect(s.blue - s.perim, `${what}: синего вне рамки нет`).toBeLessThanOrEqual(2); // число: запас — синий пиксель местности
+  expect(s.box, `${what}: синяя рамка в кадре`).not.toBeNull();
+  expect([s.box!.w, s.box!.h], `${what}: рамка 20×30 (${JSON.stringify(s.box)}, человек ${JSON.stringify(s.man)})`).toEqual([20, 30]); // число: MAN_RECTS
+  expect(s.blue, `${what}: периметр рамки`).toBeGreaterThanOrEqual(60); // число: из 96 периметра — часть под курсором
+  expect(Math.abs(s.box!.x - s.rect!.x) <= 32 && Math.abs(s.box!.y - s.rect!.y) <= 20, `${what}: рамка у человека`).toBe(true); // число: вектор шага ≤ (32, 20)
+  if (!s.man!.walking) expect(s.perim, `${what}: стоящий — рамка ровно на клетке`).toBe(s.blue);
   if (empty) expect(differ(s.panelTop, empty), `${what}: блок в панели`).toBeGreaterThan(100); // число: выборка шагом 4 — блок cVOManInfo
 }
 

@@ -125,11 +125,15 @@ describe('кадр широкой провинции против классик
 
 describe('регрессионные снимки широких кадров (хэши)', () => {
   // ближний / дальний / вид 2 × панель закрыта / середина выезда / открыта × W 1066 / 1422 — стоящая партия (заглушки модулей)
-  const EXPECT: Record<string, string> = { // число: хэши кадров (снимок 2026-12-03; PNG — work/53-wide-screen/w53-*.png)
-    'near-closed-1066': '208e5c97a1ab086c', 'near-slide-1066': 'bb8d5cb554f64608', 'near-open-1066': 'eaa52ed068eb7825',
+  // Этап 84 (замечание 55): near-slide / near-open обновлены — мышь сессии в (400, 300) стоит над храмом 25 (Bossbld 477): у
+  // оригинала при наведении на постройку в (0, 0) панели людей — шапка cVOBuildingInfo ✅ кадр A5 oracle55. Без наведения кадры
+  // этих хэшей = прежним (eaa52ed0…, cbe624d2…); отличие — только блок 0xa0×0x89 вверху панели, 18480 пикс., ровно столько же,
+  // сколько в кадре A5 эталона отличается от кадра без наведения (analysis.txt). Дальний вид: под (400, 300) постройки нет.
+  const EXPECT: Record<string, string> = { // число: хэши кадров (снимок 2026-12-03, near-slide/near-open — 2026-12-21; PNG — work/53-wide-screen/w53-*.png)
+    'near-closed-1066': '208e5c97a1ab086c', 'near-slide-1066': '79f9332ab53c184b', 'near-open-1066': '80a95a9981201168',
     'far-open-1066': 'b39e6c420af1fa9c', 'far-slide-1066': '76e66447766d65a3', 'far-closed-1066': 'd1bcfe9da405bd0e',
     'map-closed-1066': '12d42c566f66a740', 'map-open-1066': '12d42c566f66a740',
-    'near-closed-1422': '2b5253a827557ae0', 'near-slide-1422': 'b7e1ad94be728aa1', 'near-open-1422': 'cbe624d2f62b6273',
+    'near-closed-1422': '2b5253a827557ae0', 'near-slide-1422': '9b4b33529bccc5b9', 'near-open-1422': 'e36c618fd40c9307',
     'far-open-1422': '8f57648f7f5395c5', 'far-slide-1422': 'fd972abbd0b3c2b2', 'far-closed-1422': 'ae253132e8901e4c',
     'map-closed-1422': 'e1562d8403768d3d', 'map-open-1422': 'e1562d8403768d3d',
   };
