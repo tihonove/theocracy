@@ -928,6 +928,9 @@ export class AppSession {
     if (this.gameOver || this.credits || this.shell.windows?.battleStat) return null; // этап 30: цикл титров FUN_08145920 музыку не трогает
     if (w.info) return musicScreenOf(this.shell.screen, { window: w.info.text });
     if (w.modal) return null; // окно целей cVOMissionObjective / окно ещё грузится — свой цикл
+    // этап 86 (А): Province Info (из провинции, Realm, торговли) — свой цикл FUN_0807b7e0 без FUN_081a3a70 📖
+    const rp = this.shell.realmPanels;
+    if ((this.shell.screen === 'game' && this.shell.prov?.panels?.info) || (this.shell.screen === 'realm' && rp && (rp.info != null || rp.tradeInfo != null))) return null;
     const i = this.shell.province, g = this.game;
     if (this.shell.screen === 'game' && g && i !== null) {
       const p = g.state.save.game.realm.provinces.items[i];
@@ -988,10 +991,13 @@ export class AppSession {
       // кадр провинции ядра (люди) — в тот же такт кадр прокрутки оболочки (камера): одно решение, этап 18. Камера — ДО кадра
       // ядра: у оригинала прокрутка (FUN_081e76e0, сообщение 0x40) раньше фона и людей кадра — звук видит новую камеру в том же
       // кадре (этап 21: scroll-1 ✅ ev=cam). Кадр ядра будет, если он уже в провинции и пришло время (provinceFrameDue).
-      const due = sc.kind === 'province' && provinceFrameDue(sc.accUs, Math.max(0, Math.trunc(dtUs))).due;
+      // этап 86 (А): Province Info из провинции — модальный цикл FUN_0807b7e0 без cProvince::Do: кадров провинции нет (такт
+      // ядра — без времени: команды окна исполняются, кадр провинции не наступает), камера стоит; часы звука идут
+      const still = this.infoStill();
+      const due = !still && sc.kind === 'province' && provinceFrameDue(sc.accUs, Math.max(0, Math.trunc(dtUs))).due;
       // этап 52: веб-режим — камера каждый такт (кадр браузера), не в кадр провинции; классика — в shellProvinceFrame ниже
       const smooth = this.mode.smoothScroll;
-      if (smooth) this.shell = shellCameraFrame(this.shell, dtUs, this.hit());
+      if (smooth && !still) this.shell = shellCameraFrame(this.shell, dtUs, this.hit());
       const provFrame = (s: ShellState) => shellProvinceFrame(s, this.frames, this.hit(), smooth); // кадр провинции оболочки: в веб-режиме — без прокрутки
       // этап 39, 50: «труба» — в начале кадра (cProvince::Do: FUN_0817c030 — до людей); только в открытой провинции (выход в
       // очереди — нет: Escape обрывает цикл до Do)
@@ -1003,7 +1009,8 @@ export class AppSession {
         for (const act of sl.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
       }
       const work = this.workBefore(); // этап 24: назначения до кадра — предупреждения наместника (FUN_081d86d0)
-      const ev = this.stepGame(dtUs, from); // этап 75: в Realm — такты по границам суток; этап 68: сообщения — после каждого
+      const ev = this.stepGame(still ? 0 : dtUs, from); // этап 75: в Realm — такты по границам суток; этап 68: сообщения — после каждого
+      if (still) this.sound?.tick(dtUs); // этап 86: такт ядра без времени — микшер идёт по настоящему времени (каналы освобождаются)
       // этап 38, М1: повтор зажатой кнопки — кадр провинции (0x40); этап 50 (п. 12): после кадра ядра — его сообщение (команда
       // трубы) выбирает «кого» по состоянию после этого кадра (и после разобранной в его начале трубы), исполнится в следующем
       this.msgFrame(f0, from, work);
@@ -1026,6 +1033,12 @@ export class AppSession {
   gameOver: { code: number; layout: IntroLayout; scroll: ScrollState; pressed: string | null } | null = null;
 
   // ---------------------------------------------------------------- этап 24, кусок Б: полоса сообщений провинции
+  /** Этап 86 (А): открыт Province Info своей провинции (с окном Storage Limit поверх) — модальный цикл FUN_0807b7e0
+   *  (`do { BeginRefresh … EndRefresh } while (!выход)`) без cProvince::Do: провинция стоит (📖 _other/08070000-0807ffff.c,
+   *  ✅ эталон — stages/86-panel-tails/out/research-a.md). Из Realm окно и так запирает время (этап 14). */
+  infoStill(): boolean {
+    return !!this.shell.prov?.panels?.info && !this.shell.team && this.openProvince() !== null;
+  }
   /** Открытая провинция (экран провинции, ядро в ней) и её номер; иначе null. */
   private openProvince(): number | null {
     const g = this.game, i = this.shell.province, sc = g?.state.screen;

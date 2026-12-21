@@ -68,11 +68,26 @@ export const viewButtonSound = (viewId: number): UiSound => ({ kind: 'button', i
  *  - строй в панели человека — cVOFormationPanel FUN_080de8d0: j/b (4, 5) и переключатели 9…0xc (звук щелчка — только отклик
  *    людей parancs, сервер игры);
  *  - заклинания жреца — FUN_080d0060, 30 переключателей 0x9a…0xb7; предметы — cVOMagicItemButton (ctor: cVOAButton(…, 0, 0, 1, msg));
- *  - Governor в Province Info — FUN_0807b7e0 (0x802; в функции SetSoundSrv нет вовсе);
- *  - этап 85: портрет панели одного cVOManPicOb (ctor 0x80d6990) и Close окна Character Info (ctor cVOCharPanel 0x80c9a80) — без
+ *  - Governor в Province Info — FUN_0807b7e0 (0x802; в функции SetSoundSrv нет вовсе).
+ *  Этап 86, часть Б (разбор — stages/86-panel-tails/out/research-b.md; эталон b86-sound-1):
+ *  - Governor панели дворца — cVOBldPalace +0x530 (0xdf): SetSoundSrv в конструкторе и vslot6 — только Upgrade +0x620; звук
+ *    щелчка — governor.wav из Notify 0xdf (soundActions). Ceremony / Sacrifice пирамиды (+0x530 / +0x620) звук получают
+ *    (cVOBldPyramid::vslot6 — SetSoundSrv при подключении) — не здесь;
+ *  - Exit (0x800) и Limit (0x801) окна Province Info — FUN_0807b7e0, как Governor;
+ *  - верхняя полоса Realm: Settings (+0xa04, 0xb) и Diplomacy (+0x914, 10) — cRealmMenu 0x8190620 даёт SetSoundSrv только
+ *    exit / save / info / storage;
+ *  - окно Settings (cOptionsPanel FUN_08166950): флажки set-trap (+0x80, 5) и set-cd (+0x170, 6), радио сообщений (cVORadioB
+ *    cVOMessageSet, кнопки без сервера); Ok (+0x4e0) — со звуком;
+ *  - кнопка письма полосы Realm — cVOMsgBar::cVOLetterButton (ctor 0x818ed70; SetSoundSrv в cVOMsgBar нет);
+ *  - Transportation Panel (FUN_08196c70): pinfo (Tharm0 +0x80, 0x2bcc), «выбросить» (0x6f + i), цены, «есть», «туда/сюда»
+ *    (Tharm2) — сервер задан только Exit; ящики ▲/▼ — cVOValueBox (со звуком);
+ *  - окно построений TeamHandler (FUN_08180230): строи (4 кнопки cVORadioB) и шаблоны (6 × cVOADefButton) — сервер только у Exit.
+ *  Этап 85: портрет панели одного cVOManPicOb (ctor 0x80d6990) и Close окна Character Info (ctor cVOCharPanel 0x80c9a80) — без
  *    SetSoundSrv ✅ a-sound.log / b-sound.log эталона (за всё время окна — ни одного play, кроме button1 выбора). */
 const SILENT_BUTTONS: readonly RegExp[] = [/^men-(drop|caste)-\d+$/, /^bldsel-\d+$/, /^bld-men-out-\d+$/, /^bld-edu-\d+$/, /^bld-demolish$/,
-  /^prov-(form|sp)$/, /^form-(j|b|\d)$/, /^spell-\d+$/, /^item-\d+$/, /^info-governor$/, /^man-charinfo$/, /^charpanel-close$/];
+  /^prov-(form|sp)$/, /^form-(j|b|\d)$/, /^spell-\d+$/, /^item-\d+$/, /^info-(governor|ok|limit)$/,
+  /^bld-governor$/, /^(settings|diplomacy|letter)$/, /^set-(trap|cd|msg-\d+-\d+)$/,
+  /^trade-(pinfo2?|price[12]|eat[12]|dump-\d+|here-\d+|there-\d+)$/, /^th-(form|tpl)\d+$/, /^man-charinfo$/, /^charpanel-close$/];
 /** Есть ли у кнопки звук нажатия (cVOAButton с сервером звука). */
 export const buttonSounds = (id: string): boolean => !SILENT_BUTTONS.some(r => r.test(id));
 
