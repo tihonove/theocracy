@@ -431,9 +431,10 @@ def run():
 
 def manifest():
     lines = []
-    for p in sorted(WORK.rglob('*')):
-        if p.is_file() and '_sessions' not in p.parts:
-            lines.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  work/85-char-info/oracle/{p.relative_to(WORK)}')
+    for d in (WORK, WORK.parent / 'before'):   # кадры эталона и снимки «до» (src/before85.mjs)
+        for p in sorted(d.rglob('*')):
+            if p.is_file() and '_sessions' not in p.parts:
+                lines.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  work/85-char-info/{p.relative_to(WORK.parent)}')
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_text('\n'.join(lines) + '\n')
     log(f'{MANIFEST}: {len(lines)} файлов')
