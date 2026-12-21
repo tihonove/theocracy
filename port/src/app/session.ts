@@ -1019,13 +1019,13 @@ export class AppSession {
   gameOver: { code: number; layout: IntroLayout; scroll: ScrollState; pressed: string | null } | null = null;
 
   // ---------------------------------------------------------------- этап 24, кусок Б: полоса сообщений провинции
-  /** Открытая провинция (экран провинции, ядро в ней) и её номер; иначе null. */
   /** Этап 86 (А): открыт Province Info своей провинции (с окном Storage Limit поверх) — модальный цикл FUN_0807b7e0
    *  (`do { BeginRefresh … EndRefresh } while (!выход)`) без cProvince::Do: провинция стоит (📖 _other/08070000-0807ffff.c,
    *  ✅ эталон — stages/86-panel-tails/out/research-a.md). Из Realm окно и так запирает время (этап 14). */
   infoStill(): boolean {
     return !!this.shell.prov?.panels?.info && !this.shell.team && this.openProvince() !== null;
   }
+  /** Открытая провинция (экран провинции, ядро в ней) и её номер; иначе null. */
   private openProvince(): number | null {
     const g = this.game, i = this.shell.province, sc = g?.state.screen;
     return g && i !== null && this.shell.screen === 'game' && sc?.kind === 'province' && sc.province === i ? i : null;
