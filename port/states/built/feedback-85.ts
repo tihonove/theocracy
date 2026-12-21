@@ -46,7 +46,7 @@ const hero = (id: number, items: readonly (readonly [number, number])[], stats?:
   m.items = items.map(([type, flag]) => ({ type, flag, handle: 0 }));
   if (stats) { m.cur = [...stats]; m.max = [...stats]; }
 };
-const look = (a = '') => `Смотреть: view=charpanel&state=built/<id>&selmen=f8${a} (лаборатория, src/app/charpanel-lab.ts); игра: выделить его → щелчок по портрету / c.`;
+const look = (a = '') => `Смотреть: view=charpanel&state=built/<id>&panel=1&selmen=f8${a} (лаборатория, src/app/charpanel-lab.ts); игра: выделить его → щелчок по портрету / c.`;
 
 export const FB85_STATES: readonly BuiltState[] = [
   { id: 'fb85-commander', title: 'Character Info: командир 1612 новой партии (как A06 эталона)',
@@ -77,7 +77,7 @@ export const FB85_STATES: readonly BuiltState[] = [
       '(`hero 7 0 5 9`). Окно: портрет hero/hero7, «Koloth», mandesc_hero7, слоты — large/maso и large/shii копией ✅ K02. ' + look(),
     build: consoleOne(CASTES[0x21]!, hero(HERO7, [[MI_MDL, 1], [MI_SI, 1]], K02)) }, // число: каста 0x21 Swordsman_Hero (cHero vslot1)
   { id: 'fb85-hero7-spear', title: 'Character Info: герой 7 с копьём (не надето — мечнику-герою нельзя), как H2 эталона',
-    description: `heroId ${HERO7}, предмет ${MI_SPEAR} не надет (flag 0): слот 0 — large/spep полупрозрачно (Alfa), слот 1 — mi_default ✅ H2-win ` +
+    description: `heroId ${HERO7}, предмет ${MI_SPEAR} не надет (flag 0): слот 0 — large/spel полупрозрачно (Alfa), слот 1 — mi_default ✅ H2-win ` +
       '(числа — свои, у эталона — из b-save00). ' + look(), build: consoleOne(CASTES[0x21]!, hero(HERO7, [[MI_SPEAR, 0]])) }, // число: каста 0x21 Swordsman_Hero
   { id: 'fb85-hero7-half', title: 'Character Info: герой 7, маска надета, щит снят (слоты copy и Alfa)',
     description: `heroId ${HERO7}: предмет ${MI_MDL} надет, ${MI_SI} не надет — как K12 эталона (щит снят щелчком) 📖 (снять/надеть — часть 3 этапа). ` + look(),

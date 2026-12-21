@@ -12,8 +12,9 @@ import { decodePng } from '@loaders/node/pngread.ts';
 import { encodePng } from '@loaders/node/png.ts';
 import { menOf, type GameState, type Man } from '../src/core/index.ts';
 import { createFrame, frameToRgba, LOCALE_SDB } from '../src/view/index.ts';
-import { charPanel, charPanelFiles, CHARPANEL_BG, CHARPANEL_RECT, paintPanel, panelUiIdle, STUB_VALUES, type PanelCtx } from '../src/view/panels/index.ts';
+import { charPanel, charPanelFiles, CHARINFO_BUTTON, CHARPANEL_BG, CHARPANEL_RECT, paintPanel, paintSide, panelUiIdle, provincePanelFiles, sidePanels, STUB_VALUES, type PanelCtx } from '../src/view/panels/index.ts';
 import { loadSave, provRes } from './lib/province-frames.ts';
+import { POINTER_FILE, pointerFiles } from '../src/app/panels/cursors.ts';
 import { buildCatalog, type StateSource } from '../src/lab/catalog.ts';
 import { readOracleDescs, workFileStatus } from '../src/lab/node/work-plugin.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
@@ -79,6 +80,32 @@ describe.skipIf(!has)('окно Character Info против кадров эта�
     expect([m.heroId, m.items.map(i => [i.type, i.flag])]).toEqual([7, [[27, 0]]]); // число: heroId 7, предмет 27 не надет
     const r = await windowDiff(s, HERO_B, name);
     expect(r.bad, `${name}: не совпало ${r.bad} из ${r.total}; первые: ${r.first.join(' ')}`).toBe(0);
+  }, 120_000);
+  // Портрет панели одного: A02 (не нажат — bg/0.raw), A04 (нажат левой — bg/0b.raw, окна ещё нет) — прямоугольник портрета (655, 210)
+  // 44×60 до пикселя, кроме курсора (A04: курсор над портретом в (676, 240) — рамка спрайта move.spn в этой точке не сравнивается)
+  for (const [name, down] of [['A02-sel-commander', false], ['A04-pic-down', true]] as const) it(`${name}: портрет ${down ? 'нажат' : 'не нажат'}`, async () => {
+    const s = loadSave('85-char-info/oracle/saves/a-save00.tsg');
+    const { res, params } = await provRes();
+    const c: PanelCtx = { state: s, province: HOME, tribe: 0, res, values: STUB_VALUES, params, ui: { ...panelUiIdle(), selectedMen: [1612], down: down ? CHARINFO_BUTTON : null } }; // число: Comm1 1612
+    await res.load([...provincePanelFiles(c), LOCALE_SDB]);
+    const f = createFrame();
+    paintSide(f, c, { open: true, child: 'men' }, sidePanels(params));
+    const q = frameToRgba(f), r = ref(name), P = { x: 655, y: 210, w: 44, h: 60 }; // число: портрет (0x280 + 0xf, 0x1e + 0x89 + 0x2b), размер bg
+    await res.load(pointerFiles());
+    const CUR = { x: Infinity, y: Infinity, w: 0, h: 0 }, at0 = { x: 676, y: 240 }; // число: курсор кадров A03/A04
+    let x1 = -Infinity, y1 = -Infinity;
+    for (const fr of res.sprite(POINTER_FILE.move).sprite.frames) if (fr.width) { CUR.x = Math.min(CUR.x, at0.x + fr.x); CUR.y = Math.min(CUR.y, at0.y + fr.y); x1 = Math.max(x1, at0.x + fr.x + fr.width); y1 = Math.max(y1, at0.y + fr.y + fr.height); }
+    CUR.w = x1 - CUR.x; CUR.h = y1 - CUR.y;
+    let bad = 0, total = 0;
+    const at: string[] = [];
+    for (let y = P.y; y < P.y + P.h; y++) for (let x = P.x; x < P.x + P.w; x++) {
+      if (down && x >= CUR.x && y >= CUR.y && x < CUR.x + CUR.w && y < CUR.y + CUR.h) continue;
+      total++;
+      const i = (y * 800 + x) * 4; // число: ширина кадра
+      if (q[i] !== r.rgba[i] || q[i + 1] !== r.rgba[i + 1] || q[i + 2] !== r.rgba[i + 2]) { bad++; at.push(`${x},${y}: порт ${q[i]},${q[i + 1]},${q[i + 2]} эталон ${r.rgba[i]},${r.rgba[i + 1]},${r.rgba[i + 2]}`); }
+    }
+    expect(total).toBeGreaterThan(1500);
+    expect(bad, `${name}: не совпало ${bad} из ${total}: ${at.slice(0, 4).join('; ')}`).toBe(0);
   }, 120_000);
   // K: сеанс C без сохранения — состояние собрано кодом (built/fb85-hero7-items: герой 7, предметы 5 и 9 надеты, числа maninfo)
   for (const name of ['K02-hero7-win', 'K06-item1-leave2', 'K10-item0-on-park']) it(`${name}: герой 7 с предметами 5 и 9 (built/fb85-hero7-items)`, async () => {

@@ -4,10 +4,10 @@
 // Адрес: как у вида провинции (prov, v, x, y, panel, selmen) + man=N — чьё окно (по умолчанию — единственный выделенный);
 // win=0 — окна нет (видна панель одного с портретом); down=1 — портрет нажат (фон bg/<племя>b.raw, окна ещё нет);
 // fw=W — широкий кадр веб-режима (этап 53: окна поверх провинции — по центру).
-//   view=charpanel&state=built/fb85-commander&selmen=f8            — командир 1612 (✅ кадр A06 эталона)
-//   view=charpanel&state=built/fb85-slave&selmen=f8                — раб: только Hit Points (✅ C1)
-//   view=charpanel&state=built/fb85-hero7-items&selmen=f8          — герой 7 с предметами 5 и 9 (✅ K02)
-//   view=charpanel&state=built/fb85-commander&selmen=f8&fw=1280    — веб-режим: окно по центру широкого кадра
+//   view=charpanel&state=built/fb85-commander&panel=1&selmen=f8          — командир 1612 (✅ кадр A06 эталона)
+//   view=charpanel&state=built/fb85-slave&panel=1&selmen=f8              — раб: только Hit Points (✅ C1)
+//   view=charpanel&state=built/fb85-hero7-items&panel=1&selmen=f8        — герой 7 с предметами 5 и 9 (✅ K02)
+//   view=charpanel&state=built/fb85-commander&panel=1&selmen=f8&fw=1280    — веб-режим: окно по центру широкого кадра
 import type { GameState } from '../core/index.ts';
 import type { FileSource, Frame } from '../view/index.ts';
 import { createFrame, LOCALE_SDB } from '../view/index.ts';
