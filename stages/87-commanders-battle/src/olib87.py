@@ -261,7 +261,7 @@ class Session:
             s = self.outf.read_text()
             if 'SESSION ' in s:
                 break
-            if self.proc.poll() is not None or time.time() - t0 > 3600:
+            if self.proc.poll() is not None or time.time() - t0 > 11000:
                 raise RuntimeError(f'сеанс не открылся: {s[-2000:]}')
             time.sleep(1)
         self.pos = 0

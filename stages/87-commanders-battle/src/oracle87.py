@@ -138,7 +138,7 @@ def ev(meta, s, tag, **kw):
     log(f'   {tag} @ {meta["events"][-1]["frame"]} {kw if kw else ""}')
 
 
-def cam(s, cx, cy, meta, sx=320, sy=300):
+def cam(s, cx, cy, sx=320, sy=300, meta=None):
     """Камера (подмостки): клетка (cx, cy) — в точке экрана (sx, sy)."""
     P = s.mem.u32(CURPROV_ADDR)
     vx, vy = cx * 32 + 16 - sx, cy * 10 + 30 - sy
@@ -189,13 +189,13 @@ def spawn_many(s, meta, items, view=None):
     pts = []
     for it in items:
         if len(it) > 2:
-            cam(s, *it[2], meta)
+            cam(s, *it[2], meta=meta)
         x, y = screen_of(m, *it[1])
         if 10 <= x < 470 and 40 <= y < 390 or not (0 <= x < 640 and 30 <= y < 600):
             raise RuntimeError(f'точка {x},{y} под окном консоли или вне окна карты')
         pts.append((x, y, it[2] if len(it) > 2 else None))
     if items and len(items[0]) > 2:
-        cam(s, *items[0][2], meta)
+        cam(s, *items[0][2], meta=meta)
     for _ in range(3):
         s.mark()
         s.live(f'move {pts[0][0]} {pts[0][1]}', 'sleep 0.3', 'console')
@@ -206,7 +206,7 @@ def spawn_many(s, meta, items, view=None):
     out = []
     for (cmd, cell, *rest), (x, y, cm) in zip(items, pts):
         if cm:
-            cam(s, *cm, meta)
+            cam(s, *cm, meta=meta)
         known = set(men_now(m, P))
         f0 = m.frame()
         s.mark()
@@ -228,7 +228,7 @@ def spawn_many(s, meta, items, view=None):
     else:
         raise RuntimeError('консоль не закрылась (Alt+C)')
     if view:
-        cam(s, *view, meta)
+        cam(s, *view, meta=meta)
     s.live('sleep 0.2')
     return out
 
@@ -304,7 +304,7 @@ def after(s, meta, T, n=300, limit=90):
 
 def scene_kill(s, meta):
     """(а) цель гибнет от отряда: 2 вражеских мечника в 9 клетках (сразу видят отряд); приказ «атаковать» одного (заход 1)."""
-    cam(s, 119, 240, meta, sx=160, sy=420)
+    cam(s, 119, 240, sx=160, sy=420, meta=meta)
     select_one(s, meta, COMM)
     foe = spawn(s, meta, 'man swordsman 1 2', (131, 240))
     attack(s, meta, COMM, foe[0])
@@ -313,7 +313,7 @@ def scene_kill(s, meta):
 
 def scene_far(s, meta):
     """(а') цель гибнет от отряда, приказ до сшибки: 3 вражеских мечника в 15 клетках; приказ «атаковать» одного."""
-    cam(s, *VIEW, meta)
+    cam(s, *VIEW, meta=meta)
     select_one(s, meta, COMM)
     foe = spawn(s, meta, 'man swordsman 1 3', (C[0] + 15, C[1] + 4))
     attack(s, meta, COMM, foe[0])
@@ -323,11 +323,11 @@ def scene_far(s, meta):
 def scene_other(s, meta):
     """(б) цель убивает другой: далеко (≈ 30 клеток) — враг-«тревога» (держит hostilesPresent: бой идёт); у цели — свои мечники
     вне отряда; приказ 280 «атаковать» цель — цель гибнет от чужих рук, 280 — охрана (📖 cMan::Process mode 4 → Man_GoToWork)."""
-    cam(s, *VIEW, meta)
+    cam(s, *VIEW, meta=meta)
     select_one(s, meta, COMM)
     far, own, foe = spawn_many(s, meta, [
         ('man swordsman 1 1', (C[0] + 30, C[1] + 8), (C[0] + 30, C[1] + 8, 560, 500)),
-        ('man swordsman 0 4', (C[0] + 16, C[1] + 4), VIEW),
+        ('man swordsman 0 3', (C[0] + 15, C[1] + 4), VIEW),
         ('man swordsman 1 1', (C[0] + 13, C[1] + 4), VIEW),
     ], view=VIEW)
     meta['roles'] = {'alarm': far, 'killers': own, 'target': foe}
@@ -340,7 +340,7 @@ def scene_other(s, meta):
 def scene_leave(s, meta):
     """(в) цель уходит: свои мечники-«приманка» вне отряда в 17 клетках, цель — между (в 11 клетках от 280, в 6 от приманки):
     по приказу 280 «атаковать» цель идёт к приманке, прочь от отряда; отряд догоняет."""
-    cam(s, *VIEW, meta)
+    cam(s, *VIEW, meta=meta)
     select_one(s, meta, COMM)
     bait, foe = spawn_many(s, meta, [
         ('man swordsman 0 2', (C[0] + 17, C[1] + 8), VIEW),
@@ -391,6 +391,77 @@ def run(name, fn=None):
     meta.pop('_t0', None)
     (D / 'meta.json').write_text(json.dumps(meta, indent=1, ensure_ascii=False, default=str))
     analyse(D)
+
+
+HUMAN_SAVE = MAIN / 'work/human-saves/save07.tsg'
+TOWN35 = (647, 372 + 23)          # oracle77.py этапа 77: крест города 35 на карте Realm + 23
+
+
+def probe_enemies(s, meta, P, tag, own_cells, limit=12):
+    """Курсор на врагов (камера — на каждого, подмостки) — +0x40e44 по 12 точкам вокруг центра клетки; hideTime/revealTime/лес."""
+    m = s.mem
+    foes = []
+    for i, p in enumerate(m.man_ptrs(0x10000)):
+        if not p:
+            continue
+        try:
+            d = m.man(p, {'x', 'y', 'hp', 'tribe', 'prov', 'building', 'doing'})
+        except OSError:
+            continue
+        if d['prov'] != P or d['building'] or d['tribe'] in (0, 9) or d['hp'] <= 0 or d['doing'] in (2, 10):
+            continue
+        near = min(((d['x'] - x) ** 2 + ((d['y'] - y) / 2) ** 2) ** 0.5 for x, y in own_cells)
+        foes.append((near, i, d))
+    foes.sort()
+    pick = foes[:limit // 2] + foes[-(limit // 2):] if len(foes) > limit else foes
+    res = []
+    for near, i, d in pick:
+        cam(s, d['x'], d['y'], meta=meta)
+        hit = None
+        for dx, dy in [(0, -12), (0, -8), (0, -16), (-4, -12), (4, -12), (0, -4), (0, -20), (-8, -10), (8, -10), (0, 0), (0, -24), (0, -6)]:
+            d2 = m.man(m.u32(MANS_ADDR + 4 * i), {'x', 'y'})
+            x, y = screen_of(m, d2['x'], d2['y'])
+            s.live(f'move {x + dx} {y + dy}', 'sleep 0.12')
+            if hover(m, P) == i:
+                hit = [dx, dy]
+                break
+        r = {'id': i, 'cell': [d['x'], d['y']], 'nearOwn': round(near, 1), 'hide': L.hide(m, i), 'hit': hit, 'frame': m.frame()}
+        res.append(r)
+        log('   ', tag, r)
+    meta.setdefault('probes', {})[tag] = res
+
+
+def why77():
+    """Этап 77, atk/boxatk: правый щелчок по врагу давал «идти». Проба: save07 → 35 (как oracle77), курсор на врагов, ближних и
+    дальних к войску игрока, — берёт ли игра их под курсор (+0x40e44) и их невидимость. Приказов нет."""
+    D = WORK / 'why77'
+    shutil.rmtree(D, ignore_errors=True)
+    (D / 'in').mkdir(parents=True)
+    put(HUMAN_SAVE, D / 'in' / 'save00.tsg')
+    s = Session('s87-why77', scen=('menu',), saves=D / 'in', idle=900)
+    meta = dict(id='why77', events=[], pokes=[], spawns=[], _t0=time.time())
+    try:
+        m = s.mem
+        s.load(0)
+        s.mark()
+        s.live(f'move {TOWN35[0]} {TOWN35[1]}', 'sleep 0.3', f'rclick {TOWN35[0]} {TOWN35[1]}')
+        if not s.live('wait_log "Shell Changed to Province Shell" 30'):
+            raise RuntimeError('не вошли в 35')
+        P = m.u32(CURPROV_ADDR)
+        for tag, fmin in (('f140', 140), ('f1900', 1900)):
+            while m.frame() < fmin:
+                stop_check()
+                time.sleep(0.3)
+            own = [(d['x'], d['y']) for d in men_now(m, P).values() if d['tribe'] == 0 and not d['building'] and d['hp'] > 0]
+            probe_enemies(s, meta, P, tag, own)
+        meta['ok'] = True
+    except Exception as e:  # noqa
+        meta['ok'], meta['error'] = False, repr(e)
+        log('ОШИБКА', repr(e))
+    finally:
+        s.quit()
+    meta.pop('_t0', None)
+    (D / 'meta.json').write_text(json.dumps(meta, indent=1, ensure_ascii=False, default=str))
 
 
 def explore():
@@ -522,6 +593,8 @@ if __name__ == '__main__':
             run(n)
     elif task == 'explore':
         explore()
+    elif task == 'why77':
+        why77()
     elif task == 'analyse':
         for d in sys.argv[2:]:
             analyse(d)

@@ -53,7 +53,7 @@ export async function runScene(sc: Scene, onFrame: (st: Step) => void | boolean,
   for (;;) {
     const f = portFrameNo(p.s);
     for (const sp of sc.spawns) if (sp.frame === f) spawnConsole(p, { ...sc.b, spawn: sp });
-    if (onFrame({ f, p }) === false || f >= last) break;
+    if (f < 0 || onFrame({ f, p }) === false || f >= last) break; // f < 0 — вышли из провинции
     const cmds = sc.orders.filter(o => o.frame === f + 1).flatMap(attackCmds);
     p.events.push(...stepInPlace(p.s, { dtUs: PROVINCE_FRAME_US, commands: cmds }, p.mods, selapParams(), p.world));
   }
