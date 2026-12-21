@@ -63,6 +63,10 @@ export interface PanelUi {
   trash?: readonly number[];
   /** Province Info: прокрутка списков построек и людей (этап 78, замечание 49; province/info.ts InfoScroll). Нет — вверху. */
   infoScroll?: readonly [{ readonly value: number; readonly thumb: number }, { readonly value: number; readonly thumb: number }];
+  /** Этап 85: открыто окно Character Info человека `man` — кнопки его предметов в панели одного рисуются по флагам «надет» на
+   *  открытии (cVOMagicItemPanel::vslot2 0x80d2a20 обновляет их на событии 0x40, под модальным окном его получает только окно)
+   *  ✅ K09, K13. Нет — по состоянию. */
+  itemFlags?: { man: number; flags: readonly number[] };
 }
 
 export const panelUiIdle = (): PanelUi => ({ selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 });

@@ -34,7 +34,7 @@ import { paintModePointer, paintRealmPanels, realmInfoWheel, realmPanelCtx, real
 import { infoBarFrame, infoBarOpen, infoHelpAt } from './info-help.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf, realmPulseRgb } from '../view/index.ts';
-import { emulateOff, hostilesPresent, paintWindows, windowCtx, windowsOpen, windowStack } from './panels/windows.ts';
+import { emulateOff, frozenItems, hostilesPresent, paintWindows, windowCtx, windowsOpen, windowStack } from './panels/windows.ts';
 import { editRowOf, paintEditRow, paintSelectBox } from '../view/panels/windows/index.ts';
 import { paintProvincePointer, pointerFiles, provincePointerOf, type ProvPointer } from './panels/cursors.ts';
 import { selRect } from './province-input.ts';
@@ -460,7 +460,7 @@ export class AppSession {
     const tribe = g.scenarioId === 0 ? PROPHECY_TRIBE : g.playerTribe;
     const pn = c.panels ?? panelsIdle(c.panel);
     return { state: this.game.state, province: i, tribe, res: this.res, values: this.values(), params: this.params,
-      ui: { ...panelUi(pn, this.shownProv(c), pressedOf(this.shell.buttons)), hover: hoverUi(this.hoverNow()) } }; // этап 84: блок под курсором
+      ui: { ...panelUi(pn, this.shownProv(c), pressedOf(this.shell.buttons)), hover: hoverUi(this.hoverNow()), ...frozenItems(this.shell.windows?.charPanel) } }; // этап 84: блок под курсором
   }
 
   /** Этап 85: контекст окна Character Info (партия открытой провинции) и догрузка его файлов (большой портрет, картинки слотов —

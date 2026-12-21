@@ -155,13 +155,15 @@ export const MI_KEYS: readonly string[] = ['DEFAULT', 'ML', 'MH', 'MD', 'ME', 'M
 export const itemNameKey = (type: number): string => MI_KEYS[type] ?? MI_KEYS[0]!;
 export const itemImg = (type: number, down = false): string => MI_SMALL[type] ? `data/mitem/small/${MI_SMALL[type]}${down ? 'b' : ''}.raw` : `data/mitem/mi_none${down ? 'b' : ''}.raw`;
 
-export function itemElements(m: Man): Element[] {
+/** Кнопки предметов панели одного. `flags` — «надет» по слотам вместо состояния (этап 85: под окном Character Info кнопки не
+ *  обновляются — PanelUi.itemFlags). */
+export function itemElements(m: Man, flags?: readonly number[]): Element[] {
   const out: Element[] = [];
   (m.items ?? []).slice(0, 2).forEach((it, k) => { // число: два слота (Man+0xd0 / +0xd8)
     const x = ITEMS_AT.x + ITEM_FRAME_X[k]!, y = ITEMS_AT.y;
     out.push({ kind: 'image', x, y, img: MIBOR, mode: 'copy' });
     out.push({ kind: 'button', id: `item-${k}`, x: x + ITEM_BTN, y: y + ITEM_BTN, img: itemImg(it.type), pressedImg: itemImg(it.type, true), msg: ITEM_MSG + k,
-      mode: it.flag ? 'copy' : 'alfa', command: c => ({ type: 'dropItem', tribe: c.tribe, province: c.province, man: m.index, slot: k }),
+      mode: (flags?.[k] ?? it.flag) ? 'copy' : 'alfa', command: c => ({ type: 'dropItem', tribe: c.tribe, province: c.province, man: m.index, slot: k }),
       help: c => c.res.str(itemNameKey(it.type)) }); // этап 31, кусок А: vslot2 0x80d2a20 — +0x50 кнопки = имя предмета (item+0xc)
   });
   return out;

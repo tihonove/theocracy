@@ -6,6 +6,8 @@ exports[`вид charpanel и состояния этапа 85 (замечани�
 
 exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-commander fw=1280: веб-режим: широкий кадр 1280, окно по центру 1`] = `"1280×600 4805ec15a5a713728181b1e26c3c3200feb3c339fa0a3e5c112b1f33f7efccbd"`;
 
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-commander hover=0: пустой слот — описание человека (Notify: itemCount = 0) 1`] = `"800×600 bf9ee97c82e4e2b4b0908d645b02f20d1d63adb4f5c5281b4815d1b8c0a449c5"`;
+
 exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-commander win=0: окна нет — панель одного с портретом 1`] = `"800×600 ea419ac411a0445db62607d8159a54a7bc0e62dac373bcb79625e9d427024304"`;
 
 exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-farmer : крестьянин — C2 1`] = `"800×600 2fed9d02bd70b8de86e0fd7b5ba4a0b07df8e93081a4bc38782e3478ccad038d"`;
@@ -14,13 +16,25 @@ exports[`вид charpanel и состояния этапа 85 (замечани�
 
 exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero-noid : герой без heroId 1`] = `"800×600 30bbae72e167372632fc848158b64066b2f0ab3e7003bf6417129de48b8a9748"`;
 
-exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-half : маска надета, щит снят 1`] = `"800×600 4f616cd06e98f75a7691f133f55ad16fd409f1f70eab0c9eb60ac7ca7952617a"`;
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero2-masks : герой 2, две маски — K15 1`] = `"800×600 1e5aa5b0b5d523030fbd8146bfacb6721116f7c0cdd562f89d541e9f45580331"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero2-masks hover=1: навели на вторую маску — K16 1`] = `"800×600 55c132c668b55b9fb59b0c80ed46c50d5c45f178a97adac3c055c3a822059d57"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-half : маска надета, щит снят 1`] = `"800×600 aa04811ff6227668f61fe4e638ac01d6ab8e1306d4b55b23691d2f6ad9252468"`;
 
 exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-items : герой 7 с предметами — K02 1`] = `"800×600 fa33a3b0f17048f21e02b00fc28b86db647016ce4344b7e41801a5f2a82f94ae"`;
 
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-items fw=1280&hover=0: веб-режим 1280: навели на маску 1`] = `"1280×600 042d6ce746a5ea535b13d1db5278004e1b2ed08183e5fe6b9ef3a10cf291689c"`;
+
 exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-items fw=1440: веб-режим 1440: окно героя по центру 1`] = `"1440×600 3991b351b4625fa9c8911136b8577756f7e452fc316abcd28341216cc3e22436"`;
 
-exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-spear : герой 7 с копьём — H2 1`] = `"800×600 cffd27115da53564c58c3c952e381a2b02f41365787fada5b707a202f1888122"`;
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-items hover=0: навели на маску — K03 1`] = `"800×600 2ed955896e049b61177dec8bdc3060fa92ea05410495138a13f63b67824894fa"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-items hover=1: навели на щит — K05 1`] = `"800×600 9c0c5027d4c2fbeab14a76ddd805f73350b6b59c3b1887e4ac3f76cd189f1791"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-maskoff : маска снята — K07/K09 (Defense 56) 1`] = `"800×600 c1f7bce072ff8b26d1cdbf3f01b68c49af36987404be38486a7e467d2f2ffd21"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-spear : герой 7 с копьём — H2 1`] = `"800×600 9a2a24345853f6c5576ef52c9675283b5bd1cabe36559b79a65b6dac86d1a70e"`;
 
 exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-highpriest : верховный жрец звёзд 1`] = `"800×600 645070910d3e8c2c6de6842b16ecb4730aa7fa3f7288885c95d96a12c3070b32"`;
 
