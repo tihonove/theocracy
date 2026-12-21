@@ -107,8 +107,9 @@ export function formationAttack(c: MoveCtx, leader: Man): boolean {
     const pure = (m: Man) => isMelee(m) && !isShooter(m);
     const d2 = (ax: number, ay: number, b: Man) => (ax - b.x) ** 2 + (((ay - b.y) ** 2) >> 2); // число: dx² + dy²/4
     // FUN_080b0880, ч. 1: враг рядом с нашим не-ближним (стрелком) — ближайший свободный чистый ближний (по клетке), если
-    // на этого врага ещё нет чистого ближнего
-    for (const e of enemies) for (let d = 0; d < DIRS; d++) {
+    // на этого врага ещё нет чистого ближнего (есть — следующий враг, 0x80b0b5b → 0x80b0e95). Свободного не нашлось — часть 1
+    // кончается для всех оставшихся врагов: 0x80b0dd5 «best < 0» → 0x80b0eae, начало ч. 2 (не 0x80b0e95 — следующий враг)
+    part1: for (const e of enemies) for (let d = 0; d < DIRS; d++) {
       const n = step(e.man.x, e.man.y, d), w = manAt(c.g, n.x, n.y);
       if (!w || c.leaderOf(w) !== leader || isMelee(w)) continue;
       if (!infs.some(m => pure(m) && tgt.get(m) === e.man)) {
@@ -118,7 +119,8 @@ export function formationAttack(c: MoveCtx, leader: Man): boolean {
           const k = d2(m.x, m.y, e.man);
           if (!best || k < bm) { best = m; bm = k; }
         }
-        if (best) give(best, e);
+        if (!best) break part1; // 0x80b0dd9
+        give(best, e);
       }
       break;
     }
