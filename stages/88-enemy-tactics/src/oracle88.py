@@ -80,7 +80,7 @@ class Tracer:
         if not P:
             return None
         men, p2i, req, live = {}, {}, {}, [0, 0]
-        raw = [(i, p, self.m.read(p, 0x210)) for i, p in enumerate(self.m.man_ptrs(8192)) if p]
+        raw = [(i, p, self.m.read(p, 0x210)) for i, p in enumerate(self.m.man_ptrs(20000)) if p]
         raw = [(i, p, b) for i, p, b in raw if struct.unpack_from('<I', b, 0xc4)[0] == P]
         for i, p, b in raw:
             p2i[p] = i
@@ -176,7 +176,7 @@ def give_order(s, tr, target, meta):
     """Честный ввод: рамка вокруг своих → набор выделения → камера на цель → правый щелчок → первый кадр, где у выделенного mode 0."""
     m = s.mem
     P = m.u32(CURPROV_ADDR)
-    own = [d for d in (m.man(p, {'x', 'y', 'tribe', 'hp', 'prov', 'building'}) for p in m.man_ptrs(8192) if p)
+    own = [d for d in (m.man(p, {'x', 'y', 'tribe', 'hp', 'prov', 'building'}) for p in m.man_ptrs(20000) if p)
            if d['prov'] == P and d['tribe'] == 0 and d['hp'] > 0 and d['x'] >= 0 and not d['building']]
     xs, ys = sorted(d['x'] for d in own), sorted(d['y'] for d in own)
     cam(s, (xs[0] + xs[-1]) // 2, (ys[0] + ys[-1]) // 2, meta)
@@ -242,9 +242,14 @@ def run(name):
         if 'order' in sc:
             give_order(s, tr, sc['order'], meta)
         s.live('move 700 590')
-        t0, over = time.time(), None
+        t0, over, still = time.time(), None, (0, time.time())
         while s.mem.frame() < sc['frames'] and time.time() - t0 < 900:
             time.sleep(1)
+            if s.mem.frame() != still[0]:
+                still = (s.mem.frame(), time.time())
+            elif time.time() - still[1] > 12:   # окно итогов: счётчик кадров стоит
+                meta['frozen'] = True
+                break
             if STOP.exists():
                 meta['stopped'] = True
                 break
