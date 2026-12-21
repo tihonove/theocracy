@@ -66,7 +66,9 @@ def win():
             base = {i: (m['tribe'], m['caste']) for i, m in st.items()}
             continue
         for i, m in st.items():
-            if i in out or i not in base or base[i][0] == m['tribe']:
+            # do 10: призрак — у Man_CloneAsCaste номера меняются местами (manByIndex), а трасса до пересканирования (раз в 25
+            # снимков) читает старый объект по старому указателю; берём первую строку перешедшего **живого** объекта
+            if i in out or i not in base or base[i][0] == m['tribe'] or m['do'] == 10:
                 continue
             out[i] = {'f': f, 'man': i, 'from': list(base[i]), 'tribe': m['tribe'], 'caste': m['caste'], 'x': m['x'], 'y': m['y'],
                       'bld': m['bld'], 'e8': m['e8'], 'hide': m['hide'], 'reveal': m['reveal'], 'cell': m['cell'], 'hp': m['hp'], 'do': m['do']}

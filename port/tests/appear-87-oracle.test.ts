@@ -5,7 +5,9 @@
 //         FUN_081b4140 их выставляет, LeaveBuilding vslot36 → Appear. ✅ У эталона в кадре выхода +0xe8 = (клетка выхода — лес) и
 //         hideTime 1 в лесу у всех 31 выходов; во всей записи у людей на карте +0xe8 = клетке (0 нарушений). Порт до этапа 87
 //         оставлял признак от клетки входа в хижину (лес): у 6 вышедших на траву — 1, у вышедших в лес hideTime 0.
-//   win — сцена enter-19-win этапа 12 (arrived.tsg → вход в 19 → консоль `win` = Province_TransferTribe(19, t, игрок, 1)).
+//   win — сцена enter-19-win этапа 12 (arrived.tsg → вход в 19 → консоль `win` = Province_TransferTribe(19, t, игрок, 1)): 134
+//         перешедших (vslot45 + понижение Man_CloneAsCaste); ✅ у эталона 44 клона, стоящих в лесу, сразу +0xe8 1 и hideTime 1,
+//         90 на траве — 0. Порт до этапа 87: у 44 клонов «в лесу» 0 (resetLive), теперь 134 из 134 = эталону.
 // Ввод hut — как tests/feedback-50-hutwait.test.ts (направления до приказа — из записи этапа 50, приказ — командой).
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
@@ -120,6 +122,6 @@ describe.skipIf(!winRec)('этап 87 (Б): смена племени — vslot4
       if (m.x === r.x && m.y === r.y) { same++; expect([m.index, liveOf(m).rt.inForest]).toEqual([m.index, r.e8]); }
     }
     process.stderr.write(`\nwin: перешедших на карте у эталона ${winRec!.changed.filter(onMapRec).length}, в той же клетке у порта ${same}\n`);
-    expect(same).toBeGreaterThan(0);
+    expect(same).toBe(winRec!.changed.filter(onMapRec).length); // ✅ 134 из 134: те же клетки, «в лесу» = эталону (44 клона в лесу — 1)
   }, 300_000);
 });
