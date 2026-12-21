@@ -236,7 +236,12 @@ def run(name):
         tr = Tracer(s.mem, D / 'trace.jsonl.gz')
         s.mark()
         s.live(f'move {town[0]} {town[1]}', 'sleep 0.3', f'rclick {town[0]} {town[1]}')
-        if not s.live('wait_log "Shell Changed to Province Shell" 40'):
+        ok = s.live('wait_log "Shell Changed to Province Shell" 25')
+        if not ok:      # окно миссии перед входом (5, 26, 2): Ok
+            s.live('move 464 537', 'sleep 0.3', 'click 464 537')
+            meta['missionWindow'] = True
+            ok = s.live('wait_log "Shell Changed to Province Shell" 25')
+        if not ok:
             s.shot('noenter')
             raise RuntimeError('не вошли в провинцию')
         if 'order' in sc:

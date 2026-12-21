@@ -25,7 +25,7 @@ import { C_JAGUAR, jaguarFollow } from './jaguar.ts';
 import { CMD } from './orders.ts';
 import { mayStay } from './stay.ts';
 import { isFighter } from './formulas.ts';
-import { isAlive, type CombatEnv, type Fighter } from './fighter.ts';
+import { isAlive, recalc, type CombatEnv, type Fighter } from './fighter.ts';
 import { frameTick, hideTick, tireStep } from './formulas.ts';
 import { chPriestTimer, heroRegen, isHero, regenTick, shadowRegen } from './heroes.ts';
 import { gridFor, menOfFrame, onMap, removeFromGrid, type MenGrid } from './grid.ts';
@@ -483,6 +483,9 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
   if (!g) { ctx.economyMen?.(s, province); return; } // без карты боя нет — люди экономики как есть
   const c = moveCtx(s, province, g, ctx, hooks);
   const frame = s.screen.kind === 'province' ? s.screen.frames : 0;
+  // Man_PlaceOnMap 0x8095860 при входе: живому — Man_RecalcStats: в сохранении максимумы могут отставать от опыта (опыт в Realm их
+  // не пересчитывает) ✅ h35 @4: №8994 с опытом 106 — HP 184, а не 180 (этап 88)
+  if (frame === 1) for (const { man } of menOfFrame(c.p)) if (isAlive(man)) recalc(fighterFor(c, man), c.env);
   if (frame === 1) for (const { man } of menOfFrame(c.p)) if (man.patrol[0] && onMap(man)) patrolPlace(c, man); // Man_PlaceOnMap, ветка патруля (K34) ❓ момент: у оригинала — в vslot1 до первого кадра
   const vm = frame + (provLive(c.p).vmBase ?? 0); // VM_GetFrameCounter ❓ — общий счётчик игры; порт: кадры с входа + сдвиг
   battleFrame(c, battle); // шаг 4: флаг боя, начало и конец боя
