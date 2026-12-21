@@ -38,6 +38,8 @@ SCENES = {
     # с приказом: рамка по всему войску у входа → правый щелчок (идти) в клетку order; боевой ИИ запрещён миссией
     'p26a': dict(save='save01.tsg', prov=26, build=(33, 170), frames=1500, order=(90, 180)),
     'p5a': dict(save='save01.tsg', prov=5, build=(8, 170), frames=2600, order=(70, 215)),
+    # герой-лучник 1204 (save02) во главе 4 мечников, вторжение в 40 (армия ИИ 8) — hero88.ts, Р2 (0x80b0440)
+    'hero': dict(save='save02.tsg', prov=40, hero=8, frames=2200),
     'p2a': dict(save='save01.tsg', prov=2, build=(8, 170), frames=2600, order=(140, 250)),
 }
 
@@ -52,7 +54,9 @@ def node(script, *args):
 def start(name):
     sc, D = SCENES[name], WORK / name
     D.mkdir(parents=True, exist_ok=True)
-    if 'build' in sc:
+    if 'hero' in sc:
+        log(node('hero88.ts', SAVES / sc['save'], D / 'start.tsg', sc['hero']).strip().splitlines()[-1])
+    elif 'build' in sc:
         log(node('build.ts', SAVES / sc['save'], D / 'start.tsg', sc['build'][0], sc['prov'], sc['build'][1]).strip().splitlines()[-1])
     else:
         put(SAVES / sc['save'], D / 'start.tsg')
