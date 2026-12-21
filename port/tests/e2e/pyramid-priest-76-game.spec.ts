@@ -4,7 +4,7 @@
 // провинция; пирамида правее окна — стрелкой вправо; щелчок по пирамиде → «+» касты жреца в MIB → жрец назначен, дошёл и вошёл;
 // «−» → вышел и снят. До правки этапа 76 «+» ничего не делал. Крючок theo — только чтение.
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { entered, ready, settled, untilFrames } from './helpers/wait.ts';
+import { entered, ready, settled, slid, untilFrames } from './helpers/wait.ts';
 import { framePoint, realmPoint } from './helpers/realm.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
@@ -97,15 +97,17 @@ for (const web of [false, true]) {
     await expect.poll(async () => { const v = JSON.stringify([(await look(page)).view, await page.locator('#screen').boundingBox()]); const same = v === last; last = v; return same; }, { timeout: 30_000, intervals: [400] }).toBe(true); // камера и страница встали (стрелки прокручивают и документ — плавно)
     s = await look(page);
     await clickPage(page, await framePt(page, pyrPoint(s).x, pyrPoint(s).y));
-    await untilFrames(page, 3);
+    // этап 86: ждём условий, а не фиксированного числа кадров. Щелчок по пирамиде выдвигает боковую панель (выезд 15 пикс. за
+    // кадр провинции, ~11 кадров); прежние «3 кадра» успевали только за счёт настенных пауз clickPage (~0,5 с ≈ 6 кадров при
+    // 12 к/с) — под нагрузкой «+» попадал в едущую панель и терялся (этап 84: 1 из 9). Теперь: выделена → панель доехала
+    // (slid) → «+» → назначение опросом.
+    await expect.poll(async () => (await look(page)).sel, { message: 'пирамида выделена', timeout: 60_000, intervals: [200] }).toBe(s.pyr.index);
+    await slid(page);
     s = await look(page);
-    expect(s.sel, 'пирамида выделена').toBe(s.pyr.index);
     expect([s.pyr.assigned, s.priest.workBuilding, s.priest.building]).toEqual([0, 0, 0]);
     await info.attach('1-panel', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
     await clickPanel(page, MIB_ADD);
-    await untilFrames(page, 2);
-    s = await look(page);
-    expect([s.pyr.assigned, s.priest.workBuilding]).toEqual([1, s.pyr.index]); // до правки этапа 76: [0, -1]
+    await expect.poll(async () => { const q = await look(page); return [q.pyr.assigned, q.priest.workBuilding]; }, { timeout: 60_000, intervals: [200] }).toEqual([1, s.pyr.index]); // до правки этапа 76: [0, -1]
     await expect.poll(async () => (await look(page)).priest.building, { timeout: 120_000, intervals: [500] }).toBe(s.pyr.index); // дошёл и вошёл
     await info.attach('2-inside', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
     await clickPanel(page, MIB_SUB);
