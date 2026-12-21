@@ -137,8 +137,9 @@ export function formationAttack(c: MoveCtx, leader: Man): boolean {
       }
       if (best) give(best, e);
     }
-    // FUN_080b0440: врагу, пока не насыщен, — ближайшие свободные стрелки (по клетке); стрелять самому командиру-стрелку
-    // (attackState := 1 из FUN_080b0440) — не делается ❓ (строевые командиры в записях — не стрелки)
+    // FUN_080b0440: врагу, пока не насыщен, — ближайшие свободные стрелки (по клетке); свободных нет — сам командир, если он
+    // стрелок без своего боя (attackState 0) и достаёт (0x80b0720…0x80b0832): target := враг, attackState := 1, счётчик пути 0.
+    // Насыщение командир не добавляет. Кто: мушкетёр-командир 37, герои-лучники 34, 35 📖
     for (const e of enemies) {
       while (!sat(e, false)) {
         let best: Man | null = null, bm = 0;
@@ -147,8 +148,9 @@ export function formationAttack(c: MoveCtx, leader: Man): boolean {
           const k = d2(m.x, m.y, e.man);
           if (!best || k < bm) { best = m; bm = k; }
         }
-        if (!best) break;
-        give(best, e);
+        if (best) { give(best, e); continue; }
+        if (!mv.formAttack && isShooter(leader) && reaches(c, leader, leader, e.man)) { fightOf(leader).target = e.man.index; mv.formAttack = 1; mv.findRouteCounter = 0; }
+        break; // второй проход оригинала по тому же врагу (0x80b083f) ничего не найдёт: attackState уже 1
       }
     }
     // FUN_080afdd0 (заклинания жрецов строя) — не делается ❓
