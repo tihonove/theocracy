@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Этап 85, замечание 56 (окно Character Info — cVOCharPanel): запись эталона.
 
-  ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/85-char-info/src/oracle85.py run [a|b|ab]
+  ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/85-char-info/src/oracle85.py run [a|b|c|abc]
   python3 -I stages/85-char-info/src/oracle85.py manifest     # → stages/85-char-info/out/manifest-oracle.sha256
 
 По коду (out/research.md): портрет панели одного — cVOManPicOb (кнопка, id 0x14, клавиша eKeyCode 0xe = c) в
@@ -312,16 +312,120 @@ def session_b():
         shutil.copy(p, WORK / 'saves' / 'b-save00.tsg')
 
 
+def hover(s, at, name, note):
+    """Наведение: cVOOPBitmap::vslot2 0x80c9950 шлёт 1 (навели) только на ВТОРОЕ движение внутри (первое лишь ставит флаг
+    +0x74), 2 (ушли) — на второе движение снаружи; поэтому два движения."""
+    x, y = at
+    s.live(f'move {x} {y}', 'sleep 0.3', f'move {x + 3} {y + 3}', 'sleep 0.5')
+    return s.shot(name, at=None, note=note)
+
+
+def leave(s, name):
+    s.live(f'move {PARK[0]} {PARK[1]}', 'sleep 0.3', f'move {PARK[0] + 3} {PARK[1] - 2}', 'sleep 0.5')
+    return s.shot(name, at=None, note='ушли с предмета (два движения)')
+
+
+def session_c():
+    """Третий сеанс: предметы героя (наведение двумя движениями, снять/надеть щелчком), «другой предмет того же вида»,
+    враг (щелчок по нему сразу после появления); сохранение."""
+    s = Session('e85-c', ['menu', 'prophecy', 'province'], ['--soundlog'])
+    try:
+        s.live(f'move {PARK[0]} {PARK[1]}', 'sleep 0.3', 'key space', 'sleep 2')
+        s.shot('K00-panel')
+        spot = (470, 400)
+        s.console('hero 7 0 5 9', spot, 'Key.ENTER. str.hero')
+        s.box(spot)
+        s.shot('K01-hero7-sel', note='hero 7 0 5 9')
+        s.console('maninfo', PARK)
+        s.live(f'move {PARK[0]} {PARK[1]}', 'sleep 0.3', 'key c', 'sleep 1')
+        op = s.shot('K02-hero7-win')
+        if op:
+            hover(s, ITEM[0], 'K03-item0-hover2', 'слот 0, два движения')
+            leave(s, 'K04-item0-leave2')
+            hover(s, ITEM[1], 'K05-item1-hover2', 'слот 1, два движения')
+            leave(s, 'K06-item1-leave2')
+            s.live(f'move {ITEM[0][0]} {ITEM[0][1]}', 'sleep 0.4', 'mark item0-down', 'down', 'sleep 0.6')
+            s.shot('K07-item0-down', at=None, note='нажата левая над слотом 0 (ещё не отпущена)')
+            s.live('up', 'sleep 0.6')
+            s.shot('K08-item0-up', at=None)
+            leave(s, 'K09-item0-off-park')
+            s.live(f'move {ITEM[0][0]} {ITEM[0][1]}', 'sleep 0.4', 'mark item0-click2', f'click {ITEM[0][0]} {ITEM[0][1]}', 'sleep 0.6')
+            leave(s, 'K10-item0-on-park')
+            s.live(f'move {ITEM[1][0]} {ITEM[1][1]}', 'sleep 0.4', 'mark item1-rclick', f'rclick {ITEM[1][0]} {ITEM[1][1]}', 'sleep 0.6')
+            leave(s, 'K11-item1-rclick-park')
+            s.live(f'move {ITEM[1][0]} {ITEM[1][1]}', 'sleep 0.4', 'mark item1-click', f'click {ITEM[1][0]} {ITEM[1][1]}', 'sleep 0.6')
+            leave(s, 'K12-item1-off-park')
+            s.live('key Escape', 'sleep 0.8')
+            s.console('maninfo', PARK)   # предмет 1 снят — прибавки
+        s.shot('K13-closed')
+        s.close_if_open('K13-closed')
+        stop_check()
+        spot = (330, 450)
+        s.console('hero 2 0 5 6', spot, 'Key.ENTER. str.hero')
+        s.box(spot)
+        s.shot('K14-hero2-sel', note='hero 2 0 5 6')
+        s.console('maninfo', PARK)
+        s.live(f'move {PARK[0]} {PARK[1]}', 'sleep 0.3', 'key c', 'sleep 1')
+        op = s.shot('K15-hero2-win')
+        if op:
+            hover(s, ITEM[1], 'K16-item1-hover2', 'слот 1, два движения')
+            s.live(f'click {ITEM[1][0]} {ITEM[1][1]}', 'sleep 0.6')
+            s.shot('K17-item1-click', at=None, note='второй предмет того же вида — предупреждение?')
+            leave(s, 'K18-park')
+            s.live('key Escape', 'sleep 0.8')
+        s.shot('K19-closed')
+        s.close_if_open('K19-closed')
+        stop_check()
+        # враг: появился у верхнего края — сразу щелчок по нему и c, кадры (одним вызовом)
+        s.live(f'move {GROUND[0]} {GROUND[1]}', 'sleep 0.3', f'click {GROUND[0]} {GROUND[1]}', 'sleep 0.8')
+        foe = (560, 75)
+        cmds = [f'move {foe[0]} {foe[1]}', 'sleep 0.3', 'console', 'wait_log "Show console for editing" 4', 'sleep 0.3',
+                'type "man swordsman 1 1"', 'sleep 0.2', 'key Return', 'wait_log "created" 5', 'sleep 0.1',
+                'keydown Alt_L', 'sleep 0.1', 'key c', 'sleep 0.1', 'keyup Alt_L', 'sleep 0.2',
+                'mark foe-click', f'click {foe[0]} {foe[1] - 10}', 'sleep 0.3', 'shot F1-foe-click',
+                'mark foe-c', 'key c', 'sleep 0.5', 'shot F2-foe-c']
+        s.live(*cmds)
+        for n in ('F1-foe-click', 'F2-foe-c'):
+            p = s.dir / f'{n}.png'
+            if p.exists():
+                shutil.copy(p, WORK / f'{n}.png')
+                op = is_open(p)
+                s.notes.write(f'{n}\tNone\t{"окно" if op else "-"}\tвраг\n'); s.notes.flush()
+                log(f'  кадр {n} окно={op}')
+        s.close_if_open('F2-foe-c')
+        s.live('sleep 3')
+        s.shot('F3-after')
+        s.close_if_open('F3-after')
+        # итог боя (окно статистики) — Ok, если есть; в Realm
+        s.live('key Return', 'sleep 2')
+        s.shot('F4-back')
+        s.live('key Escape', 'wait_log "Shell Restored to Realm Shell" 10', 'sleep 2', f'move {REALM_PARK[0]} {REALM_PARK[1]}', 'sleep 0.5')
+        s.shot('F5-realm')
+        s.save(0)
+    finally:
+        s.quit()
+    for f in ('game.log', 'sound.log', 'events.log'):
+        if (RUNS / s.rid / f).exists():
+            shutil.copy(RUNS / s.rid / f, WORK / f'c-{f}')
+    p = RUNS / s.rid / 'save' / 'save00.tsg'
+    if p.exists():
+        (WORK / 'saves').mkdir(exist_ok=True)
+        shutil.copy(p, WORK / 'saves' / 'c-save00.tsg')
+
+
 def run():
     WORK.mkdir(parents=True, exist_ok=True)
     if not (WORK / 'shots.tsv').exists():
         (WORK / 'shots.tsv').write_text('кадр\tкурсор\tокно\tчто\n')
-    what = sys.argv[2] if len(sys.argv) > 2 else 'ab'
+    what = sys.argv[2] if len(sys.argv) > 2 else 'abc'
     if 'a' in what:
         session_a()
     stop_check()
     if 'b' in what:
         session_b()
+    stop_check()
+    if 'c' in what:
+        session_c()
     log('готово')
 
 
