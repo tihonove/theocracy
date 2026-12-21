@@ -34,7 +34,7 @@ import {
   animOf, animate, cellType, fidget, fighterFor, goToWork, needRoute, requestRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
 } from './move.ts';
 import { blindWander, orderMove, processUserCommand } from './orders.ts';
-import { patrolMode, patrolPlace } from './patrol.ts';
+import { patrolMode } from './patrol.ts';
 import { clearRoute, dequeue, inQueue, serviceQueue } from './requests.ts';
 
 const BIT_VIS = 0x40000, BIT_CLEAN = 0x80000; // число: биты tribeMask 18 «виден», 19 «не отравлен»
@@ -79,12 +79,12 @@ export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimCont
  *  бой: Man_ProcessUserCommand 0x80a9260 у оригинала идёт в cMan::Process каждого человека; FUN_080aa7d0 → Man_GoToWork
  *  стирает цель (и ключ goalKey, dropDest) — дальше работника ведёт бой, пока приказ не кончится простоем (этап 20). */
 export const driven = (m: Man): boolean => m.workBuilding === undefined || !m.combat?.mv.goalKey || !!m.combat.mv.userCmd;
-/** Шов ядра manOrdered: человек исполняет приказ боя (приказ ждёт, или режим не Rest/Guard, или идёт шаг) — экономика его
- *  не водит. У людей экономики (goalKey задан) — нет. */
+/** Шов ядра manOrdered: человек исполняет приказ боя (приказ ждёт, или режим не Rest/Guard, или идёт шаг, удар, выстрел) —
+ *  экономика его не водит (✅ h35 @1826: №9041, хозяин ягуаров в охране, доводит удар до конца — этап 88). У людей экономики (goalKey задан) — нет. */
 export function ordered(m: Man): boolean {
   const lv = m.combat;
   if (!lv || lv.mv.goalKey) return false;
-  return lv.mv.userCmd !== null || (lv.rt.mode !== MODE.rest && lv.rt.mode !== MODE.guard) || m.doing === DOING.walk;
+  return lv.mv.userCmd !== null || (lv.rt.mode !== MODE.rest && lv.rt.mode !== MODE.guard) || (m.doing !== DOING.stand && m.doing !== DOING.fidget);
 }
 
 /** Подчинённый в Rest/0xd (cMan::Process 0x80a3c86…0x80a3fb3) 📖: joinRetryCounter; при 0: строевой командир — не на
@@ -486,7 +486,6 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
   // Man_PlaceOnMap 0x8095860 при входе: живому — Man_RecalcStats: в сохранении максимумы могут отставать от опыта (опыт в Realm их
   // не пересчитывает) ✅ h35 @4: №8994 с опытом 106 — HP 184, а не 180 (этап 88)
   if (frame === 1) for (const { man } of menOfFrame(c.p)) if (isAlive(man)) recalc(fighterFor(c, man), c.env);
-  if (frame === 1) for (const { man } of menOfFrame(c.p)) if (man.patrol[0] && onMap(man)) patrolPlace(c, man); // Man_PlaceOnMap, ветка патруля (K34) ❓ момент: у оригинала — в vslot1 до первого кадра
   const vm = frame + (provLive(c.p).vmBase ?? 0); // VM_GetFrameCounter ❓ — общий счётчик игры; порт: кадры с входа + сдвиг
   battleFrame(c, battle); // шаг 4: флаг боя, начало и конец боя
   // шаг 9, люди экономики (cWorker, этап 73): после шага 4 — видят флаг и Man_GoToWork этого кадра ✅ a-newgame (носильщик бросает

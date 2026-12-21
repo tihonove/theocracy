@@ -414,6 +414,9 @@ export interface CombatModule extends SimModule {
   mapPrep?(s: GameState, province: number, ctx: SimContext): void;
   /** Вход: земля радара (vslot1 +0xdd0, после MissionList_Start — ГСЧ). Этап 26. */
   radarPrep?(s: GameState, province: number, ctx: SimContext): void;
+  /** Man_PlaceOnMap 0x8095860 при входе, ветка патруля (2 Rnd): клетка, куда встать; null — остаться. `search` — FUN_08151160
+   *  по матрице уже поставленных (нет — по сетке боя). Этап 88. */
+  patrolEnter?(s: GameState, province: number, m: Man, ctx: SimContext, search?: (x: number, y: number) => ManCell | null): ManCell | null;
 }
 
 /** Магия (этап 9): заклинания (команда cast) и их действие в кадре провинции. */

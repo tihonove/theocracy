@@ -93,9 +93,11 @@ export const patrolStamina = (maxSt: number, percent: number): number => Math.tr
 /** Man_PlaceOnMap 0x8095860, ветка patrol ≠ 0 📖 ✅ P1 (2 Rnd, ST 9600): ⌊2·Rnd⌋ ≠ 0 — смена индекса; A = клетка карты
  *  точки[индекс], индекс := 1 − индекс, B = клетка карты точки[индекс]; обе проходимы и есть путь A→B (FUN_081520e0) длины
  *  > 1 — k = ⌊Rnd·(len − 1)⌋ шагов от A, клетка людей (3X + (~Y & 1), 3Y), первое свободное место у неё (FUN_08151160, need 1,
- *  mode 1, через постройки) — встать туда; затем ST := K34. */
-export function patrolPlace(c: MoveCtx, m: Man): void {
-  if (!m.patrol[0]) return;
+ *  mode 1, через постройки) — встать туда; затем ST := K34. `search` — вход: матрица
+ *  расставляемых людей ведёт ядро (placemen.ts), переставляет оно же ✅ p26a, p5a: 2 Rnd на патрульного — до радара (этап 88). */
+export function patrolPlace(c: MoveCtx, m: Man, search?: (x: number, y: number) => Cell | null): Cell | null {
+  if (!m.patrol[0]) return null;
+  let at: Cell | null = null;
   if (rndScaled(c.rng, 2)) flip(m); // число: ⌊2·Rnd⌋ (Rnd + Rnd)
   const A = manToMapCell(patrolTarget(m).x, patrolTarget(m).y);
   flip(m);
@@ -106,10 +108,12 @@ export function patrolPlace(c: MoveCtx, m: Man): void {
     const k = rndScaled(c.rng, path.length - 1);
     let p: Cell = A;
     for (let i = 0; i < k; i++) { const d = dirs[i] ?? NO_DIR; if (d < NO_DIR) p = step(p.x, p.y, d); }
-    const f = freePositions(c.g, mapCellCenter(p.x, p.y), 1, 1, true);
-    if (f.length) { liveOf(m).mv.rsFromX = f[0].x; liveOf(m).mv.rsFromY = f[0].y; moveInGrid(c.g, m, f[0]); }
+    const q = mapCellCenter(p.x, p.y);
+    at = search ? search(q.x, q.y) : freePositions(c.g, q, 1, 1, true)[0] ?? null;
+    if (at) { liveOf(m).mv.rsFromX = at.x; liveOf(m).mv.rsFromY = at.y; if (!search) moveInGrid(c.g, m, at); }
   }
   m.cur[1] = patrolStamina(m.max[1], c.params.MIN_WALK_STAMINA_PERCENT);
+  return at;
 }
 
 /** Приказ patrol выделенным (FUN_081c3910) 📖: A = средняя клетка (выделенные + подчинённые выделенных командиров, деление

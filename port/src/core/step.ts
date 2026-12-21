@@ -35,6 +35,7 @@ import {
 } from './time.ts';
 import { addDays } from './calendar.ts';
 import { aiManaOnProvinceEnter } from './newgame.ts';
+import { menOf } from './query.ts';
 import { placeEntryMen, placeVoidMen, type EnterHooks } from './placemen.ts';
 import { realmGameEnd } from './gameend.ts';
 import { realmMsgAge, realmMsgPost, realmMsgRead } from './msgbar.ts';
@@ -187,11 +188,17 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
           takeWorker: (b, m, cells) => eco.takeWorker!(s, c.province, b, m, cells, ctx),
           addMan: eco.addMan ? (b, m) => eco.addMan!(s, c.province, b, m, ctx) : undefined,
           formPos: ops ? m => ops.formPos(m) : undefined,
+          patrol: mods.combat.patrolEnter ? (m, search) => mods.combat.patrolEnter!(s, c.province, m, ctx, search) : undefined,
           menReach: ops?.menReach ? (a, b, f) => ops.menReach!(a, b, f) : undefined,
         } : undefined;
         placeVoidMen(s.save, c.province, terrain, battle ? t => t < AI_TRIBES && t !== player : undefined, hooks);
       }
-      if (battle) mods.ai.battleInit?.(s, c.province, ctx); // cBattleAI::Init 0x805f200 — до точек входа (этап 17)
+      if (battle) {
+        mods.ai.battleInit?.(s, c.province, ctx); // cBattleAI::Init 0x805f200 — до точек входа (этап 17)
+        s.save.game.realm.provinces.items[c.province].men.forEach((l, t) => { // Man_PlaceOnMap племён ИИ — патрульные (этап 88)
+          if (t < AI_TRIBES && t !== player) for (const m of menOf(l)) if (m.patrol[0]) mods.combat.patrolEnter?.(s, c.province, m, ctx);
+        });
+      }
       const ops = ctx.battleOps?.(s, c.province); // FUN_081c6500: люди точек входа — в провинцию (шов боя; этап 17)
       if (ops) placeEntryMen(s.save, c.province, ops);
       s.screen = { kind: 'province', province: c.province, accUs: PROVINCE_FRAME_US, frames: 0, owner: s.save.game.realm.provinces.items[c.province].owner, prepRng };

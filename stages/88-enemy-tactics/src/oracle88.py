@@ -12,7 +12,7 @@
 work/88-enemy-tactics/oracle/<сцена>/: start.tsg, trace.jsonl.gz (первая строка — keys, далее {f, rng, ai, rs, la, queue, men: {номер: [поля]}}),
 rnd.bin.gz (записи шима), rnd.json ([[кадр, count после вызовов кадра]…]), meta.json, game.log.
 """
-import gzip, hashlib, json, os, shutil, struct, subprocess, sys, threading, time
+import gzip, hashlib, json, os, shutil, signal, struct, subprocess, sys, threading, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from olib88 import *  # noqa
@@ -67,8 +67,9 @@ def start(name):
 class Tracer:
     """Люди текущей провинции по кадрам — сразу в gz (кадр пишется, когда счётчик ушёл дальше: последний целый снимок кадра)."""
 
-    def __init__(self, mem, path):
-        self.m, self.n, self.pend, self.alive = mem, 0, None, None
+    def __init__(self, mem, path, dense=0):
+        # dense: до этого кадра снимается каждый кадр — своя игра замирает (SIGSTOP) после тела кадра на время чтения
+        self.m, self.n, self.pend, self.alive, self.dense = mem, 0, None, None, dense
         self.fo = gzip.open(path, 'wt', compresslevel=3)
         self.fo.write(json.dumps({'keys': KEYS}) + '\n')
         self.stop_ev = threading.Event()
@@ -121,6 +122,18 @@ class Tracer:
                 if f1 == done:
                     time.sleep(0.002)
                     continue
+                if 0 < f1 <= self.dense and self.m.u32(CURPROV_ADDR):
+                    time.sleep(0.03)       # тело кадра (период 83 мс)
+                    if self.m.frame() != f1:
+                        continue
+                    os.kill(self.m.pid, signal.SIGSTOP)
+                    try:
+                        self.pend = (f1, list(struct.unpack('<II', self.m.read(RNG_ADDR, 8))), self.snap())
+                    finally:
+                        os.kill(self.m.pid, signal.SIGCONT)
+                    self.flush()
+                    done = f1
+                    continue
                 r1 = self.m.read(RNG_ADDR, 8)
                 s = self.snap()
                 f2, r2 = self.m.frame(), self.m.read(RNG_ADDR, 8)
@@ -170,6 +183,14 @@ def cam(s, cx, cy, meta):
     poke(s.mem, P + PROV_VIEW[1], '<i', v[1])
     s.live('sleep 0.4')
     meta.setdefault('pokes', []).append({'frame': s.mem.frame(), 'view': v})
+
+
+def dump_map(m, out):
+    """Типы клеток карты провинции (байт [0] клетки, 15 байт на клетку) сразу после входа — для сверки «земли радара»."""
+    M = m.u32(CURPROV_ADDR) + 4
+    w, h = m.u32(M + 0x40044), m.u32(M + 0x40048)
+    n = w * (h - 1) + (w - 1) + ((h - 1) >> 1) + 1
+    out.write_text(json.dumps(dict(w=w, h=h, type=m.read(m.u32(M + 0x40040), n * 15)[::15].hex())))
 
 
 def give_order(s, tr, target, meta):
@@ -233,7 +254,7 @@ def run(name):
     try:
         s.load(0)
         meta['globLoad'] = s.mem.glob()
-        tr = Tracer(s.mem, D / 'trace.jsonl.gz')
+        tr = Tracer(s.mem, D / 'trace.jsonl.gz', 160 if 'order' in sc else 0)
         s.mark()
         s.live(f'move {town[0]} {town[1]}', 'sleep 0.3', f'rclick {town[0]} {town[1]}')
         ok = s.live('wait_log "Shell Changed to Province Shell" 25')
@@ -244,6 +265,7 @@ def run(name):
         if not ok:
             s.shot('noenter')
             raise RuntimeError('не вошли в провинцию')
+        dump_map(s.mem, D / 'map.json')
         if 'order' in sc:
             give_order(s, tr, sc['order'], meta)
         s.live('move 700 590')
