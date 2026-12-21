@@ -1,0 +1,43 @@
+{
+ "source": "stages/86-panel-tails/src/oracle_a.py --tag info-hold10 (work/86-panel-tails/oracle-a/info-hold10/points.json; манифест out/manifest-a.sha256)",
+ "note": "живой эталон: новая партия Prophecy, своя провинция; pf — счётчик кадров провинции 0x84ca135, rnd — RandomServer.count 0x8598718; i — Province Info, OK — закрыть",
+ "hold": 10.0,
+ "points": [
+  {
+   "at": "province",
+   "t": 0.0,
+   "pf": 62,
+   "rnd": 78714
+  },
+  {
+   "at": "province+3s",
+   "t": 3.0,
+   "pf": 153,
+   "rnd": 81822
+  },
+  {
+   "at": "info+1s",
+   "t": 4.117,
+   "pf": 156,
+   "rnd": 81910
+  },
+  {
+   "at": "info+11s",
+   "t": 14.328,
+   "pf": 156,
+   "rnd": 81910
+  },
+  {
+   "at": "closed+1s",
+   "t": 16.081,
+   "pf": 188,
+   "rnd": 82973
+  },
+  {
+   "at": "closed+4s",
+   "t": 19.081,
+   "pf": 279,
+   "rnd": 86063
+  }
+ ]
+}
