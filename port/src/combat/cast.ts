@@ -12,7 +12,7 @@ import { cloneAsCaste, transferMan } from './capture.ts';
 import { freePositions } from './route.ts';
 import { FLAGS, lookAll, postCastingLook, seeNow, takeCasting } from './look.ts';
 import { MODE, fightOf, liveOf, provLive, resetLive, type UserCmd } from './live.ts';
-import { fighterFor, goToWork, setDoing, speedNow, type MoveCtx } from './move.ts';
+import { appear, fighterFor, goToWork, setDoing, speedNow, type MoveCtx } from './move.ts';
 import { dequeue } from './requests.ts';
 import { construct, place, recalcNew } from './drop.ts';
 import { cmdStop, groupOf, kill, removeFromTeam } from './squad.ts';
@@ -68,6 +68,7 @@ export function bodyOf(c: MoveCtx): SpellBody {
       place(c, m);
       c.relink?.();
       goToWork(c, m); // Man_PlaceOnMap 0x8095860 (CreateManAt vslot55 0x81d79b0, realMode) → Man_GoToWork: SetDoing(0) — кадр 0 анимации стояния (этап 27, ✅ nature6: ягуары endFrame 12 с кадра создания)
+      appear(c, m); // Man_PlaceOnMap: после Man_GoToWork — cProvince::Appear (cMan.c 1139…1142): «в лесу» по клетке (этап 87, Б)
       return m;
     },
     setMaster: (m, master) => setMaster(m, master), // cMan_Jaguar +0x20c (FUN_08240000) — этап 41
@@ -128,7 +129,7 @@ export function teleportOrder(c: MoveCtx, m: Man, x: number, y: number): void {
 export function teleportMode(c: MoveCtx, m: Man): void {
   const mv = liveOf(m).mv;
   const at = freePositions(c.g, { x: mv.destX, y: mv.destY }, 1, 1, false)[0];
-  if (at) { moveInGrid(c.g, m, at); addLightning(c, at.x, at.y); }
+  if (at) { moveInGrid(c.g, m, at); appear(c, m); addLightning(c, at.x, at.y); } // Step не в соседнюю: Disappear + Appear (cProvince.c 24301) — «в лесу» по новой клетке (этап 87, Б)
   goToWork(c, m);
 }
 

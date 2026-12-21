@@ -278,6 +278,7 @@ export function leaveBuildingOpen(st: GameState, province: number, p: Province, 
   const s = SUBCELL[(e.x % MX) + (e.y % MROWS) * ROW4];
   m.building = 0; m.x = e.x; m.y = e.y; m.voidPosReason = VOID_PLACED; m.unk100 = 0;
   m.unkF8 = (m.unkF8 & F8_HIGH) | ((s[1] << SUB_SHIFT) | s[0]);
+  ctx.battleOps?.(st, province)?.appear?.(m); // vslot36 → cProvince::Appear: «в лесу» по клетке выхода (шов боя; этап 87, Б)
   return true;
 }
 /** FUN_081b4360 cBuilding::GetLeavingPos для человека `m` в постройке `b` открытой провинции (шов EconomyModule.leavingPos —

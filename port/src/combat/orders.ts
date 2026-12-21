@@ -11,7 +11,7 @@ import { moveCtx } from './frame.ts';
 import { DOING, MODE, SELECTED, STATUS, liveOf, type UserCmd } from './live.ts';
 import { clearRoute, dequeue, dropDest } from './requests.ts';
 import { freePositions } from './route.ts';
-import { goToWork, setDoing, type MoveCtx } from './move.ts';
+import { appear, goToWork, setDoing, type MoveCtx } from './move.ts';
 import { isAlive } from './fighter.ts';
 import { cmdAttack } from './fight.ts';
 import { formReset } from './formation-fight.ts';
@@ -387,6 +387,7 @@ export function leaveBuilding(c: MoveCtx, m: Man): boolean {
   m.x = at.x; m.y = at.y;
   const i = menIndex(c.g, at.x, at.y);
   c.g.occ[i] = m.index; c.g.used.push(i);
+  appear(c, m); // vslot36 → cProvince::Appear (cProvince.c 24418): «в лесу» по клетке выхода сразу, до первого шага (этап 87, Б)
   return true;
 }
 

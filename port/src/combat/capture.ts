@@ -10,7 +10,7 @@ import { isAlive, type Fighter } from './fighter.ts';
 import { isFighter, updateVision } from './formulas.ts';
 import { menOfFrame, onMap } from './grid.ts';
 import { DOING, liveOf, provLive, resetLive } from './live.ts';
-import { fighterFor, goToWork, type MoveCtx } from './move.ts';
+import { appear, fighterFor, goToWork, type MoveCtx } from './move.ts';
 import { leaveBuilding } from './orders.ts';
 import { kill, removeFromTeam, unassignWork } from './squad.ts';
 import { refCount, swapRefs } from './refs.ts';
@@ -111,10 +111,17 @@ export function cloneAsCaste(c: MoveCtx, m: Man, caste: number): Man {
   Object.assign(m, fresh, keep, { cur: old.cur, max: old.max, food: old.food, dir: old.dir, poisoned: old.poisoned, items: old.items,
     xp: fighter ? old.xp : 0 });
   resetLive(m);
+  // FUN_0809c410 (cMan.c 5182…5183): новому — hideTime +0xe0 и revealTime +0xe4 прежнего (до Appear ниже) 📖 (этап 87, Б)
+  const ort = ghost.combat?.rt;
+  if (ort) { liveOf(m).rt.hideTime = ort.hideTime; liveOf(m).rt.revealTime = ort.revealTime; }
   recalcNew(c, m);
   if (IS_LEADER_CASTE[m.caste]) l.groups.push({ leader: m, members: [] }); else l.singles.push(m);
   c.relink?.();
   swapRefs(c, m.index, ghost.index, refs); // обмен manRefs[новый] ⇄ manRefs[старый] (refs.ts) 📖 ✅ c2
+  // CreateManAt vslot55 → Man_PlaceOnMap → cProvince::Appear нового (+0xe8 по клетке, в лесу hideTime 1), затем Man_UpdateVision —
+  // уже с «в лесу», и снова Appear (0x81bed40, 0x81bee8e…) 📖; порт сбрасывал живое (resetLive) — клон в лесу смотрел полным
+  // обзором до первого шага (этап 87, Б)
+  appear(c, m);
   updateVision(fighterFor(c, m), true, onMap(m), c.params);
   goToWork(c, m);
   if (m.items.length && (m.caste === CASTE_LAMA || m.caste === CASTE_JAGUAR || !fighter)) dropItems(c, m);
@@ -140,6 +147,9 @@ export function transferMan(c: MoveCtx, m: Man, to: number, keepSquad: boolean):
   const l = (c.p.men[to] ??= { groups: [], singles: [] });
   if (IS_LEADER_CASTE[m.caste]) l.groups.push({ leader: m, members }); else l.singles.push(m);
   c.relink?.();
+  // vslot45 (cProvince.c 25170…25190): Disappear до смены племени, после FUN_081d7c50 — cProvince::Appear ему и подчинённым вне
+  // постройки, не призракам 📖: +0xe8 по клетке, в лесу hideTime 0 → 1 (этап 87, Б)
+  for (const x of all) appear(c, x);
   if (c.s.save.game.scenarioId === 0 && to === SPAIN) for (const x of [...members, m]) if (isAlive(x)) kill(c, x); // Prophecy: испанцы пленных не берут
 }
 
