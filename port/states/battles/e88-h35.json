@@ -1,0 +1,13 @@
+{
+ "name": "e88/h35",
+ "description": "Этап 88 (замечание 57): войско игрока у точки входа провинции 35 ИИ, перед входом (сохранение человека save07.tsg: как есть). Смотреть: вид combat или play, команда enterProvince:province=35.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/88-enemy-tactics/src/oracle88.py start h35 && python3 -I stages/88-enemy-tactics/src/oracle88.py lab",
+ "files": {
+  "X": {
+   "file": "88-enemy-tactics/oracle/h35/start.tsg",
+   "sha256": "b352d906f64531c07aaefbadb4cd307829a73f17318cd9c403b9228cdd6143ef"
+  }
+ },
+ "prov": 35
+}

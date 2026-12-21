@@ -1,0 +1,13 @@
+{
+ "name": "e88/p30",
+ "description": "Этап 88 (замечание 57): войско игрока у точки входа провинции 30 ИИ, перед входом (сохранение человека save05.tsg: поход 31 → 30, 170 человек). Смотреть: вид combat или play, команда enterProvince:province=30.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/88-enemy-tactics/src/oracle88.py start p30 && python3 -I stages/88-enemy-tactics/src/oracle88.py lab",
+ "files": {
+  "X": {
+   "file": "88-enemy-tactics/oracle/p30/start.tsg",
+   "sha256": "a7186a80aeb2cbb8a9e06c0e72366a89ea13bd946391b517e14611adabbc5933"
+  }
+ },
+ "prov": 30
+}

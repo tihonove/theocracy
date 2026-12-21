@@ -1,0 +1,13 @@
+{
+ "name": "e88/hero",
+ "description": "Этап 88 (замечание 57): войско игрока у точки входа провинции 40 ИИ, перед входом (сохранение человека save02.tsg: герой 1204 с 4 мечниками, поход 25 → 40, армия ИИ 8). Смотреть: вид combat или play, команда enterProvince:province=40.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/88-enemy-tactics/src/oracle88.py start hero && python3 -I stages/88-enemy-tactics/src/oracle88.py lab",
+ "files": {
+  "X": {
+   "file": "88-enemy-tactics/oracle/hero/start.tsg",
+   "sha256": "b6ce7af0479387ac373c82321470d8bd86b41c87a1fb48641d0e1eb568381061"
+  }
+ },
+ "prov": 40
+}

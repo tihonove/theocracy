@@ -3,6 +3,7 @@
 
   ORACLE_LOCK_TIMEOUT=10800 python3 -I stages/88-enemy-tactics/src/oracle88.py run <сцена> [<сцена>…]   # живой эталон, блокировка — в olib88/out/run
   python3 -I stages/88-enemy-tactics/src/oracle88.py manifest      # → stages/88-enemy-tactics/out/manifest-oracle.sha256
+  python3 -I stages/88-enemy-tactics/src/oracle88.py lab           # → port/states/battles/e88-*.json (каталог состояний)
   python3 -I stages/88-enemy-tactics/src/oracle88.py start <сцена>…  # только собрать start.tsg (build.ts)
 
 Сцена: сохранение (человека или собранное build.ts: сохранение человека + поход + сутки Realm порта) → Load → правый щелчок по
@@ -286,8 +287,27 @@ def manifest():
     log(f'{len(lines)} файлов → {MANIFEST}')
 
 
+LAB = ['h35', 'h12', 'p0', 'p30', 'p41', 'p26a', 'p5a', 'hero']
+
+
+def lab():
+    """Состояния каталога e88/<сцена>: port/states/battles/e88-<сцена>.json (start.tsg — вне git, раздаёт дев-сервер из work/)."""
+    for n in LAB:
+        sc, f = SCENES[n], WORK / n / 'start.tsg'
+        how = (f"герой 1204 с 4 мечниками, поход 25 → {sc['prov']}, армия ИИ {sc['hero']}" if 'hero' in sc
+               else f"поход {sc['build'][0]} → {sc['prov']}, {sc['build'][1]} человек" if 'build' in sc else 'как есть')
+        d = dict(name=f'e88/{n}', description=f"Этап 88 (замечание 57): войско игрока у точки входа провинции {sc['prov']} ИИ, перед входом "
+                 f"(сохранение человека {sc['save']}: {how}). Смотреть: вид combat или play, команда enterProvince:province={sc['prov']}.",
+                 origin='oracle', recreate=f'python3 -I stages/88-enemy-tactics/src/oracle88.py start {n} && python3 -I stages/88-enemy-tactics/src/oracle88.py lab',
+                 files={'X': dict(file=f'88-enemy-tactics/oracle/{n}/start.tsg', sha256=hashlib.sha256(f.read_bytes()).hexdigest())}, prov=sc['prov'])
+        (REPO / f'port/states/battles/e88-{n}.json').write_text(json.dumps(d, ensure_ascii=False, indent=1) + '\n')
+    log(len(LAB), 'описаний')
+
+
 if __name__ == '__main__':
-    if sys.argv[1] == 'manifest':
+    if sys.argv[1] == 'lab':
+        lab()
+    elif sys.argv[1] == 'manifest':
         manifest()
     else:
         for n in sys.argv[2:]:
