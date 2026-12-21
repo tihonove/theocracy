@@ -55,6 +55,7 @@ const hero = (id: number, items: readonly (readonly [number, number])[]) => (m: 
   m.items = items.map(([type, flag]) => ({ type, flag, handle: 0 }));
   for (const [type, flag] of items) if (flag) for (const [i, k] of ITEM_BONUS[type] ?? []) m.bonus[i] += p[k];
   recalcStats(m, s.save.game.tribes[m.tribe]?.unkRect ?? [100, 100, 100, 100], p); // число: качество 100 %, если записи нет ❓
+  m.bonus = m.bonus.map(b => b >>> 0); // прибавка в сохранении — u32 (HERO7_MOD_DEF < 0): как после загрузки, сохранение без потерь
 };
 const look = (a = '') => `Смотреть: view=charpanel&state=built/<id>&panel=1&selmen=f8${a} (лаборатория, src/app/charpanel-lab.ts); игра: выделить его → щелчок по портрету / c.`;
 
