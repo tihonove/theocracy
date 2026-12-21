@@ -12,7 +12,7 @@
 // Режимы вывода — слоты cGD_LFB16 (libmvos): +0x18 PutBitmap_I → 'copy'; +0x30 PutBitmapAMask_I → 'key';
 // +0x20 Alfa, +0x24 Add, +0x28 Sub; +0x48 Fill_I → fill.
 
-import type { Command, GameState, Params } from '../../core/index.ts';
+import type { Command, GameState, Man, Params } from '../../core/index.ts';
 import { blit, fill, rgb565, type BlitMode, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { fontHeight, putText, textLength } from '../text.ts';
@@ -63,6 +63,19 @@ export interface PanelUi {
   trash?: readonly number[];
   /** Province Info: прокрутка списков построек и людей (этап 78, замечание 49; province/info.ts InfoScroll). Нет — вверху. */
   infoScroll?: readonly [{ readonly value: number; readonly thumb: number }, { readonly value: number; readonly thumb: number }];
+  /** Этап 85: открыто окно Character Info человека `man` — панель одного рисует его числа (полосы) и кнопки предметов такими, какими
+   *  они были на открытии окна: дети панели обновляются на событии 0x40 (cVOMagicItemPanel::vslot2 0x80d2a20 и т. п.), а его под
+   *  модальным окном получает только окно ✅ K09 (маска снята — полоса Def и кнопка маски прежние), K13 (окно закрыто — по
+   *  состоянию). Нет — по состоянию. */
+  frozenMan?: FrozenMan;
+}
+
+/** Снимок человека для панели одного под окном Character Info: числа (+0x60…+0x80) и флаги «надет» предметов. */
+export interface FrozenMan { man: number; cur: readonly number[]; max: readonly number[]; xp: number; flags: readonly number[] }
+/** Человек, каким его рисует панель одного: под окном Character Info — со снимком чисел и флагов (PanelUi.frozenMan). */
+export function frozenView(m: Man, f: FrozenMan | undefined): Man {
+  if (!f || f.man !== m.index) return m;
+  return { ...m, cur: [...f.cur], max: [...f.max], xp: f.xp, items: m.items.map((it, k) => ({ ...it, flag: f.flags[k] ?? it.flag })) };
 }
 
 export const panelUiIdle = (): PanelUi => ({ selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 });

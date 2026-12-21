@@ -3,8 +3,13 @@
 // окно (по центру картинки 800: классика — (40, 55), веб — со сдвигом (fw − 800) / 2); Close — закрыто; c — окно, Escape — закрыто;
 // c, пробел — закрыто, боковая панель на месте; группа (Alt+s — все мечники) — c не открывает. Щелчок попадает туда, где нарисовано:
 // Close — по месту кнопки в кадре своего режима. Крючок theo — только чтение (кадр render(), оболочка, люди).
+// Часть 3 (предметы): лаборатория built/fb85-hero7-items (герой 7 с маской и щитом рядом с командиром) → «сохранить .tsg» → /play.html:
+// Load → слот 1 → Realm → правый щелчок по 25; щелчок по герою — выделен; щелчок по портрету — окно; навели на маску двумя движениями —
+// описание маски (shown = 0); нажатие левой по маске — снята (Defense 71 → 56); ещё щелчок — надета (71); Close — закрыто.
+import type { TestInfo } from '@playwright/test';
 import { expect, test, type Page } from '@playwright/test';
-import { entered, ready, untilFrames } from './helpers/wait.ts';
+import { entered, ready, settled, untilFrames } from './helpers/wait.ts';
+import { framePoint, realmPoint } from './helpers/realm.ts';
 
 const HOME = 25, COMMANDER = 1612; // число: провинция; Comm1 новой партии
 const WEB = { width: 1920, height: 1080 }; // число: окно веб-режима
@@ -108,5 +113,79 @@ for (const web of [false, true]) {
     await page.keyboard.press('c');
     await page.waitForTimeout(500); // число: мс
     expect((await see(page)).open).toBeNull();
+  });
+}
+
+// ---------------------------------------------------------------- часть 3: предметы героя
+const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
+const PROV_AT = { x: 421, y: 352 }; // число: 25 на карте Realm (OWN_PROVINCE_AT)
+const SLOT0 = { x: 375, y: 177 }; // число: середина слота 0 (322, 113) 107×128 — oracle85.py ITEM
+type H = { items: { flag: number }[]; cur: number[]; max: number[] } | null;
+let tsg: string | null = null;
+async function heroFile(page: Page, info: TestInfo): Promise<string> {
+  if (tsg) return tsg;
+  await page.goto(`/?view=play&state=built/fb85-hero7-items&modules=${ALL}`);
+  await expect(page.locator('#status')).toContainText('открыто: built/fb85-hero7-items', { timeout: 180_000 });
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
+  const f = info.outputPath(dl.suggestedFilename());
+  await dl.saveAs(f);
+  return (tsg = f);
+}
+/** Герой (выделен в состоянии каталога: бит 0x80) — номер, клетка, предметы, числа; окно: чьё, чьё описание. */
+const hero = (page: Page) => page.evaluate(([home]) => {
+  type M = { index: number; x: number; y: number; unkF8: number; heroId?: number; items: { flag: number }[]; cur: number[]; max: number[] };
+  const t = (window as never as { theo: { shell: { prov: { view: { x: number; y: number }; selectedMen: number[] }; windows?: { charPanel?: { man: number; shown?: number | null } | null } };
+    game: { state: { save: { game: { realm: { provinces: { items: { men: { groups: { leader: M; members: M[] }[]; singles: M[] }[] }[] } } } } } } } }).theo;
+  const pr = t.shell.prov, p = t.game.state.save.game.realm.provinces.items[home];
+  const m = p.men.flatMap(l => [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles]).find(x => x.heroId === 7)!; // число: герой 7
+  return { index: m.index, sx: m.x * 32 - (m.y & 1 ? 16 : 0) + 16 - pr.view.x, sy: m.y * 10 + 30 - pr.view.y, sel: [...pr.selectedMen], // число: клетка 32×20, окно с y = 30
+    win: t.shell.windows?.charPanel ?? null, h: { items: m.items.map(i => ({ flag: i.flag })), cur: [...m.cur], max: [...m.max] } as H };
+}, [HOME] as const);
+async function movePic(page: Page, x: number, y: number) { const w = await canvasW(page), p = await framePt(page, x + (w - 800) / 2, y); await page.mouse.move(p.x, p.y); await page.waitForTimeout(150); } // число: картинка 800; мс
+
+for (const web of [false, true]) {
+  test(`${web ? 'веб-режим' : 'классика'}: герой с предметами → портрет → окно → навёл на маску → щелчок (снята) → щелчок (надета) → Close`, async ({ page }, info) => {
+    const file = await heroFile(page, info);
+    if (web) await page.setViewportSize(WEB);
+    await page.goto(`/play.html?mute&${web ? 'web' : 'classic'}`);
+    await ready(page, 'menu');
+    await page.locator('#open-tsg').setInputFiles(file);
+    await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+    await clickPic(page, 43, 291); // Load
+    await ready(page, 'load', 30_000);
+    await clickPic(page, 400, 156); // слот 1
+    await ready(page, 'realm', 30_000);
+    await settled(page);
+    const r = await framePoint(page, await realmPoint(page, PROV_AT.x, PROV_AT.y));
+    await page.mouse.move(r.x, r.y); await page.waitForTimeout(150); await page.mouse.down({ button: 'right' }); await page.mouse.up({ button: 'right' }); // число: мс
+    await entered(page, HOME);
+    await untilFrames(page, 6);
+    if (!(await see(page)).panel) { await page.keyboard.press('Space'); await page.waitForTimeout(1500); } // число: мс — выезд панели
+    // выделить героя щелчком (стоит рядом с командиром: щёлкнуть повыше и правее середины, пока не выделен)
+    for (let i = 0; i < 6 && (await hero(page)).sel.join() !== String((await hero(page)).index); i++) { // число: попыток
+      const h = await hero(page);
+      await clickAt(page, h.sx + 4, h.sy - 18 - i * 2); // число: тело — выше ног, правее середины
+      await page.waitForTimeout(300); // число: мс
+    }
+    const h0 = await hero(page);
+    expect(h0.sel).toEqual([h0.index]);
+    expect(h0.h).toEqual({ items: [{ flag: 1 }, { flag: 1 }], cur: [300, 24000, 117, 71], max: [300, 24000, 117, 71] }); // число: maninfo K02 ✅
+    const dx = (await see(page)).fw - 800; // число: кадр оригинала — боковая панель у правого края
+    await clickAt(page, PORTRAIT.x + dx, PORTRAIT.y);
+    await expect.poll(async () => (await hero(page)).win?.man).toBe(h0.index);
+    // навёл на маску: одно движение — описание прежнее, второе — описание маски (✅ H2, K03)
+    await movePic(page, SLOT0.x, SLOT0.y);
+    await movePic(page, SLOT0.x + 3, SLOT0.y + 3); // число: второе движение
+    await expect.poll(async () => (await hero(page)).win?.shown).toBe(0);
+    // нажатие левой — снята (на нажатии ✅ K07): Defense 56
+    await page.mouse.down(); await page.waitForTimeout(300); // число: мс
+    await expect.poll(async () => (await hero(page)).h).toEqual({ items: [{ flag: 0 }, { flag: 1 }], cur: [300, 24000, 117, 56], max: [300, 24000, 117, 56] }); // число: без маски ✅ K07
+    await page.mouse.up(); await page.waitForTimeout(250); // число: мс
+    expect((await hero(page)).h!.items[0]!.flag).toBe(0); // отпускание — ничего (✅ K08)
+    await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); // число: мс
+    await expect.poll(async () => (await hero(page)).h).toEqual({ items: [{ flag: 1 }, { flag: 1 }], cur: [300, 24000, 117, 71], max: [300, 24000, 117, 71] }); // число: ✅ K10
+    await clickPic(page, CLOSE.x, CLOSE.y);
+    await expect.poll(async () => (await hero(page)).win).toBeNull();
+    await expect(page.locator('#state')).toHaveAttribute('data-screen', 'game');
   });
 }

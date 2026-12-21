@@ -3,10 +3,13 @@
 // session.ts viaCenter). Состояние не меняется.
 // Адрес: как у вида провинции (prov, v, x, y, panel, selmen) + man=N — чьё окно (по умолчанию — единственный выделенный);
 // win=0 — окна нет (видна панель одного с портретом); down=1 — портрет нажат (фон bg/<племя>b.raw, окна ещё нет);
-// fw=W — широкий кадр веб-режима (этап 53: окна поверх провинции — по центру).
+// fw=W — широкий кадр веб-режима (этап 53: окна поверх провинции — по центру); hover=0|1 — навели на слот (описание — текст
+// предмета DESC_MI_*, как после двух движений мыши над слотом ✅ K03, K05, K16; пустой слот — описание человека).
 //   view=charpanel&state=built/fb85-commander&panel=1&selmen=f8          — командир 1612 (✅ кадр A06 эталона)
 //   view=charpanel&state=built/fb85-slave&panel=1&selmen=f8              — раб: только Hit Points (✅ C1)
 //   view=charpanel&state=built/fb85-hero7-items&panel=1&selmen=f8        — герой 7 с предметами 5 и 9 (✅ K02)
+//   view=charpanel&state=built/fb85-hero7-items&panel=1&selmen=f8&hover=0  — навели на маску: описание DESC_MI_MDL (✅ K03)
+//   view=charpanel&state=built/fb85-hero7-maskoff&panel=1&selmen=f8       — маска снята щелчком: слот Alfa, Defense 56 (✅ K09)
 //   view=charpanel&state=built/fb85-commander&panel=1&selmen=f8&fw=1280    — веб-режим: окно по центру широкого кадра
 import type { GameState } from '../core/index.ts';
 import type { FileSource, Frame } from '../view/index.ts';
@@ -21,12 +24,13 @@ import { PROPHECY_START_PROVINCE } from './shell.ts';
 import { centerShift, WIDE_CHROME } from './web-mode.ts';
 import { AppSession } from './session.ts';
 
-export interface CharPanelLabOpts extends ProvinceLabOpts { man?: number; win?: boolean; down?: boolean; fw?: number }
+export interface CharPanelLabOpts extends ProvinceLabOpts { man?: number; win?: boolean; down?: boolean; fw?: number; hover?: number }
 
 export function charPanelLabOpts(q: URLSearchParams): CharPanelLabOpts {
   const man = Number(q.get('man') ?? ''), fw = Number(q.get('fw') ?? '');
   return { ...provinceLabOpts(q), ...(q.get('man') && Number.isInteger(man) ? { man } : {}), ...(q.get('win') === '0' ? { win: false } : {}),
-    ...(q.get('down') === '1' ? { down: true, win: false } : {}), ...(q.get('fw') && Number.isInteger(fw) && fw >= 800 ? { fw } : {}) }; // число: кадр не уже оригинала
+    ...(q.get('down') === '1' ? { down: true, win: false } : {}), ...(q.get('fw') && Number.isInteger(fw) && fw >= 800 ? { fw } : {}), // число: кадр не уже оригинала
+    ...(q.get('hover') === '0' || q.get('hover') === '1' ? { hover: Number(q.get('hover')) } : {}) };
 }
 
 export interface CharPanelLabResult { sc: ProvinceScreen; ctx: PanelCtx; man: number | null; open: boolean }
@@ -65,7 +69,7 @@ export async function charPanelLabFrame(files: FileSource, state: GameState, o: 
   const run = await charPanelLabRun(app, state, o);
   const f = createFrame(run.sc.wide?.fw);
   paintProvinceScreen(f, app.res, run.sc, app.params);
-  if (run.open && run.man !== null) overCenter(f, h => paintWindows(h, { charPanel: { man: run.man! } }, app.res, null, null, run.ctx));
+  if (run.open && run.man !== null) overCenter(f, h => paintWindows(h, { charPanel: { man: run.man!, shown: o.hover ?? null } }, app.res, null, null, run.ctx));
   paintProvincePointer(f, app.res, 'move', PROVINCE_PARK.x + (f.width - 800), PROVINCE_PARK.y, 0); // число: парковка — у правого края нижней полосы
   return { f, status: charPanelLabStatus(run), run };
 }
@@ -83,7 +87,7 @@ const query = (): URLSearchParams => new URLSearchParams(globalThis.location?.se
 export function charPanelView(frameInto: FrameInto): LabView {
   return {
     id: 'charpanel',
-    title: 'окно Character Info (cVOCharPanel): man, win=0, down=1, fw — этап 85',
+    title: 'окно Character Info (cVOCharPanel): man, win=0, down=1, fw, hover=0|1 — этап 85',
     render(el, s) {
       const o = charPanelLabOpts(query());
       void frameInto(el, async () => { const r = await charPanelLabFrame(s.files, s.state, o); return { f: r.f, status: `${r.status}; такт ${s.state.tick}`, screen: 'charpanel' }; });

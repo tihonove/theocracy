@@ -25,7 +25,7 @@
 //   cVOCommandPanel::Notify, cVOSelectedMan::Notify 0x80c8c00; patrol — режим мыши (mouseState = 1), не команда).
 import type { Man, Params } from '../../../core/index.ts';
 import { fill, rgb565, type Frame } from '../../frame.ts';
-import type { Element, PanelCtx } from '../panel.ts';
+import { frozenView, type Element, type PanelCtx } from '../panel.ts';
 import { HERO0, HERO_ICONS, HERO_NAMES, MAN_BG, MAN_BG_DOWN, MAN_CLASSES, MITEM_EMPTY } from './tables.gen.ts';
 import { formationElements, itemElements, itemNameKey, lamaElements, MAN_EXTRA_FILES, spellElements, ungroupOneElements } from './man-extra.ts';
 
@@ -178,7 +178,8 @@ export function manInfoElements(m: Man, p: ManParams, base: { x: number; y: numb
 }
 
 /** Элементы панели одного человека (относительно панели людей). */
-export function manElements(m: Man, p: ManParams, c?: PanelCtx): Element[] {
+export function manElements(m0: Man, p: ManParams, c?: PanelCtx): Element[] {
+  const m = frozenView(m0, c?.ui.frozenMan); // этап 85: под окном Character Info — снимок на открытии
   const k = manClass(m);
   const out: Element[] = manInfoElements(m, p, MAN_AT, true);
   // vslot6 0x80c9050: UNGROUP, строй (vtable+0x98), заклинания (сфера ≠ 5), предметы (FUN_080d3090 / vslot2 0x80d2a20)
