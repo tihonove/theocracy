@@ -16,7 +16,7 @@ import { animOf, enterBuilding as enterInFrame } from './move.ts';
 import { canRetaliate, isCaster } from './fight.ts';
 import { lookCollectNow } from './look.ts';
 import { takeItem } from './pickup.ts';
-import { fighterFor } from './move.ts';
+import { appear, fighterFor } from './move.ts';
 import { moveCtx } from './frame.ts';
 import { freePositions, TARGET, tdGraph, waveMap, waveMapBuilding, waveWindow } from './route.ts';
 import { addInferior, formPos, gridsOf, groupOf, kill, moveToPlace, removeFromTeam } from './squad.ts';
@@ -159,6 +159,7 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
     },
     leaveOrder: (m: Man) => order(m, { cmd: CMD.leave, flag: true }),
     pushAside(at: ManCell, dir: number) { const w = manAt(g, at.x, at.y); if (w) pushAside(c, w, dir); }, // FUN_0809c070 (этап 50)
+    appear: (m: Man) => appear(c, m), // cProvince::Appear после выхода экономики из постройки (этап 87, Б)
     toBuilding(m: Man, b: Building) {
       for (const x of groupOf(c, m)?.members ?? []) order(x, m.formationLeading && liveOf(x).rt.mode !== MODE.attack ? { cmd: CMD.team, flag: true } : { cmd: CMD.toBuilding, building: b.index, flag: true });
       order(m, { cmd: CMD.toBuilding, building: b.index, flag: true });

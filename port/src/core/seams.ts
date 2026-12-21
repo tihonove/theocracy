@@ -147,6 +147,10 @@ export interface BattleOps {
   /** FUN_0809c070: стоящему в клетке `at` (Rest/Guard, status 0xd) — отойти в соседнюю свободную по направлениям dir, dir+2…
    *  (FUN_081b4360 при выходе из постройки; этап 50). Нет — никто не отходит. */
   pushAside?(at: ManCell, dir: number): void;
+  /** cProvince::Appear vslot32 0x81d1a80 человеку, поставленному на карту в реальном режиме (выход из постройки экономикой —
+   *  cProvince::LeaveBuilding vslot36): «в лесу» +0xe8 по клетке карты, в лесу hideTime 0 → 1 (живое состояние боя). Нет —
+   *  признак остаётся прежним до первого шага. Этап 87 (Б). */
+  appear?(m: Man): void;
   /** prov.vslot36 (выйти из здания сразу) / prov.vslot35 (войти сразу; false — не вошёл). */
   leaveBuilding(m: Man): void;
   enterBuilding(m: Man, b: Building): boolean;
