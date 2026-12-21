@@ -39,6 +39,7 @@ import { realmHelpView } from '../app/realm-help-lab.ts';
 import { realmEventsView } from '../app/realm-events-lab.ts';
 import { teamLabView } from '../app/teamhandler-lab.ts';
 import { tentView } from '../app/tent-lab.ts';
+import { hoverView } from '../app/hover-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { animViews } from './anim-lab.ts';
 import { moduleRows, type Session } from './session.ts';
@@ -140,6 +141,7 @@ export function renderFrameInto(el: HTMLElement, frame: () => Promise<{ f: Frame
   }
   const c = canvas, st = el.querySelector('#frame-status')!;
   return frame().then(({ f, status, screen }) => {
+    if (c.width !== f.width || c.height !== f.height) { c.width = f.width; c.height = f.height; } // этап 84: широкий кадр веб-режима (вид hover, fw)
     const ctx = c.getContext('2d')!, img = ctx.createImageData(f.width, f.height);
     frameToRgba(f, img.data);
     ctx.putImageData(img, 0, 0);
@@ -278,6 +280,7 @@ export const VIEWS: LabView[] = [
   realmEventsView(renderFrameInto), // этап 68: src/app/realm-events-lab.ts (сообщения о событиях: мерцание, полоса, Message History)
   teamLabView(renderFrameInto), // этап 32, кусок Б: src/app/teamhandler-lab.ts (окно построений TeamHandler)
   tentView(renderFrameInto), // этап 24, кусок Г: src/app/tent-lab.ts (палатка/постройка «в руке» под курсором)
+  hoverView(renderFrameInto), // этап 84, замечание 55: src/app/hover-lab.ts (рамка и блок сведений того, кто под курсором)
   ...animViews(renderFrameInto), // этап 25: src/lab/anim-lab.ts (живая карта: вода, cMapAnim, птицы, постройки, cAnimUFO, жрец)
 ];
 

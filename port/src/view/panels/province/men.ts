@@ -38,7 +38,8 @@ import { menByIndex } from './building.ts';
 import { CASTE_ICONS, LEADER_CASTE, LEADS, MAN_BG, MAN_BG_DOWN } from './tables.gen.ts';
 import { paintTextBox } from '../realm/common.ts';
 import { SIDE_RECT } from './side.ts';
-import { manClass, manElements, moteAndCommands, type ManParams } from './man.ts';
+import { manClass, manElements, manInfoElements, moteAndCommands, type ManParams } from './man.ts';
+import { buildingInfoElements, buildPercent } from './building.ts';
 const NO_DEMOTE = 0x2a; // число: '*' — нельзя (vtable+0xe0)
 
 const FONT = 'data/fonts/small_black.mft';
@@ -93,15 +94,32 @@ export function paintSumLine(f: Frame, c: PanelCtx, x: number, y: number, frac: 
 /** Параметры полос (selap [OtherValues]); вид получает их через PanelCtx.values (имена 'param.*') ❓ — по умолчанию из selap. */
 export type SumLineParams = ManParams;
 
+const HOVER_AT = { x: 0, y: 0 }; // число: cVOManPanel ctor 0x80cfde0 — cVOManInfo(+0x70, {0, 0, 0xa0, 0x89}), cVOBuildingInfo(+0x498, {0, 0})
+/** Этап 84, замечание 55 (stages/84-feedback-21/out/research.md): блок сведений того, кто под курсором (cVOManPanel::vslot2
+ *  0x80c18a0, LAB_080c1ff3): человек — cVOManInfo +0x70 (FUN_080c6810; призрак, действие 10, — нет); его нет — постройка под
+ *  курсором, шапка cVOBuildingInfo +0x498 (FUN_080c2ea0) ✅ кадры oracle55 (A2–A5, A9–A11, B-s14). */
+export function hoverElements(c: PanelCtx, params: SumLineParams): Element[] {
+  const h = c.ui.hover, p = c.state.save.game.realm.provinces.items[c.province];
+  if (!h || !p) return [];
+  if (h.man !== null) {
+    const m = menByIndex(p).get(h.man);
+    return m && m.doing !== GHOST ? manInfoElements(m, params, HOVER_AT) : [];
+  }
+  const b = h.building === null ? null : p.buildings.find(x => x.index === h.building);
+  return b ? buildingInfoElements(c, b, buildPercent(c, b)) : [];
+}
+const GHOST = 10; // число: cMan.doing — призрак (FUN_080c6810: действие 10 — сброс)
+
 export function menPanel(params: SumLineParams): Panel {
   return {
     id: 'men',
     rect: { x: SIDE_RECT.x, y: SIDE_RECT.y, w: 0xa0, h: 0x21c }, // число: cVOManPanel (0, 0, 0xa0, 0x21c)
     source: 'cVOManPanel 0x80cfde0 (vslot2 0x80c18a0), FUN_080cdb10, cVOSelectedSumLine::Paint 0x80d4e00, cVOSelectedMen::vslot2',
     elements: c => {
+      const hov = hoverElements(c, params); // этап 84: блок под курсором (0, 0) — над панелью одного / группы (0, 0x89)
       const men = selectedMen(c);
-      if (men.length === 1) return manElements(men[0], params, c); // cVOSelectedMan (man.ts)
-      if (men.length < 2) return []; // число: 2 и больше — группа (cVOManPanel::vslot2); 0 — пусто
+      if (men.length === 1) return [...hov, ...manElements(men[0], params, c)]; // cVOSelectedMan (man.ts)
+      if (men.length < 2) return hov; // число: 2 и больше — группа (cVOManPanel::vslot2); 0 — только блок под курсором
       const fr = groupFractions(men);
       const bar = manBarElements(c, men);
       // повысить — недоступна всегда (как после конструктора cVOMotePanel; FUN_080cfd60 трогает только «понизить»);
@@ -115,7 +133,7 @@ export function menPanel(params: SumLineParams): Panel {
       });
       const g = groupButton(c, men, params);
       if (g) out.push(...g);
-      return out;
+      return [...hov, ...out];
     },
   };
 }

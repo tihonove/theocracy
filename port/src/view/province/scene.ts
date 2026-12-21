@@ -5,12 +5,13 @@
 //   6. ufoList +0x40b80 (FUN_081da310: снаряды, вспышки/взрывы cAnimUFO, лодка cPunt);
 //   7. призрак ставимой постройки (FUN_081b10a0);  8. птицы cBird — список +0x40da8 (в readable назван paintList/+0x40e00,
 //      смещение — по дизассемблеру; birds.ts, stages/25-animations/out/anim-ufo.md);
-//   9. выделенный человек — красная рамка 0xff3030 (FUN_080991d0) — только пока тянут рамку (dragX = −1 — нет) ❓;
+//   9. человек под курсором (cProvince +0x40e44, в readable — selMan) — синяя рамка 0xff3030 1 пикс. (FUN_080991d0 / дальний
+//      FUN_080992d0), если он не в постройке и рамку выделения не тянут (dragX = −1) — hover.ts (этап 84, замечание 55 ✅);
 //  10. рамка выделения (SELECTBOX_R/G/B), рамка видимой области на мини-карте (VIEWBOX_*).
 // Окно карты — объект вида provinceMapVO (+0x28: x, y, w, h); у ближнего вида — от 30-й строки (под верхней полосой)
 // до нижней полосы ✅ (кадр province-new: земля совпала со сдвигом окна (0, 30)).
 
-import { patchMapArrays, type MapCellEdit, type Province } from '../../core/index.ts';
+import { patchMapArrays, type Man, type MapCellEdit, type Province } from '../../core/index.ts';
 import type { Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { animFiles, buildingFiles, paintBuildings, paintGhost, type Ghost } from './buildings.ts';
@@ -23,6 +24,7 @@ import { mapAnimObjects, paintMapAnims, WATER_FILES, waterStep, waterTables, typ
 import { MAP_ANIM_SPRITES } from './anim-tables.gen.ts';
 import { paintTerrainCached } from './terrain-cache.ts';
 import { birdFiles, birdObjects, paintBirds, type Bird } from './birds.ts';
+import { hoverRect, paintHoverRect } from './hover.ts';
 import { codeEnabled, paintBuildingAnims, portPhase, type EnabledOf, type PhaseOf } from './bldanim.ts';
 
 /** Окно карты ближнего вида: под верхней полосой (30) до нижней (576) ✅ кадры провинции. */
@@ -48,6 +50,9 @@ export interface ProvinceScene {
   bldAnims?: { enabled: EnabledOf; phase: PhaseOf };
   /** Правки карты открытой провинции (GameState.mapEdits — стена М11, этап 41); нет — карта файла. */
   mapEdits?: readonly MapCellEdit[];
+  /** Человек под курсором (шаг 9; этап 84 — hover.ts): рамка 0xff3030. Нет / null — рамки нет (приложение не даёт его, пока
+   *  тянут рамку выделения). */
+  hover?: Man | null;
 }
 
 /** Путь карты провинции (Province.mapFile; в сохранении — с хвостовыми пробелами/нулями). */
@@ -123,4 +128,6 @@ export function paintProvince(f: Frame, res: Resources, s: ProvinceScene): void 
     paintPeopleFar(f, s.province, s.view, win, s.people);
     if (s.ghost) paintGhost(f, res, s.ghost, s.view, win, scale); // шаг 7 (дальний вид: FUN_081b1ae0 сразу после людей FUN_08148d00)
   }
+  const hr = s.hover ? hoverRect(s.hover, s.view, win, !near, s.people?.pose) : null; // 9. человек под курсором (этап 84)
+  if (hr) paintHoverRect(f, hr, win);
 }

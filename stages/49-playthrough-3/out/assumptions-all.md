@@ -88,7 +88,7 @@
 
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
-| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 149 | 44 | 26 |
+| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 151 | 44 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 104 | 10 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 129 | 53 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 157 | 44 | 43 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1640 | 649 | 676 |
+| **всего** | 46 документов | 1642 | 649 | 676 |
 
 <a id="этап-5-core"></a>
 
@@ -398,6 +398,8 @@
 - `port/states/built/anim.ts` — `'по живой цели — musketboom.spn (9 кадров) 📖. С эталоном не сверено ❓.',`
 - `port/states/built/anim.ts` — `'сверено ❓.',`
 - `port/states/built/feedback-34b.ts` — `'мест выхода (сборка без карты ❓). Смотреть: view=play&cmd=enterProvince:province=25 — у дворца; на странице игры — ' +`
+- `port/states/built/feedback-84.ts` — `'(cVOManPanel::vslot2 0x80c18a0: блок +0x70 показывается при любом числе выделенных; кадра с группой нет ❓). ' + look('at=112,184'),`
+- `port/states/built/feedback-84.ts` — `'Рамка — тем же кодом по окну широкого кадра, блок — в панели у правого края (веб-режим, сверять не с чем ❓ — out/differences.md). ' + look('fw=1280&at=1011,290'),`
 - `port/states/built/index.ts` — `// и комментарии src/core/save/types.ts; пометки ✅ эталон / 📖 код / ❓ предположение). Каждое состояние проходит`
 - `port/states/built/index.ts` — `/** Племя игрока в Prophecy: 0 (✅ .tsg эталона: playerTribe = 0; в init.dat поле = 7 ❓ — значение редактора). */`
 - `port/states/built/index.ts` — `'(iMissionHandler, 📖 = день Realm − 1 по образцам ❓) сдвинута на столько же. Прочие даты (события, отношения) не тронуты ❓.',`
@@ -628,6 +630,7 @@
 - `port/src/app/province-input.ts` — `* радару — не разобран ❓) — камера та же. ✅ эталон c2 этапа 13: «Set View 1», «Change View to 1 from 2», «Coord1 0;3714»,`
 - `port/src/app/session.ts` — `/** Провинция, в которой наполнялась труба (вход в другую — остаток отброшен, app/pipe.ts pipeOnEnter ❓). */`
 - `port/src/app/session.ts` — `// полоса: Process 0x40, затем подсказка фокуса (цикл FUN_081a67a0: курсор сдвинулся или сообщений нет) ❓ порядок — как провинция`
+- `port/src/app/session.ts` — `if (!this.game || !c || i === null || this.shell.screen !== 'game' || this.shell.team || c.panels?.info || windowsOpen(this.shell.windows)) return HOVER_NONE; // модальное окно, Province Info — никого ❓ (assumptions.md этапа 84)`
 - `port/src/app/session.ts` — `/** Этап 50 (п. 12): новая партия (старт, загрузка) — остаток трубы прошлой отброшен ❓ (у оригинала труба глобальная и её`
 - `port/src/app/session.ts` — `// FUN_081f93f0) 📖, точная цепочка вызовов ❓`
 - `port/src/app/session.ts` — `// у эталона дважды за кадр входа (тот же AO: ch 0, затем ch 1 was=0 ✅ enter-22, enter-31, views-1); второй вызов ❓`
@@ -675,7 +678,6 @@
 - `port/src/view/province/radar.ts` — `//      (Man_IsVisibleToPlayer ≠ 2); племя 9 мигает (яркость ·2 в нечётных кадрах экрана — в порте не мигает ❓).`
 - `port/src/view/province/radar.ts` — `//     8 вызовов на клетку) — состояние ГСЧ при входе в провинцию в сохранении нет (assumptions.md ❓);`
 - `port/src/view/province/radar.ts` — `*  сколько вызовов было до входа в провинцию, оригинал не хранит (❓ порт берёт 0; кадры эталона: 1361 у новой партии,`
-- `port/src/view/province/scene.ts` — `//   9. выделенный человек — красная рамка 0xff3030 (FUN_080991d0) — только пока тянут рамку (dragX = −1 — нет) ❓;`
 - `port/src/view/province/screen.ts` — `*  (значение редактора ❓), поэтому для кампании берём 0 всегда. */`
 - `port/src/view/province/screen.ts` — `// племя игрока: в .tsg — playerTribe (0 ✅); в init.dat поле = 7 (значение редактора ❓) — тогда Prophecy-племя 0`
 - `port/src/view/province/screen.ts` — `/** Земля радара строится один раз при входе (FUN_08124a80 → FUN_08125e80); ГСЧ-сдвиг — с зерна (❓ rngDither). */`

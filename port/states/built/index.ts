@@ -62,6 +62,7 @@ import { FB48_STATES } from './feedback-48.ts';
 import { FB66_STATES } from './feedback-66.ts';
 import { SA73_STATES } from './slaves-attack.ts';
 import { FB69_STATES } from './feedback-69.ts';
+import { FB84_STATES } from './feedback-84.ts';
 import { C77_STATES } from './commanders-77.ts';
 import { FB78_STATES } from './feedback-78-49.ts';
 import { FB80_STATES } from './feedback-80-50.ts';
@@ -409,6 +410,7 @@ const BUILT_RAW: readonly BuiltState[] = [
   ...FB66_STATES, // этап 66, замечание 33: states/built/feedback-66.ts (караван рабов вошёл палаткой — при входе рабы выходят из палатки)
   ...C77_STATES, // этап 77, замечание 47: states/built/commanders-77.ts (командир зажат своим отрядом)
   ...FB69_STATES, // этап 69, замечание 37: states/built/feedback-69.ts (выделен командир — тусклые кружки у членов отряда)
+  ...FB84_STATES, // этап 84, замечание 55: states/built/feedback-84.ts (рамка и блок сведений того, кто под курсором — вид hover)
   ...K51_STATES, // этап 51, кусок К: states/built/k51.ts (Store1 / Farm1 в руке — вид tent-hand, type=тип)
   ...G69_STATES, // этап 69, замечание 36: states/built/group-g.ts (клавиши g / u: одиночки → отряд, члены своего и чужого отряда, предел)
   ...HK69_STATES, // этап 69, остальные клавиши: states/built/hotkeys-69.ts (строй F9…F12 / = / -, Tab / Return, f, h у не-бойцов)
