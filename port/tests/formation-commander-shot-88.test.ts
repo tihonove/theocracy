@@ -2,6 +2,7 @@
 // свободных стрелков в отряде нет, отвечает сам командир: attackState (+0x274) 0, стрелок (vslot19), достаёт (0x80afc30) —
 // target (+0x10d) := враг, attackState := 1, счётчик пути := 0; дальше — его свой бой Man_AttackInFormation 0x80b1570
 // (1 → 4 → 5). Достижимо: мушкетёр-командир 37 (испанцы), герои 34 и 35. Записи эталона нет (stages/88…/out/assumptions.md).
+// Подчинённый в сценах стоит без дела: свой выбор цели 0x80b1570 (состояние 0) тогда не идёт — командир стреляет только отсюда.
 import { describe, expect, it } from 'vitest';
 import type { Man } from '../src/core/index.ts';
 import { addInferior, fightOf, gridFor, liveOf, moveCtx } from '../src/combat/index.ts';
@@ -31,8 +32,8 @@ const shooting = (L: Man) => (liveOf(L).mv.formAttack ?? 0) !== 0;
 
 describe('командир-стрелок в бою строем (0x80b0440, 0x80b0720)', () => {
   it('свободных стрелков нет — цель берёт командир (37, 34, 35); первый враг списка', () => {
-    for (const [k, sub] of [['MainMusketeer', 'Lovas'], ['Spearman_Hero', 'Swordsman'], ['Archer_Hero', 'Swordsman']]) {
-      const { c, L, enemies } = scene(k, k === 'MainMusketeer' ? [] : [sub], [[66, 60], [60, 72]]); // первый — в дальности: в том же вызове 0x80b1570 только поворот
+    for (const [k, sub] of [['MainMusketeer', 'ChPriest'], ['Spearman_Hero', 'Swordsman'], ['Archer_Hero', 'Swordsman']]) {
+      const { c, L, enemies } = scene(k, [sub], [[66, 60], [60, 72]]); // первый — в дальности: в том же вызове 0x80b1570 только поворот
       liveOf(L).mv.findRouteCounter = 9;
       expect(formationAttack(c, L), k).toBe(true); // FUN_080b12a0: attackState ≠ 0 — строй занят
       expect([fightOf(L).target, shooting(L), liveOf(L).mv.findRouteCounter], k).toEqual([enemies[0].index, true, 0]);

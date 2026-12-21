@@ -1,8 +1,8 @@
 // Бой строем — cFormationLeader::vslot17 0x80aef30 «FormationAttack», mechanics.md §5.5. Упрощённо (❓, список — в
 // stages/8-combat/out/assumptions.md): осмотр строя (тип с прямоугольником, FUN_08065930) заменён перебором клеток прямоугольника
-// (порядок обхода ❓, цены в квоте осмотра нет), заклинания жрецов (FUN_080afdd0) и свой удар командира (Man_AttackInFormation
-// 0x80b1570) не делаются; распределение целей — по коду (FUN_080b0880 ближний, FUN_080b0440 дальний, насыщение FUN_080aee20,
-// «достаёт» FUN_080afc30). ✅ squad/fight: подчинённые дерутся в mode 4 (AttackPerson), командир — в охране.
+// (порядок обхода ❓, цены в квоте осмотра нет); распределение целей — по коду (FUN_080b0880 ближний, FUN_080b0440 дальний,
+// FUN_080afdd0 жрецы — этап 88, насыщение FUN_080aee20, «достаёт» FUN_080afc30).
+// ✅ squad/fight: подчинённые дерутся в mode 4 (AttackPerson), командир — в охране.
 
 import { IS_LEADER_CASTE, type Man } from '../core/index.ts';
 import { adjacent, chase, face, facing, hostile, inShotRange, isFormationLeader, isMelee, isShooter, shotRange, startAttack, takeMeleeHit, targetOf, attackTargetOf } from './fight.ts';
@@ -16,10 +16,11 @@ import { fighterFor, setDoing, type MoveCtx } from './move.ts';
 import { formPos, groupOf } from './squad.ts';
 import { manAt, step } from './grid.ts';
 import { clearRangeAttacker } from './refs.ts';
+import { CMD_CAST, probeRange } from './cast.ts';
 
 const FORM_LOOK_DELAY = 0x14; // число: задержка осмотра строя, кадров (FUN_08065930 из vslot17; после vslot16 — 0)
 const RECT = 13, RECT_PAD = 3, RECT_PLAYER = 6; // число: DAT_084c89fd = 13 — рамка вокруг командира, +3 — вокруг мест; радиус строя игрока в Move/Attack — +6
-const NO_SPHERE = 5, MIN_RANGE = 2; // число: sphere 5 — не жрец; дальность «достаёт» не меньше 2 (FUN_080afc30)
+const NO_SPHERE = 5, SPHERE_NATURE = 3, MIN_RANGE = 2; // число: sphere 3 — Природа: жрец строя сам не колдует (0x80afdd0); sphere 5 — не жрец; дальность «достаёт» не меньше 2 (FUN_080afc30)
 const CMD_SIT = 0x12, CMD_ATTACK = 7; // число: userCmd 0x12 — «сесть» (FUN_080a9030), 7 — атаковать (FUN_080a8be0)
 const MAX_ENEMIES = 99; // число: врагов в списке cEnemy не больше 99
 const SAT_K = 6; // число: предел «силы» на врага — 6·(maxAtt + maxDef) (FUN_080aee20)
@@ -153,10 +154,29 @@ export function formationAttack(c: MoveCtx, leader: Man): boolean {
         break; // второй проход оригинала по тому же врагу (0x80b083f) ничего не найдёт: attackState уже 1
       }
     }
-    // FUN_080afdd0 (заклинания жрецов строя) — не делается ❓
+    // FUN_080afdd0: жрецы по порядку отряда — сфера не 5 и не 3, цели ещё нет. Проба дальности R заклинания 1-й кнопки — у каждого,
+    // даже если врагов нет (цель пробы — враг с номером самого жреца в отряде: так в коде). Враг: не насыщен, достаёт,
+    // dx² + dy²/4 < ⌊4R²/9⌋ (ближе 2/3 дальности) по клетке; ближайший из тех, на кого ещё никто не назначен (FUN_080aee00:
+    // сумма 0), нет таких — просто ближайший. Нет никого — конец для всех оставшихся жрецов (return, 0x80b0347) 📖
+    for (let i = 0; i < infs.length; i++) {
+      const m = infs[i];
+      if (m.sphere === NO_SPHERE || m.sphere === SPHERE_NATURE || tgt.get(m)) continue;
+      const R = probeRange(c, m, enemies[i]?.man.index ?? 0), lim = Math.floor((R * R * RANGE_K) / RANGE_D);
+      let fresh: Enemy | null = null, fm = 0, any: Enemy | null = null, am = 0;
+      for (const e of enemies) {
+        if (sat(e, false) || !reaches(c, leader, m, e.man)) continue;
+        const k = d2(m.x, m.y, e.man);
+        if (k >= lim) continue;
+        if (!any || k < am) { any = e; am = k; }
+        if (e.sum === 0 && (!fresh || k < fm)) { fresh = e; fm = k; }
+      }
+      const e = fresh ?? any;
+      if (!e) break;
+      give(m, e);
+    }
     mv.formBusy = [...tgt.values()].some(t => !!t) || !!mv.formAttack; // FUN_080b12a0: назначения или attackState командира
     if (mv.formBusy) {
-      for (const m of infs) { // FUN_080b12f0: приказ «атаковать» (FUN_080a8be0, флаг 1), если не дерётся уже с этой целью
+      for (const m of infs) { // FUN_080b12f0: приказ «атаковать» (FUN_080a8be0, флаг 1; жрецу — «колдовать»), если не дерётся уже с этой целью
         const t = tgt.get(m);
         if (!t) continue;
         const rt = liveOf(m).rt;
@@ -165,7 +185,9 @@ export function formationAttack(c: MoveCtx, leader: Man): boolean {
           if (!(rt.mode === MODE.attack && attackTargetOf(c, m) !== t))
             issue = rt.status >= 0xd && rt.status <= 0x10; // число: стоит / в ногу / идёт / собирается (проверка mode ≠ 6 тут всегда истинна)
         }
-        if (issue) liveOf(m).mv.userCmd = { cmd: CMD_ATTACK, man: t.index, flag: true }; // у жреца (sphere ≠ 5) — FUN_080a90d0 ❓ как атака
+        if (!issue) continue;
+        if (m.sphere === NO_SPHERE) liveOf(m).mv.userCmd = { cmd: CMD_ATTACK, man: t.index, flag: true };
+        else if (!rt.stunTimer) liveOf(m).mv.userCmd = { cmd: CMD_CAST.man, man: t.index, flag: false }; // жрецу — CastAt FUN_080a90d0 (0x80b1509): оглушённому ничего
       }
     } else if (mv.form270) { // путь командира снят: Move — status 1, Patrol — 0xd
       mv.route = null; mv.routePos = 0; mv.routeLen = 0;

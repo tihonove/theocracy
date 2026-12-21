@@ -229,6 +229,19 @@ function autoSpell(c: MoveCtx, m: Man, t: Man, keepTarget: boolean): boolean {
   return true;
 }
 
+/** Дальность заклинания 1-й кнопки жреца — пробный объект из FUN_080afdd0 (0x80aff75…0x80aff9e) 📖: spellNo := 0 (vslot31),
+ *  vslot29 создаёт объект с целью `target`, его GetRange (vslot6), объект удалён; spellNo и attackTarget жреца возвращаются (здесь
+ *  не меняются — цель уходит аргументом), currentSpell не трогается. Следы пробы, как у оригинала: конструктор Soul1 тратит 1 вызов
+ *  ГСЧ, деструктор пишет cSpellStat. Нет магии (заглушка) — 0. */
+export function probeRange(c: MoveCtx, m: Man, target: number): number {
+  const mv = liveOf(m).mv, body = bodyOf(c);
+  const r = c.spells?.create(c.s, c.province, m, 0, { man: target, x: mv.destX, y: mv.destY }, 'caster', body);
+  if (!r) return 0;
+  const range = c.spells!.range(c.s, c.province, r.id, body);
+  c.spells!.destroy(c.s, c.province, r.id, body);
+  return range;
+}
+
 /** vslot13: колдун (кроме иезуита и жреца Природы) нашёл врага — заклинание 1-й кнопки; маны нет — не нападает 📖. */
 export function lookAutoSpell(c: MoveCtx, m: Man, t: Man): boolean {
   if (!isCaster(m) || m.caste === C_CHPRIEST || m.sphere === SPHERE_NATURE) return true;

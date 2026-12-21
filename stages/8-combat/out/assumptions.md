@@ -257,10 +257,7 @@
 - `port/src/combat/fighter.ts` — `/** +0xe8 «в лесу» ❓ имя (FUN_080adb60: ставит и hideTime = 1). */`
 - `port/src/combat/fighter.ts` — `/** Man_SetFear 0x8098d30: таймер +0xcc := n, если он 0 (Bone Horn) 📖; что он запрещает — ❓ (в поведение не превращаем). */`
 - `port/src/combat/formation-fight.ts` — `// Бой строем — cFormationLeader::vslot17 0x80aef30 «FormationAttack», mechanics.md §5.5. Упрощённо (❓, список — в`
-- `port/src/combat/formation-fight.ts` — `// (порядок обхода ❓, цены в квоте осмотра нет), заклинания жрецов (FUN_080afdd0) и свой удар командира (Man_AttackInFormation`
-- `port/src/combat/formation-fight.ts` — `// (attackState := 1 из FUN_080b0440) — не делается ❓ (строевые командиры в записях — не стрелки)`
-- `port/src/combat/formation-fight.ts` — `// FUN_080afdd0 (заклинания жрецов строя) — не делается ❓`
-- `port/src/combat/formation-fight.ts` — `if (issue) liveOf(m).mv.userCmd = { cmd: CMD_ATTACK, man: t.index, flag: true }; // у жреца (sphere ≠ 5) — FUN_080a90d0 ❓ как атака`
+- `port/src/combat/formation-fight.ts` — `// (порядок обхода ❓, цены в квоте осмотра нет); распределение целей — по коду (FUN_080b0880 ближний, FUN_080b0440 дальний,`
 - `port/src/combat/formulas.ts` — `// 0x80a0c60 по objdump (таблицы переходов 0x8317100, 0x8317168 из .rodata). Пометки: 📖 код, ❓ предположение.`
 - `port/src/combat/formulas.ts` — `*  ST < 0 или maxSt < 0 — 10000 📖. maxSt = 0 в коде — деление на 0 (не встречается ❓, здесь — как ST = 0). */`
 - `port/src/combat/formulas.ts` — `*  cMan::Process не убывают ❓ — здесь не трогаются. */`
