@@ -68,9 +68,11 @@ export const viewButtonSound = (viewId: number): UiSound => ({ kind: 'button', i
  *  - строй в панели человека — cVOFormationPanel FUN_080de8d0: j/b (4, 5) и переключатели 9…0xc (звук щелчка — только отклик
  *    людей parancs, сервер игры);
  *  - заклинания жреца — FUN_080d0060, 30 переключателей 0x9a…0xb7; предметы — cVOMagicItemButton (ctor: cVOAButton(…, 0, 0, 1, msg));
- *  - Governor в Province Info — FUN_0807b7e0 (0x802; в функции SetSoundSrv нет вовсе). */
+ *  - Governor в Province Info — FUN_0807b7e0 (0x802; в функции SetSoundSrv нет вовсе);
+ *  - этап 85: портрет панели одного cVOManPicOb (ctor 0x80d6990) и Close окна Character Info (ctor cVOCharPanel 0x80c9a80) — без
+ *    SetSoundSrv ✅ a-sound.log / b-sound.log эталона (за всё время окна — ни одного play, кроме button1 выбора). */
 const SILENT_BUTTONS: readonly RegExp[] = [/^men-(drop|caste)-\d+$/, /^bldsel-\d+$/, /^bld-men-out-\d+$/, /^bld-edu-\d+$/, /^bld-demolish$/,
-  /^prov-(form|sp)$/, /^form-(j|b|\d)$/, /^spell-\d+$/, /^item-\d+$/, /^info-governor$/];
+  /^prov-(form|sp)$/, /^form-(j|b|\d)$/, /^spell-\d+$/, /^item-\d+$/, /^info-governor$/, /^man-charinfo$/, /^charpanel-close$/];
 /** Есть ли у кнопки звук нажатия (cVOAButton с сервером звука). */
 export const buttonSounds = (id: string): boolean => !SILENT_BUTTONS.some(r => r.test(id));
 

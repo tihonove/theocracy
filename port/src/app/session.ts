@@ -72,7 +72,7 @@ import { slideViewMessage } from './side-slide.ts';
 import type { Sound } from '../sound/index.ts';
 import { CdMusic, musicInit, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicScreen } from '../sound/index.ts';
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
-import { sidePlaced, type SettingsUi } from '../view/panels/index.ts';
+import { charPanelFiles, charPanelMan, sidePlaced, type SettingsUi } from '../view/panels/index.ts';
 import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, msgBarVisible, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
 import { msgEventOf, MsgInterval, paintRealmBar, realmMsgOf, realmQueueBar } from './realm-msg.ts';
 import { FONT_RED, msgFont } from '../view/panels/index.ts';
@@ -462,6 +462,20 @@ export class AppSession {
     return { state: this.game.state, province: i, tribe, res: this.res, values: this.values(), params: this.params,
       ui: { ...panelUi(pn, this.shownProv(c), pressedOf(this.shell.buttons)), hover: hoverUi(this.hoverNow()) } }; // этап 84: блок под курсором
   }
+
+  /** Этап 85: контекст окна Character Info (партия открытой провинции) и догрузка его файлов (большой портрет, картинки слотов —
+   *  не обязательные для Prophecy: нет файла — окно рисуется без него; неудача не повторяется в каждом кадре). */
+  private charPanelCtx(): PanelCtx | null {
+    const pc = this.panelCtx(), cp = this.shell.windows?.charPanel;
+    if (!pc || !cp) return pc;
+    const miss = charPanelFiles(charPanelMan(pc, cp.man)).filter(p => !this.res.has(p) && !this.charPanelMissing.has(p));
+    if (miss.length) {
+      for (const p of miss) this.charPanelMissing.add(p);
+      void Promise.all(miss.map(p => this.res.load([p]).then(() => this.charPanelMissing.delete(p), () => undefined)));
+    }
+    return pc;
+  }
+  private readonly charPanelMissing = new Set<string>();
 
   /** Этап 84, замечание 55: кто под курсором экрана провинции (app/hover-target.ts) — человек (+0x40e44) или постройка
    *  (+0x40e48); не экран партии, окно построений, модальное окно — никого. Только чтение. */
@@ -1156,7 +1170,7 @@ export class AppSession {
     const top = windowsOpen(this.shell.windows) ? windowStack(this.shell.windows).at(-1) : undefined; // кусок В2: модальное окно — его объекты
     const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, fw: this.layerCam(c).fw, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana, mapEdits: sc.mapEdits, battle: battleShown(c.battle) }; // этап 51: sight — GetHelpText берёт +0x40e44; этап 81: кнопка боя в дереве
     return provinceHelp(this.res, s, pc ? { side: (c.panels ?? panelsIdle(c.panel)).side, ctx: pc, panels: this.panels } : null, this.shell.pointer,
-      top ? { panel: top, ctx: windowCtx(this.res) } : null);
+      top ? { panel: top, ctx: windowCtx(this.res, null, null, pc) } : null);
   }
 
   /** События такта: конец боя в открытой провинции — окно итогов; исход партии — окно конца (этап 8). */
@@ -1664,7 +1678,7 @@ export class AppSession {
       },
     } : windowsOpen(w) || (this.shell.screen === 'game' && ps) ? {
       paint: windowsOpen(w) || this.missionWins.objectives ? this.viaCenter(f, (h: Frame) => {
-        if (windowsOpen(w)) paintWindows(h, w, this.res, this.shell.buttons.focus, pressedOf(this.shell.buttons));
+        if (windowsOpen(w)) paintWindows(h, w, this.res, this.shell.buttons.focus, pressedOf(this.shell.buttons), w?.charPanel ? this.charPanelCtx() : null);
         this.missionWins.paintOver(h, this.res); // этап 12: окно целей
       }) : undefined,
       // указатель провинции по ситуации (move.spn — тот же, что по умолчанию; особые — этап 14)
