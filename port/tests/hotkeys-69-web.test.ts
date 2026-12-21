@@ -130,7 +130,14 @@ const CASES: Case[] = [
   { id: 'Backspace — окно паузы', state: 'hk69-pause', keys: [BS, BS] },
   { id: 'стрелка — камера', state: 'hk69-tab', keys: [{ ...ARROW, camera: true }] },
   { id: 'Escape — в Realm', state: 'hk69-tab', keys: [ESC] },
-  { id: 'не сделано (П1, П2): Shift+F1, c — ничего', state: 'hk69-tab', prep: [D('1')], keys: [{ ...F(1, { shiftKey: true }), same: true }, { ...L('c'), same: true }] },
+  { id: 'не сделано (П1): Shift+F1 — ничего', state: 'hk69-tab', prep: [D('1')], keys: [{ ...F(1, { shiftKey: true }), same: true }] },
+  // этап 85 (П2, замечание 56): c — окно Character Info выделенного одного (кнопка-портрет панели одного, +0xbc = 0xe); закрыть —
+  // Escape, пробел (окно съедает его: боковая панель не переключается); при группе — ничего (панели одного нет)
+  { id: 'c — окно Character Info (один выделен; закрыть — Escape, пробел; группа — ничего)', state: 'hk69-tab', prep: [D('1')], setup: r => {
+    const sel = [r.app.shell.prov!.selectedMen[0]!];
+    r.app.shell = { ...r.app.shell, prov: { ...r.app.shell.prov!, selectedMen: sel, selSlots: sel } };
+  }, keys: [L('c'), ESC, L('c'), { ...L('c'), same: true }, SPACE] },
+  { id: 'c при группе — ничего', state: 'hk69-tab', prep: [D('1')], keys: [{ ...L('c'), same: true }] },
   // Realm: p — режим карты Storage Limit (и обратно), i / o / d — окна (Escape закрывает), n / m / b — скорость, Backspace — пауза,
   // F5 — окно Save (Escape — Cancel), Escape — окно выхода cVOExit (Escape — No)
   { id: 'Realm: p, i, o, d, F5, B / N / M, Backspace, Escape', state: 'hk69-tab', realm: true,

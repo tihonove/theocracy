@@ -1,0 +1,35 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-commander : командир — A06 1`] = `"800×600 bf9ee97c82e4e2b4b0908d645b02f20d1d63adb4f5c5281b4815d1b8c0a449c5"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-commander down=1: портрет нажат (bg/0b.raw) — A04 1`] = `"800×600 6723055c76d6f3c5e2d05fa6f0bb2644922f1ff9798c0b32b61d2d2ce94fa470"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-commander fw=1280: веб-режим: широкий кадр 1280, окно по центру 1`] = `"1280×600 4805ec15a5a713728181b1e26c3c3200feb3c339fa0a3e5c112b1f33f7efccbd"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-commander win=0: окна нет — панель одного с портретом 1`] = `"800×600 ea419ac411a0445db62607d8159a54a7bc0e62dac373bcb79625e9d427024304"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-farmer : крестьянин — C2 1`] = `"800×600 2fed9d02bd70b8de86e0fd7b5ba4a0b07df8e93081a4bc38782e3478ccad038d"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-group : двое выделены — окна нет 1`] = `"800×600 0e3bf5d5deaad5e7e555b089763e1353a6575023b46d2b2f3d5b0aa9c1e4ef6e"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero-noid : герой без heroId 1`] = `"800×600 30bbae72e167372632fc848158b64066b2f0ab3e7003bf6417129de48b8a9748"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-half : маска надета, щит снят 1`] = `"800×600 4f616cd06e98f75a7691f133f55ad16fd409f1f70eab0c9eb60ac7ca7952617a"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-items : герой 7 с предметами — K02 1`] = `"800×600 fa33a3b0f17048f21e02b00fc28b86db647016ce4344b7e41801a5f2a82f94ae"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-items fw=1440: веб-режим 1440: окно героя по центру 1`] = `"1440×600 3991b351b4625fa9c8911136b8577756f7e452fc316abcd28341216cc3e22436"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-hero7-spear : герой 7 с копьём — H2 1`] = `"800×600 cffd27115da53564c58c3c952e381a2b02f41365787fada5b707a202f1888122"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-highpriest : верховный жрец звёзд 1`] = `"800×600 645070910d3e8c2c6de6842b16ecb4730aa7fa3f7288885c95d96a12c3070b32"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-lama : лама — C5 1`] = `"800×600 91ba5d111cbb3d9a3bd4dbcc9efd1327b496c82cb69ba7825f4d9d2538a7d8ab"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-priest : жрец солнца — C3 1`] = `"800×600 cec5f6ccf3e4318ca30cad8f5828f8a8dab7b796bd04fb5a2ef5f524eabd89f5"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-slave : раб: только HP — C1 1`] = `"800×600 e04503ce4d2101756a8847c87a7b3dc88f94deb51b6ba35e35b7ac1d90dfd17d"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-swordsman : мечник — C4 1`] = `"800×600 8ccc4a5f84a30694098770682daa717aac12e1126ab5ba52eebad2e293d66d35"`;
+
+exports[`вид charpanel и состояния этапа 85 (замечание 56) > fb85-wounded : раненый мечник с опытом 1`] = `"800×600 2d69999708d4c9b056e67fdba432e950bbab0bf83cfdca6d5a331eb024f5322b"`;

@@ -40,6 +40,7 @@ import { realmEventsView } from '../app/realm-events-lab.ts';
 import { teamLabView } from '../app/teamhandler-lab.ts';
 import { tentView } from '../app/tent-lab.ts';
 import { hoverView } from '../app/hover-lab.ts';
+import { charPanelView } from '../app/charpanel-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { animViews } from './anim-lab.ts';
 import { moduleRows, type Session } from './session.ts';
@@ -281,6 +282,7 @@ export const VIEWS: LabView[] = [
   teamLabView(renderFrameInto), // этап 32, кусок Б: src/app/teamhandler-lab.ts (окно построений TeamHandler)
   tentView(renderFrameInto), // этап 24, кусок Г: src/app/tent-lab.ts (палатка/постройка «в руке» под курсором)
   hoverView(renderFrameInto), // этап 84, замечание 55: src/app/hover-lab.ts (рамка и блок сведений того, кто под курсором)
+  charPanelView(renderFrameInto), // этап 85, замечание 56: src/app/charpanel-lab.ts (окно Character Info)
   ...animViews(renderFrameInto), // этап 25: src/lab/anim-lab.ts (живая карта: вода, cMapAnim, птицы, постройки, cAnimUFO, жрец)
 ];
 

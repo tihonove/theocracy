@@ -81,11 +81,13 @@ export const viewButtonSound = (viewId: number): UiSound => ({ kind: 'button', i
  *  - кнопка письма полосы Realm — cVOMsgBar::cVOLetterButton (ctor 0x818ed70; SetSoundSrv в cVOMsgBar нет);
  *  - Transportation Panel (FUN_08196c70): pinfo (Tharm0 +0x80, 0x2bcc), «выбросить» (0x6f + i), цены, «есть», «туда/сюда»
  *    (Tharm2) — сервер задан только Exit; ящики ▲/▼ — cVOValueBox (со звуком);
- *  - окно построений TeamHandler (FUN_08180230): строи (4 кнопки cVORadioB) и шаблоны (6 × cVOADefButton) — сервер только у Exit. */
+ *  - окно построений TeamHandler (FUN_08180230): строи (4 кнопки cVORadioB) и шаблоны (6 × cVOADefButton) — сервер только у Exit.
+ *  Этап 85: портрет панели одного cVOManPicOb (ctor 0x80d6990) и Close окна Character Info (ctor cVOCharPanel 0x80c9a80) — без
+ *    SetSoundSrv ✅ a-sound.log / b-sound.log эталона (за всё время окна — ни одного play, кроме button1 выбора). */
 const SILENT_BUTTONS: readonly RegExp[] = [/^men-(drop|caste)-\d+$/, /^bldsel-\d+$/, /^bld-men-out-\d+$/, /^bld-edu-\d+$/, /^bld-demolish$/,
   /^prov-(form|sp)$/, /^form-(j|b|\d)$/, /^spell-\d+$/, /^item-\d+$/, /^info-(governor|ok|limit)$/,
   /^bld-governor$/, /^(settings|diplomacy|letter)$/, /^set-(trap|cd|msg-\d+-\d+)$/,
-  /^trade-(pinfo2?|price[12]|eat[12]|dump-\d+|here-\d+|there-\d+)$/, /^th-(form|tpl)\d+$/];
+  /^trade-(pinfo2?|price[12]|eat[12]|dump-\d+|here-\d+|there-\d+)$/, /^th-(form|tpl)\d+$/, /^man-charinfo$/, /^charpanel-close$/];
 /** Есть ли у кнопки звук нажатия (cVOAButton с сервером звука). */
 export const buttonSounds = (id: string): boolean => !SILENT_BUTTONS.some(r => r.test(id));
 

@@ -119,6 +119,9 @@ export interface ButtonElement {
   /** Подсказка кнопки (cVObject::GetHelpText — строка +0x50, её пишет конструктор или vslot6 панели): что покажет полоса
    *  сообщений провинции под курсором (этап 24, кусок В: app/hover-help.ts). Нет — как у фона панели («NULL»). */
   help?: (c: PanelCtx) => string | null;
+  /** Этап 85: кнопка без своей отрисовки (рисует её другой элемент — портрет cVOManPicOb со своим Paint 0x80d6a60): только место
+   *  для ввода (фокус, нажатие, клавиша); фокус Add не рисуется. */
+  hidden?: boolean;
   when?: (c: PanelCtx) => boolean;
 }
 
@@ -188,6 +191,7 @@ export function paintPanel(f: Frame, p: Panel, c: PanelCtx): void {
         break;
       }
       case 'button': {
+        if (e.hidden) break;
         const img = c.res.image(isPressed(e, c) ? e.pressedImg : e.img);
         blit(f, img, X + e.x, Y + e.y, img.pal, e.mode ?? 'copy');
         if (e.label) {

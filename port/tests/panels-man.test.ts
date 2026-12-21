@@ -62,8 +62,8 @@ describe('полосы cVOManValue (FUN_080c6080, Paint 0x80c47e0)', () => {
     const ids = (m: Man) => manElements(m, p).flatMap(e => (e.kind === 'button' ? [e.id] : []));
     expect(texts(man({ caste: 1 }))).toBe(1 + 5); // имя + 5 подписей
     expect(texts(man({ caste: 25 }))).toBe(1 + 1);
-    expect(ids(man({ caste: 1 }))).toEqual(['man-promote', 'man-demote', 'man-stop', 'man-holdpos', 'man-patrol']);
-    expect(ids(man({ caste: 25 }))).toEqual(['man-promote', 'man-demote', 'man-stop']);
+    expect(ids(man({ caste: 1 }))).toEqual(['man-charinfo', 'man-promote', 'man-demote', 'man-stop', 'man-holdpos', 'man-patrol']); // man-charinfo — портрет-кнопка окна Character Info (этап 85)
+    expect(ids(man({ caste: 25 }))).toEqual(['man-charinfo', 'man-promote', 'man-demote', 'man-stop']);
     expect(MAN_BUTTONS.stop).toMatchObject({ x: 8, y: 0x89 + 0x172 }); // FUN_080c6dc0 (8, 0x172) в cVOSelectedMan (0, 0x89)
     expect(MAN_BUTTONS.promote).toMatchObject({ x: 0x17, y: 0x89 + 0x85 + 6 });
     expect(MAN_AT).toEqual({ x: 0, y: 0x89 });

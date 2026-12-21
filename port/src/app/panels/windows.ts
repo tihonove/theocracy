@@ -16,6 +16,7 @@ import type { Region } from '../../input/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
 import { paintPanel, panelRegions, panelUiIdle, settingsPanel, settingsPressed, STUB_VALUES, type Panel, type PanelCtx, type SettingsUi } from '../../view/panels/index.ts';
 import { battleStatPanel, confirmPanel, pausePanel, provExitPanel, type BattleStatData, type ConfirmKind } from '../../view/panels/windows/index.ts';
+import { charPanel, CHARPANEL_CLOSE } from '../../view/panels/province/charpanel.ts';
 import type { Action } from '../shell.ts';
 
 /** Открытые окна оболочки (сериализуемо; в .tsg не попадает). */
@@ -33,12 +34,16 @@ export interface WindowsState {
   /** Окно паузы провинции cPausePanel (этап 69: Backspace — FUN_080ff010): свой цикл — партия стоит; Resume (кнопка,
    *  BackSpace, Return) — закрыть. */
   pause?: boolean;
+  /** Этап 85 (замечание 56): окно Character Info cVOCharPanel — человек (Man.index) открытой провинции. Модально (+0x6e = 1: ввод
+   *  только окну), игра под ним идёт (своего цикла нет — провинция считает кадры ✅ research.md §4); Close / Escape / пробел — закрыть. */
+  charPanel?: { man: number } | null;
 }
-export const windowsOpen = (w: WindowsState | undefined): boolean => !!(w && (w.menuExit || w.provExit || w.confirm || w.battleStat || w.settings || w.pause));
+export const windowsOpen = (w: WindowsState | undefined): boolean => !!(w && (w.menuExit || w.provExit || w.confirm || w.battleStat || w.settings || w.pause || w.charPanel));
 
 /** Окна в порядке отрисовки (последнее — верхнее, ему ввод). */
 export function windowStack(w: WindowsState | undefined): Panel[] {
   const out: Panel[] = [];
+  if (w?.charPanel) out.push(charPanel(w.charPanel.man)); // этап 85: окно провинции — под окнами, что откроются поверх (итоги боя)
   if (w?.battleStat) out.push(battleStatPanel(w.battleStat));
   if (w?.settings) out.push(settingsPanel(w.settings));
   if (w?.pause) out.push(pausePanel());
@@ -51,22 +56,24 @@ export function windowStack(w: WindowsState | undefined): Panel[] {
   return out;
 }
 
-/** Контекст вида окна: окна выхода состояние партии не читают (только строки .sdb и картинки). */
-export function windowCtx(res: Resources, focus: string | null = null, down: string | null = null): PanelCtx {
-  return { state: null as unknown as GameState, province: 0, tribe: 0, res, values: STUB_VALUES, ui: { ...panelUiIdle(), focus, down } };
+/** Контекст вида окна: окна выхода состояние партии не читают (только строки .sdb и картинки). Этап 85: окну Character Info нужна
+ *  партия — `game` (контекст панелей провинции: состояние, провинция, племя); нет — окно рисует только то, что без человека. */
+export function windowCtx(res: Resources, focus: string | null = null, down: string | null = null, game?: PanelCtx | null): PanelCtx {
+  const g = game ? { state: game.state, province: game.province, tribe: game.tribe, params: game.params } : { state: null as unknown as GameState, province: 0, tribe: 0 };
+  return { ...g, res, values: STUB_VALUES, ui: { ...panelUiIdle(), focus, down } };
 }
 
 /** Кнопки верхнего окна (модально: только они). */
-export function windowRegions(w: WindowsState | undefined, res: Resources): Region[] {
+export function windowRegions(w: WindowsState | undefined, res: Resources, game?: PanelCtx | null): Region[] {
   const top = windowStack(w).at(-1);
-  return top ? panelRegions(top, windowCtx(res)) : [];
+  return top ? panelRegions(top, windowCtx(res, null, null, game)) : [];
 }
 
 /** Нарисовать окна: верхнему — фокус и нажатая кнопка. */
-export function paintWindows(f: Frame, w: WindowsState | undefined, res: Resources, focus: string | null, down: string | null): void {
+export function paintWindows(f: Frame, w: WindowsState | undefined, res: Resources, focus: string | null, down: string | null, game?: PanelCtx | null): void {
   const st = windowStack(w);
   st.forEach((p, i) => {
-    const c = windowCtx(res, i === st.length - 1 ? focus : null, i === st.length - 1 ? down : null);
+    const c = windowCtx(res, i === st.length - 1 ? focus : null, i === st.length - 1 ? down : null, game);
     paintPanel(f, p, p.id === 'settings' && w?.settings ? { ...c, ui: { ...c.ui, pressed: settingsPressed(w.settings) } } : c); // флажки и столбцы строк
   });
 }
@@ -81,6 +88,7 @@ export function windowsFired(w: WindowsState, fired: readonly string[], who: Pro
   for (const id of fired) {
     if (s.pause && !s.menuExit && !s.confirm && !s.provExit) { if (id === 'pause-resume') s = { ...s, pause: false }; continue; } // этап 69: cPausePanel::Notify
     if (s.battleStat && !s.menuExit && !s.confirm && !s.provExit) { if (id === 'bstat-ok') s = { ...s, battleStat: null }; continue; } // этап 8
+    if (s.charPanel && !s.menuExit && !s.confirm && !s.provExit) { if (id === CHARPANEL_CLOSE) s = { ...s, charPanel: null }; continue; } // этап 85: Notify 99 → +0x4c = 1
     if (s.menuExit) { if (id === 'confirm-yes' || id === 'confirm-no') s = { ...s, menuExit: false }; continue; } // Yes — выхода из программы нет
     if (s.confirm) { // Yes (0x29a → 0xc4): FUN_080fa880 убирает подпанели, снос vtable+0xf8 — команда ядра; No — закрыть
       if (id === 'confirm-yes') actions.push({ type: 'command', command: s.confirm.command });

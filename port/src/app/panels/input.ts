@@ -21,7 +21,7 @@ import {
 import { jobLockAt, jobLockIdle, type JobLockUi } from './job-lock.ts';
 import type { MenSlider } from './men-slider.ts';
 import { MOUSE_PATROL } from './patrol.ts';
-import { BLDSEL_TYPES, bldselLayout, storageClick, storageCommand, storagePanel, storageUiOf, STORAGE_HOTKEY, type StorageUi } from '../../view/panels/index.ts';
+import { BLDSEL_TYPES, CHARINFO_UI, bldselLayout, storageClick, storageCommand, storagePanel, storageUiOf, STORAGE_HOTKEY, type StorageUi } from '../../view/panels/index.ts';
 import type { ConfirmKind } from '../../view/panels/windows/index.ts';
 
 // Province Info при открытии догоняет провинцию (FUN_0807b7e0: Province_Emulate, EatHealBirth, UpdateBirthRate,
@@ -122,7 +122,9 @@ export function panelCovers(p: PanelsState, panels: SidePanels, x: number, y: nu
 /** selection — новое выделение людей (блок значков каст группы, cVOManBar::Notify 0x80cc880 → труба 0x10 (каста, сколько;
  *  0 — всех), FUN_081c0670 снимает первых в порядке выделения): портрет 0x14 + каста (обычный щелчок, параметр 1) — снять
  *  всю касту ✅ кадры a5-s6-year only-*; «−» 0x45 + каста — снять одного; у порта выделение — состояние оболочки. */
-export interface PanelResult { state: PanelsState; commands: Command[]; selection?: number[]; /** cProvince.mouseState (patrol — 1) */ mouse?: 1; confirm?: { kind: ConfirmKind; command: Command } }
+export interface PanelResult { state: PanelsState; commands: Command[]; selection?: number[]; /** cProvince.mouseState (patrol — 1) */ mouse?: 1; confirm?: { kind: ConfirmKind; command: Command };
+  /** Этап 85: портрет панели одного (или клавиша c) — окно Character Info этого человека (Man.index). */
+  charPanel?: number }
 
 /** «Оставить только касту» (этап 16, В1): отпускание правой кнопки (sInput 4/3) на портрете касты блока значков —
  *  cVOManPic::Process 0x80d6910 (IsInFocus) шлёт сообщение 0x14 + каста с параметром 2; cVOManBar::Notify 0x80cc880 при
@@ -173,6 +175,7 @@ export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: 
     s = { ...s, choosing: false, gridReleased: true, placingCaste: bldselLayout(s.placing).set ? cs : null, side: { ...s.side, child: 'build' } };
   }
   if (a.ui === 'man-patrol') return { state: s, commands: [], mouse: MOUSE_PATROL }; // cVOCommandPanel::Notify 0x12 (этап 16, В1)
+  if (a.ui?.startsWith(CHARINFO_UI)) return { state: s, commands: [], charPanel: Number(a.ui.slice(CHARINFO_UI.length)) }; // этап 85: cVOManInfo::Notify 0x80c6c00 (id 0x14) — окно cVOCharPanel
   let selection: number[] | undefined;
   const sel = /^men-(off|dec):(\d+)$/.exec(a.ui ?? '');
   if (sel) {

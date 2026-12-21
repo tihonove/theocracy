@@ -21,7 +21,7 @@ import {
 import { MOUSE_PATROL, patrolCommandAt } from './panels/patrol.ts';
 import { battleShown, type BattleButton } from './battle-button.ts';
 import { camWindow, isArrowKey, KEY_ESCAPE as PROV_ESCAPE, nextScrollType, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUpHit, provScrollFrame, provSmoothFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
-import { menOf, type Command } from '../core/index.ts';
+import { menOf, type Command, type Province } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, infoScrollInput, menSliderInput, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
 import { barShift, FAR, NEAR, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
@@ -175,7 +175,7 @@ const shifted = (e: InputEvent, d: number): InputEvent => (d && e.kind !== 'key'
 /** Кнопки текущего экрана (для ввода). */
 export function regionsOf(s: ShellState, lay: ShellLayouts, hit?: ShellHit): Region[] {
   if (windowsOpen(s.windows)) { // модальное окно — только его кнопки (этап 53: в слое провинции — по центру кадра)
-    const rs = hit?.res ? windowRegions(s.windows, hit.res) : [], { cx } = wideShift(s);
+    const rs = hit?.res ? windowRegions(s.windows, hit.res, s.windows?.charPanel ? hit.panels?.()?.ctx : null) : [], { cx } = wideShift(s); // этап 85: окну Character Info — партия
     return cx ? shiftRegions(rs, () => cx) : rs;
   }
   if (s.screen === 'realm' && s.realmPanels && realmPanelOpen(s.realmPanels)) { const rc = hit?.realmPanels?.(); return rc ? realmPanelRegions(s.realmPanels, rc) ?? [] : []; }
@@ -398,7 +398,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       if (id === 'prov-mo' && !info) actions.push({ type: 'missionObjectives' }); // этап 12: окно целей (доступность — у приложения)
       if (id === 'prov-form' && !info) st.team = teamOpen(pc.province, st.prov.selectedMen); // cVOProvince::Notify 0xc1 → FUN_081e71e0 (этап 32)
       if (id.startsWith('prov-')) { if (!info) { st.prov = provButton(st.prov, id, pc); pn = topBarFired(pn, id); } }
-      else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; if (res.confirm) st.windows = { confirm: res.confirm }; if (res.mouse) st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: res.mouse } }; }
+      else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; if (res.confirm) st.windows = { confirm: res.confirm }; if (res.charPanel !== undefined) st.windows = { ...st.windows, charPanel: { man: res.charPanel } }; if (res.mouse) st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: res.mouse } }; }
     }
     if (!info && ph && r.fired.includes(PROV_SETTINGS_BUTTON)) { st.windows = { ...st.windows, settings: settingsUiOf(ph.ctx.state) }; selSync(s.prov, st.prov, pc, st.province, actions); return { state: { ...st, prov: { ...slideToggle(st.prov, pn.side.open), panels: pn } }, actions }; } // cVOProvince::Notify 0xba (этап 16, В2)
     const covered = (x: number, y: number) => !!ph && panelCovers(pn, ph.panels, x, y, (st.prov?.slide?.off ?? 0) + dx); // этап 24: посреди выезда — на своём месте
@@ -561,6 +561,13 @@ function selSync(before: ProvCam | null, after: ProvCam | null, pc: { playerTrib
   actions.push({ type: 'command', command: manSelectOf(pc.playerTribe, province, b), pipe: true, was: a }); // этап 50 (п. 12): выделение — трубой (8/0xa/0xb/0xd/0xf…)
 }
 
+const DOING_GHOST = 10; // число: cMan +0x11c = 10 — призрак (cVOCharPanel::Process 0x80cb050 закрывает окно)
+/** Этап 85: человек окна Character Info есть в провинции и не призрак (иначе окно закрывается само). */
+export function charPanelAlive(p: Province, man: number): boolean {
+  const m = p.men.flatMap(menOf).find(x => x.index === man);
+  return !!m && m.doing !== DOING_GHOST;
+}
+
 /** Кадр провинции: выделенный умер (или пропал из списков провинции) — его ячейка набора пустеет (FUN_081c0570 из смерти человека; флаг 0x80
  *  снимает симуляция сама — combat/fight.ts), команды нет. */
 export function selPruneFrame(c: ProvCam, alive: (index: number) => boolean): ProvCam {
@@ -696,8 +703,12 @@ export function shellProvinceFrame(s: ShellState, cursorFrames: number, hit?: Sh
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
   // окно Settings модально (+0x6e): кадр 0x40 до карты не доходит (cVObject::ProcessTree) — прокрутки у края нет ✅ v2-modal
   if (!pc || !s.prov || s.windows?.settings || s.team) return s; // этап 32: окно построений — экран провинции не обрабатывается (своя ActivateScreen)
+  // этап 85: окно Character Info модально (+0x6e = 1) — 0x40 до карты не доходит (прокрутки нет, как под Settings); игра идёт, окно
+  // закрывается само, если человек стал призраком (doing 10) или пропал (cVOCharPanel::Process 0x80cb050)
+  const cp = s.windows?.charPanel;
   // этап 52: веб-режим (smooth) — камеру ведёт shellCameraFrame каждый такт, здесь прокрутки нет
-  const st = { ...s, prov: smooth ? s.prov : provScrollFrame(s.prov, s.pointer, pc) };
+  const st = { ...s, prov: smooth || cp ? s.prov : provScrollFrame(s.prov, s.pointer, pc) };
+  if (cp && !charPanelAlive(pc.province, cp.man)) st.windows = { ...st.windows, charPanel: null };
   if (st.prov.selectedMen.length) { // этап 24, кусок Е: умершие — из набора выделенных (дыры tPtrSet)
     const live = new Map(pc.province.men.flatMap(menOf).map(m => [m.index, m])); // в постройке — остаётся (снимает только смерть ❓)
     // этап 32: GROUP (0x29 FUN_081c4f40) — вступивший в отряд снимается с выделения (FUN_081c0570) ✅ team/group; у порта —
@@ -715,7 +726,7 @@ export function shellProvinceFrame(s: ShellState, cursorFrames: number, hit?: Sh
  *  кадр провинции (shellProvinceFrame): окно Settings и окно построений его глушат, как классическую прокрутку. */
 export function shellCameraFrame(s: ShellState, dtUs: number, hit?: ShellHit): ShellState {
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
-  if (!pc || !s.prov || s.windows?.settings || s.team) return s;
+  if (!pc || !s.prov || s.windows?.settings || s.windows?.charPanel || s.team) return s; // этап 85: под окном Character Info — тоже
   return { ...s, prov: provSmoothFrame(s.prov, s.pointer, dtUs, pc) };
 }
 
