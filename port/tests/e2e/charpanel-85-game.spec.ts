@@ -104,6 +104,7 @@ for (const web of [false, true]) {
     // группа: Alt+s — все мечники; c — окна нет
     await page.keyboard.press('Alt+s');
     await expect.poll(async () => (await see(page)).sel.length).toBeGreaterThan(1);
+    await page.waitForTimeout(500); // число: мс — панель группы появляется с кадром провинции после выделения («труба»)
     await page.keyboard.press('c');
     await page.waitForTimeout(500); // число: мс
     expect((await see(page)).open).toBeNull();
