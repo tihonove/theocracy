@@ -27,6 +27,7 @@ export * from './info.ts';
 export * from './info-windows.ts';
 export * from './tables.gen.ts';
 export * from './bld-select.ts';
+export * from './charpanel.ts';
 
 /** Панели боковой панели по ребёнку. Этапы 7–10 расширяют их через extendPanel (out/panels.md). */
 export type SidePanels = Record<SideChild, Panel>;

@@ -26,7 +26,7 @@
 import type { Man, Params } from '../../../core/index.ts';
 import { fill, rgb565, type Frame } from '../../frame.ts';
 import type { Element, PanelCtx } from '../panel.ts';
-import { HERO0, HERO_ICONS, HERO_NAMES, MAN_BG, MAN_CLASSES, MITEM_EMPTY } from './tables.gen.ts';
+import { HERO0, HERO_ICONS, HERO_NAMES, MAN_BG, MAN_BG_DOWN, MAN_CLASSES, MITEM_EMPTY } from './tables.gen.ts';
 import { formationElements, itemElements, itemNameKey, lamaElements, MAN_EXTRA_FILES, spellElements, ungroupOneElements } from './man-extra.ts';
 
 /** Место 'man.charinfoName' (имя последнего вызова FUN_080c6810 — общий буфер подсказки портрета); нет — null. */
@@ -123,26 +123,38 @@ export const MAN_BUTTONS = {
 } as const;
 
 /** Файлы панели одного (без портретов — они по касте, см. manFiles). */
-export const MAN_FILES: readonly string[] = [FONT, KKER, ERTEK, MOTE, ...MAN_EXTRA_FILES, ...Object.values(MAN_BUTTONS).flatMap(b => [...b.img]), ...MAN_BG.filter((x): x is string => !!x)];
+export const MAN_FILES: readonly string[] = [FONT, KKER, ERTEK, MOTE, ...MAN_EXTRA_FILES, ...Object.values(MAN_BUTTONS).flatMap(b => [...b.img]),
+  ...[...MAN_BG, ...MAN_BG_DOWN].filter((x): x is string => !!x)];
+/** Этап 85 (замечание 56): портрет cVOManPicOb панели одного — кнопка (id 0x14, cVOManInfo::Notify 0x80c6c00 → окно Character Info
+ *  cVOCharPanel); клавиша c (eKeyCode 0xe: +0x458 FUN_080c7f40 = +0xbc кнопки-портрета); нажатый — фон bg/<племя>b.raw ✅ A04. */
+export const CHARINFO_BUTTON = 'man-charinfo';
+export const CHARINFO_HOTKEY = 0xe; // число: eKeyCode c (FUN_080c7f40: +0x458 = 0xe)
+const CHARINFO_MSG = 0x14; // число: id кнопки-портрета (push $0x14 в 0x80c5bf6; research.md §1)
+export const CHARINFO_UI = 'charpanel:'; // действие оболочки: «charpanel:<номер человека>» — открыть окно
 /** Портреты всех каст (для предзагрузки). */
 export const MAN_ICONS: readonly string[] = [...new Set([...MAN_CLASSES.flatMap(d => (d ? [d.icon].flat() : [])), ...HERO_ICONS, ...Object.values(HERO0).map(h => h[1]), MITEM_EMPTY[1]]
   .filter((x): x is string => !!x))];
 
 /** cVOManInfo (0, 0, 0xa0×0x89 от `base`; vslot1 0x80c6980): имя, kker, портрет, пять полос — верх панели одного (base = MAN_AT) и
  *  блок человека под курсором (этап 84, замечание 55: cVOManPanel +0x70 в (0, 0) панели людей ✅ кадры oracle55). */
-export function manInfoElements(m: Man, p: ManParams, base: { x: number; y: number }): Element[] {
+export function manInfoElements(m: Man, p: ManParams, base: { x: number; y: number }, button = false): Element[] {
   const k = manClass(m);
   const at = (x: number, y: number) => ({ x: base.x + x, y: base.y + y });
   const out: Element[] = [];
   const n = at(NAME_AT.x, NAME_AT.y);
   if (k.name) { const key = k.name; out.push({ kind: 'text', ...n, font: FONT, text: c => c.res.str(key) }); }
   out.push({ kind: 'image', ...at(KKER_AT.x, KKER_AT.y), img: KKER, mode: 'key' });
-  const bg = MAN_BG[Math.min(m.tribe, TRIBE_MAX)]!;
-  out.push({ kind: 'image', ...at(PIC_AT.x, PIC_AT.y), img: bg, mode: 'copy' });
+  const bg = MAN_BG[Math.min(m.tribe, TRIBE_MAX)]!, bgDown = MAN_BG_DOWN[Math.min(m.tribe, TRIBE_MAX)] ?? bg;
+  // этап 85: портрет панели одного — кнопка (button); блок наведённого (этап 84) — нет (клавишу ставит только FUN_080c7f40)
+  const down = (c: PanelCtx) => button && c.ui.down === CHARINFO_BUTTON;
+  out.push({ kind: 'image', ...at(PIC_AT.x, PIC_AT.y), img: bg, mode: 'copy', when: c => !down(c) });
+  if (button) out.push({ kind: 'image', ...at(PIC_AT.x, PIC_AT.y), img: bgDown, mode: 'copy', when: down });
   // этап 24, кусок В2: портрет cVOManPicOb — manpanel_charinfo («%s - Click here…», имя vslot44); размер — фон портрета ❓
   if (k.name) { const nk = k.name; out.push({ kind: 'help', rect: c2 => { const i = c2.res.has(bg) ? c2.res.image(bg) : { width: 0, height: 0 }; const p0 = at(PIC_AT.x, PIC_AT.y); return { ...p0, w: i.width, h: i.height }; },
     text: c2 => c2.res.str('manpanel_charinfo').replace('%s', c2.res.str(charinfoName(c2) ?? nk)) }); }
   if (k.icon) out.push({ kind: 'image', ...at(PIC_AT.x, PIC_AT.y), img: k.icon, mode: 'key' });
+  if (button) out.push({ kind: 'button', id: CHARINFO_BUTTON, hidden: true, ...at(PIC_AT.x, PIC_AT.y), img: bg, pressedImg: bgDown, msg: CHARINFO_MSG,
+    hotkey: CHARINFO_HOTKEY, ui: `${CHARINFO_UI}${m.index}` });
   for (const v of MAN_VALUES) {
     const shown = v.stat === 'hp' ? m.caste !== MITEM : k.soldier;
     if (!shown) continue;
@@ -168,7 +180,7 @@ export function manInfoElements(m: Man, p: ManParams, base: { x: number; y: numb
 /** Элементы панели одного человека (относительно панели людей). */
 export function manElements(m: Man, p: ManParams, c?: PanelCtx): Element[] {
   const k = manClass(m);
-  const out: Element[] = manInfoElements(m, p, MAN_AT);
+  const out: Element[] = manInfoElements(m, p, MAN_AT, true);
   // vslot6 0x80c9050: UNGROUP, строй (vtable+0x98), заклинания (сфера ≠ 5), предметы (FUN_080d3090 / vslot2 0x80d2a20)
   if (c) out.push(...ungroupOneElements(c, m));
   if (k.leads) out.push(...formationElements(m));

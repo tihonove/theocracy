@@ -1,0 +1,1216 @@
+[
+ {
+  "caste": 0,
+  "class": "JudasPriest",
+  "desc": {
+   "fn": "0x823dfa0",
+   "values": [
+    "mandesc_sunpriest"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x823e890",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x823df40",
+   "values": [],
+   "branch": true
+  },
+  "bigIcon": {
+   "fn": "0x823e000",
+   "values": [
+    "data/panel/charpanel/emberek/pap4.raw",
+    "data/panel/charpanel/emberek/fopap4.raw"
+   ],
+   "branch": true
+  }
+ },
+ {
+  "caste": 1,
+  "class": "Spearman",
+  "desc": {
+   "fn": "0x823ec30",
+   "values": [
+    "mandesc_spearman"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x823f2a0",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x823ec00",
+   "values": [
+    "manname_spearman"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x823ec70",
+   "values": [
+    "data/panel/charpanel/emberek/dardas.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 2,
+  "class": "Jaguar",
+  "desc": {
+   "fn": "0x823f9a0",
+   "values": [
+    "mandesc_jaguar"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x823ffd0",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x823f970",
+   "values": [
+    "manname_jaguar"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x823f9e0",
+   "values": [
+    "data/panel/charpanel/emberek/jaguar.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 3,
+  "class": "Shadow",
+  "desc": {
+   "fn": "0x8240ff0",
+   "values": [
+    "mandesc_shadow"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8241650",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x8240fc0",
+   "values": [
+    "manname_shadow"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8241030",
+   "values": [
+    "data/panel/charpanel/emberek/shadow.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 4,
+  "class": "Stonewarrior",
+  "desc": {
+   "fn": "0x82418a0",
+   "values": [
+    "mandesc_stone"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8241f00",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x8241870",
+   "values": [
+    "manname_stone"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x82418e0",
+   "values": [
+    "data/panel/charpanel/emberek/stone.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 5,
+  "class": "MitemObj",
+  "error": "нет vtable"
+ },
+ {
+  "caste": 6,
+  "class": "Archer",
+  "desc": {
+   "fn": "0x82436d0",
+   "values": [
+    "mandesc_archer"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8243d00",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x82436a0",
+   "values": [
+    "manname_archer"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8243710",
+   "values": [
+    "data/panel/charpanel/emberek/ijasz.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 7,
+  "class": "Governor",
+  "desc": {
+   "fn": "0x8243f60",
+   "values": [
+    "mandesc_governor"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x80adcf0",
+   "returns": [
+    "0"
+   ]
+  },
+  "name": {
+   "fn": "0x8243f30",
+   "values": [
+    "manname_governor"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8243fa0",
+   "values": [
+    "data/panel/charpanel/emberek/boss.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 8,
+  "class": "Builder",
+  "desc": {
+   "fn": "0x8244760",
+   "values": [
+    "mandesc_builder"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x80adcf0",
+   "returns": [
+    "0"
+   ]
+  },
+  "name": {
+   "fn": "0x8244730",
+   "values": [
+    "manname_builder"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x82447a0",
+   "values": [
+    "data/panel/charpanel/emberek/epito.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 10,
+  "class": "Comm1",
+  "desc": {
+   "fn": "0x8245ad0",
+   "values": [
+    "mandesc_commander"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8246100",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x8245aa0",
+   "values": [
+    "manname_commander"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8245b10",
+   "values": [
+    "data/panel/charpanel/emberek/szazad1.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 13,
+  "class": "Cortes",
+  "desc": {
+   "fn": "0x82463f0",
+   "values": [
+    "mandesc_cortes"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8246a10",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x82463c0",
+   "values": [
+    "manname_cortes"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8246430",
+   "values": [
+    "data/panel/charpanel/emberek/cortes.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 14,
+  "class": "Kezmuves",
+  "desc": {
+   "fn": "0x8246cc0",
+   "values": [
+    "mandesc_craftsman"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x80adcf0",
+   "returns": [
+    "0"
+   ]
+  },
+  "name": {
+   "fn": "0x8246c90",
+   "values": [
+    "manname_craftsman"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8246d00",
+   "values": [
+    "data/panel/charpanel/emberek/kezmuves.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 15,
+  "class": "Farmer",
+  "desc": {
+   "fn": "0x8247cc0",
+   "values": [
+    "mandesc_farmer"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x80adcf0",
+   "returns": [
+    "0"
+   ]
+  },
+  "name": {
+   "fn": "0x8247c90",
+   "values": [
+    "manname_farmer"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8247d00",
+   "values": [
+    "data/panel/charpanel/emberek/farmer.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 16,
+  "class": "Agyus",
+  "desc": {
+   "fn": "0x82485a0",
+   "values": [
+    "mandesc_gun"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8248bc0",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x8248570",
+   "values": [
+    "manname_gun"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x82485e0",
+   "values": [
+    "data/panel/charpanel/emberek/agyus.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 17,
+  "class": "Lovas",
+  "desc": {
+   "fn": "0x8248e20",
+   "values": [
+    "mandesc_knight"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8249440",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x8248df0",
+   "values": [
+    "manname_knight"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8248e60",
+   "values": [
+    "data/panel/charpanel/emberek/lovas.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 18,
+  "class": "Musketas",
+  "desc": {
+   "fn": "0x824a010",
+   "values": [
+    "mandesc_musketeer"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x824a630",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x8249fe0",
+   "values": [
+    "manname_musketeer"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x824a050",
+   "values": [
+    "data/panel/charpanel/emberek/pusketas.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 19,
+  "class": "Woodc",
+  "desc": {
+   "fn": "0x824b250",
+   "values": [
+    "mandesc_lumberjack"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x80adcf0",
+   "returns": [
+    "0"
+   ]
+  },
+  "name": {
+   "fn": "0x824b220",
+   "values": [
+    "manname_lumberjack"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x824b290",
+   "values": [
+    "data/panel/charpanel/emberek/favago.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 20,
+  "class": "Miner",
+  "desc": {
+   "fn": "0x824ba70",
+   "values": [
+    "mandesc_miner"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x80adcf0",
+   "returns": [
+    "0"
+   ]
+  },
+  "name": {
+   "fn": "0x824ba40",
+   "values": [
+    "manname_miner"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x824bab0",
+   "values": [
+    "data/panel/charpanel/emberek/banyasz.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 21,
+  "class": "JudasPriest2",
+  "desc": {
+   "fn": "0x824cef0",
+   "values": [
+    "mandesc_moonpriest"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x824d7e0",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x824ce90",
+   "values": [],
+   "branch": true
+  },
+  "bigIcon": {
+   "fn": "0x824cf50",
+   "values": [
+    "data/panel/charpanel/emberek/pap2.raw",
+    "data/panel/charpanel/emberek/fopap2.raw"
+   ],
+   "branch": true
+  }
+ },
+ {
+  "caste": 22,
+  "class": "JudasPriest3",
+  "desc": {
+   "fn": "0x824de80",
+   "values": [
+    "mandesc_starspriest"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x824e770",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x824de20",
+   "values": [],
+   "branch": true
+  },
+  "bigIcon": {
+   "fn": "0x824dee0",
+   "values": [
+    "data/panel/charpanel/emberek/pap3.raw",
+    "data/panel/charpanel/emberek/fopap3.raw"
+   ],
+   "branch": true
+  }
+ },
+ {
+  "caste": 23,
+  "class": "JudasPriest4",
+  "desc": {
+   "fn": "0x824ede0",
+   "values": [
+    "mandesc_naturepriest"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x824f6d0",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x824ed80",
+   "values": [],
+   "branch": true
+  },
+  "bigIcon": {
+   "fn": "0x824ee40",
+   "values": [
+    "data/panel/charpanel/emberek/pap1.raw",
+    "data/panel/charpanel/emberek/fopap1.raw"
+   ],
+   "branch": true
+  }
+ },
+ {
+  "caste": 24,
+  "class": "JudasPriest5",
+  "desc": {
+   "fn": "0x824fd80",
+   "values": [
+    "mandesc_soulpriest"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8250670",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x824fd20",
+   "values": [],
+   "branch": true
+  },
+  "bigIcon": {
+   "fn": "0x824fde0",
+   "values": [
+    "data/panel/charpanel/emberek/polg.raw",
+    "data/panel/charpanel/emberek/fopolg.raw"
+   ],
+   "branch": true
+  }
+ },
+ {
+  "caste": 25,
+  "class": "Slave",
+  "desc": {
+   "fn": "0x8250e20",
+   "values": [
+    "mandesc_slave"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x80adcf0",
+   "returns": [
+    "0"
+   ]
+  },
+  "name": {
+   "fn": "0x8250df0",
+   "values": [
+    "manname_slave"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8250e60",
+   "values": [
+    "data/panel/charpanel/emberek/slave.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 26,
+  "class": "Swordsman",
+  "desc": {
+   "fn": "0x8253c60",
+   "values": [
+    "mandesc_swordsman"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8254290",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x8253c30",
+   "values": [
+    "manname_swordsman"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8253ca0",
+   "values": [
+    "data/panel/charpanel/emberek/kardos.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 27,
+  "class": "ChPriest",
+  "desc": {
+   "fn": "0x8245120",
+   "values": [
+    "mandesc_chpriest"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8245740",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x82450f0",
+   "values": [
+    "manname_chpriest"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8245160",
+   "values": [
+    "data/panel/charpanel/emberek/kerpap.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 28,
+  "class": "Lama",
+  "desc": {
+   "fn": "0x8240490",
+   "values": [
+    "mandesc_lama"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x80adcf0",
+   "returns": [
+    "0"
+   ]
+  },
+  "name": {
+   "fn": "0x8240460",
+   "values": [
+    "manname_lama"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8240540",
+   "values": [
+    "data/panel/charpanel/emberek/lama.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 29,
+  "class": "MoJaguar",
+  "desc": {
+   "fn": "0x824c290",
+   "values": [
+    "mandesc_mojaguar"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x824c8c0",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x824c260",
+   "values": [
+    "manname_mojaguar"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x824c2d0",
+   "values": [
+    "data/panel/charpanel/emberek/szazad2.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 30,
+  "class": "LamaDriver",
+  "desc": {
+   "fn": "0x82474c0",
+   "values": [
+    "mandesc_lamadriver"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x80adcf0",
+   "returns": [
+    "0"
+   ]
+  },
+  "name": {
+   "fn": "0x8247490",
+   "values": [
+    "manname_lamadriver"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8247500",
+   "values": [
+    "data/panel/charpanel/emberek/kpap.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 31,
+  "class": "Spy",
+  "desc": {
+   "fn": "0x82523d0",
+   "values": [
+    "mandesc_spy"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x82529d0",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x82523a0",
+   "values": [
+    "manname_spy"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8252410",
+   "values": [
+    "data/panel/charpanel/emberek/kem.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 32,
+  "class": "Trader",
+  "desc": {
+   "fn": "0x8253480",
+   "values": [
+    "mandesc_trader"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x80adcf0",
+   "returns": [
+    "0"
+   ]
+  },
+  "name": {
+   "fn": "0x8253450",
+   "values": [
+    "manname_trader"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x82534c0",
+   "values": [
+    "data/panel/charpanel/emberek/kereskedo.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 33,
+  "class": "Swordsman_Hero",
+  "desc": {
+   "fn": "0x80b2c00",
+   "values": [
+    "mandesc_hero_spearman",
+    "mandesc_hero_swordsman",
+    "mandesc_hero_archer",
+    "mandesc_hero1+0x0",
+    "table:mandesc_hero1+0x0"
+   ],
+   "branch": true
+  },
+  "soldier": {
+   "fn": "0x8254930",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x80b2b00",
+   "values": [
+    "manname_hero_spearman",
+    "manname_hero_swordsman",
+    "manname_hero_archer",
+    "manname_hero1+0x0",
+    "table:manname_hero1+0x0"
+   ],
+   "branch": true
+  },
+  "bigIcon": {
+   "fn": "0x80b2d80",
+   "values": [
+    "data/panel/charpanel/emberek/hero/hero5.raw",
+    "data/panel/charpanel/emberek/hero/hero10.raw",
+    "data/panel/charpanel/emberek/hero/hero12.raw",
+    "data/panel/charpanel/emberek/hero/hero1.raw",
+    "table:data/panel/charpanel/emberek/hero/hero1.raw"
+   ],
+   "branch": true
+  }
+ },
+ {
+  "caste": 34,
+  "class": "Spearman_Hero",
+  "desc": {
+   "fn": "0x80b2c00",
+   "values": [
+    "mandesc_hero_spearman",
+    "mandesc_hero_swordsman",
+    "mandesc_hero_archer",
+    "mandesc_hero1+0x0",
+    "table:mandesc_hero1+0x0"
+   ],
+   "branch": true
+  },
+  "soldier": {
+   "fn": "0x82551b0",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x80b2b00",
+   "values": [
+    "manname_hero_spearman",
+    "manname_hero_swordsman",
+    "manname_hero_archer",
+    "manname_hero1+0x0",
+    "table:manname_hero1+0x0"
+   ],
+   "branch": true
+  },
+  "bigIcon": {
+   "fn": "0x80b2d80",
+   "values": [
+    "data/panel/charpanel/emberek/hero/hero5.raw",
+    "data/panel/charpanel/emberek/hero/hero10.raw",
+    "data/panel/charpanel/emberek/hero/hero12.raw",
+    "data/panel/charpanel/emberek/hero/hero1.raw",
+    "table:data/panel/charpanel/emberek/hero/hero1.raw"
+   ],
+   "branch": true
+  }
+ },
+ {
+  "caste": 35,
+  "class": "Archer_Hero",
+  "desc": {
+   "fn": "0x80b2c00",
+   "values": [
+    "mandesc_hero_spearman",
+    "mandesc_hero_swordsman",
+    "mandesc_hero_archer",
+    "mandesc_hero1+0x0",
+    "table:mandesc_hero1+0x0"
+   ],
+   "branch": true
+  },
+  "soldier": {
+   "fn": "0x8255880",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x80b2b00",
+   "values": [
+    "manname_hero_spearman",
+    "manname_hero_swordsman",
+    "manname_hero_archer",
+    "manname_hero1+0x0",
+    "table:manname_hero1+0x0"
+   ],
+   "branch": true
+  },
+  "bigIcon": {
+   "fn": "0x80b2d80",
+   "values": [
+    "data/panel/charpanel/emberek/hero/hero5.raw",
+    "data/panel/charpanel/emberek/hero/hero10.raw",
+    "data/panel/charpanel/emberek/hero/hero12.raw",
+    "data/panel/charpanel/emberek/hero/hero1.raw",
+    "table:data/panel/charpanel/emberek/hero/hero1.raw"
+   ],
+   "branch": true
+  }
+ },
+ {
+  "caste": 36,
+  "class": "MainKnight",
+  "desc": {
+   "fn": "0x8249690",
+   "values": [
+    "mandesc_bigknight"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8249cb0",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x8249660",
+   "values": [
+    "manname_bigknight"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x82496d0",
+   "values": [
+    "data/panel/charpanel/emberek/lovas.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 37,
+  "class": "MainMusketeer",
+  "desc": {
+   "fn": "0x824a960",
+   "values": [
+    "mandesc_bigmusketeer"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x824af80",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x824a930",
+   "values": [
+    "manname_bigmusketeer"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x824a9a0",
+   "values": [
+    "data/panel/charpanel/emberek/muskfn.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 38,
+  "class": "Vampire",
+  "desc": {
+   "fn": "0x8255bf0",
+   "values": [
+    "mandesc_littlevampire"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8256210",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x8255bc0",
+   "values": [
+    "manname_littlevampire"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8255c30",
+   "values": [
+    "data/panel/charpanel/emberek/kem.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 39,
+  "class": "BigVampire",
+  "desc": {
+   "fn": "0x82564f0",
+   "values": [
+    "mandesc_vampireking"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8256b60",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x82564c0",
+   "values": [
+    "manname_vampireking"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8256530",
+   "values": [
+    "data/panel/charpanel/emberek/hero/hero9.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 40,
+  "class": "Dragonkiller",
+  "desc": {
+   "fn": "0x8256e80",
+   "values": [
+    "mandesc_dragonkiller"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x82574a0",
+   "returns": [
+    "1"
+   ]
+  },
+  "name": {
+   "fn": "0x8256e50",
+   "values": [
+    "manname_dragonkiller"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8256ec0",
+   "values": [
+    "data/panel/charpanel/emberek/katik.raw"
+   ],
+   "branch": false
+  }
+ },
+ {
+  "caste": 41,
+  "class": "Dog",
+  "desc": {
+   "fn": "0x8252c50",
+   "values": [
+    "mandesc_dog"
+   ],
+   "branch": false
+  },
+  "soldier": {
+   "fn": "0x8253270",
+   "returns": [
+    "0"
+   ]
+  },
+  "name": {
+   "fn": "0x8252c20",
+   "values": [
+    "manname_dog"
+   ],
+   "branch": false
+  },
+  "bigIcon": {
+   "fn": "0x8252c90",
+   "values": [
+    "data/panel/charpanel/emberek/kem.raw"
+   ],
+   "branch": false
+  }
+ }
+]
