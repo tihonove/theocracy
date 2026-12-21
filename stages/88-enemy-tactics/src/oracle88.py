@@ -76,6 +76,10 @@ class Tracer:
         self.th = threading.Thread(target=self._run, daemon=True)
         self.th.start()
 
+    def asleep(self):
+        with open(f'/proc/{self.m.pid}/stat') as f:
+            return f.read().rsplit(')', 1)[1].split()[0] == 'S'
+
     def snap(self):
         P = self.m.u32(CURPROV_ADDR)
         if not P:
@@ -123,7 +127,10 @@ class Tracer:
                     time.sleep(0.002)
                     continue
                 if 0 < f1 <= self.dense and self.m.u32(CURPROV_ADDR):
-                    time.sleep(0.012)      # тело кадра (при съёмке кадр идёт ≈ 32 мс)
+                    # только когда игра сама спит между кадрами: остановка посреди шага 18 съела бы его 30 мс (добор осмотра)
+                    t1 = time.time()
+                    while self.m.frame() == f1 and not self.asleep() and time.time() - t1 < 0.2:
+                        time.sleep(0.001)
                     if self.m.frame() != f1:
                         continue
                     os.kill(self.m.pid, signal.SIGSTOP)
