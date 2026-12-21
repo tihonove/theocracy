@@ -125,3 +125,4 @@
   постройке, идущие в клетку (mode 0) — в клетке цели, userCmd 5 — выход вне реального режима; путь — волна TD. ✅ b34-camp,
   b34-march-esc (30 перенесённых = эталону). Допущение «ChangeToEmuMode сделан частично» сужено: не сделаны mode 3, vslot 0xfc /
   prov.vslot61, ReplaceToSmallMap (`stages/34-feedback-4/out/assumptions.md`).
+- 2026-12-21, от этапа 88: в `out/assumptions.md` устарел ручной текст о бое строя — заклинания жрецов строя (0x80afdd0) и стрельба командира-стрелка (0x80b0440) «не делаются»; сделаны этапом 88 (`f8bc0c40`, `3fc569de`, `port/src/combat/formation-fight.ts`), 📖 до записи эталона.
