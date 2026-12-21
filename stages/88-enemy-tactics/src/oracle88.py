@@ -123,7 +123,7 @@ class Tracer:
                     time.sleep(0.002)
                     continue
                 if 0 < f1 <= self.dense and self.m.u32(CURPROV_ADDR):
-                    time.sleep(0.03)       # тело кадра (период 83 мс)
+                    time.sleep(0.012)      # тело кадра (при съёмке кадр идёт ≈ 32 мс)
                     if self.m.frame() != f1:
                         continue
                     os.kill(self.m.pid, signal.SIGSTOP)

@@ -126,8 +126,8 @@ export interface Rec88 { dir: string; prov: number; order?: Order88; count: Map<
 export const hasScene = (n: string): boolean => ['start.tsg', 'rnd.json', 'trace.jsonl.gz', 'meta.json'].every(f => existsSync(join(SCENES88(), n, f)));
 export function loadScene88(n: string): Rec88 {
   const dir = join(SCENES88(), n);
-  const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as { prov: number; order?: { sel: number[]; target: [number, number]; exec: number } };
-  const order = meta.order ? { sel: meta.order.sel, target: meta.order.target, frame: meta.order.exec - 1 } : undefined;
+  const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as { prov: number; order?: { sel: number[]; target: [number, number]; exec: number; frame?: number } };
+  const order = meta.order ? { sel: meta.order.sel, target: meta.order.target, frame: Number(process.env.E88_ORDER ?? meta.order.frame ?? meta.order.exec - 1) } : undefined;
   const buf = gunzipSync(readFileSync(join(dir, 'trace.jsonl.gz')), { maxOutputLength: 2 ** 31 });
   const nl = buf.indexOf(10), keys = (JSON.parse(buf.toString('utf8', 0, nl)) as { keys: string[] }).keys;
   let end = buf.length;

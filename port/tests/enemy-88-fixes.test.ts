@@ -1,13 +1,17 @@
 // Этап 88 (замечание 57): правки боя и входа, найденные сверкой вторжений с эталоном (tests/enemy-88-oracle.test.ts держит их же
 // кадр в кадр по записям p0 и hero; здесь — малые сцены без файлов игры).
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { SCENES88 } from './lib/enemy-88.ts';
+import { portEnter } from './lib/rng-battles.ts';
 import { addInferior, fightOf, formPos, gridFor, liveOf, MODE, moveCtx, step } from '../src/combat/index.ts';
 import { chase, takeMeleeHit } from '../src/combat/fight.ts';
 import { foundOf, postEnemyLook, postPrioLook, serviceLooks } from '../src/combat/look.ts';
 import { provLive, RS } from '../src/combat/live.ts';
 import { requestRoute, tryStep } from '../src/combat/move.ts';
 import { DOING } from '../src/combat/live.ts';
-import { ordered } from '../src/combat/frame.ts';
+import { combatEnter, combatFrame, goRally, ordered } from '../src/combat/frame.ts';
 import { enterHooks } from '../src/combat/enter.ts';
 import { patrolStamina } from '../src/combat/patrol.ts';
 import { mapCellCenter } from '../src/combat/grid.ts';
@@ -98,5 +102,46 @@ describe('патрульный ставится на путь при входе,
     expect(at!.x).toBeGreaterThanOrEqual(A.x); expect(at!.x).toBeLessThanOrEqual(B.x);
     expect(m.cur[1]).toBe(patrolStamina(m.max[1], f.params.MIN_WALK_STAMINA_PERCENT));
     expect([enterHooks.patrolEnter(f.s, f.province, idle, ctx), ctx.rng.count - n0]).toEqual([null, 2]);
+  });
+});
+
+describe('точка сбора из сохранения (+0x1fe, Man_PlaceOnMap 0x8095860) ✅ p26a: №879 → (65, 195)', () => {
+  it('командир и подчинённые получают «идти» туда, точка снимается; (−1, −1) — ничего', () => {
+    const f = field(60, 60), L = put(f, 'MoJaguar', 60, 60), x = put(f, 'Jaguar', 61, 60), c = cOf(f);
+    expect(addInferior(c, L, x)).toBe(true);
+    liveOf(x).mv.userCmd = null; liveOf(L).mv.userCmd = null;
+    L.unk1fe = new Array<number>(8).fill(0xff); // число: 8 байт поля
+    goRally(c, L);
+    expect(liveOf(L).mv.userCmd).toBeNull();
+    L.unk1fe = [65, 0, 0, 0, 195, 0, 0, 0]; // число: i32 65, 195 — как в сохранении p26a
+    goRally(c, L);
+    for (const m of [L, x]) expect(liveOf(m).mv.userCmd).toEqual({ cmd: CMD_MOVE, x: 65, y: 195, flag: false });
+    expect(new Set(L.unk1fe)).toEqual(new Set([0xff]));
+  });
+});
+
+describe('подчинённый нестроевого командира — в охране с первого кадра (Man_PlaceOnMap → Man_GoToWork) ✅ p26a @0', () => {
+  it.each([[false, MODE.guard], [true, MODE.rest]] as const)('боевой ИИ %s: mode %i', (ai, mode) => {
+    const f = field(60, 60), L = put(f, 'MoJaguar', 60, 60, 7), c = cOf(f);
+    put(f, 'Swordsman', 150, 150); // игрок в провинции — враги есть
+    const four = [0, 1, 2, 3].map(i => put(f, 'Jaguar', 61 + i, 60, 7)); // число: все четыре фазы номера
+    for (const x of four) { expect(addInferior(c, L, x)).toBe(true); liveOf(x).mv.userCmd = null; }
+    combatEnter(f.s, f.province); // стоят, анимация с кадра 0: ворота Rest открываются по фазе номера
+    if (ai) f.s.battleAi = {} as never;
+    f.s.screen = { kind: 'province', province: f.province, accUs: 0, frames: 1 } as never;
+    combatFrame(f.s, f.province, { ...ctxOf(f.s, f.params), terrain: f.world.terrain });
+    const modes = four.map(x => liveOf(x).rt.mode);
+    if (ai) expect(modes).toContain(mode); else expect(modes).toEqual(four.map(() => mode));
+  });
+});
+
+describe('анимация карты в полосе рамки при входе с врагами (cProvince::vslot1 0x81c81d0) ✅ p26a: ГСЧ входа', () => {
+  const has = existsSync(join(SCENES88(), 'p26a/start.tsg'));
+  it.skipIf(!has)('клетки (85, 10) и (11, 41) провинции 26 — тип 11 без рамки, в рамке — нет', async () => {
+    const p = await portEnter({ dir: '', prov: 26, calls: [], trace: [], start: join(SCENES88(), 'p26a/start.tsg') });
+    const at = (t: { w: number; flags: Uint8Array }, x: number, y: number) => t.flags[t.w * y + x + (y >> 1)] & 0x3f; // число: тип — 6 бит
+    const open = p.world.terrain!(26, false)!, framed = p.world.terrain!(26, true)!;
+    expect([at(open, 85, 10), at(open, 11, 41)]).toEqual([11, 11]); // число: ✅ map.json записи p26a
+    expect([at(framed, 85, 10), at(framed, 11, 41)]).toEqual([2, 3]); // число: типы файла карты
   });
 });
