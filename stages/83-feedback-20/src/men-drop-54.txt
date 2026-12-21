@@ -1,0 +1,60 @@
+# Этап 83, замечание 54: журнал звуков эталона — «−» касты в панели выделенных людей (cVOManIcon) и значок касты (cVOManPic).
+# Выполнять после menu prophecy province (с --soundlog, без --mute). Рамка — как march.txt (воины слева от храма),
+# затем пробел (боковая панель: выделенные люди), щелчки по «−» первой касты (x 683..696, y 274..287 — раскладка порта,
+# men.ts), удержание 1 с, затем щелчок по значку второй касты (699..742, 210..269).
+move 400 560
+sleep 0.5
+move 25 185
+sleep 0.3
+down
+sleep 0.2
+move 100 250
+sleep 0.2
+move 200 320
+sleep 0.2
+move 310 375
+sleep 0.5
+up
+sleep 1
+mark selected
+key space
+sleep 2
+move 400 560
+sleep 0.5
+shot men-panel
+mark drop-1
+move 690 281
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+shot drop-1
+mark drop-2
+down
+sleep 0.05
+up
+sleep 1.5
+mark drop-hold
+down
+sleep 1
+up
+sleep 1.5
+shot drop-hold
+mark caste-click
+move 720 240
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+shot caste-click
+mark stop-click
+# контроль: кнопка Stop (cVOCommandPanel FUN_080c6dc0 — SetSoundSrv + button1) — звук нажатия на сервере интерфейса
+move 668 551
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+mark done

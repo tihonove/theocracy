@@ -5,7 +5,8 @@
 //    Load → 25 → щелчок по школе → «+» раба: короткий щелчок — ровно 1 и уже при НАЖАТИИ (b3 = 1); зажатие ~1 с — 1 + max(0, F − 5),
 //    F — кадров провинции между нажатием и отпусканием (✅ эталон: 29 из 30 замеров); при кадре 83,3 мс F ≈ 12 → 8.
 // 2) М2 (cVOValueBox::vslot2, разгон): Realm → p → щелчок по 25 → Storage Limit → зажатие ▲ строки 0 ~1 с: значение растёт
-//    на сумму шагов за F кадров оболочки + 1 при отпускании (✅ эталон: последовательность d и шагов).
+//    на сумму шагов за F кадров окна + 1 при отпускании (✅ эталон: последовательность d и шагов); этап 83 — кадры окна идут по
+//    часам с фиксированным периодом (web-mode.ts REPEAT_CLOCK), счёт — theo.windowFrames.
 // Счёт кадров — в странице (крючок theo: только чтение; счётчик тактов — обёртка app.tick), отметки — в момент событий мыши
 // (слушатели window в фазе захвата: событие идёт между кадрами, такт не вклинивается) — поэтому сравнение точное, без допуска.
 // node-двойник — tests/feedback-38b.test.ts.
@@ -27,7 +28,7 @@ async function clickAt(page: Page, x: number, y: number, button: 'left' | 'right
   await page.mouse.down({ button }); await page.waitForTimeout(100);
   await page.mouse.up({ button }); await page.waitForTimeout(250);
 }
-type Marks = { downF: number; upF: number; downT: number; upT: number };
+type Marks = { downF: number; upF: number; downT: number; upT: number; downW: number; upW: number };
 /** Счётчик тактов (обёртка app.tick) и отметки кадров провинции / тактов на нажатии и отпускании. */
 async function installProbe(page: Page) {
   await page.evaluate(() => {
@@ -37,8 +38,9 @@ async function installProbe(page: Page) {
     const t = w.theo, orig = t.tick.bind(t);
     t.tick = (dt: number) => { w.__t++; orig(dt); };
     const f = () => w.theo.game?.state.screen.frames ?? -1;
-    window.addEventListener('mousedown', () => { w.__m.downF = f(); w.__m.downT = w.__t; }, true);
-    window.addEventListener('mouseup', () => { w.__m.upF = f(); w.__m.upT = w.__t; }, true);
+    const win = () => (w.theo as never as { windowFrames: number }).windowFrames; // этап 83: кадры окна (часы ящиков М2)
+    window.addEventListener('mousedown', () => { w.__m.downF = f(); w.__m.downT = w.__t; w.__m.downW = win(); }, true);
+    window.addEventListener('mouseup', () => { w.__m.upF = f(); w.__m.upT = w.__t; w.__m.upW = win(); }, true);
   });
 }
 const marks = (page: Page) => page.evaluate(() => ({ ...(window as never as { __m: Marks }).__m }));
@@ -64,12 +66,12 @@ async function holdFrames(page: Page, x: number, y: number, n: number) {
   await page.mouse.up();
   await untilFrames(page, 5);
 }
-/** Этап 54: то же для кадров оболочки (такт app.tick = вызов rAF; М2 — cVOValueBox считает их). */
+/** Этап 54: то же для кадров окна (М2 — cVOValueBox считает их; этап 83: часы окна theo.windowFrames, не такты rAF). */
 async function holdTicks(page: Page, x: number, y: number, n: number) {
   const p = await pt(page, x, y);
   await page.mouse.move(p.x, p.y); await page.waitForTimeout(250);
   await page.mouse.down();
-  await page.waitForFunction(n => { const w = window as never as { __m: { downT: number }; __t: number }; return w.__t >= w.__m.downT + n; }, n, { polling: 10, timeout: 900_000 });
+  await page.waitForFunction(n => { const w = window as never as { __m: { downW: number }; theo: { windowFrames: number } }; return w.theo.windowFrames >= w.__m.downW + n; }, n, { polling: 10, timeout: 900_000 });
   await page.mouse.up(); await page.waitForTimeout(400);
 }
 const school = (page: Page) => page.evaluate(([type, slave]) => {
@@ -167,12 +169,12 @@ test('строка 20, М2: Storage Limit — зажатая ▲ разгоня�
   // короткий щелчок — +1 (при отпускании, b3 = 0)
   await holdAt(page, STO_UP0.x, STO_UP0.y, 30);
   const m0 = await marks(page);
-  expect((await lim())! - v0).toBe(m2(m0.upT - m0.downT));
+  expect((await lim())! - v0).toBe(m2(m0.upW - m0.downW)); // этап 83: кадры окна (часы REPEAT_CLOCK), не такты
   const v1 = (await lim())!;
-  await holdTicks(page, STO_UP0.x, STO_UP0.y, 60); // ~1 с при rAF 60 Гц: под нагрузкой rAF реже — держим по кадрам оболочки
-  const m = await marks(page), F = m.upT - m.downT, got = (await lim())! - v1;
-  info.annotations.push({ type: 'М2', description: `F = ${F} кадров оболочки, Δ = ${got}, по коду ${m2(F)}` });
-  expect(F).toBeGreaterThan(5); // число: rAF ≈ 60 Гц ❓ (кадр оболочки — кадр браузера)
+  await holdTicks(page, STO_UP0.x, STO_UP0.y, 60); // ~1 с: 60 кадров окна по 16,7 мс (этап 83: часы окна — по времени, не по rAF)
+  const m = await marks(page), F = m.upW - m.downW, got = (await lim())! - v1;
+  info.annotations.push({ type: 'М2', description: `F = ${F} кадров окна, Δ = ${got}, по коду ${m2(F)}` });
+  expect(F).toBeGreaterThan(5); // число: кадров окна
   expect(got).toBe(m2(F));
   await info.attach('storage-after-hold', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
   expect(errors).toEqual([]);

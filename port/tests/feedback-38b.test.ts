@@ -1,7 +1,7 @@
 // Этап 38, замечание человека 20 (stages/38-feedback-8/out/feedback-20.md; механизмы и замеры — research-20.md): «если зажимать
 // кнопки добавления/убавления людей в здании — эффект как у зажатой клавиши, там тайминги; во многих скроллах ещё и ускорение».
 // Тем же кодом страницы игры (AppSession, ввод — события мыши; часы — фиксированный шаг): кадр провинции — app.tick(83 334 мкс),
-// кадр оболочки без кадра провинции — app.tick(0).
+// кадр оболочки без кадра провинции — app.tick(0); кадр окна ящиков М2 — app.tick(REPEAT_CLOCK.windowFrameUs) (этап 83: часы окна).
 //   М1 (cVOAButton, повтор по кадрам провинции): «+/−» каст cVOBldMIB, «выгнать» epm cVOBldMen — (5, 750, 40, 3000):
 //      сообщений = 1 + max(0, F − 5) ✅ эталон; «−» касты cVOManIcon — (4, 50, 20, 10000) 📖. Первое — при НАЖАТИИ (b3 = 1).
 //   М2 (cVOValueBox::vslot2, разгон по кадрам оболочки): Storage Limit (Province Info и Realm), Trash, обучение, груз Tharm1;
@@ -23,10 +23,12 @@ import { buildCatalog, type StateSource } from '../src/lab/catalog.ts';
 import { readOracleDescs, workFileStatus } from '../src/lab/node/work-plugin.ts';
 import { restSide } from './lib/side-rest.ts';
 import { workDir } from './lib/data.ts';
+import { REPEAT_CLOCK } from '../src/app/web-mode.ts';
 
 const files = diskFiles();
 type Pt = { x: number; y: number };
 const FRAME = 83_334; // число: кадр провинции, мкс (PROVINCE_FRAME_US + 1)
+const WIN = REPEAT_CLOCK.windowFrameUs; // этап 83: кадр окна (ящики М2) — по часам окна, такт длиной в период — один кадр
 const HOME = 25; // число: Halls of Freedom
 const SLAVE = 25; // число: каста раба
 const RIGHT = 2; // число: правая кнопка мыши
@@ -192,11 +194,11 @@ describe('М2: ящики cVOValueBox — разгон по кадрам обо�
     const reg = (id: string) => center(panelRegions(storagePanel(st()), app.panelCtx()!).find(g => g.id === id)!.rect);
     for (const F of [4, 5, 10, 40]) { // число: кадров
       const v0 = st().limits[0]!;
-      hold(app, reg('sto-up-0'), F, 0); // кадр нажатия (первый такт после down) — 1-й
+      hold(app, reg('sto-up-0'), F, WIN); // кадр нажатия (первый кадр окна после down) — 1-й
       expect(st().limits[0]! - v0, `F = ${F}`).toBe(M2[F]); // до правки: F = 5 → +1 (шаг на 6-м)
     }
     const v0 = st().limits[1]!;
-    hold(app, reg('sto-down-1'), 20, 0);
+    hold(app, reg('sto-down-1'), 20, WIN);
     expect(st().limits[1]! - v0).toBe(-Math.min(v0, M2[20]!));
   }, 600_000);
   it('Province Info → Trash (окно): ▲ 30 кадров → +16 (не выше Stored); обучение — команда train с шагом n, ящик', async () => {
@@ -210,7 +212,7 @@ describe('М2: ящики cVOValueBox — разгон по кадрам обо�
     const { r: plus, j, max } = rows[0]!;
     expect(plus.box).toBe(plus.id.replace(/-plus$/, ''));
     expect(max).toBeGreaterThanOrEqual(M2[30]!); // предел выше суммы — проверяется разгон
-    hold(app, center(plus.rect), 30, 0); // число: кадров (шаги +2 с 22-го кадра)
+    hold(app, center(plus.rect), 30, WIN); // число: кадров (шаги +2 с 22-го кадра)
     expect(app.shell.prov!.panels!.trash![j]).toBe(M2[30]); // до правки — 1 (щелчок при отпускании)
     // обучение: та же кнопка ящика (box), команда — квота value ± n (cVOEducationBox: пределы 0…999999, FUN_08080d50)
     const els = INFO_PANEL.elements(c).filter((e): e is ButtonElement => e.kind === 'button' && /^info-edu-\d-(plus|minus)$/.test(e.id));
@@ -233,7 +235,7 @@ describe('М2: ящики cVOValueBox — разгон по кадрам обо�
     const rc = app.realmPanelCtx()!;
     const up = realmPanelRegions(rp(), rc)!.find(g => g.id === 'sto-up-2')!;
     const v0 = rp().storage!.limits[2]!;
-    hold(app, center(up.rect), 20, 0); // число: кадров
+    hold(app, center(up.rect), 20, WIN); // число: кадров
     expect(rp().storage!.limits[2]! - v0).toBe(M2[20]); // до правки — 5 (шаг на 6-м кадре)
     // Tharm1 (cTradeVOTharm1, FUN_08196c70): ящики груза — box, шаг n → caravanCargo delta ±n (перенос делает исполнитель Realm)
     const st = structuredClone(app.game!.state);

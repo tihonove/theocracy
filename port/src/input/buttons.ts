@@ -11,7 +11,7 @@
 // Фокус — кнопка под курсором (прямоугольник; кнопки не пересекаются).
 
 import type { InputEvent } from './events.ts';
-import { abuttonFrame, REPEAT_SPECS, valueBoxFrame, valueBoxIdle, type RepeatKind } from './repeat.ts';
+import { abuttonFrame, REPEAT_SPECS, valueBoxFrame, valueBoxIdle, type RepeatKind, type ValueBoxHold } from './repeat.ts';
 
 export interface Region { id: string; rect: { x: number; y: number; w: number; h: number }; hotkey?: number; hotkeyQualifier?: number;
   /** Этап 38: сообщение при нажатии (cVOAButton +0xb3 = 1, аргумент 6 конструктора) — при отпускании тогда сообщения нет. */
@@ -86,11 +86,15 @@ export function buttonsRepeatFrame(s: ButtonsState, regions: readonly Region[]):
 }
 
 /** Этап 38, М2: кадр экрана ящиков cVOValueBox (vslot2, событие 0x40) — нажатая стрелка ящика шагает valueBoxFrame; step > 0 —
- *  сдвинуть значение ящика кнопкой id на step (направление — у кнопки). Нет нажатой стрелки — ящик в покое. */
-export function buttonsBoxFrame(s: ButtonsState, regions: readonly Region[]): { state: ButtonsState; id: string | null; step: number } {
+ *  сдвинуть значение ящика кнопкой id на step (направление — у кнопки). Нет нажатой стрелки — ящик в покое.
+ *  Этап 83: `frames` кадров за вызов (часы кадров окна — app/session.ts, clockFrames) — шаги складываются в один step (команда
+ *  ящика берёт значение + n: несколько команд за такт читали бы одно и то же значение). frames = 0 — нажатый ящик стоит. */
+export function buttonsBoxFrame(s: ButtonsState, regions: readonly Region[], frames = 1): { state: ButtonsState; id: string | null; step: number } {
   const id = pressedOf(s), r = id !== null ? regions.find(g => g.id === id && g.box) : undefined;
   if (!r || id === null) return { state: s.box ? { ...s, box: null } : s, id: null, step: 0 };
-  const key = r.box!, cur = s.box?.key === key ? s.box : { key, ...valueBoxIdle() };
-  const o = valueBoxFrame(cur, true);
-  return { state: { ...s, box: { key, ...o.st } }, id, step: o.step };
+  if (frames <= 0) return { state: s, id: null, step: 0 };
+  const key = r.box!;
+  let cur: ValueBoxHold = s.box?.key === key ? s.box : valueBoxIdle(), step = 0;
+  for (let k = 0; k < frames; k++) { const o = valueBoxFrame(cur, true); cur = o.st; step += o.step; }
+  return { state: { ...s, box: { key, d: cur.d, w: cur.w } }, id, step };
 }

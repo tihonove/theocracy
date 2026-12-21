@@ -15,6 +15,7 @@ import {
   BIG_BLACK, SMALL_BLACK, TRADE_AT, TRADE_EXIT,
 } from '../src/view/panels/index.ts';
 import { catalogState } from './lib/realm-data.ts';
+import { REPEAT_CLOCK } from '../src/app/web-mode.ts';
 import { workFile } from './lib/data.ts';
 
 const files = diskFiles();
@@ -227,7 +228,9 @@ describe('открытие, закрытие, команды (AppSession, заг
     expect(rp(app).diplomacy!.answer).toBeNull();
     click(app, { x: DIP_AT.x + 178, y: DIP_AT.y + 279 }); // Offer Alliance (168, 270)
     const up = { x: DIP_AT.x + 32 + 165 + 0x31 + 5, y: DIP_AT.y + 50 + 125 + 4 + 4 };
-    click(app, up); click(app, up);
+    // этап 83: поле JewelBox шагает по часам кадров окна (REPEAT_CLOCK) — щелчок длится кадр, между щелчками — несколько кадров
+    const tap = (p: Pt) => { app.input({ kind: 'move', ...p }); app.tick(0); app.input({ kind: 'down', ...p, button: 0 }); app.tick(REPEAT_CLOCK.windowFrameUs); app.input({ kind: 'up', ...p, button: 0 }); app.tick(4 * REPEAT_CLOCK.windowFrameUs); }; // число: 4 кадра — задержка поля (w = 3) прошла
+    tap(up); tap(up);
     click(app, { x: DIP_AT.x + 32 + 122 + 27, y: DIP_AT.y + 50 + 226 + 12 }); step(app); // OK
     expect(cmds(app)).toContainEqual({ type: 'diplomacyOffer', tribe: 0, other: 1, action: 'offerAlliance', jewels: 2 });
     click(app, { x: DIP_AT.x + 178, y: DIP_AT.y + 299 });

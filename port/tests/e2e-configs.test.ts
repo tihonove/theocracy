@@ -59,7 +59,9 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.dl77.config.ts', // этапа 77 (критерий 4: «скачать сохранение» из слота)
   'playwright.fb78s.config.ts', // этапа 78 (замечание 49: прокрутка списков Province Info)
   'playwright.fb78g.config.ts', // этапа 78 (замечание 48: ползунок строителей Province Info при наместнике)
-  'playwright.fb80.config.ts']; // этапа 80 (замечание 50: бегунок людей каравана в Transportation Panel)
+  'playwright.fb80.config.ts', // этапа 80 (замечание 50: бегунок людей каравана в Transportation Panel)
+  'playwright.fb83t.config.ts', // этапа 83 (замечание 53: замер темпа зажатых кнопок)
+  'playwright.fb83.config.ts']; // этапа 83 (замечание 53: кадры окна ящиков ▲/▼ — по часам, классика и веб)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
