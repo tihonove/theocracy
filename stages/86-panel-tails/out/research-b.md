@@ -61,7 +61,7 @@ Ceremony и Sacrifice пирамиды сервер звука имеют (ка�
   (письма — окно Message History, этап 68).
 - `cVOSidePanelSwitch` (ctor 0x80bf220, без сервера) — ссылок на конструктор в декомпиляте нет; переключатель боковой
   панели порта — `prov-sp` (FUN_080bc060, без сервера; тишина с этапа 83).
-- `cVOCharPanel` (кнопка 99, без сервера) — окна Character Info в порте нет (этап 69, `hotkeys.md`).
+- `cVOCharPanel` (кнопка 99, без сервера) — окна Character Info в порте нет (этап 69, `hotkeys.md`). Позже (слияние `main`): окно сделал этап 85 — Close `charpanel-close` и портрет `man-charinfo` тихие ✅ (эталон этапа 85), в `SILENT_BUTTONS`.
 - `cBigMap` — Caravan Command и Storage Limit (выше); кнопка Cancel 0x1092 окна Storage Limit — без сервера, в порте кнопки нет.
 - `_other/08190000-0819ffff.c` — Transportation Panel FUN_08196c70 (выше).
 
