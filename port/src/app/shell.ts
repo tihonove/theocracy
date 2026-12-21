@@ -37,10 +37,10 @@ import { teamPanel } from '../view/panels/windows/index.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, realmPanelsRepeat, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
-import { windowRegions, windowsFired, windowsOpen, type WindowsState } from './panels/windows.ts';
+import { charPanelInput, charPanelOpen, windowRegions, windowsFired, windowsOpen, type WindowsState } from './panels/windows.ts';
 import { pointerAnimIdle, pointerAnimTick, type PointerAnim, type ProvPointer } from './panels/cursors.ts';
 import { PROV_SETTINGS_BUTTON, settingsWindowInput } from './panels/prov-settings.ts';
-import { settingsUiOf } from '../view/panels/index.ts';
+import { charPanelMan, settingsUiOf } from '../view/panels/index.ts';
 import { EDIT_FONT, editRowClick, editRowKey, editRowLayout, editRowOf, pulseNext, type EditRow } from '../view/panels/windows/index.ts';
 
 /** Пункт меню Load (cApplication::Start, id 4 → экран загрузки). */
@@ -314,7 +314,16 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       return { state: st, actions };
     }
     const pc0 = st.screen === 'game' ? hit?.province?.() ?? null : null;
-    const w = windowsFired(s.windows!, r.fired, pc0 && st.province !== null ? { tribe: pc0.playerTribe, province: st.province } : null);
+    const who = pc0 && st.province !== null ? { tribe: pc0.playerTribe, province: st.province } : null;
+    const cp = s.windows!.charPanel, wn = s.windows!;
+    let base = wn;
+    if (cp && !wn.battleStat && !wn.pause && !wn.menuExit && !wn.confirm && !wn.provExit) { // этап 85: слоты окна Character Info (верхнее окно)
+      const ph = hit?.panels?.() ?? null;
+      const x = charPanelInput(cp, shifted(e, wideShift(s).cx), ph ? charPanelMan(ph.ctx, cp.man) : null, who); // этап 53: окно по центру
+      base = { ...wn, charPanel: x.cp };
+      for (const c of x.commands) actions.push({ type: 'command', command: c });
+    }
+    const w = windowsFired(base, r.fired, who);
     st.windows = w.state;
     actions.push(...w.actions);
     return { state: st, actions };
@@ -398,7 +407,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       if (id === 'prov-mo' && !info) actions.push({ type: 'missionObjectives' }); // этап 12: окно целей (доступность — у приложения)
       if (id === 'prov-form' && !info) st.team = teamOpen(pc.province, st.prov.selectedMen); // cVOProvince::Notify 0xc1 → FUN_081e71e0 (этап 32)
       if (id.startsWith('prov-')) { if (!info) { st.prov = provButton(st.prov, id, pc); pn = topBarFired(pn, id); } }
-      else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; if (res.confirm) st.windows = { confirm: res.confirm }; if (res.charPanel !== undefined) st.windows = { ...st.windows, charPanel: { man: res.charPanel } }; if (res.mouse) st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: res.mouse } }; }
+      else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; if (res.confirm) st.windows = { confirm: res.confirm }; if (res.charPanel !== undefined) st.windows = { ...st.windows, charPanel: charPanelOpen(ph.ctx, res.charPanel, { x: st.pointer.x - wideShift(s).cx, y: st.pointer.y }) }; if (res.mouse) st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: res.mouse } }; }
     }
     if (!info && ph && r.fired.includes(PROV_SETTINGS_BUTTON)) { st.windows = { ...st.windows, settings: settingsUiOf(ph.ctx.state) }; selSync(s.prov, st.prov, pc, st.province, actions); return { state: { ...st, prov: { ...slideToggle(st.prov, pn.side.open), panels: pn } }, actions }; } // cVOProvince::Notify 0xba (этап 16, В2)
     const covered = (x: number, y: number) => !!ph && panelCovers(pn, ph.panels, x, y, (st.prov?.slide?.off ?? 0) + dx); // этап 24: посреди выезда — на своём месте

@@ -88,7 +88,7 @@
 
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
-| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 151 | 44 | 26 |
+| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 152 | 44 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 104 | 10 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 129 | 53 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 157 | 44 | 43 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1642 | 649 | 676 |
+| **всего** | 46 документов | 1643 | 649 | 676 |
 
 <a id="этап-5-core"></a>
 
@@ -400,6 +400,7 @@
 - `port/states/built/feedback-34b.ts` — `'мест выхода (сборка без карты ❓). Смотреть: view=play&cmd=enterProvince:province=25 — у дворца; на странице игры — ' +`
 - `port/states/built/feedback-84.ts` — `'(cVOManPanel::vslot2 0x80c18a0: блок +0x70 показывается при любом числе выделенных; кадра с группой нет ❓). ' + look('at=112,184'),`
 - `port/states/built/feedback-84.ts` — `'Рамка — тем же кодом по окну широкого кадра, блок — в панели у правого края (веб-режим, сверять не с чем ❓ — out/differences.md). ' + look('fw=1280&at=1011,290'),`
+- `port/states/built/feedback-85.ts` — `recalcStats(m, s.save.game.tribes[m.tribe]?.unkRect ?? [100, 100, 100, 100], p); // число: качество 100 %, если записи нет ❓`
 - `port/states/built/index.ts` — `// и комментарии src/core/save/types.ts; пометки ✅ эталон / 📖 код / ❓ предположение). Каждое состояние проходит`
 - `port/states/built/index.ts` — `/** Племя игрока в Prophecy: 0 (✅ .tsg эталона: playerTribe = 0; в init.dat поле = 7 ❓ — значение редактора). */`
 - `port/states/built/index.ts` — `'(iMissionHandler, 📖 = день Realm − 1 по образцам ❓) сдвинута на столько же. Прочие даты (события, отношения) не тронуты ❓.',`

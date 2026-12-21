@@ -144,7 +144,7 @@ export function man(io: Io, v?: Man): Man {
     patrol: fixed(io, 18, v?.patrol, u8(X)),
     index: io.u16(v?.index),
     sphere: io.u8(v?.sphere),
-    bonus: fixed(io, 4, v?.bonus, u32()),
+    bonus: fixed(io, 4, v?.bonus.map(b => b >>> 0), u32()), // int в cMan: прибавка бывает < 0 (HEROk_MOD_*, снятый предмет — combat addBonus `| 0`); байты — те же
     leadPct: fixed(io, 4, v?.leadPct, u32()),
     cur: fixed(io, 4, v?.cur, u32()),
     max: fixed(io, 4, v?.max, u32()),

@@ -12,14 +12,15 @@
 //   +0x98 описание (0x5a, 0x154, 0x17c, 0x96) — vtable +0x0c (mandesc_*);
 //   +0x9c Close cVOAButton (0xfa, 0x1c6) gomb.raw / gombb.raw, надпись char_panel_close; клавиша Escape (+0xbc = 1); пробел — Process
 //     окна (событие 8, eKeyCode 0x51) закрывает его же (порт: вторая клавиша той же кнопки).
-// Наведение на слот и снять/надеть (сообщения cVOOPBitmap) — часть 3 этапа (не здесь): слоты пока только рисуются.
+// Наведение на слот (сообщения 1/2 cVOOPBitmap::vslot2 0x80c9950) подменяет описание текстом предмета (item +0x10 = DESC_MI_<код>) —
+// `shown` окна (состояние оболочки, app/panels/windows.ts); щелчок по слоту (сообщение 3) — команда ядра itemToggle (там же).
 // Файлы окна — не обязательные для Prophecy (prophecy-files.txt их не знает): чего нет — не рисуется (окно не падает).
 import type { Man } from '../../../core/index.ts';
 import type { Frame } from '../../frame.ts';
 import type { Element, Panel, PanelCtx } from '../panel.ts';
 import { BIG_BLACK, paintTextBox, SMALL_BLACK, type TextBoxAlign } from '../realm/common.ts';
 import { CHAR_CLASSES, CHAR_HERO0, CHAR_HERO_BIG, CHAR_HERO_DESC } from './charpanel.gen.ts';
-import { MI_SMALL } from './man-extra.ts';
+import { itemNameKey, MI_SMALL } from './man-extra.ts';
 import { manClass } from './man.ts';
 
 export const CHARPANEL_ID = 'char-panel';
@@ -34,6 +35,9 @@ type Box = readonly [number, number, number, number];
 const PIC_AT = { x: 0x34, y: 0x3a }; // число: ctor — +0x78 cVOBitmap (0x34, 0x3a)
 /** Слоты предметов (+0x7c / +0x80 cVOOPBitmap, ids 0x5b / 0x5c). */
 export const CHARPANEL_SLOTS = [{ x: 0x11a, y: 0x3a }, { x: 0x194, y: 0x3a }] as const; // число: ctor — (0x11a, 0x3a), (0x194, 0x3a)
+/** Размер слота (cVOOPBitmap ctor 0x80c9450: +0x30/+0x34 = размер картинки +0x20/+0x24) — картинки large/* и mi_default.raw 107×128
+ *  (проверяет tests/feedback-85-charpanel-items.test.ts); по нему IsInFocus слота. */
+export const CHARPANEL_SLOT_SIZE = { w: 107, h: 128 }; // число: размер картинок data/mitem/large/*.raw и mi_default.raw
 const TITLE: Box = [0xba, 0xd, 0xbb, 0x14]; // число: ctor — +0x84 cTextBox
 const NAME: Box = [0x104, 0x140, 200, 0xf]; // число: ctor — +0x88
 const LABELS: Box = [0x118, 200, 100, 0x96]; // число: ctor — +0x8c
@@ -119,8 +123,21 @@ function textBox(f: Frame, c: PanelCtx, font: string, s: string, b: Box, align: 
   if (c.res.has(font)) paintTextBox(f, c.res.font(font), s, box(b), align);
 }
 
-/** Окно Character Info человека `man` открытой провинции (числа — из состояния на каждый кадр). */
-export function charPanel(man: number): Panel {
+/** Текст предмета для описания окна (item +0x10 — запись .sdb дескриптора класса: DESC_MI_<код>) ✅ K03, K05, K16. */
+export const itemDescKey = (type: number): string => `DESC_${itemNameKey(type)}`;
+
+/** Слот окна под точкой кадра 800×600 (IsInFocus cVOOPBitmap: прямоугольник слота) или null. */
+export function charPanelSlotAt(x: number, y: number): number | null {
+  const i = CHARPANEL_SLOTS.findIndex(s => {
+    const sx = CHARPANEL_RECT.x + s.x, sy = CHARPANEL_RECT.y + s.y;
+    return x >= sx && y >= sy && x < sx + CHARPANEL_SLOT_SIZE.w && y < sy + CHARPANEL_SLOT_SIZE.h;
+  });
+  return i < 0 ? null : i;
+}
+
+/** Окно Character Info человека `man` открытой провинции (числа — из состояния на каждый кадр). `shown` — слот, чей предмет
+ *  описан вместо человека (Notify: +0x1bfa / +0x1bfb), null — описание человека. */
+export function charPanel(man: number, shown: number | null = null): Panel {
   return {
     id: CHARPANEL_ID, rect: CHARPANEL_RECT, source: 'cVOCharPanel 0x80c9a80 (Process 0x80cb050, FUN_080cad50)',
     elements: c => {
@@ -137,7 +154,8 @@ export function charPanel(man: number): Panel {
         textBox(f, cc, SMALL_BLACK, col.labels, LABELS, ALIGN_LEFT);
         textBox(f, cc, SMALL_BLACK, col.values, VALUES, ALIGN_LEFT);
         textBox(f, cc, SMALL_BLACK, col.maxes, MAXES, ALIGN_LEFT);
-        if (d.desc) textBox(f, cc, SMALL_BLACK, cc.res.str(d.desc), DESC, ALIGN_LEFT);
+        const it = shown !== null ? d.slots[shown]?.item ?? null : null, desc = it !== null ? itemDescKey(it) : d.desc;
+        if (desc) textBox(f, cc, SMALL_BLACK, cc.res.str(desc), DESC, ALIGN_LEFT);
       } });
       out.push({ kind: 'button', id: CHARPANEL_CLOSE, ...CHARPANEL_CLOSE_AT, img: CHARPANEL_BTN, pressedImg: CHARPANEL_BTN_DOWN, msg: MSG_CLOSE,
         hotkey: KEY_ESCAPE, extraHotkeys: [KEY_SPACE], label: { font: SMALL_BLACK, text: cc => cc.res.str('char_panel_close') },

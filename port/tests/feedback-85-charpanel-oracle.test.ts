@@ -12,7 +12,7 @@ import { decodePng } from '@loaders/node/pngread.ts';
 import { encodePng } from '@loaders/node/png.ts';
 import { menOf, type GameState, type Man } from '../src/core/index.ts';
 import { createFrame, frameToRgba, LOCALE_SDB } from '../src/view/index.ts';
-import { charPanel, charPanelFiles, CHARINFO_BUTTON, CHARPANEL_BG, CHARPANEL_RECT, paintPanel, paintSide, panelUiIdle, provincePanelFiles, sidePanels, STUB_VALUES, type PanelCtx } from '../src/view/panels/index.ts';
+import { charPanel, charPanelFiles, CHARINFO_BUTTON, CHARPANEL_BG, ITEMS_AT, MIBOR, CHARPANEL_RECT, paintPanel, paintSide, panelUiIdle, provincePanelFiles, sidePanels, STUB_VALUES, type PanelCtx } from '../src/view/panels/index.ts';
 import { loadSave, provRes } from './lib/province-frames.ts';
 import { POINTER_FILE, pointerFiles } from '../src/app/panels/cursors.ts';
 import { buildCatalog, type StateSource } from '../src/lab/catalog.ts';
@@ -38,18 +38,33 @@ const manIn = (s: GameState, index: number): Man => {
 };
 
 /** Окно порта поверх пустого кадра и сверка с эталоном в непрозрачных пикселях окна. */
-export async function windowDiff(s: GameState, man: number, name: string, province = HOME): Promise<{ total: number; bad: number; first: string[] }> {
+/** Прямоугольник спрайта курсора move.spn (все кадры) с горячей точкой в `at` — курсор эталона над окном (кадры наведения и щелчков
+ *  по слоту): единственное, что в окне меняется не от окна. */
+async function cursorRect(at: { x: number; y: number }): Promise<{ x: number; y: number; w: number; h: number }> {
+  const { res } = await provRes();
+  await res.load(pointerFiles());
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const fr of res.sprite(POINTER_FILE.move).sprite.frames) if (fr.width) {
+    x0 = Math.min(x0, at.x + fr.x); y0 = Math.min(y0, at.y + fr.y); x1 = Math.max(x1, at.x + fr.x + fr.width); y1 = Math.max(y1, at.y + fr.y + fr.height);
+  }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+export async function windowDiff(s: GameState, man: number, name: string, province = HOME, o: { shown?: number | null; cursor?: { x: number; y: number } } = {}):
+  Promise<{ total: number; bad: number; first: string[] }> {
   const { res, params } = await provRes();
   const m = manIn(s, man);
   await res.load([...charPanelFiles(m), LOCALE_SDB]);
   const c: PanelCtx = { state: s, province, tribe: 0, res, values: STUB_VALUES, params, ui: panelUiIdle() };
   const f = createFrame();
-  paintPanel(f, charPanel(man), c);
+  paintPanel(f, charPanel(man, o.shown ?? null), c);
   const bg = res.image(CHARPANEL_BG), r = ref(name), q = frameToRgba(f), R = CHARPANEL_RECT;
+  const cur = o.cursor ? await cursorRect(o.cursor) : null;
   let total = 0, bad = 0;
   const first: string[] = [];
   for (let y = 0; y < R.h; y++) for (let x = 0; x < R.w; x++) {
     if (bg.pixels[y * bg.width + x] === 0) continue; // прозрачная рамка alapos.raw — карта под окном
+    if (cur && R.x + x >= cur.x && R.y + y >= cur.y && R.x + x < cur.x + cur.w && R.y + y < cur.y + cur.h) continue; // курсор эталона
     total++;
     const i = ((R.y + y) * 800 + R.x + x) * 4; // число: ширина кадра 800
     if (q[i] !== r.rgba[i] || q[i + 1] !== r.rgba[i + 1] || q[i + 2] !== r.rgba[i + 2]) { bad++; if (first.length < 8) first.push(`${R.x + x},${R.y + y}`); }
@@ -107,11 +122,68 @@ describe.skipIf(!has)('окно Character Info против кадров эта�
     expect(total).toBeGreaterThan(1500);
     expect(bad, `${name}: не совпало ${bad} из ${total}: ${at.slice(0, 4).join('; ')}`).toBe(0);
   }, 120_000);
-  // K: сеанс C без сохранения — состояние собрано кодом (built/fb85-hero7-items: герой 7, предметы 5 и 9 надеты, числа maninfo)
-  for (const name of ['K02-hero7-win', 'K06-item1-leave2', 'K10-item0-on-park']) it(`${name}: герой 7 с предметами 5 и 9 (built/fb85-hero7-items)`, async () => {
-    const s = await cat.find(e => e.id === 'built/fb85-hero7-items')!.load(src);
+  // K: сеанс C без сохранения — состояния собраны кодом (states/built/feedback-85.ts): герой 7 с предметами 5 и 9 (оба надеты — K02…K06,
+  // K10, K11; маска снята — K07…K09; щит снят — K12), герой 2 с масками 5 и 6 (вторая не надета — K15…K18); числа — прибавки героя и
+  // предметов (= maninfo эталона). Наведение (shown) — по сценарию oracle85.py: два движения внутри слота — описание предмета, два
+  // наружу — снова человека; одно движение и щелчок описание не меняют. Курсор эталона над окном (наведение, щелчок) — его
+  // прямоугольник move.spn не сравнивается (горячая точка — из oracle85.py: hover — середина слота + (3, 3), щелчок — середина слота).
+  const SLOT = [{ x: 375, y: 177 }, { x: 497, y: 177 }], HOVER = SLOT.map(p => ({ x: p.x + 3, y: p.y + 3 })); // число: ITEM oracle85.py, второе движение +3
+  const K: [string, string, number | null, { x: number; y: number } | undefined][] = [
+    ['K02-hero7-win', 'fb85-hero7-items', null, undefined],
+    ['K03-item0-hover2', 'fb85-hero7-items', 0, HOVER[0]], // DESC_MI_MDL
+    ['K04-item0-leave2', 'fb85-hero7-items', null, undefined],
+    ['K05-item1-hover2', 'fb85-hero7-items', 1, HOVER[1]], // DESC_MI_SI
+    ['K06-item1-leave2', 'fb85-hero7-items', null, undefined],
+    ['K07-item0-down', 'fb85-hero7-maskoff', null, SLOT[0]], // нажатие — маска снята, Defense 56
+    ['K08-item0-up', 'fb85-hero7-maskoff', null, SLOT[0]], // отпускание — ничего
+    ['K09-item0-off-park', 'fb85-hero7-maskoff', null, undefined],
+    ['K10-item0-on-park', 'fb85-hero7-items', null, undefined], // второй щелчок — надета
+    ['K11-item1-rclick-park', 'fb85-hero7-items', null, undefined], // правый щелчок — ничего
+    ['K12-item1-off-park', 'fb85-hero7-half', null, undefined], // щит снят
+    ['K15-hero2-win', 'fb85-hero2-masks', null, undefined],
+    ['K16-item1-hover2', 'fb85-hero2-masks', 1, HOVER[1]], // DESC_MI_MP
+    ['K17-item1-click', 'fb85-hero2-masks', 1, SLOT[1]], // «another of this type» — в полосе, окно то же
+    ['K18-park', 'fb85-hero2-masks', null, undefined],
+  ];
+  for (const [name, state, shown, cursor] of K) it(`${name}: ${state}${shown !== null ? `, описание предмета слота ${shown}` : ''}${cursor ? ', курсор над окном' : ''}`, async () => {
+    const s = await cat.find(e => e.id === `built/${state}`)!.load(src);
     const man = [...s.save.game.realm.provinces.items[HOME]!.men.flatMap(menOf)].find(m => m.unkF8 & 0x80)!.index; // число: бит выделения
-    const r = await windowDiff(s, man, name);
+    const r = await windowDiff(s, man, name, HOME, { shown, cursor });
+    expect(r.total).toBeGreaterThan(200_000);
     expect(r.bad, `${name}: не совпало ${r.bad} из ${r.total}; первые: ${r.first.join(' ')}`).toBe(0);
   }, 120_000);
+  // Панель одного под окном не обновляется (её дети перерисовываются на событии 0x40 — cVOMagicItemPanel::vslot2 0x80d2a20 и др., а его
+  // под модальным окном получает только окно): у эталона боковая панель K09 (маска снята, Defense 56) и K12 (щит снят) — та же, что
+  // K02 (открытие), а K13 (окно закрыто) — уже по состоянию. Порт: PanelUi.frozenMan — снимок на открытии (app/panels/windows.ts).
+  // Сверка с эталоном — рамки предметов (mibor с кнопкой, FUN_080d2430: (0, 0) и (0x46, 0) от (0x16, 0xcf) панели одного) до пикселя;
+  // вся панель порта под окном (снимок) = панель на открытии.
+  const sideOf = async (state: string, frozen: string | null) => {
+    const s = await cat.find(e => e.id === `built/${state}`)!.load(src), man = [...s.save.game.realm.provinces.items[HOME]!.men.flatMap(menOf)].find(m => m.unkF8 & 0x80)!; // число: бит выделения
+    const { res, params } = await provRes();
+    let fz = {};
+    if (frozen) { const s0 = await cat.find(e => e.id === `built/${frozen}`)!.load(src), m0 = manIn(s0, man.index); fz = { frozenMan: { man: man.index, cur: m0.cur, max: m0.max, xp: m0.xp, flags: m0.items.map(i => i.flag) } }; }
+    const c: PanelCtx = { state: s, province: HOME, tribe: 0, res, values: STUB_VALUES, params, ui: { ...panelUiIdle(), selectedMen: [man.index], ...fz } };
+    await res.load([...provincePanelFiles(c), LOCALE_SDB]);
+    const f = createFrame();
+    paintSide(f, c, { open: true, child: 'men' }, sidePanels(params));
+    return { q: frameToRgba(f), mibor: res.image(MIBOR) };
+  };
+  const SIDE = { x: 640, y: 0x1e, w: 160, h: 570 }; // число: боковая панель (0x280, 0x1e), до низа кадра
+  const diff = (a: Uint8Array | Uint8ClampedArray, b: Uint8Array | Uint8ClampedArray, R: { x: number; y: number; w: number; h: number }) => {
+    let bad = 0;
+    for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++) { const i = (y * 800 + x) * 4; if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) bad++; } // число: ширина кадра
+    return bad;
+  };
+  it('эталон: боковая панель под окном — как на открытии (K02 = K09 = K12), после закрытия — по состоянию (K13 ≠ K12)', () => {
+    const k02 = ref('K02-hero7-win').rgba;
+    for (const n of ['K07-item0-down', 'K09-item0-off-park', 'K10-item0-on-park', 'K12-item1-off-park']) expect(diff(k02, ref(n).rgba, SIDE), n).toBe(0);
+    expect(diff(ref('K12-item1-off-park').rgba, ref('K13-closed').rgba, SIDE)).toBeGreaterThan(0);
+  });
+  for (const [name, state, frozen] of [['K09-item0-off-park', 'fb85-hero7-maskoff', 'fb85-hero7-items'], ['K12-item1-off-park', 'fb85-hero7-half', 'fb85-hero7-items'], ['K13-closed', 'fb85-hero7-half', null]] as const)
+    it(`${name}: панель одного ${frozen ? 'под окном — снимок на открытии' : 'после закрытия — по состоянию'}; рамки предметов до пикселя`, async () => {
+      const { q, mibor } = await sideOf(state, frozen), r = ref(name).rgba;
+      for (const dx of [0, 0x46]) expect(diff(q, r, { x: SIDE.x + ITEMS_AT.x + dx, y: SIDE.y + ITEMS_AT.y, w: mibor.width, h: mibor.height }), `${name} рамка ${dx}`).toBe(0); // число: рамки (0, 0), (0x46, 0)
+      if (frozen) expect(diff(q, (await sideOf(frozen, null)).q, SIDE), `${name}: снимок = панель на открытии`).toBe(0);
+      else expect(diff(q, (await sideOf(state, 'fb85-hero7-items')).q, SIDE)).toBeGreaterThan(0);
+    }, 120_000);
 });
