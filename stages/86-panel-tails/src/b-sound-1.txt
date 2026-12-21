@@ -1,0 +1,134 @@
+# Этап 86, часть Б: журнал звуков эталона — звук нажатия кнопок без SetSoundSrv (Governor дворца, кнопки Realm,
+# Settings, Province Info) и контроль (кнопки с SetSoundSrv). Выполнять после menu prophecy province (--soundlog, без --mute).
+# Каждое нажатие — mark <имя> (events.log), затем down/up 50 мс; строки ev=play журнала после отметки — звуки нажатия.
+# Координаты — раскладка порта (= оригинала, классика 800×600), снятые tests/feedback-86-b.test.ts.
+# 1) Дворец (320, 282) → панель; Governor — cVOBldPalace +0x530 (0x12, 0x1ab), сообщение 0xdf: SetSoundSrv нет (только Upgrade
+#    +0x620) — ждём один governor.wav (Notify 0xdf → FUN_081a3000(…, 0x1a)), без button1 srv 0.
+mark palace
+move 320 282
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+shot palace-panel
+mark gov-click
+move 708 467
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+shot gov-after
+# 2) Realm. Верхняя полоса cRealmMenu 0x8190620: SetSoundSrv у +0x554 exit, +0x644 storage (x 200), +0x734 info (x 0xaf),
+#    +0x824 save; у +0x914 diplomacy (x 0xe1, сообщение 10) и +0xa04 settings (x 0x85, сообщение 0xb) — нет.
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 760 300
+sleep 1
+mark settings-click
+move 145 13
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+shot settings
+# Settings (cOptionsPanel FUN_08166950): set-cd +0x170 (msg 6), set-trap +0x80 (msg 5), радио сообщений (cVORadioB cVOMessageSet) — без SetSoundSrv; Ok +0x4e0 — со звуком
+mark set-cd-click
+move 163 293
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+shot set-cd
+mark set-trap-click
+move 163 400
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+mark set-msg-click
+move 373 173
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+shot set-msg
+mark set-ok-click
+move 396 481
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+mark diplomacy-click
+move 237 13
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+shot diplomacy
+# Close окна дипломатии — cCloseButton (cTextButton с сэмплом и сервером) — со звуком
+mark dip-close-click
+move 398 462
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+# 3) Province Info из Realm: Info (x 0xaf, со звуком) → своя провинция → окно FUN_0807b7e0: Exit (0x2a1, 2; 0x800) и Limit (0x1de, 2; 0x801) — без SetSoundSrv
+mark info-click
+move 185 13
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+mark info-prov
+move 420 355
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+shot provinfo
+mark info-limit-click
+move 519 14
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+shot info-limit
+mark info-limit-esc
+key Escape
+sleep 1.5
+shot info-limit-esc
+mark info-ok-click
+move 700 14
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+shot info-closed
+# 4) контроль: лимиты складов (x 200, SetSoundSrv) — звук нажатия на сервере интерфейса
+mark storage-click
+move 210 13
+sleep 0.5
+down
+sleep 0.05
+up
+sleep 1.5
+shot storage-mode
+mark storage-esc
+key Escape
+sleep 1.5
+shot storage-esc
+mark done
