@@ -74,3 +74,19 @@ python3 -I stages/87-commanders-battle/src/oracle87b.py manifest
 ```
 Пробы порта: `node --import ./stages/87-commanders-battle/src/alias-b.ts stages/87-commanders-battle/src/probe-appear-hut.ts`
 (и `probe-appear-win.ts`).
+
+## Числа известных расхождений в сверках (критерий 4)
+Прогон под блокировкой эталона, дерево — коммит 678e216d (port/src — только правки части Б; у «А» к тому времени правок port/src
+не было), 2026-12-21:
+`npx vitest run tests/late-*.test.ts tests/b41*.test.ts tests/r51*.test.ts tests/perf72-states.test.ts tests/combat*.test.ts
+tests/commanders-77*.test.ts tests/appear-87*.test.ts --maxWorkers=2` — 48 файлов, 1640 прошли, 2 пропущены, 3 красных — все
+три в `perf72-states` (calm-*). **late-missions (m4/m8/m10), late-spain, b41-missions (m8/m10), r51-frame (b-m8), combat*,
+commanders-77* — без изменений**: ни одно известное число не сдвинулось (в сценах этих сверок никто не выходит из постройки,
+не клонируется и не переходит к другому племени в лесу до первого расхождения ГСЧ — или делает это на траве).
+
+| Сверка | Было | Стало | Эталон | Правка-виновник | Ближе/дальше |
+|---|---|---|---|---|---|
+| perf72-states province/perf72-calm-500, -1000, -2000: JSON-половина хэша состояния во всех 4 точках | `0:ebb5…`, … (tests/data/perf72-before.json) | новые хэши JSON; байты .tsg и кадр — прежние | — (снимок порта, не эталон) | Appear при выходе экономики из постройки (`economy/work.ts leaveBuildingOpen` → `BattleOps.appear`): раб 1656 вышел при входе в лес (161, 322) — «в лесу» 1, hideTime 1 (было 0, 0) | в сторону оригинала (✅ hut: так у эталона у 31 из 31 выходов) |
+
+Снимок perf72 обновлён (три записи calm-*, пояснение — в шапке `tests/perf72-states.test.ts`). Записи и хэши эталона не трогались.
+playthrough/ — см. ниже.
