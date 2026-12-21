@@ -111,6 +111,9 @@ export function cloneAsCaste(c: MoveCtx, m: Man, caste: number): Man {
   Object.assign(m, fresh, keep, { cur: old.cur, max: old.max, food: old.food, dir: old.dir, poisoned: old.poisoned, items: old.items,
     xp: fighter ? old.xp : 0 });
   resetLive(m);
+  // FUN_0809c410 (cMan.c 5182…5183): новому — hideTime +0xe0 и revealTime +0xe4 прежнего (до Appear ниже) 📖 (этап 87, Б)
+  const ort = ghost.combat?.rt;
+  if (ort) { liveOf(m).rt.hideTime = ort.hideTime; liveOf(m).rt.revealTime = ort.revealTime; }
   recalcNew(c, m);
   if (IS_LEADER_CASTE[m.caste]) l.groups.push({ leader: m, members: [] }); else l.singles.push(m);
   c.relink?.();

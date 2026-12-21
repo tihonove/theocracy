@@ -79,6 +79,15 @@ describe('cProvince::Appear вне входа — «в лесу» +0xe8 и hideT
     expect(liveOf(n).rt.vision).toBe(Math.max(1, Math.trunc((full * f.params.VRADIUS_PERCENT_IN_FOREST) / 100))); // число: проценты
   });
 
+  it('Man_CloneAsCaste: hideTime и revealTime — прежнего (FUN_0809c410), Appear на траве их не трогает', () => {
+    const f = field(); woods(f);
+    const sw = put(f, 'Swordsman', 30, 30, 1);
+    const c = cOf(f);
+    liveOf(sw).rt.hideTime = 5; liveOf(sw).rt.revealTime = 7; // число: таймеры прежнего
+    const n = cloneAsCaste(c, sw, CASTES.indexOf('Slave'));
+    expect([liveOf(n).rt.inForest, liveOf(n).rt.hideTime, liveOf(n).rt.revealTime]).toEqual([0, 5, 7]);
+  });
+
   it('TransferTribe (vslot45: Disappear, племя, Appear): стоящий в лесу с hideTime 0 — hideTime 1; подчинённые — тоже', () => {
     const f = field(); woods(f);
     const cm = put(f, 'Comm1', 90, 30, 1), a = put(f, 'Swordsman', 93, 30, 1);
