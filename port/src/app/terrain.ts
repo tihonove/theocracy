@@ -6,7 +6,7 @@
 // FUN_081ca040 📖.
 import { sameBytes, type Province, type ProvinceTerrain } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
-import { animPath, cellIndex, edgeOfWorld, inGrid, sceneMap } from '../view/province/index.ts';
+import { animPath, cellIndex, edgeOfWorld, inGrid, markMapAnims, sceneMap, type ProvinceMap } from '../view/province/index.ts';
 import { footprintCells } from '../economy/index.ts';
 
 const EDGE = 0x80, BUILDING = 0x40; // число: байт [0] клетки — 0x80 край мира (FUN_08077f70), 0x40 постройка (FUN_081b2c30)
@@ -16,7 +16,16 @@ const EDGE = 0x80, BUILDING = 0x40; // число: байт [0] клетки —
 export function provinceTerrain(res: Resources, p: Province, framed = true): ProvinceTerrain {
   const pm = sceneMap(res, p), g = pm.grid;
   const a = animPath(p), anim = res.has(a) ? res.mapAnim(a) : null; // режимы старта анимаций карты — ГСЧ входа (этап 26)
-  return { w: g.w, h: g.h, flags: terrainFlags(pm.flags, g, framed, p.buildings), tiles: pm.tiles, animStartModes: anim ? anim.entries.map(e => e.startMode) : [] };
+  return { w: g.w, h: g.h, flags: terrainFlags(framed ? pm.flags : unframedAnims(pm, anim), g, framed, p.buildings), tiles: pm.tiles, animStartModes: anim ? anim.entries.map(e => e.startMode) : [] };
+}
+
+/** Вход с врагами — край без рамки, и анимации в полосе рамки тоже ставят своей клетке тип 0xb (cProvince::vslot1 0x81c81d0, после
+ *  FUN_08077f70); sceneMap считает их с рамкой ✅ p26a: клетки (85, 10) и (11, 41), 16 вызовов ГСЧ земли радара (этап 88). */
+const unframed = new WeakMap<Uint8Array, Uint8Array>();
+function unframedAnims(pm: ProvinceMap, anim: ReturnType<Resources['mapAnim']> | null): Uint8Array {
+  let f = unframed.get(pm.flags);
+  if (!f) unframed.set(pm.flags, f = markMapAnims(pm, anim, false).flags);
+  return f;
 }
 
 /** Байты клеток: карта + край мира + следы построек. Этап 72 (замечание 42, скорость): шов зовут на каждом кадре провинции

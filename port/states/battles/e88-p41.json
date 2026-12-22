@@ -1,0 +1,13 @@
+{
+ "name": "e88/p41",
+ "description": "Этап 88 (замечание 57): войско игрока у точки входа провинции 41 ИИ, перед входом (сохранение человека save01.tsg: поход 33 → 41, 170 человек). Смотреть: вид combat или play, команда enterProvince:province=41.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/88-enemy-tactics/src/oracle88.py start p41 && python3 -I stages/88-enemy-tactics/src/oracle88.py lab",
+ "files": {
+  "X": {
+   "file": "88-enemy-tactics/oracle/p41/start.tsg",
+   "sha256": "f73066140c9c28448219ab86bfdd8d164f1a93f76c4f82fc7faf15aecfd2e081"
+  }
+ },
+ "prov": 41
+}

@@ -18,7 +18,7 @@ const SIDE = 2 * MAXRAD + 1; // число: таблица расстояний 
 const BORDER = 1; // число: край сетки в FUN_08149990 — годна клетка 1 < x < w − 1, 1 < y < h − 1
 const PAIR = 2; // число: строки парами (линейный индекс y·w + x + (y >> 1))
 
-export const LOOK = { enemy: 0, player: 1, form: 5, one: 6, all: 9, none: 10 } as const; // число: типы запроса +0x18 (FUN_08065f20)
+export const LOOK = { enemy: 0, player: 1, form: 5, one: 6, prio: 8, all: 9, none: 10 } as const; // число: типы запроса +0x18 (FUN_08065f20)
 /** Требуемые биты tribeMask: 0xd0000 — жив, виден, не отравлен (не игрок), 0xf0000 — и боец (игрок), 0x50000 — жив и
  *  виден (проверка одного), 0x10000 — жив (FUN_08065310, 08065490, 08065bc0) 📖. */
 export const FLAGS = { enemy: 0xd0000, player: 0xf0000, seen: 0x50000, alive: 0x10000 } as const; // число: биты +0x1a0
@@ -177,6 +177,14 @@ export function postEnemyLook(pc: ProvinceCombat, m: Man, radius: number, env: C
     flags: player ? FLAGS.player : FLAGS.enemy, man: 0 }, delay);
 }
 
+/** Осмотр охраны касты 40 (FUN_08065d00, тип 8): радиус и маска — как у прочих, флаги 0x70000 у игрока, иначе 0x50000 📖. */
+export function postPrioLook(pc: ProvinceCombat, m: Man, radius: number, env: CombatEnv, delay: number): void {
+  postLook(pc, m, { type: LOOK.prio, cx: m.x, cy: m.y, radius: radius & 0xff, mask: enemyMask(m.tribe, env), // число: байт
+    flags: m.tribe === env.playerTribe ? FLAGS.seen | BIT_FIGHTER : FLAGS.seen, man: 0 }, delay);
+}
+/** DAT_084c7700 (.data): важность цели по касте 0…41 для осмотра типа 8 (FUN_0814a450). */
+const PRIO: readonly number[] = [3, 1, 2, 2, 2, 0, 1, 0, 0, 0, 2, 0, 0, 2, 0, 0, 2, 1, 1, 0, 0, 3, 3, 3, 3, 0, 1, 3, 0, 2, 0, 1, 0, 2, 2, 2, 2, 2, 2, 3, 2, 0]; // число: таблица .data
+
 /** Осмотр «следить за целью» (FUN_08065b30: тип 6, радиус 3·обзор, флаги 0x50000) 📖. */
 export function postFollowLook(pc: ProvinceCombat, m: Man, target: Man | null, delay: number): void {
   postLook(pc, m, { type: LOOK.one, cx: m.x, cy: m.y, radius: (liveOf(m).rt.vision * 3) & 0xff, mask: 0, flags: FLAGS.seen, man: target?.index ?? 0 }, delay); // число: 3·обзор, байт
@@ -303,6 +311,13 @@ function handle(g: MenGrid, l: LookReq): number {
     l.ready = true;
     return r.cost;
   }
+  if (l.type === LOOK.prio) { // FUN_0814a450: весь круг, самый важный по PRIO; при равных — первый по спирали ✅ p0 (этап 88: №5436 → 1134)
+    let best: Man | null = null;
+    const r = lookType9(g, l.cx, l.cy, l.radius, l.flags, l.mask, m => { if (!best || PRIO[best.caste] < PRIO[m.caste]) best = m; return false; });
+    l.found = (best as Man | null)?.index ?? 0;
+    l.ready = true;
+    return r.cost;
+  }
   if (l.type === LOOK.one) {
     const who = g.byIndex.get(l.man) ?? null;
     const r = who ? lookOne(l.cx, l.cy, l.radius, who, l.flags) : { ok: false, cost: 0 };
@@ -317,7 +332,7 @@ function handle(g: MenGrid, l: LookReq): number {
     l.ready = true;
     return r.cost;
   }
-  l.ready = true; // ❓ типы 2–5, 7–9 (кроме колбэка иезуита) (осмотр строя — в порте перебором прямоугольника, formation-fight.ts; ИИ — этап 11)
+  l.ready = true; // ❓ типы 2–5, 7, 9 (кроме колбэка иезуита) (осмотр строя — в порте перебором прямоугольника, formation-fight.ts; ИИ — этап 11)
   return 0;
 }
 

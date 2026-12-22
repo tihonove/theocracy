@@ -15,7 +15,8 @@ import { rngNext, rndScaled, subcellBits } from '../core/index.ts';
 import { combatEnter, moveCtx } from './frame.ts';
 import { CELL_FOREST, freeCell, gridFor, mapByteAt, menOfFrame, onMap, inMap, inMen, manAt, manToMapCell, mapCellCenter, mapIndex, NO_POS, passable, removeFromGrid, step, type Cell, type MenGrid } from './grid.ts';
 import { kill } from './squad.ts';
-import { isAlive, setInForest } from './fighter.ts';
+import { isAlive, recalc, setInForest } from './fighter.ts';
+import { patrolPlace } from './patrol.ts';
 import { isFighter } from './formulas.ts';
 import { takeItem } from './pickup.ts';
 import { fighterFor } from './move.ts';
@@ -101,6 +102,13 @@ export const enterHooks = {
   radarPrep: (s: GameState, p: number, ctx: SimContext): void => {
     const t = ctx.terrain?.(p);
     if (t) { appearForest(s, p, t); radarRng(t, ctx.rng); }
+  },
+  patrolEnter: (s: GameState, p: number, m: Man, ctx: SimContext, search?: (x: number, y: number) => Cell | null): Cell | null => {
+    const g = gridFor(s, p, ctx.terrain);
+    if (!g || !isAlive(m) || !m.patrol[0] || m.building) return null;
+    const c = moveCtx(s, p, g, ctx);
+    recalc(fighterFor(c, m), c.env); // Man_PlaceOnMap: Man_RecalcStats раньше ветки патруля (ST := доля максимума)
+    return patrolPlace(c, m, search);
   },
   provinceLeave: (s: GameState, p: number, ctx: SimContext): void => { emuModeAll(s, p, ctx); const pv = s.save.game.realm.provinces.items[p]; if (pv) manSetsClear(pv); }, // cProvince::vslot2: наборы пусты
 };

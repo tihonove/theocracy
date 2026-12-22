@@ -45,8 +45,8 @@ export interface ManMove {
   destX: number; destY: number; destBuilding: number;
   /** +0x177/+0x17b точка охраны. */
   guardX: number; guardY: number;
-  /** Запрос пути (+0x138…+0x14c): откуда, куда, здание, состояние; в очереди провинции — rsState 1/2. */
-  rsFromX: number; rsFromY: number; rsToX: number; rsToY: number; rsBuilding: number; rsState: number;
+  /** Запрос пути (+0x138…+0x14c): откуда, куда, здание, состояние; rsLinked — запрос в списке сервера (+0x128/+0x12c ≠ 0). */
+  rsFromX: number; rsFromY: number; rsToX: number; rsToY: number; rsBuilding: number; rsState: number; rsLinked?: boolean;
   /** +0x150 текущее направление (8 — взять из пути), +0x151 повторов, +0x152 грубый путь, +0x153 кадров в очереди. */
   rsDir: number; rsRepeat: number; rsCoarse: number; rsDelay: number;
   /** +0x158 путь (направления «к старту»; null — нет), +0x15c позиция (−1 — кончился), +0x160 длина. */
