@@ -401,21 +401,30 @@ FAR = (C[0] + 26, C[1] + 8)
 
 def scene_other2(s, meta):
     """(б) цель убивает другой, без капитуляции: 4 вражеских мечника в 26 клетках от отряда (вне обзора), рядом 6 своих мечников
-    вне отряда — сшибка; приказ 280 «атаковать» самого раненого (HP < 70) — его добивают свои, пока отряд идёт (≈ 26 клеток).
+    вне отряда (заход 4 — 6: цель гибла раньше приказа; заход 5 — 4) — сшибка; приказ 280 «атаковать» самого раненого (HP < 100) — его добивают свои, пока отряд идёт (≈ 26 клеток).
     Врагов 4 (ΣHP ≈ 480): перевес R капитуляции < 10, враг не сдаётся сразу (other и leave заход 3 — сдались)."""
     cam(s, *VIEW, meta=meta)
     select_one(s, meta, COMM)
     foe, own = spawn_many(s, meta, [
         ('man swordsman 1 4', FAR, (*FAR, 560, 500)),
-        ('man swordsman 0 6', (FAR[0] + 3, FAR[1]), (FAR[0] + 3, FAR[1], 560, 500)),
+        ('man swordsman 0 4', (FAR[0] + 3, FAR[1]), (FAR[0] + 3, FAR[1], 560, 500)),
     ], view=VIEW)
     meta['roles'] = {'foes': foe, 'killers': own}
     if sel(s.mem, s.mem.u32(CURPROV_ADDR)) != [COMM]:
         select_one(s, meta, COMM)
-    t = weakest(s, foe, 70)
+    for _ in range(4):   # цель погибла, пока курсор её искал (щелчка не было) — следующий раненый (заход 4: погибла до приказа)
+        t = weakest(s, foe, 100)
+        look_at(s, meta, t)
+        try:
+            attack(s, meta, COMM, t, limit=6)
+            break
+        except RuntimeError as e:
+            if 'погибла' not in str(e) and 'не под курсором' not in str(e):
+                raise
+            ev(meta, s, 'retarget', was=t, why=str(e))
+    else:
+        raise RuntimeError('не успели отдать приказ ни на одного раненого')
     meta['roles']['target'] = [t]
-    look_at(s, meta, t)
-    attack(s, meta, COMM, t, standing=True)
     after(s, meta, t)
 
 
