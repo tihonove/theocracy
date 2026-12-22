@@ -140,7 +140,13 @@ async function clickMan(page: Page, i: number, prov = PROV): Promise<boolean> {
   const sel = await page.evaluate(() => (window as never as Theo).theo.shell.prov.selectedMen);
   return sel.length === 1 && sel[0] === i;
 }
-async function selectOne(page: Page, i: number, prov = PROV) { expect(await clickMan(page, i, prov), `выделен ${i}`).toBe(true); }
+/** Человек может идти (приказ предыдущего захода): клетка под щелчком уходит между чтением и щелчком — повторяем (этап 87:
+ *  под нагрузкой общего e2e щелчок по идущему 760 попадал в соседа). */
+async function selectOne(page: Page, i: number, prov = PROV) {
+  let ok = false;
+  for (let k = 0; k < 8 && !ok; k++) ok = await clickMan(page, i, prov); // число: попыток щелчка по идущему
+  expect(ok, `выделен ${i}`).toBe(true);
+}
 /** Одиночка-лучник (каста 24, стоит в Guard), которого щелчок выделяет одного; в коме щелчок может попасть в соседа. */
 async function selectSingle(page: Page): Promise<number> {
   const ids = await page.evaluate(prov => (window as never as Theo).theo.game.state.save.game.realm.provinces.items[prov].men[0].singles
