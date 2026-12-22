@@ -16,6 +16,7 @@
 import type { Command } from '../../../core/index.ts';
 import type { Element, Panel } from '../panel.ts';
 import { G1, G1B, SMALL_BLACK } from './common.ts';
+import { KEY_ESCAPE } from './settings.ts';
 
 const D = 'data/realm/4gombos/';
 export const UNITCMD_BG = `${D}4gombos.raw`; // DAT_085be760
@@ -60,6 +61,7 @@ export function unitCmdPanel(u: UnitCmdUi): Panel {
         command: ORDER[k] && (c => ORDER[k]!(c.tribe, u)),
       }));
       out.push({ kind: 'button', id: 'unitcmd-cancel', x: CANCEL.x, y: CANCEL.y, img: G1, pressedImg: G1B, msg: CANCEL.msg, ui: 'unitcmd-cancel',
+        hotkey: KEY_ESCAPE, // этап 89, замечание 58: +0x438 + 0xbc = 1 (Escape), модификатор +0xc0 = 0 (FUN_081ab710); у кнопок 1…4 клавиш нет
         label: { font: SMALL_BLACK, text: c => c.res.str('HTLE_Cancel') }, help: c => c.res.str(UNITCMD_HELP.cancel) });
       return out;
     },
