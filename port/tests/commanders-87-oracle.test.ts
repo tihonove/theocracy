@@ -16,6 +16,8 @@ import { workDir } from './lib/data.ts';
 /** Сцена → кадр, до которого порт совпадает с эталоном (ГСЧ, люди, сервер шага 18); END — до конца записи. */
 const EXPECT: Record<string, { rng: number; men: number; srv: number }> = {
   kill: { rng: END, men: END, srv: END },
+  far: { rng: END, men: END, srv: END },
+  'other-surr': { rng: END, men: END, srv: END },
   'leave-surr': { rng: END, men: END, srv: END }, // цель сдалась (капитуляция) — отряд в покой
 };
 
