@@ -66,6 +66,17 @@ describe('ядро: письмо прерывает сутки', () => {
     expect(s.save.game.realm.day).toBe(d + 10);
   });
 
+  it('вход в провинцию посреди суток (миссия, этап 88): письмо — сразу после выхода, на Realm', async () => {
+    const s = await start('letter-war'), m = mods(), w = await world(), d = s.save.game.realm.day;
+    s.screen = { kind: 'province', province: 25, accUs: 0, frames: 1 } as GameState['screen']; // число: провинция игрока
+    s.dayRest = { n: 1, passed: 0 }; // вход из missions.day этих суток
+    expect(letters(stepInPlace(s, { dtUs: TICK_US, commands: [] }, m, selap(), w)), 'в провинции письма нет').toEqual([]);
+    const ev = stepInPlace(s, { dtUs: 0, commands: [{ type: 'leaveProvince' }] }, m, selap(), w);
+    expect([letters(ev), s.screen.kind, s.save.game.realm.day]).toEqual([[[YAXUNA, 6, 3]], 'realm', d]);
+    day(s, m, w, 0);
+    expect(s.save.game.realm.day).toBe(d + 1);
+  });
+
   it('конец партии тех же суток — после закрытия письма', async () => {
     const s = await start('letter-war'), m0 = mods(), w = await world();
     const m = { ...m0, missions: { ...m0.missions, check: () => 'lost' as const } } as ModuleSet;
