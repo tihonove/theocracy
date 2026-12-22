@@ -31,6 +31,7 @@ import {
   STORAGE_AT, TRADE_AT, tradeClick, tradeDragTo, tradeFiles, tradeItemPx, tradePanel, tradePressed, tradeThumbAt, tradeUiOf, tradeWheel, tradeWheelAt, type TradeUi,
   inUnitReq, unitReqDragTo, unitReqThumbAt, unitCmdFiles, unitCmdPanel, unitReqFiles, unitReqPanel, unitReqRowAt, UNITCMD_KINDS, type UnitCmdKind, type UnitCmdUi, type UnitReqUi,
   type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi, trashCommands, trashStep,
+  LETTER_PANEL, letterPanel, type PowerLetter,
   msgHistFiles, msgHistPanel, msgHistRowAt, MSGHIST_KEYS, realmBarMsgs, type InfoScroll,
 } from '../../view/panels/index.ts';
 import { infoScrollInput, infoWheelInput, type PanelsState } from './input.ts';
@@ -78,10 +79,12 @@ export interface RealmPanelsState {
   /** Этап 78, замечание 49: прокрутка списков открытого Province Info (info / tradeInfo) и взятый бегунок (app/panels/input.ts). */
   infoScroll?: InfoScroll | null;
   infoDrag?: { list: number; grab: number } | null;
+  /** Этап 90: письмо державы (cDipTextBox, FUN_08162390) — верхнее окно; открывает и закрывает партию под ним сессия (session.ts). */
+  letter?: PowerLetter | null;
 }
 export const realmPanelsIdle = (): RealmPanelsState => ({ mode: 0, settings: null, diplomacy: null, info: null, storage: null });
 export const realmPanelOpen = (r: RealmPanelsState): boolean =>
-  !!(r.settings || r.diplomacy || r.info !== null || r.storage || r.trade || r.exit || r.unitReq || r.unitCmd || r.tradeInfo != null || r.tradeStorage || r.msgHist);
+  !!(r.settings || r.diplomacy || r.info !== null || r.storage || r.trade || r.exit || r.unitReq || r.unitCmd || r.tradeInfo != null || r.tradeStorage || r.msgHist || r.letter);
 
 /** Что панелям нужно от приложения: состояние партии (только чтение), ресурсы, провинция под точкой карты. */
 export interface RealmPanelCtx {
@@ -137,6 +140,7 @@ export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: 
   if (r.unitCmd) out.push({ panel: unitCmdPanel(r.unitCmd), province: 0, pressed: [] });
   if (r.msgHist) out.push({ panel: msgHistPanel(), province: 0, pressed: [] }); // этап 68
   if (r.exit) out.push({ panel: realmExitPanel(), province: 0, pressed: [] });
+  if (r.letter) out.push({ panel: letterPanel(r.letter), province: 0, pressed: [] }); // этап 90
   return out;
 }
 
@@ -169,6 +173,10 @@ function freeze(before: RealmPanelsState, after: RealmPanelsState, focus: string
   if (b.length > a.length) frozen[a.at(-1)?.panel.id ?? 'realm'] = focus;
   return { ...after, frozen };
 }
+
+/** Этап 90: письмо державы пришло посреди суток — окно поверх, фокус под ним застывает (кнопка Pause остаётся подсвеченной ✅
+ *  war/letter.png). */
+export const openLetter = (r: RealmPanelsState, letter: PowerLetter, focus: string | null): RealmPanelsState => freeze(r, { ...r, letter }, focus);
 
 /** Курсор режима карты (null — обычный move.spn): привязка (0, 0). */
 export function paintModePointer(f: Frame, res: Resources, r: RealmPanelsState, x: number, y: number): boolean {
@@ -503,6 +511,7 @@ function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPan
       const ans = s.diplomacy.dialog ? answerKey(s.diplomacy.dialog.action, relationTo(c.state, c.tribe, s.diplomacy.sel), s.diplomacy.sel) : null;
       return { ...s, diplomacy: { ...s.diplomacy, dialog: null, answer: ans } };
     }
+    case `${LETTER_PANEL}-ok`: return { ...s, letter: null }; // этап 90: замок времени письма не снимается (FUN_08162390) 📖 ✅
     case 'dip-answer-ok': return s.diplomacy ? { ...s, diplomacy: { ...s.diplomacy, answer: null } } : s;
     case 'dip-cancel': return s.diplomacy ? { ...s, diplomacy: { ...s.diplomacy, dialog: null } } : s;
   }
@@ -514,6 +523,7 @@ function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPan
  *  Command Panel — Escape у кнопок Exit и Cancel (этап 89: view/panels/realm/trade.ts, unitcmd.ts — путь щелчка: те же команды). */
 function panelKey(s: RealmPanelsState, code: number, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
   const wins = realmPanelStack(s), top = wins.at(-1)?.panel.id;
+  if (top === LETTER_PANEL) return s; // этап 90: только Return — клавиша кнопки OK; Escape и прочие — ничего ✅ war/key-*.png
   // этап 89 ✅ (work/89-escape-exit/frames/{info,dip}): родитель получает клавишу раньше модального ребёнка (ProcessTree 0x8cb80).
   // Province Info под Storage Limit (кнопка Limit) — свой экран, его цикл FUN_0807b7e0 закрывает окно по Return / i / Escape
   // вместе со Storage: Escape и Return — с записью лимитов, i — без неё и без timeUnlock (~cPricesPanel не вызывается 📖)

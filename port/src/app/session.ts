@@ -30,7 +30,7 @@ import { ghostStage, infoWheelInput, LIMIT_FOCUS, panelsIdle, panelUi, placingCa
 import { clockFrames, pressedOf } from '../input/index.ts';
 import { LETTER_BUTTON, PROPHECY_TRIBE } from '../view/province/index.ts';
 import { menOf, readGameSettings, readSave, writeGameSettings, type Man, type Province, type UiSound } from '../core/index.ts';
-import { paintModePointer, paintRealmPanels, realmInfoWheel, realmPanelCtx, realmTradeWheel, realmPanelFiles, realmPanelOpen, realmPanelStack, type RealmPanelCtx } from './panels/realm.ts';
+import { openLetter, paintModePointer, paintRealmPanels, realmInfoWheel, realmPanelCtx, realmTradeWheel, realmPanelFiles, realmPanelOpen, realmPanelsIdle, realmPanelStack, type RealmPanelCtx } from './panels/realm.ts';
 import { infoBarFrame, infoBarOpen, infoHelpAt } from './info-help.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf, realmPulseRgb } from '../view/index.ts';
@@ -72,7 +72,7 @@ import { slideViewMessage } from './side-slide.ts';
 import type { Sound } from '../sound/index.ts';
 import { CdMusic, musicInit, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicScreen } from '../sound/index.ts';
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
-import { charPanelFiles, charPanelMan, sidePlaced, type SettingsUi } from '../view/panels/index.ts';
+import { charPanelFiles, charPanelMan, letterKey, sidePlaced, type PowerLetter, type SettingsUi } from '../view/panels/index.ts';
 import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, msgBarVisible, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
 import { msgEventOf, MsgInterval, paintRealmBar, realmMsgOf, realmQueueBar } from './realm-msg.ts';
 import { FONT_RED, msgFont } from '../view/panels/index.ts';
@@ -298,10 +298,13 @@ export class AppSession {
     const r = this.game?.state.save.game.realm;
     return r ? realmQueueBar(r, this.realmBar, m => { let id = this.msgIds.get(m); if (id === undefined) { id = this.msgNextId++; this.msgIds.set(m, id); } return id; }) : this.realmBar;
   }
+  private msgHeld: number | null = null;
   /** Этап 68: события такта → сообщения (FUN_0806a170 / FUN_08069fd0 → FUN_08069f40): интервал номера, готовый текст; в Realm — в
    *  очередь ядра (realmMsgPost), в провинции — в её полосу (текущая полоса DAT_084c912c; research.md §1.7). */
   private realmMessages(from: number): void {
     const g = this.game;
+    if (g?.state.dayRest?.letter) { this.msgHeld ??= from; return; } // этап 90: сутки прерваны письмом — сообщения после них
+    from = this.msgHeld ?? from; this.msgHeld = null;
     if (!g || !this.res.has(LOCALE_SDB)) return;
     for (let k = from; k < this.log.length; k++) {
       const ev = msgEventOf(this.log[k] as GameEvent);
@@ -522,7 +525,7 @@ export class AppSession {
     this.dropPipe();
     this.sliderValue = null; // этап 82: cVOTime строится заново (FUN_081ae4d0) — значение по мс на сутки
     this.credits = null; // этап 30: титры прошлой партии — закрыть
-    this.missionWins.reset(this.log.length); // этап 12: окна прошлой партии не показывать
+    this.resetWindows(); // этап 12: окна прошлой партии не показывать
     this.pending = this.pending.then(() => this.res.load(TRIBE_DSC_FILES)).catch(() => {}); // этап 10: нет файлов — ИИ отказывает
     this.pending = this.pending.then(() => this.res.load(MAN_CFG_FILES)).catch(() => {}); // этап 12: нет файлов — людей миссий нет
   }
@@ -693,6 +696,7 @@ export class AppSession {
     if (this.credits) { this.creditsInput(e); return; } // этап 30: титры после YOU WIN
     if (this.gameOver) { this.gameOverInput(e); return; }
     if (this.missionWins.modal) { this.missionInput(e); return; } // этап 12: окно миссии модально
+    if (this.letterWaiting()) { this.waitInput(e); return; } // этап 90: до показа письма и остатка суток ввод к игре не идёт
     const realmClick = !!this.sound && realmClickSound(this.shell, e, this.shell.screen === 'realm' ? this.realmPanelCtx() : null); // этап 21: button3
     const r = shellInput(this.shell, e, this.lay, this.frames, this.hit());
     // этап 24: сообщение 0x2d (кнопка вида) ставит боковую панель на место без выезда (FUN_080befe0 → FUN_080bf130 / FUN_080bf100)
@@ -705,6 +709,7 @@ export class AppSession {
     }
     this.shell = this.musicSlider(r.state);
     for (const a of r.actions) this.act(a);
+    this.letterTick(); // этап 90: письмо закрыто — следующее
   }
 
   /** Этап 22: окно Settings (Realm или провинции) — ползунок музыки порта: открылось — показать громкость; тянут — сразу в
@@ -742,7 +747,7 @@ export class AppSession {
           this.dropPipe();
           this.sliderValue = null; // этап 82: cVOTime заново (FUN_081ae4d0)
           this.tutor = tutorNew(); // этап 24: «Single Player» (cApplication::Start case 1) — DAT_0865a664 = 0, флаги 1
-          this.missionWins.reset(this.log.length);
+          this.resetWindows();
           this.music.enable(cdTracksOf(state.settings)); // этап 22: CD Tracks из .gamesettings при создании партии (FUN_0817b410) 📖 §4
           // этап 21: кнопка паузы cVOTime при старте партии — нажата дважды за кадр (тот же AO: ch 0, затем ch 1 was=0 ✅ все
           // записи с Prophecy): запирание, отпирание, запирание времени при создании партии и заставке (iScenario 0x8225a50 —
@@ -755,7 +760,7 @@ export class AppSession {
         break;
       case 'quitGame':
         this.tutor = tutorOff(); // этап 24: конец «Single Player» — DAT_0865a664 = −1
-        this.missionWins.reset(this.log.length);
+        this.resetWindows();
         this.pending = this.pending.then(() => { this.game = null; });
         break;
       case 'leaveProvince': { // этап 50 (п. 12): трубу не чистить — остаток исполнит первый кадр следующего входа (pipeOnEnter)
@@ -927,6 +932,7 @@ export class AppSession {
     const w = this.missionWins;
     if (this.gameOver || this.credits || this.shell.windows?.battleStat) return null; // этап 30: цикл титров FUN_08145920 музыку не трогает
     if (w.info) return musicScreenOf(this.shell.screen, { window: w.info.text });
+    if (this.shell.realmPanels?.letter) return null; // этап 90: цикл письма FUN_08162390 без FUN_081a3a70 📖
     if (w.modal) return null; // окно целей cVOMissionObjective / окно ещё грузится — свой цикл
     // этап 86 (А): Province Info (из провинции, Realm, торговли) — свой цикл FUN_0807b7e0 без FUN_081a3a70 📖
     const rp = this.shell.realmPanels;
@@ -983,6 +989,7 @@ export class AppSession {
     // этап 40: окно миссии — свой цикл (партия стоит), часы звука идут: каналы кнопок окна и кнопки паузы освобождаются, как у
     // эталона (микшер — реального времени) ✅ c7 этапа 30
     if (this.missionTick(dtUs)) { this.sound?.tick(dtUs); return; } // этап 12: окно миссии открыто — партия стоит
+    if (this.letterTick()) { this.sound?.tick(dtUs); return; } // этап 90: письмо державы — свой цикл, партия стоит
     this.infoBarTick(); // этап 31, кусок Б: кадр экрана Province Info — его полоса
     const from = this.log.length;
     // окно итогов боя — свой цикл (FUN_081d81d0): провинция стоит, пока его не закроют (этап 8)
@@ -1019,11 +1026,12 @@ export class AppSession {
       if (!due && provinceFrames(this.game.state) !== f0) this.shell = provFrame(this.shell); // кадр после входа командой в этом такте
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
       if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
-      this.realmFrame(); // этап 40, кусок Б: кадр карты Realm — подсветка под курсором
+      if (!this.game.state.dayRest?.letter) this.realmFrame(); // этап 40, кусок Б: кадр карты Realm — подсветка под курсором; этап 90: под письмом полоса и подсветка — прежние
     }
     else this.sound?.tick(dtUs); // этап 21: такта нет (меню, окно итогов) — часы звука идут (каналы кнопок освобождаются)
     this.afterEvents(from);
     this.missionTick(0); // этап 12: окна событий этого такта
+    this.letterTick(); // этап 90: письмо этого такта — после окна миссии тех же суток
     this.loadCombatFiles();
     this.provinceFiles();
   }
@@ -1269,7 +1277,7 @@ export class AppSession {
   credits: Credits | null = null;
 
   /** Главное меню: партия освобождена (оригинал — после выхода из vslot4 ✅ С17: «Units Count 0», меню). */
-  private toMenu(): void { this.credits = null; this.game = null; this.shell = createShell(this.frames); this.missionWins.reset(this.log.length); }
+  private toMenu(): void { this.credits = null; this.game = null; this.shell = createShell(this.frames); this.resetWindows(); }
 
   private openCredits(): void {
     this.credits = creditsStart();
@@ -1285,6 +1293,46 @@ export class AppSession {
 
   // ---------------------------------------------------------------- этап 12: окна миссий (src/app/missions/windows.ts)
   readonly missionWins = new MissionWindows();
+
+  // ---------------------------------------------------------------- этап 90: письмо державы (FUN_08162390, окно — panels/realm.ts)
+  /** Письма, которые ещё не закрыты: первое — открыто или ждёт показа; остальные (больше одного — только командами) — за ним. */
+  private letters: PowerLetter[] = [];
+  private lettersSeen = 0;
+  private letterOpen = false;
+  /** Новая партия, выход в меню: окна прошлой партии не показывать. */
+  private resetWindows(): void {
+    this.missionWins.reset(this.log.length);
+    this.letters = []; this.lettersSeen = this.log.length; this.letterOpen = false; this.msgHeld = null;
+  }
+
+  /** Новые события → письма; показать, если пора (экран Realm, окна миссии тех же суток закрыты). true — письмо открыто или
+   *  ждёт показа на Realm: партия стоит (у оригинала — вложенный цикл посреди суток). Остаток суток ядро досчитает в первом
+   *  такте после закрытия (core/step.ts dayRest). */
+  private letterTick(): boolean {
+    for (; this.lettersSeen < this.log.length; this.lettersSeen++) {
+      const e = this.log[this.lettersSeen] as GameEvent;
+      if (e.type === 'diplomacyLetter' && letterKey(e)) this.letters.push({ tribe: e.tribe, code: e.code, before: e.before });
+    }
+    if (this.letterOpen && !this.shell.realmPanels?.letter) { this.letterOpen = false; this.letters.shift(); } // закрыто
+    if (this.letterOpen) return true;
+    const l = this.letters[0];
+    if (!this.game || !l || this.shell.screen !== 'realm') return false;
+    if (this.missionWins.modal || this.shell.windows?.battleStat || this.gameOver) return true;
+    const b = this.shell.buttons;
+    this.shell = { ...this.shell, realmPanels: openLetter(this.shell.realmPanels ?? realmPanelsIdle(), l, b.focus), buttons: { focus: null, armed: null }, sliderDrag: null };
+    this.letterOpen = true;
+    return true;
+  }
+
+  /** Письмо ждёт показа или закрыто, а сутки ещё не досчитаны: у оригинала между ними ввода нет (всё — внутри суток). */
+  private letterWaiting(): boolean {
+    return this.shell.screen === 'realm' && !this.letterOpen && !!this.game && !this.shell.windows?.battleStat && (this.letters.length > 0 || !!this.game.state.dayRest?.letter);
+  }
+  private waitInput(e: InputEvent): void {
+    if (e.kind === 'key' || e.kind === 'keyup') return;
+    this.shell = { ...this.shell, pointer: { x: e.x, y: e.y }, mouseDown: e.kind === 'down' ? true : e.kind === 'up' ? false : this.shell.mouseDown,
+      ...(e.kind === 'up' ? { buttons: { ...this.shell.buttons, armed: null }, sliderDrag: null } : {}) };
+  }
 
   // ---------------------------------------------------------------- этап 61: ролики (app/video-cues.ts, video-player.ts)
   /** Ролики оболочки (старт, josda, end); ролики миссий — в очереди окон. Включает страница с роликами (enableVideos):
@@ -1327,6 +1375,9 @@ export class AppSession {
     const open = !!this.missionWins.info;
     if (open === this.infoShown) return;
     this.infoShown = open;
+    // этап 90: в те же сутки пришло письмо — время уже заперто им (звук его замка прозвучал при открытии брифинга); у оригинала
+    // брифинг отпирает время, письмо запирает снова: ещё одно нажатие кнопки паузы ✅ queue/sound.log
+    if (!open && this.letters.length && this.game?.state.timer.locks === this.letters.length) for (const act of ['release', 'press'] as const) this.sound?.ui?.({ kind: 'timeButton', act }, this.game?.state ?? null);
     if (this.game && !timerLocked(this.game.state.timer)) this.sound?.ui?.({ kind: 'timeButton', act: open ? 'press' : 'release' }, this.game.state);
   }
 

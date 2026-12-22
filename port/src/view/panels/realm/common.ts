@@ -108,7 +108,7 @@ export function boxTextLength(font: Font, s: string): number {
 }
 
 /** Надпись cTextButton (конструктор 0x8173…: +0x122 = (w − длина) >> 1, +0x126 = ((h − высота 'A') >> 1) + 1; Paint 0x8173603 —
- *  PutText в (+0x122, +0x126); у нажатой — ещё сдвиг +0x118/+0x11c (аргумент конструктора ❓ не разобран — не рисуем). */
+ *  PutText в (+0x122, +0x126); у нажатой — ещё сдвиг +0x118/+0x11c: даёт вызывающий (diplomacy.ts PRESS_SHIFT, этап 90). */
 export function paintTextButtonLabel(f: Frame, font: Font, s: string, x: number, y: number, w: number, h: number): void {
   const hA = font.mft.glyphs[GLYPH_A]?.height ?? 0;
   let cx = x + ((w - boxTextLength(font, s)) >> 1);
