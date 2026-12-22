@@ -15,6 +15,7 @@ import type { Resources } from '../../resources.ts';
 import { putText, textLength } from '../../text.ts';
 import type { Element, Panel, PanelCtx } from '../panel.ts';
 import { BIG_BLACK, centered, SMALL_BLACK } from './common.ts';
+import { KEY_ESCAPE } from './settings.ts';
 import { paintNumber, storedOf, storesFreeOf } from './storage.ts';
 
 declare module '../../../core/command.ts' {
@@ -345,6 +346,7 @@ export function tradePanel(u0: TradeUi): Panel {
       // дети в порядке вставки
       FOOD_BOX.ys.forEach((y, i) => out.push(number1({ x: FOOD_BOX.x, y, w: FOOD_BOX.w, h: FOOD_BOX.h }, () => u.food[i] ?? null)));
       out.push({ kind: 'button', id: 'trade-exit', x: TRADE_EXIT.x, y: TRADE_EXIT.y, img: EXIT[0], pressedImg: EXIT[1], msg: TRADE_EXIT.msg, ui: 'trade-exit',
+        hotkey: KEY_ESCAPE, // этап 89, замечание 58: +0x308 + 0xbc = 1 (Escape), модификатор +0xc0 = 0 (FUN_08196c70); Return и прочих нет
         label: { font: SMALL_BLACK, text: c => c.res.str('menu_text_exit') }, command: c => tradeCloseCommand(u, c.tribe) });
       out.push(...tharm(c0, u));
       out.push({ kind: 'custom', paint: (f, _c, o) => {
