@@ -118,3 +118,51 @@ test('замечание 58 (веб-режим, сохранение челов�
   await toRealm(page, info, true, HUMAN_SAVE02);
   await humanPath(page, info, 'h02', 'plain', UNIT_H02);
 });
+
+// Часть 2 — окна, где порт расходился с оригиналом (stages/89-escape-exit/out/research.md, «Найденные расхождения»): Storage Limit
+// поверх Province Info — Escape закрывает оба; окно имени сохранения — Escape не закрывает; Diplomacy — Escape. И удержание
+// Escape: каждый повтор keydown — ещё одно нажатие (как cKeyboard оригинала — там же, «Удержание Escape»).
+type Hooks2 = { theo: { shell: { screen: string; saveName: string | null; realmPanels?: Record<string, unknown> } } };
+const windows2 = (page: Page) => page.evaluate(() => {
+  const s = (window as never as Hooks2).theo.shell, p = s.realmPanels ?? {};
+  const out = ['info', 'storage', 'settings', 'diplomacy', 'exit'].filter(k => p[k] !== null && p[k] !== undefined && p[k] !== false);
+  return [s.screen, ...out, ...(s.saveName !== null ? ['name'] : [])].join('+');
+});
+for (const [tag, web, how] of [['classic', false, 'plain'], ['web', true, 'plain'], ['web-fs-key', true, 'fs-key'], ['web-fs-browser', true, 'fs-browser']] as const) {
+  test(`замечание 58, часть 2 (${tag}): Storage Limit поверх Province Info, Diplomacy, окно имени; удержание Escape`, async ({ page }, info) => {
+    await toRealm(page, info, web);
+    const province = async () => framePoint(page, await realmPoint(page, 421, 352)); // число: своя провинция 25 (frames_realm.py OWN)
+    await page.keyboard.press('i');
+    await click(page, await province());
+    await expect.poll(() => windows2(page)).toBe('realm+info');
+    await click(page, await picPt(page, 520, 14)); // число: кнопка Limit
+    await expect.poll(() => windows2(page)).toBe('realm+info+storage');
+    await page.screenshot({ path: info.outputPath(`${tag}-info-storage.png`) });
+    await escape(page, how);
+    expect(await windows2(page), 'Escape закрыл оба окна').toBe('realm');
+    await leaveFs(page, how);
+    await page.keyboard.press('d');
+    await expect.poll(() => windows2(page)).toBe('realm+diplomacy');
+    await escape(page, how);
+    expect(await windows2(page)).toBe('realm');
+    await leaveFs(page, how);
+    // удержание: первое нажатие закрывает Settings, повтор — уже без окон — открывает окно выхода, следующий — закрывает его
+    await page.keyboard.press('o');
+    await expect.poll(() => windows2(page)).toBe('realm+settings');
+    const seen: string[] = [];
+    for (let i = 0; i < 3; i++) { await page.keyboard.down('Escape'); await page.waitForTimeout(150); seen.push(await windows2(page)); } // число: нажатие и два повтора, мс
+    await page.keyboard.up('Escape');
+    expect(seen).toEqual(['realm', 'realm+exit', 'realm']);
+    await page.keyboard.press('F5');
+    await ready(page, 'save', 30_000);
+    await click(page, await picPt(page, 400, 156 + 31 * 4)); // число: слот 5
+    await expect.poll(() => windows2(page)).toBe('save+name');
+    await escape(page, how);
+    expect(await windows2(page), 'окно имени Escape не закрывает').toBe('save+name');
+    await leaveFs(page, how);
+    await click(page, await picPt(page, 430, 330)); // число: Cancel окна имени
+    await expect.poll(() => windows2(page)).toBe('save');
+    await page.keyboard.press('Escape');
+    await ready(page, 'realm', 30_000);
+  });
+}
