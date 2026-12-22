@@ -177,3 +177,8 @@
   28, 30, 49, 50, 51.
 
 ## Входящие
+- 2026-12-21, этап 87 (Б): предложение «`cProvince::Appear` вне входа» (`out/research.md`, «Предложения» и «Не сделано: выход из
+  постройки») сделано — `stages/87-commanders-battle/out/research-b.md`: Appear при LeaveBuilding, TransferTribe/ChangeOwner,
+  Man_CloneAsCaste, телепорте, CreateManAt и патруле; ✅ записи эталона hut (31 выход) и win (134 перешедших, 44 клона в лесу).
+  Числа late-missions m4/m8/m10, b41 m8/m10, r51 b-m8 и late-spain этой правкой **не сдвинулись**; меняется только снимок
+  perf72 calm-* (JSON-половина). Ваш `out/research.md` не правился.

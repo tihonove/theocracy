@@ -15,7 +15,7 @@ import { bloodThirst, defend, FST, isFormationLeader, lookAround } from './fight
 import { formReset } from './formation-fight.ts';
 import { manToMapCell, mapCellCenter, moveInGrid, step, type Cell } from './grid.ts';
 import { liveOf, MODE, STATUS } from './live.ts';
-import { goToWork, requestRoute, speedNow, walkToTarget, type MoveCtx } from './move.ts';
+import { appear, goToWork, requestRoute, speedNow, walkToTarget, type MoveCtx } from './move.ts';
 import { clearRoute, dequeue, dropDest } from './requests.ts';
 import { freePositions, waveMap } from './route.ts';
 import { groupOf } from './squad.ts';
@@ -110,6 +110,10 @@ export function patrolPlace(c: MoveCtx, m: Man): void {
     if (f.length) { liveOf(m).mv.rsFromX = f[0].x; liveOf(m).mv.rsFromY = f[0].y; moveInGrid(c.g, m, f[0]); }
   }
   m.cur[1] = patrolStamina(m.max[1], c.params.MIN_WALK_STAMINA_PERCENT);
+  // Man_PlaceOnMap: hideTime := 0 (таймеры боя), ветка патруля, затем Appear в итоговой клетке (cMan.c 1142) 📖; порт ставит патрульных
+  // после appearForest входа (кадр 1) — «в лесу» и hideTime заново по клетке после переноса (этап 87, Б)
+  liveOf(m).rt.hideTime = 0;
+  appear(c, m);
 }
 
 /** Приказ patrol выделенным (FUN_081c3910) 📖: A = средняя клетка (выделенные + подчинённые выделенных командиров, деление
