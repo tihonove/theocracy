@@ -416,7 +416,7 @@ def scene_other2(s, meta):
         t = weakest(s, foe, 100)
         look_at(s, meta, t)
         try:
-            attack(s, meta, COMM, t, limit=6)
+            attack(s, meta, COMM, t, limit=6, standing=True)
             break
         except RuntimeError as e:
             if 'погибла' not in str(e) and 'не под курсором' not in str(e):
