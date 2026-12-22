@@ -517,7 +517,7 @@ function panelKey(s: RealmPanelsState, code: number, c: RealmPanelCtx, actions: 
   // этап 89 ✅ (work/89-escape-exit/frames/{info,dip}): родитель получает клавишу раньше модального ребёнка (ProcessTree 0x8cb80).
   // Province Info под Storage Limit (кнопка Limit) — свой экран, его цикл FUN_0807b7e0 закрывает окно по Return / i / Escape
   // вместе со Storage: Escape и Return — с записью лимитов, i — без неё и без timeUnlock (~cPricesPanel не вызывается 📖)
-  if (top === 'storage' && wins.at(-2)?.panel === INFO_PANEL && INFO_CLOSE_KEYS.includes(code)) {
+  if (top === 'storage' && wins.at(-2)?.panel === INFO_PANEL && INFO_CLOSE_KEYS.includes(code)) { // число: −2 — окно под верхним
     const t = code === INFO_HOTKEY ? { ...s, [storageKey(s)]: null } : closeStorage(s, c, actions, true);
     return closeInfo(t, c, actions);
   }
