@@ -4,7 +4,7 @@
 // провинция; пирамида правее окна — стрелкой вправо; щелчок по пирамиде → «+» касты жреца в MIB → жрец назначен, дошёл и вошёл;
 // «−» → вышел и снят. До правки этапа 76 «+» ничего не делал. Крючок theo — только чтение.
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { entered, ready, settled, slid, untilFrames } from './helpers/wait.ts';
+import { entered, focused, pointerSeen, pollFrames, ready, settled, slid, untilFrames } from './helpers/wait.ts';
 import { framePoint, realmPoint } from './helpers/realm.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
@@ -22,8 +22,9 @@ async function framePt(page: Page, x: number, y: number) {
   const b = (await page.locator('#screen').boundingBox())!, w = await canvasW(page);
   return { x: b.x + (x + 0.5) * b.width / w, y: b.y + (y + 0.5) * b.height / 600 }; // число: высота кадра
 }
-async function clickPage(page: Page, p: { x: number; y: number }, button: 'left' | 'right' = 'left') {
+async function clickPage(page: Page, p: { x: number; y: number }, button: 'left' | 'right' = 'left', id?: string) {
   await page.mouse.move(p.x, p.y); await page.waitForTimeout(150); // число: мс
+  if (id) await focused(page, id); else await pointerSeen(page); // этап 91: нажатие берёт фокус, найденный в кадре
   await page.mouse.down({ button }); await page.waitForTimeout(100); // число: мс
   await page.mouse.up({ button }); await page.waitForTimeout(250); // число: мс
 }
@@ -32,9 +33,9 @@ async function clickPic(page: Page, x: number, y: number) {
   await clickPage(page, await framePt(page, x + (w - 800) / 2, y)); // число: картинка 800
 }
 /** Кнопка боковой панели (она у правого края кадра). */
-async function clickPanel(page: Page, p: { x: number; y: number }) {
+async function clickPanel(page: Page, p: { x: number; y: number }, id: string) {
   const w = await canvasW(page);
-  await clickPage(page, await framePt(page, p.x + w - 800, p.y)); // число: кадр классики 800
+  await clickPage(page, await framePt(page, p.x + w - 800, p.y), 'left', id); // число: кадр классики 800
 }
 
 type Look = { view: { x: number; y: number }; sel: number | null; pyr: { index: number; x: number; y: number; assigned: number };
@@ -52,6 +53,13 @@ const look = (page: Page): Promise<Look> => page.evaluate(([home, caste]) => {
 }, [HOME, SUN_PRIEST] as const);
 /** Точка кадра следа пирамиды: центр клетки (x + 1, y + 1) ближнего вида (окно карты с y = 30) + IN_FOOT. */
 const pyrPoint = (s: Look) => ({ x: s.pyr.x * 96 + 48 - (s.pyr.y & 1 ? 48 : 0) + 96 - s.view.x + IN_FOOT.x, y: (s.pyr.y + 1) * 30 - s.view.y + 30 + IN_FOOT.y }); // число: клетка 96 × 30
+
+/** Камера стоит: стрелки отпущены, скорости и остаток скольжения — ноль (классика — input.kv/mv, веб — ещё input.smooth). */
+const still = (page: Page): Promise<boolean> => page.evaluate(() => {
+  type V = { x: number; y: number }; type In = { arrows: boolean[]; kv: V; mv: V; smooth?: { kv: V; mv: V; glide: V } };
+  const i = (window as never as { theo: { shell: { prov: { input?: In } | null } } }).theo.shell.prov?.input;
+  return !i || (!i.arrows.some(Boolean) && [i.kv, i.mv, i.smooth?.kv, i.smooth?.mv, i.smooth?.glide].every(v => !v || (v.x === 0 && v.y === 0)));
+});
 
 async function loadAndEnter(page: Page, info: TestInfo, id: string, web: boolean) {
   await page.goto(`/?view=play&state=built/${id}&modules=${ALL}`);
@@ -88,13 +96,16 @@ for (const web of [false, true]) {
     for (const [key, axis, max] of [['ArrowRight', 'x', limit], ['ArrowDown', 'y', 480]] as const) { // число: низ окна карты с запасом
       if (pyrPoint(await look(page))[axis] <= max) continue;
       await page.keyboard.down(key);
-      await expect.poll(async () => pyrPoint(await look(page))[axis] < max - 100, { timeout: 60_000, intervals: [200] }).toBe(true); // число: в окне
+      // этап 91: предел — кадры провинции, не секунды (камера идёт не быстрее вызовов rAF: под нагрузкой — медленнее часов)
+      expect(await pollFrames(page, async () => pyrPoint(await look(page))[axis] < max - 100, v => v, { what: `пирамида в окне (${axis})`, frames: 720, interval: 50 }), `пирамида в окне (${axis})`).toBe(true); // число: в окне; 60 с при 12 к/с
       await page.keyboard.up(key);
       await untilFrames(page, 6);
     }
     let s = await look(page);
+    // камера и страница встали: у камеры все скорости — ноль (не «два одинаковых чтения»: редкий rAF даёт их и на ходу), место
+    // canvas на странице не меняется (стрелки прокручивают и документ — плавно)
     let last = '';
-    await expect.poll(async () => { const v = JSON.stringify([(await look(page)).view, await page.locator('#screen').boundingBox()]); const same = v === last; last = v; return same; }, { timeout: 30_000, intervals: [400] }).toBe(true); // камера и страница встали (стрелки прокручивают и документ — плавно)
+    await expect.poll(async () => { const v = JSON.stringify([(await look(page)).view, await page.locator('#screen').boundingBox()]); const same = v === last; last = v; return same && await still(page); }, { timeout: 60_000, intervals: [400] }).toBe(true); // число: мс
     s = await look(page);
     await clickPage(page, await framePt(page, pyrPoint(s).x, pyrPoint(s).y));
     // этап 86: ждём условий, а не фиксированного числа кадров. Щелчок по пирамиде выдвигает боковую панель (выезд 15 пикс. за
@@ -106,11 +117,11 @@ for (const web of [false, true]) {
     s = await look(page);
     expect([s.pyr.assigned, s.priest.workBuilding, s.priest.building]).toEqual([0, 0, 0]);
     await info.attach('1-panel', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
-    await clickPanel(page, MIB_ADD);
+    await clickPanel(page, MIB_ADD, 'mib-198');
     await expect.poll(async () => { const q = await look(page); return [q.pyr.assigned, q.priest.workBuilding]; }, { timeout: 60_000, intervals: [200] }).toEqual([1, s.pyr.index]); // до правки этапа 76: [0, -1]
     await expect.poll(async () => (await look(page)).priest.building, { timeout: 120_000, intervals: [500] }).toBe(s.pyr.index); // дошёл и вошёл
     await info.attach('2-inside', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
-    await clickPanel(page, MIB_SUB);
+    await clickPanel(page, MIB_SUB, 'mib-199');
     await expect.poll(async () => { const q = await look(page); return [q.pyr.assigned, q.priest.workBuilding, q.priest.building]; }, { timeout: 60_000, intervals: [500] }).toEqual([0, 0, 0]);
     expect(errors).toEqual([]);
   });
