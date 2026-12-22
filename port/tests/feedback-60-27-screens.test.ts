@@ -148,7 +148,7 @@ describe('замечания 27/30: фон вне картинки 800 на эк
       await K.clickPic(mid(c.lay.saveLoad.slots[3])); // число: слот — окно имени
       expect(w.shell.saveName).not.toBeNull();
       K.screen('save-name', true);
-      await K.key(ESC); await K.key(ESC);
+      await K.clickPic(mid(c.lay.saveLoad.nameCancel)); await K.key(ESC); // этап 89: окно имени Escape не закрывает — кнопка Cancel
       expect(w.shell.screen).toBe('realm');
       for (const a of [c, w]) { const p = a === w ? { x: 421 + K.cx, y: 352 } : { x: 421, y: 352 }; a.input({ kind: 'move', ...p }); a.tick(0); a.input({ kind: 'down', ...p, button: RIGHT }); a.tick(0); a.input({ kind: 'up', ...p, button: RIGHT }); a.tick(0); } // число: своя провинция
       expect(w.shell.screen).toBe('game');
