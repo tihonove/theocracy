@@ -130,3 +130,6 @@
   `stages/72-perf/src/states-hashes.ts` — этап 73 намеренно изменил порядок кадра провинции при бое (постройки и люди экономики
   идут после пересчёта флага тревоги, как `cProvince::Do` FUN_081da420; сверено эталоном, `stages/73-slaves-attack/out/research.md` §14).
   `calm-*` и `realm/*` не менялись. База «до» для дальнейших ускорений — уже с этим порядком.
+- 2026-12-22, этап 87: снимок `port/tests/data/perf72-before.json` для `calm-500/1000/2000` обновлён (JSON-половина хэша): раб 1656,
+  вышедший из постройки в лес, сразу «в лесу» и hideTime 1 — `cProvince::Appear` при LeaveBuilding ✅ эталон
+  (`stages/87-commanders-battle/out/research-b.md`). Байты .tsg и кадр те же.

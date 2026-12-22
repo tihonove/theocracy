@@ -25,6 +25,25 @@ SPAWN_KEYS = ['x', 'y', 'dir', 'xp', 'food', 'hp', 'st', 'att', 'def', 'mhp', 'm
 COMM, SQUAD = 280, [281, 284, 285, 286, 287]
 
 
+def arrival(rows, who, target, sent, exec_):
+    """Кадр прихода приказа — как arrival() в port/tests/lib/commanders-87.ts."""
+    prev = None
+    for r in rows:
+        if r['f'] > sent and prev:
+            for i, m in r['men'].items():
+                if int(i) != who and m.get('leader') != who:
+                    continue
+                o = prev.get(i)
+                if not o:
+                    continue
+                if (m['atkTarget'] == target and o['atkTarget'] != target) or (m['mode'] != o['mode'] and m['mode'] in (4, 10)):
+                    return r['f']
+        if r['f'] >= exec_:
+            return exec_
+        prev = r['men']
+    return exec_
+
+
 def digest(name):
     D = WORK / name
     meta = json.loads((D / 'meta.json').read_text())
@@ -38,9 +57,11 @@ def digest(name):
         last[c['pf']] = c['count']
     ctor = sorted({c['pf'] for c in calls if any((a or '').startswith('FUN_081beb80') for a in c['at'])
                    and not any((a or '').startswith('FUN_081da420') for a in c['at'])})
-    assert len(ctor) == len(meta['spawns']), (name, ctor, meta['spawns'])
     spawns = []
-    for f, sp in zip(ctor, meta['spawns']):
+    for sp in meta['spawns']:   # кадр консоли — в окне команды (позже бывают клоны капитуляции)
+        fs = [f for f in ctor if sp['frames'][0] <= f <= sp['frames'][1]]
+        assert len(fs) == 1, (name, sp, ctor)
+        f = fs[0]
         ids = sorted(sp['ids'])
         row = next(r for r in trace if all(str(i) in r['men'] for i in ids))
         spawns.append({'frame': f, 'ids': ids, 'f': row['f'],
@@ -48,7 +69,7 @@ def digest(name):
     orders = []
     for o in meta.get('orders') or ([meta['order']] if meta.get('order') else []):
         r = next(r for r in trace if (m := r['men'].get(str(o['who']))) and m['mode'] == 4 and m['atkTarget'] == o['target'])
-        orders.append({'who': o['who'], 'target': o['target'], 'frame': r['f'] - 1, 'exec': r['f']})
+        orders.append({'who': o['who'], 'target': o['target'], 'frame': arrival(trace, o['who'], o['target'], o.get('sentAt', r['f'] - 1), r['f']), 'exec': r['f']})
     ids = {COMM, *SQUAD, *(i for sp in spawns for i in sp['ids'])}
     for r in trace:
         ids |= {int(i) for i, v in r['men'].items() if v['tribe'] not in (0, 9)}

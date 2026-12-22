@@ -173,7 +173,7 @@ export function spawnConsole(p: PortSim, b: OBattle): void {
     if (t.lead) m.leadPct = [...t.lead];
     const lv = liveOf(m);
     lv.rt.mode = t.mode; lv.rt.status = t.status;
-    lv.mv.frame = (t.frame - (row.f - b.spawn!.frame) + 256 * 8) % (t.endFrame || 1); lv.mv.endFrame = t.endFrame; // кадр анимации на момент создания
+    const e = t.endFrame || 1; lv.mv.frame = (((t.frame - (row.f - b.spawn!.frame)) % e) + e) % e; lv.mv.endFrame = t.endFrame; // кадр анимации на момент создания
     lv.mv.guardX = t.x; lv.mv.guardY = t.y; lv.mv.destX = -1; lv.mv.destY = -1;
   }
 }
