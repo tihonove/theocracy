@@ -9,7 +9,7 @@ import { MAN_ANIMS, type ManAnim } from './anims.gen.ts';
 import { isAlive, setInForest, type CombatEnv, type Fighter } from './fighter.ts';
 import { isFighter, terrainSpeed, updateSpeed } from './formulas.ts';
 import {
-  CELL_FOREST, NO_DIR, inFootprintOf, inMen, manAt, passable, manToMapCell, menIndex, moveInGrid, removeFromGrid, freeCell, step,
+  CELL_FOREST, NO_DIR, NO_POS, inFootprintOf, mapByteAt, inMen, manAt, passable, manToMapCell, menIndex, moveInGrid, removeFromGrid, freeCell, step,
   type MenGrid,
 } from './grid.ts';
 import { DOING, MODE, STATUS, liveOf, provLive, type ManCombat } from './live.ts';
@@ -87,6 +87,17 @@ export const fighterFor = (c: MoveCtx, m: Man): Fighter => {
   const l = c.leaderOf(m);
   return { man: m, rt: liveOf(m).rt, leader: l ? { man: l, rt: liveOf(l).rt, leader: null, members: [] } : null, members: [] };
 };
+
+/** cProvince::Appear (vslot32 0x81d1a80, cProvince.c 23882…23983) — постановка на карту в реальном режиме 📖: «в лесу» +0xe8 :=
+ *  байт [0] клетки карты == 3; в лесу при hideTime 0 (не каста 5) — hideTime := 1 (+0x95 := 1 — порт держит «на карте» по x, y).
+ *  Кроме входа (enter.ts appearForest) Appear зовут (этап 87, Б): Man_PlaceOnMap 0x8095860 (cMan.c 1142: CreateManAt vslot55 в
+ *  реальном режиме — новые люди миссий и заклинаний, Man_CloneAsCaste; ветка патруля — в клетке после переноса), Step vslot34 с
+ *  переносом не на соседнюю клетку (cProvince.c 24301: телепорт mode 9), LeaveBuilding vslot36 (24418), TransferTribe vslot45
+ *  (25174, 25187: Disappear, смена племени, Appear — людям вне постройки и не призракам). Вне карты (в постройке) — ничего. */
+export function appear(c: MoveCtx, m: Man): void {
+  if (m.building || m.x === NO_POS || m.doing === DOING.ghost || !inMen(c.g, m.x, m.y)) return;
+  setInForest(fighterFor(c, m), mapByteAt(c.g, m.x, m.y) === CELL_FOREST); // карта, не тип матрицы людей (у рамки — 0xe)
+}
 
 /** Анимация касты по (shape, doing) — таблица anims.gen.ts; нет такого doing у касты — анимация стояния ❓. */
 export function animOf(m: Man, doing: number): ManAnim | null {

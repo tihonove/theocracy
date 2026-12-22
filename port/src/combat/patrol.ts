@@ -15,7 +15,7 @@ import { bloodThirst, defend, FST, isFormationLeader, lookAround } from './fight
 import { formReset } from './formation-fight.ts';
 import { manToMapCell, mapCellCenter, moveInGrid, step, type Cell } from './grid.ts';
 import { liveOf, MODE, STATUS } from './live.ts';
-import { goToWork, requestRoute, speedNow, walkToTarget, type MoveCtx } from './move.ts';
+import { appear, goToWork, requestRoute, speedNow, walkToTarget, type MoveCtx } from './move.ts';
 import { clearRoute, dequeue, dropDest } from './requests.ts';
 import { freePositions, waveMap } from './route.ts';
 import { groupOf } from './squad.ts';
@@ -114,6 +114,10 @@ export function patrolPlace(c: MoveCtx, m: Man, search?: (x: number, y: number) 
     if (at) { liveOf(m).mv.rsFromX = at.x; liveOf(m).mv.rsFromY = at.y; if (!search) moveInGrid(c.g, m, at); }
   }
   m.cur[1] = patrolStamina(m.max[1], c.params.MIN_WALK_STAMINA_PERCENT);
+  // Man_PlaceOnMap: hideTime := 0 (таймеры боя), ветка патруля, затем Appear в итоговой клетке (cMan.c 1142) 📖 (этап 87, Б).
+  // При входе (search — матрицу ведёт ядро, placemen.ts, этап 88) человек ещё не переставлен: «в лесу» и hideTime по итоговой
+  // клетке ставит appearForest входа (radarPrep) после расстановки.
+  if (!search) { liveOf(m).rt.hideTime = 0; appear(c, m); }
   return at;
 }
 
