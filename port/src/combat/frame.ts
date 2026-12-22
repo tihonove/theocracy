@@ -489,11 +489,11 @@ function enterGuard(c: MoveCtx, placed: (tribe: number) => boolean): void {
  *  ведёт и подчинённых), точка снята ✅ p26a: №879 с отрядом → (65, 195) с входа (этап 88). */
 export function goRally(c: MoveCtx, m: Man): void {
   const v = new DataView(Uint8Array.from(m.unk1fe).buffer), I32 = 4; // число: два i32
-  if (v.byteLength < 2 * I32 || !onMap(m) || m.building) return;
+  if (v.byteLength < I32 + I32 || !onMap(m) || m.building) return;
   const at = { x: v.getInt32(0, true), y: v.getInt32(I32, true) };
   if (at.x === -1 && at.y === -1) return;
   orderMove(c, m, at, false, true);
-  m.unk1fe = m.unk1fe.map(() => 0xff);
+  m.unk1fe = m.unk1fe.map(() => 0xff); // число: −1, −1 — точки нет
 }
 
 /** Кадр людей провинции (часть cProvince::Do) 📖. `hooks` — замена правил (тесты, лаборатория); `battle` — точки Д2. */
