@@ -233,27 +233,41 @@ def spawn_many(s, meta, items, view=None):
     return out
 
 
-def attack(s, meta, who, target, tries=40):
-    """Курсор на цель, пока +0x40e44 не станет целью (человек под курсором — FUN_081dd510, каждый кадр вида), затем правый
-    щелчок; проверка — у `who` +0x10f = цель."""
+def attack(s, meta, who, target, tries=35, standing=False, limit=40):
+    """Курсор на цель; как только игра поставит +0x40e44 = цель (человек под курсором — FUN_081dd510, каждый кадр вида), сразу
+    правый щелчок (идущий человек уходит из-под курсора за 3…5 кадров: щелчок через 0.12 с после проверки давал «идти» — far,
+    other, заход 2); проверка — у `who` +0x10f = цель. standing — ждать, пока цель не идёт (doing ≠ 1)."""
     m = s.mem
     P = m.u32(CURPROV_ADDR)
-    pts = [(dx, dy) for dy in (-12, -8, -16, -4, -20, -24, 0) for dx in (0, -4, 4, -8, 8)]
+    pts = [(dx, dy) for dy in (-12, -8, -16, -4, -20) for dx in (0, -4, 4, -8, 8)]
+    t0 = time.time()
+    k = 0
     hit = None
-    for k, (dx, dy) in enumerate(pts[:tries]):
-        t = m.man(m.u32(MANS_ADDR + 4 * target), {'x', 'y', 'hp'})
+    while hit is None and time.time() - t0 < limit:
+        stop_check()
+        dx, dy = pts[k % len(pts)]
+        k += 1
+        t = m.man(m.u32(MANS_ADDR + 4 * target), {'x', 'y', 'hp', 'doing'})
         if t['hp'] <= 0:
             raise RuntimeError('цель погибла до приказа')
+        if standing and t['doing'] == 1:
+            time.sleep(0.02)
+            continue
         x, y = screen_of(m, t['x'], t['y'])
-        s.live(f'move {x + dx} {y + dy}', 'sleep 0.12')
-        h = hover(m, P)
-        if h == target:
-            hit = (x + dx, y + dy)
-            break
-        if k < 6:
-            ev(meta, s, 'hover-miss', at=[x + dx, y + dy], hover=h, cell=[t['x'], t['y']], hide=L.hide(m, target))
+        s.live(f'move {x + dx} {y + dy}')
+        t1 = time.time()
+        while time.time() - t1 < 0.25:
+            if hover(m, P) == target:
+                t2 = m.man(m.u32(MANS_ADDR + 4 * target), {'x', 'y'})
+                if (t2['x'], t2['y']) == (t['x'], t['y']):
+                    hit = (x + dx, y + dy)
+                break
+            time.sleep(0.004)
+        if hit is None and k <= 6:
+            ev(meta, s, 'hover-miss', at=[x + dx, y + dy], hover=hover(m, P), cell=[t['x'], t['y']], hide=L.hide(m, target))
     if not hit:
-        raise RuntimeError(f'цель {target} не под курсором ни в одной точке; hide={L.hide(m, target)}')
+        raise RuntimeError(f'цель {target} не под курсором; hide={L.hide(m, target)}')
+    fh = m.frame()
     s.live(f'rclick {hit[0]} {hit[1]}')
     fs = m.frame()
     ok = False
@@ -262,10 +276,12 @@ def attack(s, meta, who, target, tries=40):
         if c['atkTarget'] == target and c['mode'] == 4:
             ok = True
             break
+        if c['mode'] == 0:
+            break
         time.sleep(0.05)
-    ev(meta, s, 'order', who=who, target=target, at=list(hit), sentAt=fs, ok=ok, comm=c)
+    ev(meta, s, 'order', who=who, target=target, at=list(hit), hoverAt=fh, sentAt=fs, ok=ok, comm=c)
     if not ok:
-        raise RuntimeError('приказ «атаковать» не дошёл')
+        raise RuntimeError('приказ «атаковать» не дошёл (под курсором в миг щелчка не цель — «идти»)')
     meta['order'] = {'who': who, 'target': target, 'sentAt': fs, 'seenAt': m.frame()}
 
 
@@ -312,17 +328,21 @@ def scene_kill(s, meta):
 
 
 def scene_far(s, meta):
-    """(а') цель гибнет от отряда, приказ до сшибки: 3 вражеских мечника в 15 клетках; приказ «атаковать» одного."""
+    """(а') цель гибнет от отряда, приказ до сшибки: вражеский мечник в 20 клетках (за обзором: в 15 — сразу видит отряд, far
+    заход 2) стоит в охране; приказ «атаковать» — отряд идёт и бьёт."""
     cam(s, *VIEW, meta=meta)
     select_one(s, meta, COMM)
-    foe = spawn(s, meta, 'man swordsman 1 3', (C[0] + 15, C[1] + 4))
-    attack(s, meta, COMM, foe[0])
+    far = (C[0] + 12, C[1], 320, 420)
+    foe = spawn_many(s, meta, [('man swordsman 1 1', (C[0] + 20, C[1] + 4), far)], view=far)[0]
+    meta['roles'] = {'target': foe}
+    attack(s, meta, COMM, foe[0], standing=True)
     after(s, meta, foe[0])
 
 
 def scene_other(s, meta):
-    """(б) цель убивает другой: далеко (≈ 30 клеток) — враг-«тревога» (держит hostilesPresent: бой идёт); у цели — свои мечники
-    вне отряда; приказ 280 «атаковать» цель — цель гибнет от чужих рук, 280 — охрана (📖 cMan::Process mode 4 → Man_GoToWork)."""
+    """(б) цель убивает другой: далеко (≈ 30 клеток) — враг-«тревога» (держит hostilesPresent); у цели — свои мечники вне отряда;
+    приказ 280 «атаковать» цель, когда она уже дерётся с ними (стоит) — цель гибнет от чужих рук, 280 — охрана (📖 cMan::Process
+    mode 4 → Man_GoToWork)."""
     cam(s, *VIEW, meta=meta)
     select_one(s, meta, COMM)
     far, own, foe = spawn_many(s, meta, [
@@ -333,13 +353,14 @@ def scene_other(s, meta):
     meta['roles'] = {'alarm': far, 'killers': own, 'target': foe}
     if sel(s.mem, s.mem.u32(CURPROV_ADDR)) != [COMM]:
         select_one(s, meta, COMM)
-    attack(s, meta, COMM, foe[0])
+    attack(s, meta, COMM, foe[0], standing=True)
     after(s, meta, foe[0])
 
 
 def scene_leave(s, meta):
-    """(в) цель уходит: свои мечники-«приманка» вне отряда в 17 клетках, цель — между (в 11 клетках от 280, в 6 от приманки):
-    по приказу 280 «атаковать» цель идёт к приманке, прочь от отряда; отряд догоняет."""
+    """(в) цель уходит: свои мечники-«приманка» вне отряда в 17 клетках, цель — в 11 клетках от 280 и в 6 от приманки, сразу идёт
+    к приманке (прочь от отряда); приказ 280 «атаковать» — как можно раньше, пока она идёт; отряд догоняет. В заходе 2 приказ
+    опоздал (цель уже дралась) и цель сдалась (капитуляция: стала своей — 280 в покой) — запись leave-surr."""
     cam(s, *VIEW, meta=meta)
     select_one(s, meta, COMM)
     bait, foe = spawn_many(s, meta, [
@@ -353,7 +374,81 @@ def scene_leave(s, meta):
     after(s, meta, foe[0])
 
 
-SCENES = {'kill': scene_kill, 'far': scene_far, 'other': scene_other, 'leave': scene_leave}
+def weakest(s, ids, hp, limit=90):
+    """Ждать, пока у кого-то из `ids` HP не станет < hp; вернуть самого слабого живого."""
+    m = s.mem
+    t0 = time.time()
+    while time.time() - t0 < limit:
+        stop_check()
+        live = [(m.man(m.u32(MANS_ADDR + 4 * i), {'hp'})['hp'], i) for i in ids if alive(m, i)]
+        if not live:
+            raise RuntimeError('враги кончились до приказа')
+        h, i = min(live)
+        if h < hp:
+            return i
+        time.sleep(0.05)
+    raise RuntimeError('враги не ранены')
+
+
+def look_at(s, meta, i):
+    m = s.mem
+    t = m.man(m.u32(MANS_ADDR + 4 * i), {'x', 'y'})
+    cam(s, t['x'], t['y'], 320, 300, meta=meta)
+
+
+FAR = (C[0] + 26, C[1] + 8)
+
+
+def scene_other2(s, meta):
+    """(б) цель убивает другой, без капитуляции: 4 вражеских мечника в 26 клетках от отряда (вне обзора), рядом 6 своих мечников
+    вне отряда (заход 4 — 6: цель гибла раньше приказа; заход 5 — 4) — сшибка; приказ 280 «атаковать» самого раненого (HP < 100) — его добивают свои, пока отряд идёт (≈ 26 клеток).
+    Врагов 4 (ΣHP ≈ 480): перевес R капитуляции < 10, враг не сдаётся сразу (other и leave заход 3 — сдались)."""
+    cam(s, *VIEW, meta=meta)
+    select_one(s, meta, COMM)
+    foe, own = spawn_many(s, meta, [
+        ('man swordsman 1 4', FAR, (*FAR, 560, 500)),
+        ('man swordsman 0 4', (FAR[0] + 3, FAR[1]), (FAR[0] + 3, FAR[1], 560, 500)),
+    ], view=VIEW)
+    meta['roles'] = {'foes': foe, 'killers': own}
+    if sel(s.mem, s.mem.u32(CURPROV_ADDR)) != [COMM]:
+        select_one(s, meta, COMM)
+    for _ in range(4):   # цель погибла, пока курсор её искал (щелчка не было) — следующий раненый (заход 4: погибла до приказа)
+        t = weakest(s, foe, 100)
+        look_at(s, meta, t)
+        try:
+            attack(s, meta, COMM, t, limit=6, standing=True)
+            break
+        except RuntimeError as e:
+            if 'погибла' not in str(e) and 'не под курсором' not in str(e):
+                raise
+            ev(meta, s, 'retarget', was=t, why=str(e))
+    else:
+        raise RuntimeError('не успели отдать приказ ни на одного раненого')
+    meta['roles']['target'] = [t]
+    after(s, meta, t)
+
+
+def scene_run(s, meta):
+    """(в) цель уходит: 3 вражеских мечника в 26 клетках от отряда (вне обзора), в 9 клетках за ними — 3 своих мечника-приманки;
+    враги идут к приманке (прочь от отряда); приказ 280 «атаковать» одного из идущих — отряд догоняет (цель меняет клетку, +0x111)."""
+    cam(s, *VIEW, meta=meta)
+    select_one(s, meta, COMM)
+    bait_at = (FAR[0] + 9, FAR[1] + 2)
+    foe, bait = spawn_many(s, meta, [
+        ('man swordsman 1 3', FAR, (*FAR, 560, 500)),
+        ('man swordsman 0 3', bait_at, (*bait_at, 560, 500)),
+    ], view=VIEW)
+    meta['roles'] = {'foes': foe, 'bait': bait}
+    if sel(s.mem, s.mem.u32(CURPROV_ADDR)) != [COMM]:
+        select_one(s, meta, COMM)
+    t = foe[0]
+    meta['roles']['target'] = [t]
+    look_at(s, meta, t)
+    attack(s, meta, COMM, t)
+    after(s, meta, t, limit=150)
+
+
+SCENES = {'kill': scene_kill, 'far': scene_far, 'other': scene_other, 'leave': scene_leave, 'other2': scene_other2, 'run': scene_run}
 
 
 def run(name, fn=None):

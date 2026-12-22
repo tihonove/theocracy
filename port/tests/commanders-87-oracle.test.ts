@@ -16,6 +16,11 @@ import { workDir } from './lib/data.ts';
 /** Сцена → кадр, до которого порт совпадает с эталоном (ГСЧ, люди, сервер шага 18); END — до конца записи. */
 const EXPECT: Record<string, { rng: number; men: number; srv: number }> = {
   kill: { rng: END, men: END, srv: END },
+  far: { rng: END, men: END, srv: END },
+  'other-surr': { rng: END, men: END, srv: END },
+  other2: { rng: END, men: END, srv: END },
+  run: { rng: END, men: END, srv: END }, // цель дерётся с приманкой, потом идёт к отряду; отряд догоняет; в конце враг сдался
+  'leave-surr': { rng: END, men: END, srv: END }, // цель сдалась (капитуляция) — отряд в покой
 };
 
 const have = (n: string) => ['start.tsg', 'rnd.jsonl', 'trace.jsonl', 'meta.json'].every(f => existsSync(join(SCENES_DIR(), n, f)));

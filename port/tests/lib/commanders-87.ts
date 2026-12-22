@@ -27,15 +27,18 @@ export interface Scene { name: string; b: OBattle; spawns: Spawn[]; orders: Orde
 export function loadScene(name: string): Scene {
   const dir = join(SCENES_DIR(), name);
   const b = loadBattle(dir, PROV);
-  const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as { spawns: { ids: number[] }[]; orders?: { who: number; target: number }[]; order?: { who: number; target: number } };
+  const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as { spawns: { ids: number[]; frames: [number, number] }[]; orders?: OrderMeta[]; order?: OrderMeta };
   const ctor = b.calls.filter(c => c.at.some(a => a?.startsWith('FUN_081beb80')) && !c.at.some(a => a?.startsWith('FUN_081da420')));
-  const frames = [...new Set(ctor.map(c => c.pf))].sort((x, y) => x - y);
-  if (frames.length !== meta.spawns.length) throw new Error(`${name}: консоль ${meta.spawns.length}, кадров конструкторов ${frames.length}`);
-  const spawns = meta.spawns.map((sp, k) => ({ frame: frames[k], ids: [...sp.ids].sort((x, y) => x - y) }));
+  // кадр консоли — кадр конструкторов в окне [до, после] команды (конструкторы бывают и позже: клоны капитуляции, Man_CloneAsCaste)
+  const spawns = meta.spawns.map(sp => {
+    const fs = [...new Set(ctor.filter(c => c.pf >= sp.frames[0] && c.pf <= sp.frames[1]).map(c => c.pf))];
+    if (fs.length !== 1) throw new Error(`${name}: консоль ${sp.ids} — кадров конструкторов ${fs.length}`);
+    return { frame: fs[0], ids: [...sp.ids].sort((x, y) => x - y) };
+  });
   const orders = (meta.orders ?? (meta.order ? [meta.order] : [])).map(o => {
     const r = b.trace.find(r => { const m = r.men[String(o.who)] as unknown as { mode: number; atkTarget: number } | undefined; return !!m && m.mode === 4 && m.atkTarget === o.target; });
     if (!r) throw new Error(`${name}: приказ ${o.who} → ${o.target} не исполнен в записи`);
-    return { ...o, frame: r.f - 1, exec: r.f };
+    return { who: o.who, target: o.target, frame: arrival(b, o.who, o.target, o.sentAt ?? r.f - 1, r.f), exec: r.f };
   });
   return { name, b, spawns, orders };
 }
@@ -45,6 +48,30 @@ export const attackCmds = (o: Pick<Order, 'who' | 'target'>): Command[] => [
   { type: 'manSelect', tribe: 0, province: PROV, men: [o.who] } as Command,
   { type: 'manAttack', tribe: 0, province: PROV, men: [o.who], target: o.target } as Command,
 ];
+
+interface OrderMeta { who: number; target: number; sentAt?: number }
+type TRow = { leader?: number; mode: number; atkTarget: number };
+/** Кадр прихода приказа (команда — перед его телом): щелчок уходит между кадрами, sentAt — кадр, прочитанный после щелчка, а
+ *  командир показывает mode 4 не сразу (идущий — по гейту анимации, (index + frame) & 3). Приход — первый кадр после sentAt, где
+ *  у отряда видно приказ: у командира mode 4, или у подчинённого (+0x... leader = командир) цель сменилась на нашу, или mode стал
+ *  10 (ждать командира) ✅ kill (281: 308 → 298 @223, командир mode 4 @224), leave-surr (280 и 281 @364). */
+function arrival(b: OBattle, who: number, target: number, sentAt: number, exec: number): number {
+  let prev: Record<string, TRow> | null = null;
+  for (const r of b.trace) {
+    const men = r.men as unknown as Record<string, TRow>;
+    if (r.f > sentAt && prev) {
+      for (const [id, m] of Object.entries(men)) {
+        if (Number(id) !== who && m.leader !== who) continue;
+        const o = prev[id];
+        if (!o) continue;
+        if ((m.atkTarget === target && o.atkTarget !== target) || (m.mode !== o.mode && (m.mode === 4 || m.mode === 10))) return r.f;
+      }
+    }
+    if (r.f >= exec) return exec;
+    prev = men;
+  }
+  return exec;
+}
 
 export interface Step { f: number; p: PortSim }
 /** Ход порта по сцене: вход, кадры до `last` (по умолчанию — конец записи); `onFrame` — после каждого кадра. */
