@@ -53,9 +53,10 @@ b10dbd5dbece46aae811b16f1b165c8a385cbb5d5416052e5b48f3afdb1d2945  work/88-enemy-
 f73066140c9c28448219ab86bfdd8d164f1a93f76c4f82fc7faf15aecfd2e081  work/88-enemy-tactics/oracle/p41/start.tsg
 11c4a1cc10300737dc28c3be2f2bbc5243a74b935ff3c9e2699038b557e46b0a  work/88-enemy-tactics/oracle/p41/trace.jsonl.gz
 ad50ca306d56c2d822cffe756c5f848325d63fac1bb47d19f696be5c4b6d14bf  work/88-enemy-tactics/oracle/p5/start.tsg
-45c8008dfc5c2c3b59032565b5a9c255cda9bb82855871956094e41bfdecf130  work/88-enemy-tactics/oracle/p5a/game.log
-12988490372d84ecdba574cba98570ff6068cd791e812e41a66f6b7693092146  work/88-enemy-tactics/oracle/p5a/meta.json
-6f199c40a17926f1d7e55ca0bdeb9990ba083dfd80e73581e6e06845a0fae5ae  work/88-enemy-tactics/oracle/p5a/rnd.bin.gz
-bfe691cad64f16da6c19d0bd7eb99dbf744461b4ebb94d8b885c6f0c3953c944  work/88-enemy-tactics/oracle/p5a/rnd.json
+222b60ef360d584fdad02c9d4ce30e5bec0bb08cf03d7e6306f1de284a2f70b5  work/88-enemy-tactics/oracle/p5a/game.log
+3cd4eba0a4f8c01699bf069c3a26bedd040d88e6e5b6aba0ae426ca58378fcb4  work/88-enemy-tactics/oracle/p5a/map.json
+5b82d0687a7384f860d2451355fd4a54d8b39bddcb1ad7947d93c0491925bf66  work/88-enemy-tactics/oracle/p5a/meta.json
+7fbfed750143d63e1b9ea9f37c62fff19aeca86851f6faf4131df4c2de0bbfac  work/88-enemy-tactics/oracle/p5a/rnd.bin.gz
+bfbd7d879286288a06426e6bfb146f8847f64d11f4100dfb157eef6e512f6725  work/88-enemy-tactics/oracle/p5a/rnd.json
 ad50ca306d56c2d822cffe756c5f848325d63fac1bb47d19f696be5c4b6d14bf  work/88-enemy-tactics/oracle/p5a/start.tsg
-86ee958c45812e2154370b9af898247b70c4e11a293cb15785122b5f3767a9c4  work/88-enemy-tactics/oracle/p5a/trace.jsonl.gz
+ca9c0c724e3e3d8432bc23c27c6a3f5e0e6178446af657e91aa1453b4588cf04  work/88-enemy-tactics/oracle/p5a/trace.jsonl.gz

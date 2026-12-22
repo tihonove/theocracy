@@ -194,18 +194,18 @@ export function portHash(s: GameState, prov: number): string {
 }
 export function digestOf(n: string): Digest88 {
   const rec = loadScene88(n), rows: Digest88['rows'] = [], all: Frame88[] = [];
+  const meta = JSON.parse(readFileSync(join(rec.dir, 'meta.json'), 'utf8')) as { startSha: string; torn?: number[] }; // torn — снимки, снятые посреди кадра (research-oracle.md)
   let next = 1, ai = false;
   for (const r of rec.rows()) {
     if (r.f < 1 || r.f >= rec.last) continue;
     ai ||= !!(r as unknown as { ai: unknown }).ai;
     all.push({ f: r.f, men: slim(r.men as never) });
-    if (r.f < next) continue;
+    if (r.f < next || meta.torn?.includes(r.f)) continue;
     const c = rec.count.get(r.f);
     if (c === undefined) continue;
     rows.push([r.f, c, peopleHash(Object.entries(r.men).map(([i, m]): [number, H88] => [+i, m as unknown as H88]))]);
     next = r.f + DIGEST_STEP;
   }
-  const meta = JSON.parse(readFileSync(join(rec.dir, 'meta.json'), 'utf8')) as { startSha: string };
   return { prov: rec.prov, startSha: meta.startSha, battleAi: ai, ...(rec.order ? { order: rec.order } : {}), last: rec.last - 1, rows, seen: all.map((x, i) => x.f - (all[i - 1]?.f ?? 0)).join(' '), density: density(all) };
 }
 /** Порт против выжимки: первый кадр расхождения ГСЧ и людей (END — нет) и мера плотности порта. */
