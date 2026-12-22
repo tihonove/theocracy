@@ -101,10 +101,8 @@ describe('кр. 9: Province_Annex — союзник отдаёт провинц
     expect(got!.men).toEqual(want.men);
     expect(got!.lists).toEqual(want.lists);
     expect(run.visits.map(v => v.ownersAfter)).toEqual(run.visits.map(v => v.ownersAfterOracle));
-    // известное (Р-ГСЧ этапа 28: ГСЧ после визита в провинцию — вход/кадры/выход, не присоединение): сутки после выхода
-    // расходятся только ГСЧ, +37 вызовов
-    expect(run.daily.flatMap(d => d.diff.filter(x => !x.startsWith('rng.')))).toEqual([]);
-    expect(run.daily.map(d => d.day)).toEqual([518082]);
+    // этап 88: сутки после выхода сошлись побитово (было +37 вызовов ГСЧ — лишний кадр сверки, tests/lib/late.ts)
+    expect(run.daily).toEqual([]);
   }, 300_000);
 });
 

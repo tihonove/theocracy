@@ -72,8 +72,12 @@ export function killtribe(s: GameState, prov: number, n: number | 'all', body: S
 export interface BSnap { bx: Bx; by: Record<string, number>; rng: number }
 export interface BRun extends SceneRun { snaps: Map<string, BSnap> }
 
-/** Повтор сцены: консоль провинции эталона (событие pconsole: кадр до Return f0) — в кадр f0 + 1; снимки порта в кадры
- *  событий inside1/wall эталона (снимок посреди кадра f — порт после f − 1). */
+/** Кадр, в котором эталон исполнил консольную команду / щелчок: съёмка знает лишь окно f0…f1. Перебор окна
+ *  (stages/88-enemy-tactics/src/probe-b41.ts): сходится до конца — счёт и состояние ГСЧ — ровно один кадр (b-m4 — 151 и 152). */
+export const CONSOLE_FRAME: Record<string, number> = { 'b-m4': 151, 'b-m10': 158, 'b-m11w': 85, 'b-m8': 677 }; // число: кадры ввода при съёмке
+
+/** Повтор сцены: консоль провинции эталона (событие pconsole) и приказ — в кадр CONSOLE_FRAME (нет — f0 + 1); снимки порта в кадры
+ *  событий inside1/wall эталона (снимок посреди кадра f — порт после f − 1; ring — кадр, где кольцо уже собрано). */
 export async function replayB(id: string): Promise<BRun> {
   const rec = bRecord(id);
   const cons = rec.events.filter(e => e.kind === 'pconsole');
@@ -83,15 +87,15 @@ export async function replayB(id: string): Promise<BRun> {
   const run = await replayScene(id, {
     dir: bDir(id), rec,
     onFrame: (s, prov, f, body) => {
-      for (const c of cons) if (c.f0! + 1 === f) {
+      for (const c of cons) if ((CONSOLE_FRAME[id] ?? c.f0! + 1) === f) {
         const a = c.cmd!.split(' ')[1];
         killtribe(s, prov, a === 'all' ? 'all' : Number(a), body);
       }
-      for (const e of marks) if (e.frame - 1 === f && !snaps.has(e.kind)) snaps.set(e.kind, { bx: portBx(s, prov), by: menBy(s, prov), rng: s.rng.main.count });
+      for (const e of marks) if ((e.kind === 'ring' ? e.frame : e.frame - 1) === f && !snaps.has(e.kind)) snaps.set(e.kind, { bx: portBx(s, prov), by: menBy(s, prov), rng: s.rng.main.count });
       // приказ эталона (рамка + правый щелчок по постройке: MoveToBuilding) — щелчок между кадрами f0 и f1: порт отдаёт его
       // командой в кадр f0 + 1 ❓ (точный кадр щелчка не снят)
       const cmds: Command[] = [];
-      for (const o of orders) if (o.f0! === f) cmds.push({ type: 'manToBuilding', tribe: s.save.game.playerTribe, province: prov, men: o.men!, building: o.building! } as Command);
+      for (const o of orders) if ((CONSOLE_FRAME[id] ?? o.f0!) === f) cmds.push({ type: 'manToBuilding', tribe: s.save.game.playerTribe, province: prov, men: o.men!, building: o.building! } as Command);
       return cmds;
     },
   });

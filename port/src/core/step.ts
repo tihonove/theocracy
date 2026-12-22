@@ -230,6 +230,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       mods.realm.provinceLeave?.(s, p, ctx); // FUN_081fa220: люди в постройках-выходах → отряды Realm (этап 10)
       ctx.emit({ type: 'leftProvince', province: p });
       checkOutcome(s, mods, ctx); // FUN_081fa4f0 в конце FUN_081fa470
+      if (s.dayRest) { const r = s.dayRest; delete s.dayRest; realmDays(s, r.n, r.passed, true, mods, ctx); } // вход был посреди суток (этап 88)
       return;
     }
   }
@@ -272,27 +273,34 @@ function realmFrame(s: GameState, mods: ModuleSet, ctx: SimContext): void {
   let n = daysForFrame(timerElapsedMs(s.timer), realm.msPerDay);
   if (n) {
     mods.realm.unitsAdvance(s, n, ctx);
-    let passed = 0;
     // вход в провинцию посреди суток (миссия ведёт игрока в провинцию — FUN_081fa470 из Initialize, этап 12): у оригинала
-    // цикл провинции идёт внутри суточного шага; в порте оставшиеся сутки кадра не идут — игрок уже в провинции
-    while (n && s.flow === 'playing' && s.screen.kind === 'realm') {
-      dailyTasks(s, mods, ctx);
-      realm.day = addDays(realm.day, 1); // cTomyTime(0,0,1) + FUN_081a2180
-      passed++;
-      n--;
-    }
-    ctx.emit({ type: 'days', count: passed, day: realm.day });
-    timerReset(s.timer); // FUN_081f5860
-    mods.magic.provincesPass?.(s, passed, ctx); // vslot14 пирамид из Building_Emulate (этап 9) — до сдвига lastEmulateDay
-    mods.economy.provincesPass(s, ctx); // FUN_081faba0
-    mods.missions.afterDays(s, ctx); // FUN_081fa6a0
+    // цикл провинции идёт внутри суточного шага: остаток этих суток и проход провинций — после выхода (dayRest) ✅ m4, m10 (этап 88)
+    realmDays(s, n, 0, false, mods, ctx);
   }
   checkOutcome(s, mods, ctx); // FUN_081fa4f0
 }
 
-/** FUN_081f94a0 — суточные дела. */
+/** Сутки кадра Realm и проход провинций; `resumed` — первые из них продолжаются с места входа в провинцию. */
+function realmDays(s: GameState, n: number, passed: number, resumed: boolean, mods: ModuleSet, ctx: SimContext): void {
+  const realm = s.save.game.realm;
+  while (n && s.flow === 'playing') {
+    if (!resumed) mods.missions.day(s, ctx);
+    if (s.screen.kind === 'province') { s.dayRest = { n, passed }; return; }
+    resumed = false;
+    dailyTasks(s, mods, ctx);
+    realm.day = addDays(realm.day, 1); // cTomyTime(0,0,1) + FUN_081a2180
+    passed++;
+    n--;
+  }
+  ctx.emit({ type: 'days', count: passed, day: realm.day });
+  timerReset(s.timer); // FUN_081f5860
+  mods.magic.provincesPass?.(s, passed, ctx); // vslot14 пирамид из Building_Emulate (этап 9) — до сдвига lastEmulateDay
+  mods.economy.provincesPass(s, ctx); // FUN_081faba0
+  mods.missions.afterDays(s, ctx); // FUN_081fa6a0
+}
+
+/** FUN_081f94a0 — суточные дела после шага миссий. */
 function dailyTasks(s: GameState, mods: ModuleSet, ctx: SimContext): void {
-  mods.missions.day(s, ctx);
   const player = s.save.game.playerTribe;
   for (let t = 0; t < AI_TRIBES; t++) {
     if (t === player) continue;

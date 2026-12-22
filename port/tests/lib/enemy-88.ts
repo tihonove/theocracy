@@ -5,12 +5,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { stepInPlace, type Command, type GameState } from '../../src/core/index.ts';
+import { loadGame, stepInPlace, type Command, type GameState } from '../../src/core/index.ts';
 import { groupTargets } from '../../src/app/combat-orders.ts';
 import { liveOf } from '../../src/combat/index.ts';
 import { workDir } from './data.ts';
-import { END, menDiff, portEnter, portFrame, portFrameNo, portMen, srvDiff, type ORow, type PortSim } from './rng-battles.ts';
+import { END, menDiff, portFrame, portFrameNo, portMen, srvDiff, type ORow, type PortSim } from './rng-battles.ts';
 import { selapParams } from './economy-oracle.ts';
+import { gameFile } from './data.ts';
+import { playMods, playWorld } from '../playthrough/lib/play.ts';
+import { parseTextFile } from '@loaders/formats/rsa4096.ts';
 
 export const SCENES88 = (): string => join(workDir(), '88-enemy-tactics/oracle');
 
@@ -121,12 +124,28 @@ export function giveOrder(p: PortSim, prov: number, o: Order88): void {
   p.events.push(...stepInPlace(p.s, { dtUs: 0, commands }, p.mods, selapParams(), p.world));
 }
 
+/** Вход сцены: щелчком по городу или (auto) по брифингу миссии — сутки Realm, пока порт сам не откроет провинцию. Мир — с
+ *  текстами игры (отряды misiNNN.man миссий, как в /play.html). */
+export async function enter88(start: string, prov: number, auto: boolean): Promise<PortSim> {
+  const s = loadGame(new Uint8Array(readFileSync(start))), base = playMods(), events: PortSim['events'] = [];
+  const world = { ...await playWorld(s, [prov]), gameText: (f: string) => parseTextFile(gameFile(f)).data };
+  const p: PortSim = { s, world, mods: base, events, enterCount: -1 };
+  p.mods = { ...base, combat: { ...base.combat, provinceFrame: (st: GameState, pr: number, ctx: Parameters<typeof base.combat.provinceFrame>[2]) => {
+    if (p.enterCount! < 0) p.enterCount = st.rng.main.count; // ГСЧ после входа (до контрольной суммы кадра 1)
+    base.combat.provinceFrame(st, pr, ctx);
+  } } };
+  const go = (dtUs: number, commands: Command[]) => events.push(...stepInPlace(s, { dtUs, commands }, p.mods, selapParams(), world));
+  if (!auto) go(0, [{ type: 'enterProvince', province: prov }]);
+  for (let d = 0; auto && d < 5 && s.screen.kind !== 'province'; d++) { s.timer.locks = 0; go(s.save.game.realm.msPerDay * 1000, []); } // число: сутки запаса; мс → мкс
+  return p;
+}
+
 /** Сцена записи: провинция и кадр конца. */
-export interface Rec88 { dir: string; prov: number; order?: Order88; count: Map<number, number>; rows: () => Generator<ORow & { rs: number; la: number; queue: (number | string)[] }>; last: number }
+export interface Rec88 { dir: string; prov: number; auto: boolean; order?: Order88; count: Map<number, number>; rows: () => Generator<ORow & { rs: number; la: number; queue: (number | string)[] }>; last: number }
 export const hasScene = (n: string): boolean => ['start.tsg', 'rnd.json', 'trace.jsonl.gz', 'meta.json'].every(f => existsSync(join(SCENES88(), n, f)));
 export function loadScene88(n: string): Rec88 {
   const dir = join(SCENES88(), n);
-  const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as { prov: number; order?: { sel: number[]; target: [number, number]; exec: number; frame?: number } };
+  const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as { prov: number; auto?: number; order?: { sel: number[]; target: [number, number]; exec: number; frame?: number } };
   const order = meta.order ? { sel: meta.order.sel, target: meta.order.target, frame: Number(process.env.E88_ORDER ?? meta.order.frame ?? meta.order.exec - 1) } : undefined;
   const buf = gunzipSync(readFileSync(join(dir, 'trace.jsonl.gz')), { maxOutputLength: 2 ** 31 });
   const nl = buf.indexOf(10), keys = (JSON.parse(buf.toString('utf8', 0, nl)) as { keys: string[] }).keys;
@@ -143,14 +162,14 @@ export function loadScene88(n: string): Rec88 {
       a = b + 1;
     }
   }
-  return { dir, prov: meta.prov, order, count: new Map(JSON.parse(readFileSync(join(dir, 'rnd.json'), 'utf8')) as [number, number][]), rows, last: lastLine.f };
+  return { dir, prov: meta.prov, auto: !!meta.auto, order, count: new Map(JSON.parse(readFileSync(join(dir, 'rnd.json'), 'utf8')) as [number, number][]), rows, last: lastLine.f };
 }
 
 export interface Exact88 { enterPort: number; enterOracle: number; last: number; compared: number; rng: number; men: number; srv: number; why: string[]; oracle: Density; port: Density }
 /** Порт против записи: первый кадр расхождения ГСЧ / людей / сервера шага 18 и мера плотности обеих сторон (на кадрах записи). */
 export async function runScene88(n: string): Promise<Exact88> {
   const rec = loadScene88(n);
-  const p = await portEnter({ dir: rec.dir, prov: rec.prov, calls: [], trace: [], start: join(rec.dir, 'start.tsg') });
+  const p = await enter88(join(rec.dir, 'start.tsg'), rec.prov, rec.auto);
   const oRows: Frame88[] = [], pRows: Frame88[] = [], why: string[] = [];
   let rng = 0, men = 0, srv = 0, compared = 0;
   const last = rec.last - 1; // последний снимок — во время выхода
@@ -177,7 +196,7 @@ const slim = (men: Row88): Row88 => Object.fromEntries(Object.entries(men).map((
 export const DIGEST_STEP = 10; // число: кадров между строками выжимки
 /** Выжимка сцены: rows — [кадр, count ГСЧ после кадра, хеш людей (peopleHash)]; density — мера плотности эталона по кадрам записи;
  *  seen — сами эти кадры, шагами от предыдущего через пробел (порт меряется по ним же: иначе волны делятся по-разному). */
-export interface Digest88 { prov: number; startSha: string; battleAi: boolean; order?: Order88; last: number; rows: [number, number, string][]; seen: string; density: Density }
+export interface Digest88 { prov: number; auto?: boolean; startSha: string; battleAi: boolean; order?: Order88; last: number; rows: [number, number, string][]; seen: string; density: Density }
 type H88 = { x: number; y: number; hp: number; tribe: number; dir: number; mode: number; status: number; doing: number };
 /** FNV-1a по живым людям на карте: номер, клетка, HP, племя, направление, режим, статус, действие — по порядку номеров. */
 export function peopleHash(men: Iterable<[number, H88]>): string {
@@ -206,11 +225,11 @@ export function digestOf(n: string): Digest88 {
     rows.push([r.f, c, peopleHash(Object.entries(r.men).map(([i, m]): [number, H88] => [+i, m as unknown as H88]))]);
     next = r.f + DIGEST_STEP;
   }
-  return { prov: rec.prov, startSha: meta.startSha, battleAi: ai, ...(rec.order ? { order: rec.order } : {}), last: rec.last - 1, rows, seen: all.map((x, i) => x.f - (all[i - 1]?.f ?? 0)).join(' '), density: density(all) };
+  return { prov: rec.prov, ...(rec.auto ? { auto: true } : {}), startSha: meta.startSha, battleAi: ai, ...(rec.order ? { order: rec.order } : {}), last: rec.last - 1, rows, seen: all.map((x, i) => x.f - (all[i - 1]?.f ?? 0)).join(' '), density: density(all) };
 }
 /** Порт против выжимки: первый кадр расхождения ГСЧ и людей (END — нет) и мера плотности порта. */
 export async function runDigest(n: string, d: Digest88): Promise<{ rng: number; men: number; battleAi: boolean; port: Density }> {
-  const p = await portEnter({ dir: '', prov: d.prov, calls: [], trace: [], start: join(SCENES88(), n, 'start.tsg') });
+  const p = await enter88(join(SCENES88(), n, 'start.tsg'), d.prov, !!d.auto);
   const at = new Map(d.rows.map(r => [r[0], r])), rows: Frame88[] = [], battleAi = !!(p.s as { battleAi?: unknown }).battleAi;
   const seen = new Set<number>();
   d.seen.split(' ').reduce((a, x) => { seen.add(a + +x); return a + +x; }, 0);

@@ -41,6 +41,11 @@ SCENES = {
     'p5a': dict(save='save01.tsg', prov=5, build=(8, 170), frames=2600, order=(70, 215)),
     # герой-лучник 1204 (save02) во главе 4 мечников, вторжение в 40 (армия ИИ 8) — hero88.ts, Р2 (0x80b0440)
     'hero': dict(save='save02.tsg', prov=40, hero=8, frames=2200),
+    # бои миссий этапа 28 (late-missions: 8, 4, 10) — по кадрам: 8 — вход щелчком от before.tsg; 4 и 10 — автовход по брифингу (late88.ts)
+    'm8': dict(save='m8', prov=11, frames=600),
+    'bm2': dict(save='b-m2', prov=26, frames=600),   # успех М2 (этап 41, кусок Б): владелец 26 — игрок, исход на первой проверке
+    'm4': dict(save='m4', prov=28, auto=523576, frames=600),
+    'm10': dict(save='m10', prov=38, auto=521724, frames=600),
     'p2a': dict(save='save01.tsg', prov=2, build=(8, 170), frames=2600, order=(140, 250)),
 }
 
@@ -55,7 +60,12 @@ def node(script, *args):
 def start(name):
     sc, D = SCENES[name], WORK / name
     D.mkdir(parents=True, exist_ok=True)
-    if 'hero' in sc:
+    late = MAIN / ('work/41-verify-tails/b/scenes' if sc['save'].startswith('b-') else 'work/28-verify-late/scenes') / sc['save'] / 'before.tsg'
+    if 'auto' in sc:
+        log(node('late88.ts', late, D / 'start.tsg', sc['auto']).strip().splitlines()[-1])
+    elif late.exists():
+        put(late, D / 'start.tsg')
+    elif 'hero' in sc:
         log(node('hero88.ts', SAVES / sc['save'], D / 'start.tsg', sc['hero']).strip().splitlines()[-1])
     elif 'build' in sc:
         log(node('build.ts', SAVES / sc['save'], D / 'start.tsg', sc['build'][0], sc['prov'], sc['build'][1]).strip().splitlines()[-1])
@@ -245,12 +255,31 @@ def order_exec(D, meta):
     o['exec'], o['dest'] = best, dest
 
 
+def auto_enter(s, meta):
+    """Realm: пустить время (Pause) и закрывать окна Ok, пока брифинг миссии не переведёт в провинцию."""
+    lines = s.log().count('LINES =')
+    s.live('move 760 300', 'click 277 13')
+    for _ in range(8):
+        if s.live('wait_log "Shell Changed to Province Shell" 6'):
+            return True
+        n = s.log().count('LINES =')
+        x, y = (463, 537) if n > lines else (408, 387)      # окно-свиток / окно сообщения
+        meta.setdefault('windows', []).append('свиток' if n > lines else 'сообщение')
+        s.live(f'move {x} {y}', 'sleep 0.3', f'click {x} {y}')
+        if s.live('wait_log "Shell Changed to Province Shell" 3'):
+            return True
+        if n == lines:
+            s.live('move 760 300', 'click 277 13')
+        lines = n
+    return False
+
+
 def run(name):
     stop_check()
     sc, D = SCENES[name], WORK / name
     if not (D / 'start.tsg').exists():
         start(name)
-    town = sc.get('town') or json.loads(node('towns.ts', D / 'start.tsg', sc['prov']))[str(sc['prov'])]
+    town = sc.get('town') or ([0, 0] if 'auto' in sc else None) or json.loads(node('towns.ts', D / 'start.tsg', sc['prov']))[str(sc['prov'])]
     shutil.rmtree(D / 'in', ignore_errors=True)
     (D / 'in').mkdir()
     put(D / 'start.tsg', D / 'in' / 'save00.tsg')
@@ -263,8 +292,11 @@ def run(name):
         meta['globLoad'] = s.mem.glob()
         tr = Tracer(s.mem, D / 'trace.jsonl.gz', 160 if 'order' in sc else 0)
         s.mark()
-        s.live(f'move {town[0]} {town[1]}', 'sleep 0.3', f'rclick {town[0]} {town[1]}')
-        ok = s.live('wait_log "Shell Changed to Province Shell" 25')
+        if 'auto' in sc:
+            ok = auto_enter(s, meta)
+        else:
+            s.live(f'move {town[0]} {town[1]}', 'sleep 0.3', f'rclick {town[0]} {town[1]}')
+            ok = s.live('wait_log "Shell Changed to Province Shell" 25')
         if not ok:      # окно миссии перед входом (5, 26, 2): Ok
             s.live('move 464 537', 'sleep 0.3', 'click 464 537')
             meta['missionWindow'] = True

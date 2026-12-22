@@ -551,7 +551,7 @@ export function combatEnter(s: GameState, province: number, frame?: number): voi
     if (man.cur[0] > 0 && man.doing !== DOING.dying && man.doing !== DOING.ghost) {
       man.doing = DOING.stand;
       mv.endFrame = animOf(man, DOING.stand)?.n ?? mv.endFrame;
-    }
+    } else man.doing = DOING.ghost; // там же, 0x80959a7: мёртвый (и умиравший) — Man_Vaporize, без анимации и звука ✅ m4 @1 (этап 88)
   }
   const pc = provLive(p);
   pc.queue = pc.queue.filter(i => [...menOfFrame(p)].some(x => x.man.index === i && frame !== undefined && x.man.combat?.mv.seenFrame === frame));

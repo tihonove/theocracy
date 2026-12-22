@@ -17,6 +17,7 @@ import { patrolMode, patrolStamina } from '../src/combat/patrol.ts';
 import { mapCellCenter } from '../src/combat/grid.ts';
 import { field, put, type Field } from './lib/move.ts';
 import { ctxOf } from './lib/economy.ts';
+import { stepInPlace } from '../src/core/index.ts';
 
 const cOf = (f: Field) => moveCtx(f.s, f.province, gridFor(f.s, f.province, f.world.terrain)!, { ...ctxOf(f.s, f.params), terrain: f.world.terrain, dispatch: () => {} });
 const CMD_MOVE = 1, TIMER = 7; // число: userCmd 1 — идти; таймер перезапроса, ещё не вышел
@@ -155,5 +156,31 @@ describe('анимация карты в полосе рамки при вход
     const open = p.world.terrain!(26, false)!, framed = p.world.terrain!(26, true)!;
     expect([at(open, 85, 10), at(open, 11, 41)]).toEqual([11, 11]); // число: ✅ map.json записи p26a
     expect([at(framed, 85, 10), at(framed, 11, 41)]).toEqual([2, 3]); // число: типы файла карты
+  });
+});
+
+describe('мёртвый на входе — сразу призрак (Man_PlaceOnMap 0x80959a7 → Man_Vaporize) ✅ m4 @1: 12 лишних вызовов ГСЧ', () => {
+  it('HP 0 и doing 0 или 1 из сохранения — doing 10; живой стоит', () => {
+    const f = field(60, 60), men = [0, 1, 2].map(i => put(f, 'Swordsman', 60 + 2 * i, 60));
+    men[0].cur[0] = 0; men[1].cur[0] = 0; men[1].doing = DOING.walk; men[2].doing = DOING.walk;
+    combatEnter(f.s, f.province);
+    expect(men.map(m => m.doing)).toEqual([DOING.ghost, DOING.ghost, DOING.stand]);
+  });
+});
+
+describe('автовход по брифингу — посреди суток: их остаток и проход провинций — после выхода ✅ m4, m10', () => {
+  it('дата, экономика и «сутки» ждут выхода; потом — один раз', () => {
+    const f = field(60, 60), log: string[] = [], day0 = f.s.save.game.realm.day;
+    f.s.screen = { kind: 'realm' }; f.s.timer.locks = 0;
+    const mods = { ...f.mods,
+      missions: { ...f.mods.missions, day: (_s: unknown, ctx: { dispatch(c: object): void }) => { log.push('миссии'); if (log.length === 1) ctx.dispatch({ type: 'enterProvince', province: f.province }); }, afterDays: () => { log.push('после'); } },
+      economy: { ...f.mods.economy, provincesPass: () => { log.push('проход'); } } } as unknown as typeof f.mods;
+    const go = (dtUs: number, commands: object[] = []) => stepInPlace(f.s, { dtUs, commands: commands as never }, mods, f.params, f.world);
+    go(f.s.save.game.realm.msPerDay * 1000); // число: мс → мкс
+    expect([f.s.screen.kind, f.s.save.game.realm.day - day0, log]).toEqual(['province', 0, ['миссии']]);
+    const e = go(0, [{ type: 'leaveProvince' }]);
+    expect([f.s.screen.kind, f.s.save.game.realm.day - day0, log]).toEqual(['realm', 1, ['миссии', 'проход', 'после']]);
+    expect(e.filter(x => x.type === 'days')).toHaveLength(1);
+    expect(f.s.dayRest).toBeUndefined();
   });
 });
