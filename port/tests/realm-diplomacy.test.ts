@@ -61,7 +61,7 @@ describe('действия без согласия (Declare War, Break Alliance,
     expect(noConsent(dip(s), 'terminateTradeTreaty', 2, 0)).toBe(true);
     expect(g.tribes[0].relation[2]).toBe(REL.neutral);
     expect(noConsent(dip(s, ev), 'declareWar', 0, 2)).toBe(true); // ИИ 2 → игрок (получатель — игрок)
-    expect(ev).toContainEqual({ type: 'diplomacyLetter', tribe: 2, code: 6 });
+    expect(ev).toContainEqual({ type: 'diplomacyLetter', tribe: 2, code: 6, before: REL.neutral });
     expect(noConsent(dip(s), 'declareWar', 0, 2)).toBe(false); // уже война
     rel(s, 0, 4, REL.unknown);
     expect(noConsent(dip(s), 'declareWar', 4, 0)).toBe(false); // незнакомы (Fatal в оригинале)

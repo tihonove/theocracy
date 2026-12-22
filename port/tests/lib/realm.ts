@@ -1,12 +1,13 @@
 // Общее для тестов Realm (этап 10): новая партия, параметры, мир (tribe%d.dsc), контекст модуля, прогон суток.
 import { parseDsc } from '@loaders/formats/dsc.ts';
 import {
-  resolveModules, stepInPlace, type Command, type GameEvent, type GameState, type Man, type Params, type SimContext,
+  resolveModules, type Command, type GameEvent, type GameState, type Man, type Params, type SimContext,
   type TribeDescr, type World, rngInit,
 } from '../../src/core/index.ts';
 import { REGISTRY } from '../../src/registry.ts';
 import { gameFile } from './data.ts';
 import { selap, start } from './economy.ts';
+import { stepPastLetters } from './letters.ts';
 
 export { selap, start };
 
@@ -42,7 +43,7 @@ export function runDays(s: GameState, days: number, commands: Command[] = [], sp
   const mods = realmMods(spec), ev: GameEvent[] = [];
   s.timer.locks = 0;
   for (let d = 0; d < days; d++) {
-    ev.push(...stepInPlace(s, { dtUs: s.save.game.realm.msPerDay * 1000, commands: d === 0 ? commands : [] }, mods, params, world()));
+    ev.push(...stepPastLetters(s, { dtUs: s.save.game.realm.msPerDay * 1000, commands: d === 0 ? commands : [] }, mods, params, world()));
   }
   return ev;
 }

@@ -4,12 +4,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  loadGame, readSave, rngNext, stepInPlace, type Command, type GameEvent, type GameState, type Man, type ManList, type RealmUnit, type SaveData,
+  loadGame, readSave, rngNext, type Command, type GameEvent, type GameState, type Man, type ManList, type RealmUnit, type SaveData,
 } from '../../src/core/index.ts';
 import { repoRoot } from '../../src/platform/node/gamedir.ts';
 import { emulatedBattle, emulatedEscape, RATION_SLOT, realmCtx, storeGet, sweep, unitStore } from '../../src/realm/index.ts';
 import { workDir } from './data.ts';
 import { ctxOf, man, realmMods, selap, world } from './realm.ts';
+import { stepPastLetters } from './letters.ts';
 
 export const RECREATE = 'stages/10-realm/src/run-tasks.sh <задачи> (живой эталон; stages/10-realm/out/scenarios.md, «Пересоздать»)';
 /** Каталог записей сценария: id от work/10-realm/scenarios или абсолютный путь (живая пересъёмка check:full). */
@@ -69,7 +70,7 @@ export function runOracleDays(s: GameState, toDay: number, cmds: Command[], spec
   s.timer.locks = 0;
   let first = true;
   while (s.save.game.realm.day < toDay) {
-    const ev = stepInPlace(s, { dtUs: s.save.game.realm.msPerDay * 1000, commands: first ? cmds : [] }, mods, selap(), world()); // число: мс → мкс
+    const ev = stepPastLetters(s, { dtUs: s.save.game.realm.msPerDay * 1000, commands: first ? cmds : [] }, mods, selap(), world()); // число: мс → мкс
     first = false;
     all.push(...ev);
     onDay?.(s.save.game.realm.day, ev);

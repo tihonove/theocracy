@@ -5,7 +5,7 @@ import { loadNormalize, readSave, writeSave, type SaveData } from './save/index.
 import { applyGameSettings, readGameSettings, type GameSettings } from './save/gamesettings.ts';
 import { newGameRng, type GameRng, type RngState } from './random.ts';
 import { newTimer, type GameTimer } from './time.ts';
-import type { Outcome } from './command.ts';
+import type { Command, Outcome } from './command.ts';
 
 export interface GameState {
   save: SaveData;
@@ -25,9 +25,14 @@ export interface GameState {
   /** cProvince +edgeMargin открытой провинции: край мира с рамкой (вход без боя) или без (в провинции при входе враги —
    *  FUN_081d7e40 → vslot43, cProvince::vslot1 0x81c81d0) 📖; нет — с рамкой. Ставит вход (step.ts). Этап 17. */
   edgeFramed?: boolean;
-  /** Вход в провинцию посреди суток (автовход по брифингу): недоделанные сутки кадра Realm — доделает выход (step.ts, этап 88). */
-  dayRest?: { n: number; passed: number };
+  /** Прерванные сутки кадра Realm (step.ts): вход в провинцию посреди суток (автовход по брифингу, этап 88) — остаток доделает
+   *  выход; письмо державы (этап 90, FUN_08162390) — остаток доделает следующий такт. В .tsg нет. */
+  dayRest?: DayRest;
 }
+
+/** Остаток суток кадра Realm: n — суток осталось (с прерванными), passed — прошло; letter — сутки прерваны письмом: ИИ какой
+ *  державы ходил и какие его команды ещё не исполнены (дальше — следующие державы и модуль Realm). */
+export interface DayRest { n: number; passed: number; letter?: { tribe: number; commands: Command[] } }
 
 export type Screen =
   | { kind: 'realm' }

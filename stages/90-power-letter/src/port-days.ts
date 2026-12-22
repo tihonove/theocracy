@@ -13,8 +13,13 @@ s.timer.locks = 0;
 const to = s.save.game.realm.day + Number(days);
 while (s.save.game.realm.day < to && s.flow === 'playing') {
   const day = s.save.game.realm.day;
-  for (const e of stepInPlace(s, { dtUs: s.save.game.realm.msPerDay * 1000, commands: [] }, mods, selap(), world())) // число: мс → мкс
-    if (['diplomacyLetter', 'outcome', 'unhandled'].includes(e.type)) console.log(day, JSON.stringify(e));
+  // письмо прерывает сутки и запирает время (часть 2): остаток — нулевыми тактами, затем замки снять, как кнопка Pause
+  for (let dtUs = s.save.game.realm.msPerDay * 1000; ; dtUs = 0) { // число: мс → мкс
+    for (const e of stepInPlace(s, { dtUs, commands: [] }, mods, selap(), world()))
+      if (['diplomacyLetter', 'outcome', 'unhandled', 'days', 'paused'].includes(e.type)) console.log(day, s.save.game.realm.day, 'замков', s.timer.locks, JSON.stringify(e));
+    if (!s.dayRest?.letter) break;
+  }
+  if (s.save.game.realm.day < to) s.timer.locks = 0;
 }
 console.log('день', s.save.game.realm.day, 'замков времени', s.timer.locks);
 if (after) {
