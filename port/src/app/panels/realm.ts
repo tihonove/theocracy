@@ -510,7 +510,8 @@ function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPan
 }
 
 /** Клавиши открытого окна (Process окон): Settings — o / Escape / Return = OK; Storage — p / Escape / Return = Ok;
- *  Diplomacy — d = Close (Process 0x815d750); Info — кнопка OK с клавишами (province/info.ts). */
+ *  Diplomacy — d = Close (Process 0x815d750); Info — кнопка OK с клавишами (province/info.ts); Transportation Panel и Caravan
+ *  Command Panel — Escape у кнопок Exit и Cancel (этап 89: view/panels/realm/trade.ts, unitcmd.ts — путь щелчка: те же команды). */
 function panelKey(s: RealmPanelsState, code: number, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
   const top = realmPanelStack(s).at(-1)?.panel.id;
   if (top === 'settings' && (code === SETTINGS_HOTKEY || code === KEY_ESCAPE || code === KEY_RETURN)) return closeSettings(s, actions);
