@@ -6,9 +6,20 @@
 npx vite --port 5410
 ```
 
+## Замечание 57: что посмотреть
+
+Две сцены рядом — ответ на вопрос «почему враг приходит по несколько человек». Обе равны записи оригинала кадр в кадр.
+
+1. **С боевым ИИ — кучей.** p30: на войско игрока идёт плотная толпа, 117 человек первой волной. Адрес — ниже, в списке.
+2. **Без боевого ИИ — по частям.** Провинции 5 и 26 при первом входе: боевой ИИ запрещён миссией, и в оригинале тоже. Войску дан тот же приказ, что при съёмке, он уже в адресе.
+   - **p5a.** Лучше видно: враги выходят на мост по нескольку человек, всего дошло 18 из 155. Первый контакт — такт 110:
+     `http://localhost:5410/?view=combat&state=e88/p5a&modules=economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original&cmd=enterProvince:province=5&cmd=71@manMove:tribe=0,province=5,men=2680.,x=66,y=208&cmd=71@manMove:tribe=0,province=5,men=2638.,x=67,y=210&cmd=71@manMove:tribe=0,province=5,men=1625.,x=73,y=213&cmd=71@manMove:tribe=0,province=5,men=1795.,x=73,y=221&cmd=71@manMove:tribe=0,province=5,men=1620.,x=73,y=207&t=285&x=1152&y=1750`
+   - **p26a.** Лес, людей видно по флажкам; волны 6, 5, 5 и 1, дошло 17 из 229. Первый контакт — такт 211:
+     `http://localhost:5410/?view=combat&state=e88/p26a&modules=economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original&cmd=enterProvince:province=26&cmd=85@manMove:tribe=0,province=26,men=331.,x=88,y=175&cmd=85@manMove:tribe=0,province=26,men=760.,x=93,y=178&cmd=85@manMove:tribe=0,province=26,men=2837.,x=87,y=173&cmd=85@manMove:tribe=0,province=26,men=2847.,x=93,y=186&cmd=85@manMove:tribe=0,province=26,men=1816.,x=93,y=172&t=788&x=2384&y=1580`
+
 ## Посмотреть бой в лаборатории
 
-Каждый адрес открывает бой сразу на пике: войско игрока вошло и стоит без приказов, враг пришёл сам. Загрузка — 10–40 секунд.
+Каждый адрес открывает бой сразу на пике. В этом списке войско игрока вошло и стоит без приказов, враг пришёл сам. Загрузка — 10–40 секунд.
 
 - **p30.** Широкое место: на войско игрока идёт плотная толпа, рядом 115 врагов. Самая наглядная сцена:
   `http://localhost:5410/?view=combat&state=e88/p30&modules=economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original&cmd=enterProvince:province=30&t=1000&x=5440&y=1630`
@@ -27,7 +38,7 @@ npx vite --port 5410
 - `x`, `y` — камера. Лаборатория убирает их из адресной строки: чтобы открыть снова, берите адрес отсюда.
 - Без `modules=…` лаборатория ставит заглушки, и враг не пойдёт.
 - Адреса считает `src/address88.ts`.
-- Есть ещё `e88/p26a` (провинция 26) и `e88/p5a` (5): боевой ИИ там запрещён миссией, и враг выходит, только если двинуть войско.
+- В `e88/p26a` и `e88/p5a` без приказа войску враг не выходит — поэтому он вписан в адрес.
 
 ## Сыграть самому
 
