@@ -186,7 +186,8 @@ export function regionsOf(s: ShellState, lay: ShellLayouts, hit?: ShellHit): Reg
   }
   if (s.screen === 'load' || s.screen === 'save') {
     const sl = lay.saveLoad;
-    if (s.saveName !== null) return [{ id: 'name-ok', rect: sl.nameOk, hotkey: KEY_ENTER }, { id: 'name-cancel', rect: sl.nameCancel, hotkey: KEY_ESCAPE }];
+    // окно имени FUN_0819d6e0: у Ok и Cancel клавиш нет (+0xbc = 0); Return — строка ввода (сообщение 0xff); Escape — ничего ✅ этап 89
+    if (s.saveName !== null) return [{ id: 'name-ok', rect: sl.nameOk, hotkey: KEY_ENTER }, { id: 'name-cancel', rect: sl.nameCancel }];
     return [...sl.slots.map((r, i) => ({ id: `slot${i}`, rect: r })), { id: 'cancel', rect: sl.cancel, hotkey: KEY_ESCAPE }];
   }
   if (s.screen === 'game' && s.prov && s.team) { // окно построений — свой экран: только его кнопки (этап 32)

@@ -43,6 +43,8 @@ export const INFO_BG = 'data/provinfo/alap.raw';
 export const INFO_FONT = 'data/fonts/small_black.mft';
 export const INFO_ITEM_BG = 'data/provinfo/hatter.raw';
 export const INFO_HOTKEY = 0x14; // число: eKeyCode i (FUN_081e2330 case 0x14 → FUN_0807b7e0)
+/** Клавиши закрытия Province Info: цикл FUN_0807b7e0 — Return, Escape, i. */
+export const INFO_CLOSE_KEYS: readonly number[] = [0x48, 1, INFO_HOTKEY]; // число: eKeyCode Return, Escape
 const HEADER = { x: 0x62, y: 8 }; // число: cVOHeader (0x62, 8, 200, 0x2d) в FUN_0807b7e0
 const BLD_LIST = { x: 0x29 + 0x13, y: 100 + 4 }; // число: FUN_0808c640(…, 0x29, 100) и его область (+0x13, +4)
 const MEN_LIST = { x: 0x1a1 + 0x13, y: 100 + 4 }; // число: FUN_0808c640(…, 0x1a1, 100) — список людей
@@ -110,8 +112,8 @@ export function infoWheel(c: PanelCtx, sc: InfoListScroll, list: number, px: num
 }
 
 export const INFO_BUTTONS = [
-  { id: 'info-ok', x: 0x2a1, y: 2, img: 'data/provinfo/g1.raw', pressedImg: 'data/provinfo/g1b.raw', key: 'provinfo_exit', ui: 'info-close', hotkeys: [0x48, 1, 0x14] }, // число: FUN_0807b7e0 (0x2a1, 2); выход — Enter, Escape, i (notes/realm-info.md 📖)
-  { id: 'info-limit', x: 0x1de, y: 2, img: 'data/provinfo/prizebutton.raw', pressedImg: 'data/provinfo/prizebuttondn.raw', key: 'provinfo_limit', ui: 'info-limit', hotkeys: [] as number[] }, // число: (0x1de, 2)
+  { id: 'info-ok', x: 0x2a1, y: 2, img: 'data/provinfo/g1.raw', pressedImg: 'data/provinfo/g1b.raw', key: 'provinfo_exit', ui: 'info-close', hotkeys: INFO_CLOSE_KEYS }, // число: FUN_0807b7e0 (0x2a1, 2); выход — Enter, Escape, i (notes/realm-info.md 📖)
+  { id: 'info-limit', x: 0x1de, y: 2, img: 'data/provinfo/prizebutton.raw', pressedImg: 'data/provinfo/prizebuttondn.raw', key: 'provinfo_limit', ui: 'info-limit', hotkeys: [] as readonly number[] }, // число: (0x1de, 2)
 ] as const;
 
 /** Постройки списка: место → [тип, число] (готовые, со значком). */

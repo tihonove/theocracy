@@ -21,7 +21,7 @@ import {
 import { jobLockAt, jobLockIdle, type JobLockUi } from './job-lock.ts';
 import type { MenSlider } from './men-slider.ts';
 import { MOUSE_PATROL } from './patrol.ts';
-import { BLDSEL_TYPES, CHARINFO_UI, bldselLayout, storageClick, storageCommand, storagePanel, storageUiOf, STORAGE_HOTKEY, type StorageUi } from '../../view/panels/index.ts';
+import { BLDSEL_TYPES, CHARINFO_UI, bldselLayout, storageClick, storageCommand, storagePanel, storageUiOf, INFO_CLOSE_KEYS, STORAGE_HOTKEY, type StorageUi } from '../../view/panels/index.ts';
 import type { ConfirmKind } from '../../view/panels/windows/index.ts';
 
 // Province Info при открытии догоняет провинцию (FUN_0807b7e0: Province_Emulate, EatHealBirth, UpdateBirthRate,
@@ -234,6 +234,7 @@ export const placingName = (p: PanelsState): string | null => (p.placing === nul
  *  8, 8, 8) ✅ кадры v1-new/limit, limit-up (без фокуса — 2075 пикс. кнопки). */
 export const LIMIT_FOCUS = 'info-limit';
 const STORAGE_CLOSE = [STORAGE_HOTKEY, 1, 0x48]; // число: eKeyCode p, Escape (1), Return (0x48) — cPricesPanel::Process 0x82d86a0
+const INFO_OK = 'info-ok'; // кнопка OK Province Info (view/panels/province/info.ts)
 const LEFT = 0, RIGHT = 2; // число: левая и правая кнопки мыши (MouseEvent.button)
 
 /** Ползунок работы окна наместника (Province Info; view/panels/province/info-windows.ts — адреса оригинала): нажатие на
@@ -243,8 +244,14 @@ const LEFT = 0, RIGHT = 2; // число: левая и правая кнопк�
 export function jobSliderInput(p: PanelsState, c: PanelCtx, e: InputEvent): { state: PanelsState; commands: Command[] } {
   const send = (job: number, pct: number): Command => ({ type: 'jobSlider', tribe: c.tribe, province: c.province, job, value: jobSliderWeight(pct) });
   if (!p.info) return { state: p.jobDrag ? { ...p, jobDrag: null } : p, commands: [] };
-  if (p.storage) { // Storage Limit поверх: Process 0x82d86a0 — p / Escape / Return = Ok; остальное окну работ не идёт
-    if (e.kind === 'key' && STORAGE_CLOSE.includes(e.code)) return { state: { ...p, storage: null }, commands: [storageCommand(p.storage, c.tribe)] };
+  // Storage Limit поверх: Process 0x82d86a0 — p / Escape / Return = Ok; остальное окну работ не идёт. Клавишу получает и цикл
+  // Province Info (FUN_0807b7e0; родитель — раньше модального ребёнка, ProcessTree 0x8cb80): Escape и Return закрывают оба окна
+  // с записью лимитов, i — оба без записи, p — только Storage ✅ этап 89 (work/89-escape-exit/frames/pinfo)
+  if (p.storage) {
+    if (e.kind !== 'key') return { state: p, commands: [] };
+    const st = { ...p, storage: null }, limits = STORAGE_CLOSE.includes(e.code) ? [storageCommand(p.storage, c.tribe)] : [];
+    if (INFO_CLOSE_KEYS.includes(e.code)) { const r = panelFired(st, c, {} as SidePanels, INFO_OK); return { state: r.state, commands: [...limits, ...r.commands] }; }
+    if (limits.length) return { state: st, commands: limits };
     return { state: p, commands: [] };
   }
   if (e.kind === 'down' && e.button === RIGHT) { // замок работы (этап 16, В1): sInput 4/2 — job-lock.ts

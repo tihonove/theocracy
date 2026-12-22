@@ -152,4 +152,8 @@
 - 2026-12-22 (этап 89, замечание 58): в таблице «чем закрывается окно» (`out/hotkeys.md` §5) не было двух окон Realm:
   Transportation Panel (cTradeVOCore) — Escape, кнопка Exit (FUN_08196c70, `+0x308 + 0xbc = 1`); Caravan Command Panel (cUnitCMDReq) —
   Escape, кнопка Cancel (FUN_081ab710, `+0x438 + 0xbc = 1`); Return и прочих клавиш у них нет. В порте не работало, исправлено
-  этапом 89 (`port/tests/escape-89.test.ts`). Остальные окна уточняет часть 2 этапа 89.
+  этапом 89 (`port/tests/escape-89.test.ts`).
+- 2026-12-22 (этап 89, часть 2; ✅ эталон): клавиша нижнего окна работает и под модальным верхним (ProcessTree 0x8cb80 — родитель
+  первым). Storage Limit поверх Province Info: Escape / Return закрывают оба (лимиты записаны), i — оба без записи, p — только
+  Storage. Diplomacy: d закрывает и с открытым диалогом; ответ cDipTextBox — только Return (или d). Окно имени сохранения: Escape —
+  ничего. Полная таблица — `stages/89-escape-exit/out/research.md`, «Таблица критерия 1».
