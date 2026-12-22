@@ -21,7 +21,7 @@ const files = diskFiles();
 const FRAME = 83_334; // число: кадр провинции, мкс (PROVINCE_FRAME_US + 1)
 const BUTTON1 = 'data/sounds/events/button1.wav', GOVERNOR = 'data/sounds/events/governor.wav';
 const UI = 0; // число: сервер интерфейса DAT_084c9304 (журнал эталона srv=0)
-const KEY_ESCAPE = 1, KEY_RETURN = 0x48; // число: eKeyCode Escape / Return (KeyTableConvert)
+const KEY_ESCAPE = 1, KEY_RETURN = 0x48, KEY_P = 0x1b; // число: eKeyCode Escape / Return (KeyTableConvert)
 
 const ev = (app: AppSession, e: Parameters<AppSession['input']>[0]) => { app.input(e); app.tick(0); };
 const frames = (app: AppSession, n: number) => { for (let k = 0; k < n; k++) app.tick(FRAME); };
@@ -88,7 +88,7 @@ describe('этап 86 Б: щелчки в игре — число звуков �
     await press(app, 420, 355); // число: своя провинция на карте (сценарий эталона)
     expect(app.shell.realmPanels?.info ?? null).not.toBeNull();
     expect(ui(await pressId(app, 'info-limit')), 'Limit Province Info').toBe(0); // до правки — 1
-    ev(app, { kind: 'key', code: KEY_ESCAPE, qualifier: 0 }); frames(app, 6);
+    ev(app, { kind: 'key', code: KEY_P, qualifier: 0 }); frames(app, 6); // этап 89: p — только Storage Limit (Escape закрыл бы и Province Info)
     expect(ui(await pressId(app, 'info-ok')), 'Exit Province Info').toBe(0); // до правки — 1
     expect(ui(await pressId(app, 'storage')), 'Storage полосы Realm — со звуком').toBe(1);
   }, 600_000);

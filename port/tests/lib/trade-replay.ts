@@ -17,7 +17,7 @@ import { mutedSettings } from '../../src/view/panels/index.ts';
 
 export const RECREATE_TRADE_FRAMES = 'python3 -I stages/16-panels-rest/src/trade_frames.py shoot  (из корня репозитория; живой эталон под блокировкой)';
 const SETTLE = 12; // число: кадров оболочки на «sleep» (как tests/lib/realm-replay.ts)
-const KEY_NAMES: Readonly<Record<string, string>> = { Escape: 'Escape', Return: 'Enter' };
+const KEY_NAMES: Readonly<Record<string, string>> = { Escape: 'Escape', Return: 'Enter', BackSpace: 'Backspace' };
 /** Модули партии — как /play.html (PLAY_MODULES): Realm (исполнители караванов), экономика (догон провинции в Province Info). */
 export const TRADE_MODULES = PLAY_MODULES;
 
