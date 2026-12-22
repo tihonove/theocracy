@@ -24,7 +24,7 @@ import type { InputEvent, Region } from '../../input/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
 import { blit, mapOrigin, UNIT_SPRITE } from '../../view/index.ts';
 import {
-  answerKey, dialogCommand, dialogPanel, diplomacyPressed, relationTo, DIP_HOTKEY, diplomacyClick, diplomacyFiles, diplomacyPanel, diplomacyUiOf, INFO_HOTKEY, INFO_PANEL, infoFiles,
+  answerKey, dialogCommand, dialogPanel, diplomacyPressed, relationTo, DIP_HOTKEY, diplomacyClick, diplomacyFiles, diplomacyPanel, diplomacyUiOf, INFO_CLOSE_KEYS, INFO_HOTKEY, INFO_PANEL, infoFiles,
   KEY_ESCAPE, KEY_RETURN, paintPanel, panelAction, panelFiles, panelRegions, panelUiIdle, SETTINGS_HOTKEY, settingsClick, settingsCommit,
   settingsDragValue, settingsKnobAt, settingsPanel, settingsPressed, settingsSlide, settingsUiOf, STORAGE_HOTKEY, storageClick, storageCommand,
   storageFiles, storagePanel, storageUiOf, STUB_VALUES, treasury, jewelTick,
@@ -510,13 +510,20 @@ function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPan
 }
 
 /** Клавиши открытого окна (Process окон): Settings — o / Escape / Return = OK; Storage — p / Escape / Return = Ok;
- *  Diplomacy — d = Close (Process 0x815d750); Info — кнопка OK с клавишами (province/info.ts); Transportation Panel и Caravan
+ *  Diplomacy — d = Close (Process 0x815d750), и с диалогом поверх; Info — кнопка OK с клавишами (province/info.ts); Transportation Panel и Caravan
  *  Command Panel — Escape у кнопок Exit и Cancel (этап 89: view/panels/realm/trade.ts, unitcmd.ts — путь щелчка: те же команды). */
 function panelKey(s: RealmPanelsState, code: number, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
-  const top = realmPanelStack(s).at(-1)?.panel.id;
+  const wins = realmPanelStack(s), top = wins.at(-1)?.panel.id;
+  // этап 89 ✅ (work/89-escape-exit/frames/{info,dip}): родитель получает клавишу раньше модального ребёнка (ProcessTree 0x8cb80).
+  // Province Info под Storage Limit (кнопка Limit) — свой экран, его цикл FUN_0807b7e0 закрывает окно по Return / i / Escape
+  // вместе со Storage: Escape и Return — с записью лимитов, i — без неё и без timeUnlock (~cPricesPanel не вызывается 📖)
+  if (top === 'storage' && wins.at(-2)?.panel === INFO_PANEL && INFO_CLOSE_KEYS.includes(code)) {
+    const t = code === INFO_HOTKEY ? { ...s, [storageKey(s)]: null } : closeStorage(s, c, actions, true);
+    return closeInfo(t, c, actions);
+  }
+  if (s.diplomacy && code === DIP_HOTKEY) return { ...s, diplomacy: null }; // cVODiplomacy::Process 0x815d750 — и под диалогом
   if (top === 'settings' && (code === SETTINGS_HOTKEY || code === KEY_ESCAPE || code === KEY_RETURN)) return closeSettings(s, actions);
   if (top === 'storage' && (code === STORAGE_HOTKEY || code === KEY_ESCAPE || code === KEY_RETURN)) return closeStorage(s, c, actions, true);
-  if (top === 'diplomacy' && code === DIP_HOTKEY) return { ...s, diplomacy: null };
   if (top === 'unitreq' && code === KEY_ESCAPE) { actions.push(UNLOCK); return { ...s, unitReq: null }; } // cUnitReq::Process: событие 8, код 1
   if (top === 'msghist' && MSGHIST_KEYS.includes(code)) { actions.push(UNLOCK); return { ...s, msgHist: false }; } // этап 68: l, Escape, Return
   return s;
