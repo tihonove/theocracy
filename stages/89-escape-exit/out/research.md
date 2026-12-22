@@ -62,7 +62,7 @@ save02. Нажатие до игры доходит, окно съедает е�
 
 ## Таблица критерия 1 — все окна
 
-Столбец «Порт» — поведение после этапа, одинаковое в классике и в веб-режиме: каждая строка проверена в обоих режимах. Тест, если не сказано
+Столбец «Порт» — поведение после этапа, одинаковое в классике и в веб-режиме: строки проверены в обоих режимах, кроме двух: «Ролики» — тест этапа 61, «Боковые панели» (клавиш закрытия нет) — только по коду порта. Тест, если не сказано
 иное, — `port/tests/escape-89-all.test.ts`: у каждого окна 10 клавиш (Escape, Return, пробел, BackSpace, p, i, o, d, l, t);
 клавиша не из строки окон не меняет. «Было» — работало ли раньше: «да» — клавиши не менялись, «нет» — не работало никогда.
 Пометка у клавиши — чем подтверждён оригинал.
@@ -79,9 +79,9 @@ save02. Нажатие до игры доходит, окно съедает е�
 | Storage Limit | Escape, Return, p — 0x82d86a0 📖 | так же | да |
 | **Storage Limit поверх Province Info** | Escape, Return — оба окна, лимиты записаны; i — оба, без записи; p — только Storage ✅ | так же | **нет** |
 | Game Settings | Escape ✅, Return, o 📖 — cOptionsPanel::Process 0x816a930 | так же | да |
-| Diplomacy | Escape ✅ — Close (`+0xcb4`); d 📖 — Process 0x815d750 | так же | да |
-| **Diplomacy: Yes / No (SureBox)** | Escape — No, Return — Yes; d — всё окно ✅ | так же | **d — нет** |
-| **Diplomacy: сумма (JewelBox)** | Escape — Cancel ✅; Return — OK 📖; d — всё окно ✅ | так же | **d — нет** |
+| Diplomacy | Escape ✅ — Close (`+0xcb4`); d 📖 — Process 0x815d750 | так же | Escape — с этапа 69 (до него только d); d — да |
+| **Diplomacy: Yes / No (SureBox)** | Escape — No, Return — Yes; d — всё окно ✅ | так же | **d — нет**; Escape / Return — с этапа 69 |
+| **Diplomacy: сумма (JewelBox)** | Escape — Cancel ✅; Return — OK 📖; d — всё окно ✅ | так же | **d — нет**; Escape / Return — с этапа 69 |
 | **Diplomacy: ответ (cDipTextBox)** | Return — OK ✅; Escape — ничего ✅; d — всё окно 📖 | так же | **d — нет** |
 | Message History (письма) | Escape, Return, l — cMessageHistory::Process 0x82d3650 📖 | так же | да |
 | Выход cVOExit | Escape — No ✅; Return — Yes 📖 — 0x823acd0 | так же | да |
