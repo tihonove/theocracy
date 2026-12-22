@@ -43,7 +43,6 @@ SCENES = {
     'hero': dict(save='save02.tsg', prov=40, hero=8, frames=2200),
     # бои миссий этапа 28 (late-missions: 8, 4, 10) — по кадрам: 8 — вход щелчком от before.tsg; 4 и 10 — автовход по брифингу (late88.ts)
     'm8': dict(save='m8', prov=11, frames=600),
-    'bm2': dict(save='b-m2', prov=26, frames=600),   # успех М2 (этап 41, кусок Б): владелец 26 — игрок, исход на первой проверке
     'm4': dict(save='m4', prov=28, auto=523576, frames=600),
     'm10': dict(save='m10', prov=38, auto=521724, frames=600),
     'p2a': dict(save='save01.tsg', prov=2, build=(8, 170), frames=2600, order=(140, 250)),
@@ -60,7 +59,7 @@ def node(script, *args):
 def start(name):
     sc, D = SCENES[name], WORK / name
     D.mkdir(parents=True, exist_ok=True)
-    late = MAIN / ('work/41-verify-tails/b/scenes' if sc['save'].startswith('b-') else 'work/28-verify-late/scenes') / sc['save'] / 'before.tsg'
+    late = MAIN / 'work/28-verify-late/scenes' / sc['save'] / 'before.tsg'
     if 'auto' in sc:
         log(node('late88.ts', late, D / 'start.tsg', sc['auto']).strip().splitlines()[-1])
     elif late.exists():

@@ -27,12 +27,13 @@ describe('мера плотности прихода (tests/lib/enemy-88.ts)', (
 });
 
 describe('выжимка эталона', () => {
-  it('не меньше 3 сцен; есть с боевым ИИ и без (запрет миссии); у каждой был контакт', () => {
+  it('не меньше 3 сцен; есть с боевым ИИ и без (запрет миссии); у каждой, кроме m8, был контакт', () => {
     const v = Object.values(D);
     expect(v.length).toBeGreaterThanOrEqual(3);
     expect(v.some(d => d.battleAi)).toBe(true);
     expect(v.some(d => !d.battleAi)).toBe(true);
-    for (const d of v) expect(d.density.contact).toBeGreaterThan(0);
+    // m8 (миссия 8): за 600 кадров записи враг к людям игрока не подошёл — сцена сверяет ход кадров, не плотность прихода
+    for (const [n, d] of Object.entries(D)) if (n !== 'm8') expect(d.density.contact, n).toBeGreaterThan(0);
   });
 });
 

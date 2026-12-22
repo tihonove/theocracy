@@ -91,7 +91,7 @@
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 152 | 44 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 104 | 10 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 129 | 53 | 42 |
-| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 157 | 44 | 43 |
+| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 150 | 44 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 52 | 9 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1643 | 649 | 676 |
+| **всего** | 46 документов | 1636 | 649 | 676 |
 
 <a id="этап-5-core"></a>
 
@@ -1191,8 +1191,6 @@
 - `port/src/combat/drop.ts` — `// для Man_CloneAsCaste). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/enter.ts` — `const RING_LIMIT = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓`
 - `port/src/combat/fight.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
-- `port/src/combat/fight.ts` — `const CASTE_DRAGONKILLER = 40; // число: каста Wonderbow — свой осмотр охраны FUN_08065d00 (тип 8) ❓`
-- `port/src/combat/fight.ts` — `// каста 40 (Wonderbow) — FUN_08065d00 (тип 8) ❓ не разобран; здесь — как у всех`
 - `port/src/combat/fight.ts` — `*  работы (prov vslot 0xfc = cProvince::vslot61); запрос пути снят. Потери для порта — счётчик losses ❓ (у оригинала окно`
 - `port/src/combat/fight.ts` — `/** Man_Vaporize 0x80989c0: doing 10, убрать из сетки; осмотр снят ❓ (у оригинала запрос живёт до удаления объекта) 📖. */`
 - `port/src/combat/fighter.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение. Источники — stages/4-balance/out/balance/combat.md, heroes-items.md.`
@@ -1202,10 +1200,7 @@
 - `port/src/combat/fighter.ts` — `/** +0xe8 «в лесу» ❓ имя (FUN_080adb60: ставит и hideTime = 1). */`
 - `port/src/combat/fighter.ts` — `/** Man_SetFear 0x8098d30: таймер +0xcc := n, если он 0 (Bone Horn) 📖; что он запрещает — ❓ (в поведение не превращаем). */`
 - `port/src/combat/formation-fight.ts` — `// Бой строем — cFormationLeader::vslot17 0x80aef30 «FormationAttack», mechanics.md §5.5. Упрощённо (❓, список — в`
-- `port/src/combat/formation-fight.ts` — `// (порядок обхода ❓, цены в квоте осмотра нет), заклинания жрецов (FUN_080afdd0) и свой удар командира (Man_AttackInFormation`
-- `port/src/combat/formation-fight.ts` — `// (attackState := 1 из FUN_080b0440) — не делается ❓ (строевые командиры в записях — не стрелки)`
-- `port/src/combat/formation-fight.ts` — `// FUN_080afdd0 (заклинания жрецов строя) — не делается ❓`
-- `port/src/combat/formation-fight.ts` — `if (issue) liveOf(m).mv.userCmd = { cmd: CMD_ATTACK, man: t.index, flag: true }; // у жреца (sphere ≠ 5) — FUN_080a90d0 ❓ как атака`
+- `port/src/combat/formation-fight.ts` — `// (порядок обхода ❓, цены в квоте осмотра нет); распределение целей — по коду (FUN_080b0880 ближний, FUN_080b0440 дальний,`
 - `port/src/combat/formulas.ts` — `// 0x80a0c60 по objdump (таблицы переходов 0x8317100, 0x8317168 из .rodata). Пометки: 📖 код, ❓ предположение.`
 - `port/src/combat/formulas.ts` — `*  ST < 0 или maxSt < 0 — 10000 📖. maxSt = 0 в коде — деление на 0 (не встречается ❓, здесь — как ST = 0). */`
 - `port/src/combat/formulas.ts` — `*  cMan::Process не убывают ❓ — здесь не трогаются. */`
@@ -1217,7 +1212,6 @@
 - `port/src/combat/frame.ts` — `/** Конец логики кадра (0x80a6ac0) 📖: Man_UpdateVision; не в здании — у соседей другой стороны засвет 20 (cTribe::IsSameSide ❓`
 - `port/src/combat/frame.ts` — `if (m.caste === C_CHPRIEST) chPriestLook(c, m); // vslot52 иезуита (база cMan::vslot52 0x80ac5b0 в бою не разобрана ❓)`
 - `port/src/combat/frame.ts` — `*  стоп (Man_CmdStop — приказ 0xd) 📖 / ❓ (порядок «вокруг»). */`
-- `port/src/combat/frame.ts` — `if (frame === 1) for (const { man } of menOfFrame(c.p)) if (man.patrol[0] && onMap(man)) patrolPlace(c, man); // Man_PlaceOnMap, ветка патруля (K34) ❓ момент: у оригинала — в vslot1 до первого кадра`
 - `port/src/combat/frame.ts` — `const vm = frame + (provLive(c.p).vmBase ?? 0); // VM_GetFrameCounter ❓ — общий счётчик игры; порт: кадры с входа + сдвиг`
 - `port/src/combat/grid.ts` — `// порт строит их заново (кэш на кадр, занятость — по запросу). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/grid.ts` — `*  флаг 0x40 ставится по той же маске, поэтому совпадает, если в прямоугольник не заходит след соседней постройки ❓. */`
@@ -1231,7 +1225,7 @@
 - `port/src/combat/live.ts` — `/** Потери по ходу боя (смерти в кадре боя, счётчик порта ❓ — у оригинала его нет): игрок, враги. */`
 - `port/src/combat/live.ts` — `/** Сдвиг общего счётчика кадров игры (VM_GetFrameCounter: яд раз в 10 кадров, attackers раз в 100) от кадров провинции ❓ —`
 - `port/src/combat/look.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
-- `port/src/combat/look.ts` — `l.ready = true; // ❓ типы 2–5, 7–9 (кроме колбэка иезуита) (осмотр строя — в порте перебором прямоугольника, formation-fight.ts; ИИ — этап 11)`
+- `port/src/combat/look.ts` — `l.ready = true; // ❓ типы 2–5, 7, 9 (кроме колбэка иезуита) (осмотр строя — в порте перебором прямоугольника, formation-fight.ts; ИИ — этап 11)`
 - `port/src/combat/missiles.ts` — `// (cBullet::vslot2 0x8257fc0). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/missiles.ts` — `if (!s) return; // ❓ у оригинала — обращение к стрелку без проверки`
 - `port/src/combat/move.ts` — `// FUN_0809c340. Скорость — Man_UpdateSpeed куска Б (formulas.ts). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
@@ -1246,7 +1240,6 @@
 - `port/src/combat/orders.ts` — `*  клетки человека FUN_08151160 (need 1, через постройки) ❓, как до этапа 50. */`
 - `port/src/combat/orders.ts` — `/** Место выхода без шва экономики: первое свободное у клетки человека (FUN_08151160) ❓; места нет (−1, −1): так у вернувшихся`
 - `port/src/combat/orders.ts` — `*  1633) — от клетки постройки (3x + (~ly & 1), 3·ly), ly = y + h/2, как FUN_081ce810 ❓. */`
-- `port/src/combat/patrol.ts` — `*  строевой — vtable+0x48 (сброс боя строем ❓ — в порте нет), Man_GoToWork(0) → mode 8 (status 0xd, findRouteCounter 30). */`
 - `port/src/combat/patrol.ts` — `if (IS_LEADER_CASTE[m.caste]) for (const x of groupOf(c, m)?.members ?? []) { sx += x.x; sy += x.y; n++; } // флаг +0xf8 & 0x80 ❓ — не проверяется`
 - `port/src/combat/pickup.ts` — `// FUN_080a8120 (не больше 2), надеть — FUN_080a81f0 (класс предмета cMI_* +4 и маска касты vslot7). Пометки: ✅ / 📖 / ❓.`
 - `port/src/combat/pickup.ts` — `*  иначе взять и убрать предмет с карты (cProvince vslot53, cMitemObj без предмета — Man_Vaporize). Предмета нет — в простой ❓. */`

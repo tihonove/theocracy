@@ -184,3 +184,15 @@ describe('автовход по брифингу — посреди суток: 
     expect(f.s.dayRest).toBeUndefined();
   });
 });
+
+describe('свой патруль при входе в мирную провинцию — снова на пути (Man_PlaceOnMap → Man_GoToWork 0x80a02b0) ✅ b-m2: 230 из 230 @15', () => {
+  it('врагов нет: патрульный — в режиме патруля с кадра 1; без патруля — простой', () => {
+    const f = field(60, 60), m = put(f, 'Swordsman', 60, 60), idle = put(f, 'Swordsman', 70, 60);
+    const A = mapCellCenter(20, 30), B = mapCellCenter(26, 30);
+    m.patrol = [1, 0, A.x, 0, 0, 0, A.y, 0, 0, 0, B.x, 0, 0, 0, B.y, 0, 0, 0]; // число: флаг, индекс, две точки по u32
+    combatEnter(f.s, f.province);
+    if (f.s.screen.kind === 'province') f.s.screen.frames = 1; // число: кадр входа
+    combatFrame(f.s, f.province, { ...ctxOf(f.s, f.params), terrain: f.world.terrain, dispatch: () => {} });
+    expect([liveOf(m).rt.mode, liveOf(idle).rt.mode]).toEqual([MODE.patrol, MODE.rest]);
+  });
+});

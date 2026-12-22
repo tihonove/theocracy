@@ -480,7 +480,9 @@ export function itemWorld(c: MoveCtx): ItemWorld {
  *  когда откроются ворота Rest по фазе номера ✅ p26a: ягуары в mode 7 уже на кадре 0 (этап 88). Командиров и одиночек ведёт начало боя
  *  (battleFrame); `placed` — племена, которых ставит FUN_081ca040 (людей ИИ при боевом ИИ ставит он сам, по фазе ✅ h35). */
 function enterGuard(c: MoveCtx, placed: (tribe: number) => boolean): void {
-  c.p.men.forEach((l, t) => { if (l && placed(t)) for (const g of l.groups) for (const m of g.members) if (onMap(m) && !m.building && needGuard(c, m)) goToWork(c, m); });
+  for (const { man: m, tribe } of menOfFrame(c.p)) { // патрульный — в режим патруля и без врагов в провинции ✅ b-m2: свои отряды идут с входа
+    if (placed(tribe) && onMap(m) && !m.building && (m.patrol[0] || (c.leaderOf(m) && needGuard(c, m)))) goToWork(c, m);
+  }
 }
 
 /** Man_PlaceOnMap 0x8095860, конец: точка сбора (+0x1fe, i32 x, y; −1, −1 — нет; из .tsg) — «идти» туда (FUN_080a85d0(…, 0, 1): командир
