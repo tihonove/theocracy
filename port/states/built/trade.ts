@@ -36,7 +36,7 @@ function mkMan(c: number, idx: () => number): Man {
     bonus: [0, 0, 0, 0], leadPct: [100, 100, 100, 100], cur: [...nov], max: [...nov], xp: 0, food: FOOD, // число: проценты командира 100
     visionBase: CASTE_PROPS[c]!.vision, unk87: 0, magicRes: [0, 0, 0, 0, 0], meleeRes: 0, missileRes: 0, tribe: 0, unk1a0: 0, casteField: c,
     unkB1: 0, dir: 0, doing: 0, cargo: [0, 0, 0, 0, 0, 0, 0], items: [], unkDa: 0, unkDc: 0, poisoned: 0, poisonImmune: 0, building: 0,
-    x: 0xffff, y: 0xffff, unkF8: 0, unkFa: 0, unk1bc: 0, unk1bd: 0, unk1be: [0, 0, 0, 0, 0, 0, 0, 0], unk28: 0, unk1fe: [0, 0, 0, 0, 0, 0, 0, 0], // число: «без места» 0xffff
+    x: 0xffff, y: 0xffff, unkF8: 0, unkFa: 0, unk1bc: 0, unk1bd: 0, unk1be: [0, 0, 0, 0, 0, 0, 0, 0], unk28: 0, unk1fe: [255, 255, 255, 255, 255, 255, 255, 255], // число: «без места» 0xffff
     grids: null,
     ...(ex === 'worker' ? { workBuilding: 0 } : ex === 'priest' ? { isHighPriest: 0 } : ex === 'leader' ? { formationLeading: 0 } : ex === 'hero' ? { formationLeading: 0, heroId: 0 } : {}),
   };

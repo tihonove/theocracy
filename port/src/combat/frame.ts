@@ -2,7 +2,7 @@
 // в части движения. Порядок шагов кадра — каркасом; шаги боя (флаг боя, снаряды и заклинания, боевой ИИ, капитуляция,
 // осмотр) — точки расширения куска Д (хуки MoveHooks и пометки «кусок Д» ниже). Пометки: ✅ / 📖 / ❓.
 
-import { IS_LEADER_CASTE, rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type StepArrive, type StepGoal } from '../core/index.ts';
+import { AI_TRIBES, IS_LEADER_CASTE, rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type StepArrive, type StepGoal } from '../core/index.ts';
 import { battleFrame, battleLeaveEarly, surrenderFrame, type BattleHooks } from './battle.ts';
 import { captureBuilding } from './capture.ts';
 import { pickUp } from './pickup.ts';
@@ -25,7 +25,7 @@ import { C_JAGUAR, jaguarFollow } from './jaguar.ts';
 import { CMD } from './orders.ts';
 import { mayStay } from './stay.ts';
 import { isFighter } from './formulas.ts';
-import { isAlive, type CombatEnv, type Fighter } from './fighter.ts';
+import { isAlive, recalc, type CombatEnv, type Fighter } from './fighter.ts';
 import { frameTick, hideTick, tireStep } from './formulas.ts';
 import { chPriestTimer, heroRegen, isHero, regenTick, shadowRegen } from './heroes.ts';
 import { gridFor, menOfFrame, onMap, removeFromGrid, type MenGrid } from './grid.ts';
@@ -34,7 +34,7 @@ import {
   animOf, animate, cellType, fidget, fighterFor, goToWork, needRoute, requestRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
 } from './move.ts';
 import { blindWander, orderMove, processUserCommand } from './orders.ts';
-import { patrolMode, patrolPlace } from './patrol.ts';
+import { patrolMode } from './patrol.ts';
 import { clearRoute, dequeue, inQueue, serviceQueue } from './requests.ts';
 
 const BIT_VIS = 0x40000, BIT_CLEAN = 0x80000; // число: биты tribeMask 18 «виден», 19 «не отравлен»
@@ -79,12 +79,12 @@ export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimCont
  *  бой: Man_ProcessUserCommand 0x80a9260 у оригинала идёт в cMan::Process каждого человека; FUN_080aa7d0 → Man_GoToWork
  *  стирает цель (и ключ goalKey, dropDest) — дальше работника ведёт бой, пока приказ не кончится простоем (этап 20). */
 export const driven = (m: Man): boolean => m.workBuilding === undefined || !m.combat?.mv.goalKey || !!m.combat.mv.userCmd;
-/** Шов ядра manOrdered: человек исполняет приказ боя (приказ ждёт, или режим не Rest/Guard, или идёт шаг) — экономика его
- *  не водит. У людей экономики (goalKey задан) — нет. */
+/** Шов ядра manOrdered: человек исполняет приказ боя (приказ ждёт, или режим не Rest/Guard, или идёт шаг, удар, выстрел) —
+ *  экономика его не водит (✅ h35 @1826: №9041, хозяин ягуаров в охране, доводит удар до конца — этап 88). У людей экономики (goalKey задан) — нет. */
 export function ordered(m: Man): boolean {
   const lv = m.combat;
   if (!lv || lv.mv.goalKey) return false;
-  return lv.mv.userCmd !== null || (lv.rt.mode !== MODE.rest && lv.rt.mode !== MODE.guard) || m.doing === DOING.walk;
+  return lv.mv.userCmd !== null || (lv.rt.mode !== MODE.rest && lv.rt.mode !== MODE.guard) || (m.doing !== DOING.stand && m.doing !== DOING.fidget);
 }
 
 /** Подчинённый в Rest/0xd (cMan::Process 0x80a3c86…0x80a3fb3) 📖: joinRetryCounter; при 0: строевой командир — не на
@@ -476,6 +476,26 @@ export function itemWorld(c: MoveCtx): ItemWorld {
   };
 }
 
+/** Man_PlaceOnMap 0x8095860 → Man_GoToWork: в провинции с врагами подчинённый нестроевого командира — в охране сразу с входа, а не
+ *  когда откроются ворота Rest по фазе номера ✅ p26a: ягуары в mode 7 уже на кадре 0 (этап 88). Командиров и одиночек ведёт начало боя
+ *  (battleFrame); `placed` — племена, которых ставит FUN_081ca040 (людей ИИ при боевом ИИ ставит он сам, по фазе ✅ h35). */
+function enterGuard(c: MoveCtx, placed: (tribe: number) => boolean): void {
+  for (const { man: m, tribe } of menOfFrame(c.p)) { // патрульный — в режим патруля и без врагов в провинции ✅ b-m2: свои отряды идут с входа
+    if (placed(tribe) && onMap(m) && !m.building && (m.patrol[0] || (c.leaderOf(m) && needGuard(c, m)))) goToWork(c, m);
+  }
+}
+
+/** Man_PlaceOnMap 0x8095860, конец: точка сбора (+0x1fe, i32 x, y; −1, −1 — нет; из .tsg) — «идти» туда (FUN_080a85d0(…, 0, 1): командир
+ *  ведёт и подчинённых), точка снята ✅ p26a: №879 с отрядом → (65, 195) с входа (этап 88). */
+export function goRally(c: MoveCtx, m: Man): void {
+  const v = new DataView(Uint8Array.from(m.unk1fe).buffer), I32 = 4; // число: два i32
+  if (v.byteLength < I32 + I32 || !onMap(m) || m.building) return;
+  const at = { x: v.getInt32(0, true), y: v.getInt32(I32, true) };
+  if (at.x === -1 && at.y === -1) return;
+  orderMove(c, m, at, false, true);
+  m.unk1fe = m.unk1fe.map(() => 0xff); // число: −1, −1 — точки нет
+}
+
 /** Кадр людей провинции (часть cProvince::Do) 📖. `hooks` — замена правил (тесты, лаборатория); `battle` — точки Д2. */
 export function combatFrame(s: GameState, province: number, ctx: SimContext, hooks: MoveHooks = {}, battle: BattleHooks = {}): void {
   rndScaled(ctx.rng, CHECKSUM_N); // шаг 1: контрольная сумма сети — всегда, и в одиночной игре 📖
@@ -483,9 +503,12 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
   if (!g) { ctx.economyMen?.(s, province); return; } // без карты боя нет — люди экономики как есть
   const c = moveCtx(s, province, g, ctx, hooks);
   const frame = s.screen.kind === 'province' ? s.screen.frames : 0;
-  if (frame === 1) for (const { man } of menOfFrame(c.p)) if (man.patrol[0] && onMap(man)) patrolPlace(c, man); // Man_PlaceOnMap, ветка патруля (K34) ❓ момент: у оригинала — в vslot1 до первого кадра
+  // Man_PlaceOnMap 0x8095860 при входе: живому — Man_RecalcStats: в сохранении максимумы могут отставать от опыта (опыт в Realm их
+  // не пересчитывает) ✅ h35 @4: №8994 с опытом 106 — HP 184, а не 180 (этап 88)
+  if (frame === 1) for (const { man } of menOfFrame(c.p)) if (isAlive(man)) { recalc(fighterFor(c, man), c.env); goRally(c, man); }
   const vm = frame + (provLive(c.p).vmBase ?? 0); // VM_GetFrameCounter ❓ — общий счётчик игры; порт: кадры с входа + сдвиг
   battleFrame(c, battle); // шаг 4: флаг боя, начало и конец боя
+  if (frame === 1) enterGuard(c, t => !s.battleAi || t === c.env.playerTribe || t >= AI_TRIBES);
   // шаг 9, люди экономики (cWorker, этап 73): после шага 4 — видят флаг и Man_GoToWork этого кадра ✅ a-newgame (носильщик бросает
   // команду в кадре флага). Порядок внутри шага: работники экономики, затем люди боя (у оригинала — один проход по спискам; stages/73-slaves-attack/out/assumptions.md)
   if (ctx.economyMen) { ctx.economyMen(s, province); gridFor(s, province, ctx.terrain); } // занятость сетки — после шагов экономики
@@ -530,7 +553,7 @@ export function combatEnter(s: GameState, province: number, frame?: number): voi
     if (man.cur[0] > 0 && man.doing !== DOING.dying && man.doing !== DOING.ghost) {
       man.doing = DOING.stand;
       mv.endFrame = animOf(man, DOING.stand)?.n ?? mv.endFrame;
-    }
+    } else man.doing = DOING.ghost; // там же, 0x80959a7: мёртвый (и умиравший) — Man_Vaporize, без анимации и звука ✅ m4 @1 (этап 88)
   }
   const pc = provLive(p);
   pc.queue = pc.queue.filter(i => [...menOfFrame(p)].some(x => x.man.index === i && frame !== undefined && x.man.combat?.mv.seenFrame === frame));

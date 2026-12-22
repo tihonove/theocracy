@@ -13,13 +13,14 @@ import { attackRange, combatOf, setAttackCooldown, updateSpeed } from './formula
 import { heroRange } from './heroes.ts';
 import { dirTo, manAt, manDistance, removeFromGrid, step } from './grid.ts';
 import { DOING, MODE, SELECTED, STATUS, fightOf, liveOf, provLive, selectedCount, type ManFight } from './live.ts';
-import { FLAGS, MAXRAD, dropLook, foundOf, lookQueued, postEnemyLook, postFollowLook, seeNow, serviceOne, takeReady } from './look.ts';
+import { FLAGS, MAXRAD, dropLook, foundOf, lookQueued, postEnemyLook, postFollowLook, postPrioLook, seeNow, serviceOne, takeReady } from './look.ts';
 import { animOf, cellType, fighterFor, goToWork, requestRoute, setDoing, walkToTarget, type MoveCtx } from './move.ts';
 import { clearRoute, dequeue, dropDest, inQueue } from './requests.ts';
 import { launch } from './missiles.ts';
 import { dropItems } from './drop.ts';
 import { groupOf, removeFromTeam, unassignWork } from './squad.ts';
 import { formationAttack, formReset } from './formation-fight.ts';
+import { orderMove } from './orders.ts';
 import { bloodThirstCast, bloodThirstCastEnd, guardAutoSpell, guardCast, guardCastEnd, lookAutoSpell, releaseSpell, spellEvent } from './cast.ts';
 
 /** Статусы нападения (+0x108) 📖: 4…8 — AttackPerson/Guard (решить, готов к удару, бьёт, готов стрелять, стреляет),
@@ -38,7 +39,7 @@ const WAIT_ROUTE = -1; // число: findRouteCounter 0xffff — ждёт от�
 const CMD_MOVE = 1; // число: userCmd 1 — идти в точку (FUN_080a85d0)
 const GHOST = 10; // число: doing 10 — призрак
 const VISION3 = 3; // число: радиус осмотра 3·обзор
-const CASTE_DRAGONKILLER = 40; // число: каста Wonderbow — свой осмотр охраны FUN_08065d00 (тип 8) ❓
+const CASTE_DRAGONKILLER = 40; // число: каста Wonderbow — свой осмотр охраны FUN_08065d00 (тип 8): самый важный, а не ближайший
 
 /** vslot18 «ближний бой» — классы с переопределением (cMan_Spearman, Jaguar, Shadow, Stonewarrior, Comm1, Cortes, Lovas,
  *  MainKnight, MoJaguar, Swordsman, Swordsman_Hero, Spearman_Hero; остальные — cMan::vslot18 0x80ad2a0 = 0) 📖. */
@@ -186,7 +187,7 @@ export function takeMeleeHit(c: MoveCtx, v: Man | null, a: Man): void {
   if (!isMelee(v)) {
     if (rt.mode === MODE.rest || rt.mode === MODE.guard) {
       const dx = rndScaled(c.rng, RETREAT_N, RETREAT_K), dy = rndScaled(c.rng, RETREAT_N, RETREAT_K);
-      liveOf(v).mv.userCmd = { cmd: CMD_MOVE, x: v.x + dx, y: v.y + dy, flag: true };
+      orderMove(c, v, { x: v.x + dx, y: v.y + dy }, true, false); // FUN_080a85d0(…, 1, 0): командир отзывает и строевой отряд — на места у новой клетки ✅ hero @1735 (этап 88)
     }
   } else if (v.doing === DOING.walk) rt.status = FST.defend;
 }
@@ -524,9 +525,7 @@ function guardIdle(c: MoveCtx, m: Man): void {
     return;
   }
   if (!skip) {
-    // каста 40 (Wonderbow) — FUN_08065d00 (тип 8) ❓ не разобран; здесь — как у всех
-    void CASTE_DRAGONKILLER;
-    postEnemyLook(pc, m, engageRange(c, m), c.env, LOOK_DELAY);
+    (m.caste === CASTE_DRAGONKILLER ? postPrioLook : postEnemyLook)(pc, m, engageRange(c, m), c.env, LOOK_DELAY);
     if (!mv.route || mv.routePos + 1 === 0) {
       if ((mv.guardX !== -1 || mv.guardY !== -1) && (m.x !== mv.guardX || m.y !== mv.guardY) && !inQueue(mv))
         requestRoute(c, m, { x: mv.guardX, y: mv.guardY });

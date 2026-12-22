@@ -110,6 +110,7 @@ describe('N11: вход заново — живой туман прошлого 
     expect(p.fogLive!.frame).toBeGreaterThan(2); // число: кадр прошлого посещения больше первого кадра нового
     frame(f, [{ type: 'leaveProvince' }]);
     expect(f.s.screen.kind).toBe('realm');
+    m.cur[0] = m.max[0]; // поле 30×30 меньше рамки малой карты: при выходе человеку нет места — Man_Die; мёртвый при входе — призрак (этап 88), а сцена про живого
     expect(p.fogLive, 'при выходе живой туман остаётся').toBeDefined();
     frame(f, [{ type: 'enterProvince', province: f.province }]); // вход и первый кадр провинции в том же такте
     expect(f.s.screen.kind === 'province' && f.s.screen.frames).toBe(1); // число: первый кадр нового посещения

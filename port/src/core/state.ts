@@ -25,6 +25,8 @@ export interface GameState {
   /** cProvince +edgeMargin открытой провинции: край мира с рамкой (вход без боя) или без (в провинции при входе враги —
    *  FUN_081d7e40 → vslot43, cProvince::vslot1 0x81c81d0) 📖; нет — с рамкой. Ставит вход (step.ts). Этап 17. */
   edgeFramed?: boolean;
+  /** Вход в провинцию посреди суток (автовход по брифингу): недоделанные сутки кадра Realm — доделает выход (step.ts, этап 88). */
+  dayRest?: { n: number; passed: number };
 }
 
 export type Screen =

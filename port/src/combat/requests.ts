@@ -14,7 +14,10 @@ const GREEDY_FINE_MAX = 16; // число: грубый жадный путь к
 const WAVE_FINE_MAX = 12; // число: грубая волна короче 12 — уточнить в окне (FUN_081534f0)
 const MX = 3, HALF = 2; // число: клетка карты = 3 клетки людей; середина h/2
 
-export const inQueue = (mv: ManMove): boolean => mv.rsState === RS.greedy || mv.rsState === RS.wave;
+/** «В очереди» — запрос связан в список сервера (+0x128 ≠ 0 и +0x12c ≠ 0: 0x80a0ae0, 0x809f280, 0x8153360), а не его состояние:
+ *  погоня 0x80a0ae0 по неполному жадному пути ставит rsState := 3, и запрос, не дождавшийся волны (квота), так и лежит в списке —
+ *  нового не просят, пока не выйдет таймер (этап 88 ✅ p0: №5464, кадры 1523…1533; было — rsState 1/2, новый запрос кадром позже). */
+export const inQueue = (mv: ManMove): boolean => mv.rsLinked === true;
 
 /** Положить путь (route/routePos/routeLen; пустой — route = null) 📖. */
 export function setRoute(mv: ManMove, path: Path | null): void {
@@ -35,7 +38,7 @@ export function dequeue(p: Province, m: Man, resetTarget = false): void {
   const mv = liveOf(m).mv;
   const q = provLive(p).queue, i = q.indexOf(m.index);
   if (i >= 0) q.splice(i, 1);
-  if (inQueue(mv)) mv.rsState = RS.none;
+  mv.rsLinked = undefined; // состояние без сброса цели не меняется (0x8153f70, param_2 = 0)
   if (resetTarget) { mv.rsState = RS.none; mv.rsFromX = mv.rsFromY = mv.rsToX = mv.rsToY = -1; }
 }
 
@@ -69,6 +72,7 @@ export function postRequest(g: MenGrid, p: Province, m: Man, to: { x: number; y:
   clearRoute(mv);
   mv.rsState = bld ? RS.wave : RS.greedy;
   mv.rsDelay = 0;
+  mv.rsLinked = true;
   provLive(p).queue.push(m.index);
 }
 
@@ -91,7 +95,7 @@ export function serviceQueue(g: MenGrid, p: Province, bldByIndex: (i: number) =>
     spent += path?.length ?? 0;
     if (!ok) { mv.rsState = RS.wave; continue; } // остаётся в очереди — волна
     mv.rsState = RS.done;
-    served.add(m.index); // FUN_081534f0: обслуженный — из списка (unlink), прочие ждут
+    served.add(m.index); mv.rsLinked = undefined; // FUN_081534f0: обслуженный — из списка (unlink), прочие ждут
     if ((path?.length ?? 0) < GREEDY_FINE_MAX) { const fine = greedyMen(g, from, to); if (fine) { setRoute(mv, fine); mv.rsCoarse = 0; } }
   }
   for (const m of men) { // фаза 2
@@ -105,7 +109,7 @@ export function serviceQueue(g: MenGrid, p: Province, bldByIndex: (i: number) =>
     pc.tdLevel = waveLevel.last;
     spent += TD_COST * pc.tdLevel * pc.tdLevel;
     mv.rsState = path ? RS.done : RS.fail;
-    served.add(m.index); // волна посчитана (путь есть или нет) — из списка
+    served.add(m.index); mv.rsLinked = undefined; // волна посчитана (путь есть или нет) — из списка
     if (path) {
       mv.rsDir = 8; mv.rsRepeat = 0; mv.rsCoarse = 1; // число: rsDir 8
       setRoute(mv, path);

@@ -177,7 +177,8 @@ export async function replayScene(id: string, opts: {
     const prov = s.screen.province;
     const o = insides[visit], x = exits[visit], xd = exited[visit];
     opts.onEnter?.(s, prov);
-    const byPort = menBy(s, prov), mhInside = mhOf(s), itemsPort = itemsOn(s, prov);
+    let byPort = menBy(s, prov), itemsPort = itemsOn(s, prov);
+    const mhInside = mhOf(s);
     // кадры провинции эталона от снимка после входа до выхода: окно выхода не модальное — кадры идут, пока игрок жмёт
     // Return; FailAll — в кадре окна итога (оно модальное); без окна выхода — до Escape
     // Return; FailAll — в кадре окна итога (оно модальное); без окна выхода — до кадра выхода
@@ -192,7 +193,9 @@ export async function replayScene(id: string, opts: {
     const marks = rec.events.slice(Math.max(0, oi)).filter(e => ['inside0', 'inside1', 'exitStart', 'exitWindow', 'exitConfirm'].includes(e.kind));
     let mhAt: Mh | undefined;
     let pending: Command[] = []; // приказы подмостков (onFrame) — в следующий кадр
-    for (let k = 1; k <= frames; k++) {
+    // вход щелчком (enterProvince) исполняет кадр 1 сразу, автовход — нет ✅ m8 этапа 88: та же сцена по кадрам, счёт = эталону
+    const entered = s.screen.frames;
+    for (let k = entered + 1; k <= frames; k++) {
       tick(pending, PROVINCE_FRAME_US);
       pending = [];
       if (opts.onFrame) { // тело людей модуля боя (Man_Die и т. п.) — для подмостков консоли провинции
@@ -203,8 +206,9 @@ export async function replayScene(id: string, opts: {
         out.rngTrace.push([`${prov}:${at.kind}@${at.frame}`, s.rng.main.count, at.rng.count]);
       }
       // снимок эталона со счётчиком f сделан посреди кадра f (счётчик растёт в начале cProvince::Do, проверка миссий — шаг 13):
-      // обработчик = порт после f − e0 − 1 кадров
-      if (o && k === o.frame - e0 - 1) mhAt = mhOf(s);
+      // обработчик = порт после кадра f − e0
+      // и люди с предметами — тоже (М10: к кадру 77 трое рабов уже убиты — это не «лишние» люди порта; этап 88)
+      if (o && k === o.frame - e0) { mhAt = mhOf(s); byPort = menBy(s, prov); itemsPort = itemsOn(s, prov); }
     }
     const escape = !!(x && exitWin.some(w => w.frame >= x.frame && (!xd || w.frame <= xd.frame)));
     const player = s.save.game.playerTribe;

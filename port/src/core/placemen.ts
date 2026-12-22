@@ -130,6 +130,8 @@ export interface EnterHooks {
   addMan?(b: Building, m: Man): boolean;
   /** GetFormPosOnMap FUN_080a79b0 (BattleOps.formPos). Нет — клетка командира (так у нестроевого 📖). */
   formPos?(m: Man): { x: number; y: number };
+  /** Man_PlaceOnMap, ветка патруля (CombatModule.patrolEnter): живой с патрулём, ещё не на матрице, — клетка точки пути. */
+  patrol?(m: Man, search: (x: number, y: number) => { x: number; y: number } | null): { x: number; y: number } | null;
   /** FUN_0814fd20 (BattleOps.menReach). Нет — путь считается найденным ❓. */
   menReach?(from: { x: number; y: number }, to: { x: number; y: number }, free: (x: number, y: number) => boolean): boolean;
 }
@@ -166,7 +168,12 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
   const tools = cellTools(p, t, m => later.has(m) && m.building === 0); // в постройке — не на карте (у оригинала выселен, места нет)
   const { inDiamond, mapByte, mapCellOf, free, step, setSub, search, occupy, alive } = tools;
   /** Man_PlaceOnMap: живой вне постройки с местом — занимает клетку матрицы. */
-  const onMap = (m: Man) => { if (alive(m) && m.building === 0 && m.x !== VOID && inDiamond(m.x, m.y)) occupy(m.x, m.y); };
+  const onMap = (m: Man) => {
+    if (!alive(m) || m.building !== 0 || m.x === VOID || !inDiamond(m.x, m.y)) return;
+    const at = m.patrol[0] ? hooks?.patrol?.(m, search) : null;
+    if (at) put(m, at);
+    occupy(m.x, m.y);
+  };
   const put = (m: Man, f: { x: number; y: number }) => { m.x = f.x; m.y = f.y; setSub(m, f.x, f.y); m.voidPosReason = REASON_PLACED; m.unk100 = 0; };
 
   /** FUN_081ce810, причина 2 («вышел из постройки», +0x100 — постройка): клетка людей (3x + (~ly & 1), 3·ly), ly = y + h/2

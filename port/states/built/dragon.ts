@@ -29,7 +29,7 @@ function mkMan(c: number, index: number, items: MagicItem[] = []): Man {
     bonus: [0, 0, 0, 0], leadPct: [100, 100, 100, 100], cur: [...p.novice], max: [...p.novice], xp: 0, food: 200, // число: проценты 100; сытость (своё)
     visionBase: p.vision, unk87: 0, magicRes: [0, 0, 0, 0, 0], meleeRes: 0, missileRes: 0, tribe: PLAYER, unk1a0: 0, casteField: c,
     unkB1: 0, dir: 0, doing: 0, cargo: [0, 0, 0, 0, 0, 0, 0], items, unkDa: 0, unkDc: 0, poisoned: 0, poisonImmune: 0, building: 0,
-    x: 0xffff, y: 0xffff, unkF8: 0, unkFa: 0, unk1bc: 0, unk1bd: 0, unk1be: [0, 0, 0, 0, 0, 0, 0, 0], unk28: 0, unk1fe: [0, 0, 0, 0, 0, 0, 0, 0], // число: «без места» 0xffff
+    x: 0xffff, y: 0xffff, unkF8: 0, unkFa: 0, unk1bc: 0, unk1bd: 0, unk1be: [0, 0, 0, 0, 0, 0, 0, 0], unk28: 0, unk1fe: [255, 255, 255, 255, 255, 255, 255, 255], // число: «без места» 0xffff
     grids: null,
   };
   if (x === 'worker') m.workBuilding = 0;

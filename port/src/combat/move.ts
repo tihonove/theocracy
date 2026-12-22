@@ -222,6 +222,7 @@ export function tryStep(c: MoveCtx, m: Man, move = true): boolean {
   if (freeCell(c.g, n.x, n.y)) {
     if (move) {
       moveInGrid(c.g, m, n);
+      mv.rsFromX = n.x; mv.rsFromY = n.y; // запись места (+0x138/+0x13c): запрос, ждущий волны, пойдёт из новой клетки ✅ h35 @922, №9153 (этап 88)
       // cProvince::vslot34 Step 0x81d20c0: +0xe8 := клетка карты == 3, и в лесу при hideTime = 0 (не каста 5) — hideTime := 1
       // (этап 51, кусок Я: ✅ ya-m2 — хозяин и ягуары, входя в лес, «прячутся» в том же кадре)
       setInForest(fighterFor(c, m), c.g.type[menIndex(c.g, n.x, n.y)] === CELL_FOREST);
@@ -358,7 +359,7 @@ export function walkToTarget(c: MoveCtx, m: Man, stepper: (m: Man) => boolean = 
     if (mv.rsDir < NO_DIR) mv.rsRepeat = mv.rsCoarse === 1 ? COARSE_REPEAT : 0;
   }
   if (mv.rsDir >= NO_DIR) {
-    clearRoute(mv); dequeue(c.p, m);
+    clearRoute(mv); dequeue(c.p, m, true); // rsState := 0 ✅ h35 @916 (этап 88)
     if (arrived(c, m)) { if (IS_LEADER_CASTE[m.caste]) c.hooks.teamArrived?.(m); return 1; } // FUN_0809ee90
     if (rt.mode === MODE.patrol) { rt.status = STATUS.stand; mv.findRouteCounter = PATROL_RETRY; return 0; }
     needRouteStatus(c, m);
