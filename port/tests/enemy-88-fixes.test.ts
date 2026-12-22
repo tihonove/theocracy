@@ -13,7 +13,7 @@ import { requestRoute, tryStep } from '../src/combat/move.ts';
 import { DOING } from '../src/combat/live.ts';
 import { combatEnter, combatFrame, goRally, ordered } from '../src/combat/frame.ts';
 import { enterHooks } from '../src/combat/enter.ts';
-import { patrolStamina } from '../src/combat/patrol.ts';
+import { patrolMode, patrolStamina } from '../src/combat/patrol.ts';
 import { mapCellCenter } from '../src/combat/grid.ts';
 import { field, put, type Field } from './lib/move.ts';
 import { ctxOf } from './lib/economy.ts';
@@ -102,6 +102,18 @@ describe('патрульный ставится на путь при входе,
     expect(at!.x).toBeGreaterThanOrEqual(A.x); expect(at!.x).toBeLessThanOrEqual(B.x);
     expect(m.cur[1]).toBe(patrolStamina(m.max[1], f.params.MIN_WALK_STAMINA_PERCENT));
     expect([enterHooks.patrolEnter(f.s, f.province, idle, ctx), ctx.rng.count - n0]).toEqual([null, 2]);
+  });
+});
+
+describe('строевой патрульный выходит на путь — сброс боя строем (cMan::Process 0x80a5f6e → vslot16) ✅ p5a @6', () => {
+  it.each([[1, true], [0, false]] as const)('formationLeading %i: первый осмотр строя без задержки — %s', (lead, formation) => {
+    const f = field(60, 60), L = put(f, 'MoJaguar', 60, 60), c = cOf(f), { mv, rt } = liveOf(L);
+    const A = mapCellCenter(20, 30), B = mapCellCenter(26, 30);
+    L.formationLeading = lead;
+    L.patrol = [1, 0, A.x, 0, 0, 0, A.y, 0, 0, 0, B.x, 0, 0, 0, B.y, 0, 0, 0]; // число: флаг, индекс, две точки по u32
+    rt.status = 0xd; mv.findRouteCounter = TIMER; mv.route = [0, 0]; mv.routePos = 1; mv.form212 = false; // число: 0xd — стоит, путь уже есть
+    patrolMode(c, L, () => false);
+    expect([rt.status, !!mv.form212]).toEqual([0, formation]);
   });
 });
 

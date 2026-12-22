@@ -38,7 +38,7 @@ export const patrolTarget = (m: Man): Cell => patrolPoint(m, m.patrol[IDX]);
 const flip = (m: Man): void => { m.patrol[IDX] = 1 - m.patrol[IDX]; };
 
 /** Man_StartPatrol 0x80aa710 📖: снять цель-точку и запрос пути, точки (A, B), patrol 1, индекс 1, findRouteCounter 0;
- *  строевой — vtable+0x48 (сброс боя строем ❓ — в порте нет), Man_GoToWork(0) → mode 8 (status 0xd, findRouteCounter 30). */
+ *  строевой — vtable+0x48 (сброс боя строем), Man_GoToWork(0) → mode 8 (status 0xd, findRouteCounter 30). */
 export function startPatrol(c: MoveCtx, m: Man, a: Cell, b: Cell): void {
   const mv = liveOf(m).mv;
   dropDest(mv); dequeue(c.p, m, true); // FUN_0809c5e0, FUN_08153f70(…, 1)
@@ -64,6 +64,7 @@ export function patrolMode(c: MoveCtx, m: Man, formBusy: () => boolean): void {
     if (!mv.route || mv.routePos + 1 === 0) { requestRoute(c, m, patrolTarget(m)); return; } // FUN_0809c660
     rt.status = STATUS.walk;
     if (IS_LEADER_CASTE[m.caste]) {
+      formReset(c, m); // 0x80a5f6e: строевому — vslot16, первый осмотр строя без задержки ✅ p5a @6 (этап 88)
       const subs = groupOf(c, m)?.members ?? [];
       const t = patrolTarget(m);
       for (const x of subs) liveOf(x).mv.userCmd = isFormationLeader(m) ? { cmd: CMD_TEAM, flag: true } // FUN_080a8b90
