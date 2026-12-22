@@ -17,11 +17,12 @@ import { mutedSettings } from '../../src/view/panels/index.ts';
 
 export const RECREATE_TRADE_FRAMES = 'python3 -I stages/16-panels-rest/src/trade_frames.py shoot  (из корня репозитория; живой эталон под блокировкой)';
 const SETTLE = 12; // число: кадров оболочки на «sleep» (как tests/lib/realm-replay.ts)
-const KEY_NAMES: Readonly<Record<string, string>> = { Escape: 'Escape', Return: 'Enter' };
+const KEY_NAMES: Readonly<Record<string, string>> = { Escape: 'Escape', Return: 'Enter', BackSpace: 'Backspace' };
 /** Модули партии — как /play.html (PLAY_MODULES): Realm (исполнители караванов), экономика (догон провинции в Province Info). */
 export const TRADE_MODULES = PLAY_MODULES;
 
-export const tradeSetDir = (set: string): string => join(workDir(), '16-panels-rest/frames', set);
+/** Набор — имя в work/16-panels-rest/frames или путь от work/ (со «/»: наборы других этапов в том же формате, этап 89). */
+export const tradeSetDir = (set: string): string => set.includes('/') ? join(workDir(), set) : join(workDir(), '16-panels-rest/frames', set);
 export const hasTradeSet = (set: string, frame?: string): boolean =>
   existsSync(join(tradeSetDir(set), 'run.json')) && (!frame || existsSync(join(tradeSetDir(set), `${frame}.png`)));
 export const tradeRun = (set: string): { lines: string[]; frames: string[]; saves: string[] } => JSON.parse(readFileSync(join(tradeSetDir(set), 'run.json'), 'utf8'));

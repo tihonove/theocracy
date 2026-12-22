@@ -71,7 +71,7 @@ async function response(page: Page): Promise<number[]> {
     await page.mouse.up();
     await expect.poll(() => page.evaluate(() => (window as never as { __r: number | null }).__r), { timeout: 10_000 }).not.toBeNull();
     out.push(r2(await page.evaluate(() => (window as never as { __r: number }).__r)));
-    await page.keyboard.press('Escape'); await page.waitForTimeout(500); // число: мс — Storage Limit закрыт, Info открыт
+    await page.keyboard.press('p'); await page.waitForTimeout(500); // число: мс — Storage Limit закрыт, Info открыт (этап 89: Escape закрыл бы оба)
     expect(await panels(page)).toEqual({ info: true, storage: false });
   }
   return out;

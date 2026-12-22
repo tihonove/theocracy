@@ -64,7 +64,8 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.fb83.config.ts', // этапа 83 (замечание 53: кадры окна ящиков ▲/▼ — по часам, классика и веб)
   'playwright.fb84.config.ts', // этапа 84 (замечание 55: рамка и блок того, кто под курсором — классика и веб)
   'playwright.fb86a.config.ts', // этапа 86, А (под Province Info провинция стоит — классика и веб)
-  'playwright.fb85.config.ts']; // этапа 85 (замечание 56: окно Character Info — классика и веб)
+  'playwright.fb85.config.ts', // этапа 85 (замечание 56: окно Character Info — классика и веб)
+  'playwright.fb89.config.ts']; // этапа 89 (замечание 58: Escape закрывает окна каравана — классика, веб, полный экран)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -130,6 +131,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.fb84.config.ts', ['hover-84-game.spec.ts']], // этап 84 (замечание 55)
       ['playwright.fb86a.config.ts', ['info-still-86-game.spec.ts']], // этап 86, А
       ['playwright.fb85.config.ts', ['charpanel-85-game.spec.ts']], // этап 85 (замечание 56)
+      ['playwright.fb89.config.ts', ['escape-89-game.spec.ts']], // этап 89 (замечание 58)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк
