@@ -78,8 +78,7 @@ export const CONSOLE_FRAME: Record<string, number> = { 'b-m4': 151, 'b-m10': 158
 
 /** Повтор сцены: консоль провинции эталона (событие pconsole) и приказ — в кадр CONSOLE_FRAME (нет — f0 + 1); снимки порта в кадры
  *  событий inside1/wall эталона (снимок посреди кадра f — порт после f − 1; ring — кадр, где кольцо уже собрано). */
-export async function replayB(id: string): Promise<BRun> {
-  const rec = bRecord(id);
+export async function replayB(id: string, rec: BRecord = bRecord(id)): Promise<BRun> {
   const cons = rec.events.filter(e => e.kind === 'pconsole');
   const marks = rec.events.filter(e => e.kind === 'inside1' || e.kind === 'wall' || e.kind === 'ring');
   const orders = rec.events.filter(e => e.kind === 'order');

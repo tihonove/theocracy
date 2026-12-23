@@ -8,7 +8,8 @@
 // каста, клетка, bonus, предметы; предметы на земле — клетка и тип; таблица построек 0x865a760; поля М11/М12).
 // Нет work/ — сверка порта пропускается, факты срезов проверяются всегда.
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { addManToList, createManObject, loadGame, menOf, rngInit, type GameEvent, type GameState, type Man, type SimContext, type SpellBody } from '../src/core/index.ts';
 import { ITEM, placeHero } from '../src/missions/index.ts';
 import { wallUfoFrame } from '../src/missions/descr/m11.ts';
@@ -17,7 +18,8 @@ import { surrenderLoser } from '../src/combat/index.ts';
 import { hasRecord, hasScene, replayScene, sceneDir } from './lib/late.ts';
 import { diffPaths } from './playthrough/lib/control.ts';
 import { alive, firstDaily } from './lib/late.ts';
-import { bRecord, groundOf, hasBRecord, hasBScene, heroesOf, portBx, replayB, rewardsOf, type BRecord, type BRun } from './lib/b41.ts';
+import { workDir } from './lib/data.ts';
+import { bDir, bRecord, groundOf, hasBRecord, hasBScene, heroesOf, portBx, replayB, rewardsOf, type BRecord, type BRun } from './lib/b41.ts';
 import { mctx, selap, start } from './lib/missions.ts';
 
 interface Scene {
@@ -30,9 +32,6 @@ interface Scene {
   port?: (run: BRun, r: BRecord) => void;
 }
 const ev = (r: BRecord, kind: string) => r.events.find(e => e.kind === kind)!;
-/** ГСЧ суток после визита в провинцию: порт ≠ эталон (Р-ГСЧ этапа 28: вход/бой кадр в кадр — этап 42). */
-const rngKnown = (days: number[], port: [number, number], oracle: [number, number]): string[] =>
-  days.flatMap(d => [`${d} rng.0: ${port[0]} ≠ ${oracle[0]}`, `${d} rng.1: ${port[1]} ≠ ${oracle[1]}`]);
 
 function sceneTest(sc: Scene): void {
   describe(`${sc.id}: миссия ${sc.mission}`, () => {
@@ -96,11 +95,30 @@ sceneTest({
     expect(heroesOf(ev(r, 'inside1').bx!.men)).toEqual([[35, 217, 184, [0, 0, 0, 0], [ITEM.Mask_of_Death]]]); // число: лучник-герой без имени в (217,184), Mask of Death ✅
     expect(ev(r, 'exited').owners![28]).toBe(0); // число: 28 остаётся игроку
   },
-  // 523576 — снимок эталона посреди суточного прохода (окно «Starving» встало в нём; этап 28 assumptions п. 4);
-  // 523578 — пустой отряд нападения (Р-М4 этапа 28); ГСЧ после боя сошёлся (этап 88)
-  known: [...rngKnown([523576], [12, 3603254462], [4, 2129414]), '523578 units.2: undefined ≠ [0,5,-1,-1,0]'], // число: ГСЧ, отряды порт ≠ эталон
+  // этап 91: сошлось побитово — ГСЧ 523576 из события message (tests/lib/late.ts), пустой отряд нападения (descr/m04.ts attack)
   // этап 51 (кусок Р): после `killtribe all` бой не кончается, пока М4 держит бой (MissionList_AnyKeepsBattle до исхода) — как у
   // эталона (журнал: «Frame Left To View Battlestat : 40» — после «Waiting for mission info : 20»); ГСЧ 107466 → 107492 (эталон 107474)
+});
+
+// Этап 91: та же сцена снята заново (stages/91-tails/src/m4_probe.py; манифест — stages/91-tails/out/manifest-m4.sha256). Строки
+// суток day.jsonl — как есть, без поправки ГСЧ из события message: 523576 здесь 12, а не 4 (снимок не попал в середину прохода).
+const M4_NEW = join(workDir(), '91-tails/m4/scenes/b-m4');
+describe('b-m4, вторая запись эталона (этап 91)', () => {
+  it.skipIf(!existsSync(join(M4_NEW, 'day.jsonl')) || !hasBRecord('b-m4') || !hasBScene('b-m4'))('порт = эталон: ГСЧ и отряды каждых суток', { timeout: 600_000 }, async () => {
+    interface Row { day: number; rng: { count: number; x: number }; units: { armies: number; tribe: number; prov: number | null; town: number | null; men: number }[] }
+    const rows = readFileSync(join(M4_NEW, 'day.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l) as Row);
+    expect(readFileSync(join(M4_NEW, 'before.tsg')).equals(readFileSync(join(bDir('b-m4'), 'before.tsg')))).toBe(true);
+    const old = bRecord('b-m4'), at = (d: number) => rows.find(r => r.day === d);
+    const rec: BRecord = { ...old, events: old.events.filter(e => e.kind !== 'message'), daily: old.daily.map(l => {
+      const r = at(l.day)!;
+      return { ...l, rng: [r.rng.count, r.rng.x], units: r.units.map(u => [u.armies, u.tribe, u.prov ?? -1, u.town ?? -1, u.men]) };
+    }) };
+    expect(rec.daily.find(l => l.day === 523576)!.rng[0]).toBe(12); // число: ✅ конец прохода
+    expect(rec.daily.find(l => l.day === 523578)!.units).toContainEqual([0, 5, -1, -1, 0]); // число: пустой отряд ✅
+    const run = await replayB('b-m4', rec);
+    expect(run.lines).toBe(old.daily.filter(l => l.day > old.loaded.day).length);
+    expect(run.daily).toEqual([]);
+  });
 });
 
 sceneTest({

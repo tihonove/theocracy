@@ -1,19 +1,24 @@
 // М4 The Unexpected Attack — cMission_Scroll_lost, провинция 28 📖 formulas.md §2.4.
 import { rndScaled, type ManList } from '../../core/index.ts';
 import { ACTIVE, COMPLETE, M, RESULT, TRIBES, owns, setFlag } from '../handler.ts';
+import { newRealmUnit } from '../spain.ts';
 import { aliveOf, tribesExcept } from '../people.ts';
 import { CASTE, ITEM, manCfgIntoList, placeHero } from '../body.ts';
 import { BASE, activate, forceEnter, noPlayerMen, outcomeText, player, province, showInfo, textKey, type MCtx, type MissionDescr } from './base.ts';
 
 const GREAT_TRIBES = 8; // число: племена 0…7 (сумма живых в Check 0x8219f90)
 const NOT_COUNTED = 9; // число: племя 9 не считается (галочка 0x821a0b0)
+const ATTACKER = 5; // число: Teotitlan — племя отряда нападения (Initialize 0x8219db0)
 const HERO = { x: 217, y: 184 }; // число: герой каста 0x23 в (217,184), имя не задаётся (Finish 0x821a110)
 
-/** Отряд Realm FUN_0812aaa0(племя 5, cUCMDWait), направление +0x44 = 4 («любое»), люди misi004 (ManCfg_PlacementIntoArmy) и
- *  cProvince::EnterUnit (vslot4 0x81cfdb0): направление 4 — случайная свободная точка входа (⌊Rnd·свободных⌋), нет свободных —
- *  случайная из всех (тот же разбор, что src/realm/enter.ts enterPosition) 📖. Сам объект отряда порт не создаёт: он сразу
- *  пустеет (люди — в точку входа) ❓. Возврат — число людей. */
+/** Нападение (cMission_Scroll_lost::vslot5 0x8219db0): отряд Realm FUN_0812aaa0(племя 5, cUCMDWait), направление +0x44 = 4
+ *  («любое»), люди misi004 (ManCfg_PlacementIntoArmy) и cProvince::EnterUnit (vslot4 0x81cfdb0): направление 4 — случайная
+ *  свободная точка входа (⌊Rnd·свободных⌋), нет свободных — случайная из всех (тот же разбор, что src/realm/enter.ts
+ *  enterPosition) 📖. Люди уходят в точку входа, а пустой отряд остаётся в коллекции: следующий суточный кадр
+ *  (RealmUnit_FeedDays 0x812bcb0 — сообщение 0xf «караван умер от голода», cUCMDDie; FUN_0812cc00 — «kikikiki», 0) его удаляет
+ *  ✅ m4, b-m4 (stages/91-tails/out/research.md, «А»). Возврат — число людей. */
 function attack(c: MCtx): number {
+  newRealmUnit(c.s, ATTACKER, { cls: 'cUCMDWait', unk14: 1, unk4: 0, unk10: 0 }); // число: ctor cUCMDWait — активна, цели нет
   const list: ManList = { groups: [], singles: [] };
   const n = manCfgIntoList(c, list);
   const eps = province(c).enterPositions;
