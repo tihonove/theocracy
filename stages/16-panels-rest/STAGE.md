@@ -163,3 +163,4 @@
   (FUN_080cd200 снимает в том же кадре, ✅ память); «помечен при входе / снимается модальным окном» снято. (3) `states/built/trade.ts`
   `nextIndex` считает и людей отрядов Realm — иначе номера повторялись (эталон не грузил trade-seven: Alloc2Index); добавлен
   `tradeUnitsAt25`. Разбор — `stages/40-shell-tails-3/out/part-c-scroll.md`.
+- 2026-12-23, от этапа 92 (замечание 59, перебор): состояния `built/special-scroll`, `special-monsta`, `special-monsta-men`, `special-tent`, `special-tent-castes` (port/states/built/special.ts) — Scroll / Monsta / Tent стадии 2. Постройка скопирована с готовой Hut (стадия 2) со сменой типа, а у этих типов картинка есть только у стадии 0 — в лаборатории постройка не рисуется (чёрный след). В игре так не бывает: Tent ставится стадией 0, в 2029 сохранениях эталона и человека (work/) эти типы — всегда стадия 0 ✅. Просьба: ставить стадию 0. Список — `port/tests/sweep-92.test.ts`, BUILT_STAGE2 (точный: после правки убрать оттуда).
