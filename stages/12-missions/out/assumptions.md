@@ -135,7 +135,6 @@
 - `port/src/missions/daily.ts` — `if (!isOpen(s, PROV.dragon)) { // закрытая провинция: призраки без ссылок исчезают (Man_Vaporize) ❓ когда`
 - `port/src/missions/descr/m02.ts` — `const JAGUAR_LAIR = 8; // число: байт 0x865a768 = таблица[8] (Jaguar Lair ❓)`
 - `port/src/missions/descr/m02.ts` — `// Man_Die + Man_Vaporize: живые одиночки касты 2 (ягуары ❓) племён 0…10, кроме 9 (списки одиночек +0x40bb0)`
-- `port/src/missions/descr/m04.ts` — `*  пустеет (люди — в точку входа) ❓. Возврат — число людей. */`
 - `port/src/missions/descr/m07.ts` — `const ARMOURY = 6; // число: байт 0x865a766 = таблица[6] (Armoury ❓)`
 - `port/src/missions/descr/m08.ts` — `*  людей в здании (Man.building) ❓ (у оригинала — в момент входа). */`
 - `port/src/missions/descr/m09.ts` — `// в порте (бой этапа 8 их не держит) ❓: событие`

@@ -149,7 +149,13 @@ export async function replayScene(id: string, opts: {
   const world = opts.world ?? { ...await playWorld(s, [...new Set([...provs, ...enterProvs, ...autoProvs])]), gameText: (p: string) => parseTextFile(gameFile(p)).data };
   const mods = opts.mods ?? resolveModules(PLAY_MODULES, REGISTRY), P = selap();
   const out: SceneRun = { s, ev: [], daily: [], lines: 0, windows: [], visits: [], rngTrace: [] };
-  const lines = new Map(rec.daily.map(l => [l.day, l]));
+  // ГСЧ суток, в которые время встало на сообщении (событие message), — из события: строку day.jsonl DayTracer мог снять посреди
+  // прохода провинций FUN_081faba0 ✅ b-m4, 523576 (этап 91; так же c6-years этапа 20, Р-3)
+  const stopped = new Map(rec.events.filter(e => e.kind === 'message').map(e => [e.day, e.rng]));
+  const lines = new Map(rec.daily.map(l => {
+    const r = stopped.get(l.day);
+    return [l.day, r ? { ...l, rng: [r.count, r.x] as [number, number] } : l];
+  }));
   const tick = (cmds: Command[], dt: number): GameEvent[] => {
     const e = stepInPlace(s, { dtUs: dt, commands: cmds }, mods, P, world);
     out.ev.push(...e);

@@ -13,8 +13,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parseTextFile } from '@loaders/formats/rsa4096.ts';
 import {
-  PROVINCE_FRAME_US, addDays, menOf, resolveModules, spanDays, stepInPlace,
-  type Command, type GameEvent, type GameState, type Man, type World,
+  PROVINCE_FRAME_US, addDays, loadGame, menOf, resolveModules, saveGame, spanDays, stepInPlace,
+  type Command, type GameEvent, type GameState, type Man, type RealmUnit, type World,
 } from '../src/core/index.ts';
 import { REGISTRY } from '../src/registry.ts';
 import {
@@ -43,6 +43,8 @@ const byCaste = (ms: Man[]) => { const o: Record<number, number> = {}; for (cons
 const texts = (ev: GameEvent[]) => ev.filter(e => e.type === 'missionInfo').map(e => (e as { text: string }).text);
 const objs = (s: GameState, i: number) => menOf(prov(s, i).men[9]).filter(m => m.mitem?.item).map(m => ({ type: m.mitem!.item!.type, x: m.x, y: m.y })); // число: племя предметов 9
 const killAll = (s: GameState, i: number, tribe: number) => { for (const m of menOf(prov(s, i).men[tribe])) m.cur[0] = 0; };
+/** Отряд Realm: [армия, племя, провинция + 1, город + 1, едоки] (поля записи cRealmUnit, как dailyOf в lib/late.ts). */
+const unitRow = (u: RealmUnit): number[] => [u.fields[12], u.fields[4], u.fields[0], u.id, u.fields[3]]; // число: номера полей
 const flags = (s: GameState, n: number) => mission(s, n).flags.join('');
 /** Кадры до развязки (missionResult); возврат — номер кадра от вызова (1…) и события того кадра. */
 function untilResult(s: GameState, n: number, max = P.MISSION_END_SHOW_DELAY + 5): { at: number; ev: GameEvent[] } { // число: запас кадров
@@ -204,11 +206,33 @@ describe('М4 — 28, нападение 186 человек (misi004)', () => {
     expect(at.reduce((a, b) => a + b, 0)).toBe(186); // число: ✅ formulas §2.4 (сумма строк misi004)
     expect(at.filter(n => n > 0)).toHaveLength(1);
     expect(s.rng.main.count - rng0).toBeGreaterThanOrEqual(186 * 2 + 1); // число: 2 Rnd на человека + точка входа
+    // отряд нападения остаётся в коллекции пустым (FUN_0812aaa0(5, cUCMDWait), Initialize 0x8219db0) ✅ b-m4: [0, 5, −1, −1, 0]
+    const u = s.save.game.realm.realmUnits.items.at(-1)!;
+    expect(unitRow(u)).toEqual([0, 5, 0, 0, 0]); // число: армия 0, племя 5, без провинции и города, едоков 0
+    expect(menOf(u.men)).toEqual([]);
+    expect(u.cmds.items.map(c => c.cls)).toEqual(['cUCMDWait']);
     for (let t = 1; t < 8; t++) killAll(s, 28, t); // число: племена 1…7 — враги провинции убиты (подмостки)
     const r = untilResult(s, M.scrollLost);
     expect(texts(r.ev)).toEqual(['mission04_text_e0']);
     const h = heroOf(s, 28, 35)!; // число: Archer_Hero
     expect([h.heroId, h.x, h.y, h.items.map(i => i.type)]).toEqual([0, 217, 184, [ITEM.Mask_of_Death]]); // число: имя не задаётся
+  });
+  it('пустой отряд: .tsg — без потерь; следующие сутки — «караван умер от голода» и удаление (0x812bcb0, 0x812cc00) ✅ b-m4', () => {
+    const s = state('m4-eve'), n0 = s.save.game.realm.realmUnits.items.length;
+    day(s);
+    for (let t = 1; t < 8; t++) killAll(s, 28, t); // число: племена 1…7 (подмостки)
+    untilResult(s, M.scrollLost);
+    leave(s);
+    expect(s.screen.kind).toBe('realm');
+    const units = () => s.save.game.realm.realmUnits.items;
+    expect(units().length).toBe(n0 + 1);
+    expect(loadGame(saveGame(s)).save.game.realm.realmUnits).toEqual(s.save.game.realm.realmUnits);
+    const ev = day(s);
+    expect(ev.filter(e => e.type === 'realmMessage' && e.code === 15)).toHaveLength(1); // число: сообщение 0xf (RealmUnit_FeedDays)
+    expect(ev.filter(e => e.type === 'unitGone')).toEqual([{ type: 'unitGone', tribe: 5 }]); // число: племя отряда
+    expect(units().length).toBe(n0);
+    expect(units().some(u => u.fields[4] === 5)).toBe(false); // число: поле 4 — племя
+    expect(s.save.game.realm.crosses.items.every(c => c.units.ids.every(i => i < n0))).toBe(true);
   });
   it('провал — нет людей игрока (f0); 28 не у игрока — миссия молча гаснет', () => {
     const s = state('m4-eve');
@@ -220,6 +244,7 @@ describe('М4 — 28, нападение 186 человек (misi004)', () => {
     day(q);
     expect(q.screen.kind).toBe('realm');
     expect(mission(q, M.scrollLost).flags.join('')).toBe('00111'); // active 0, initialized 1, complete 0
+    expect(q.save.game.realm.realmUnits.items.some(u => u.fields[4] === 5)).toBe(false); // число: племя 5 — отряд не создан
   });
 });
 
