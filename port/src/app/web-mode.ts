@@ -20,6 +20,10 @@ export interface ViewMode {
   /** Этап 92 (замечание 59): клетку карты с пустым тайлом (тайл 0 — сплошной чёрный ромб; изъян данных оригинала: карты 41, 37,
    *  38) рисовать тайлом соседа (fillBlankTiles, view/province/terrain.ts) — true; как оригинал, чёрным ромбом ✅ — false. */
   fillBlankTiles: boolean;
+  /** Этап 92: фон картинки постройки, записанный цветом, а не ключом (развалины Barrackb3 — 1bbar-d.spn / s1bbar-d.spn, индекс 238),
+   *  — прозрачный (связная с краем область углового индекса; keyedBackground, view/province/buildings.ts) — true; как оригинал,
+   *  чёрным прямоугольником ✅ — false. */
+  keyBuildingBackground: boolean;
 }
 
 /** Границы логического кадра: ширина W — чётная, в [minW, maxW]; высота h. */
@@ -29,9 +33,9 @@ export interface FrameRange { readonly h: number; readonly minW: number; readonl
 const CLASSIC_FRAME: FrameRange = { h: 600, minW: 800, maxW: 800 }; // число: cVVC::OpenDisplay 800×600 (view/frame.ts)
 
 export const MODES: Readonly<Record<ModeId, ViewMode>> = {
-  classic: { smoothScroll: false, frame: CLASSIC_FRAME, fillBlankTiles: false },
+  classic: { smoothScroll: false, frame: CLASSIC_FRAME, fillBlankTiles: false, keyBuildingBackground: false },
   // W от 800 (4:3, уже — полосы сверху/снизу) до 1440 (2,4:1 — все мониторы 21:9; шире — полосы по бокам): design.md §1
-  web: { smoothScroll: true, frame: { ...CLASSIC_FRAME, maxW: 1440 }, fillBlankTiles: true }, // число: предел W, design.md §1
+  web: { smoothScroll: true, frame: { ...CLASSIC_FRAME, maxW: 1440 }, fillBlankTiles: true, keyBuildingBackground: true }, // число: предел W, design.md §1
 };
 
 /** Плавная прокрутка провинции (веб). Скорости — пикс. экрана в секунду при «скорости прокрутки» игры S = REF_SPEED

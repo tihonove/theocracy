@@ -1,4 +1,4 @@
-# work/92-black-buildings — снимки этапа 92 (не в git): часть 1, часть 2 (web-*, tile0-*), эталон (oracle/: p41-*.png, meta.json; port-* — тот же вид в порте). sha256  путь
+# work/92-black-buildings — снимки и кадры эталона этапа 92 (не в git): часть 1, часть 2 (web-*, tile0-*), эталон тайла 0 (oracle/), эталон развалин (oracle-b/: bbar3-*, scroll3-crash-*, старты start*.tsg). sha256  путь
 3a5d8db0323102c9cc06e2fcd63171533439f013b75dd07dea544eee59f187fa  92-black-buildings/after-app-save02-p7.png
 a070c7de0f5c9307387d294d302a1a406893c3a1f295421399595bfe2fbee853  92-black-buildings/before-app-save02-p7.png
 237edf7569d30c8475f83be2c6507c5c5b3218cf50caf18c55c0b84421e8b1bb  92-black-buildings/before-app-save09-p41.png
@@ -16,6 +16,19 @@ f303aeb822fb9a4efd34683a2a1af49f0491ce6f23edc12ddbadf7bce82041ba  92-black-build
 ad5d60334aca2097db7dfe519ac42ab1e39505d03a65c370b91ad54abde3e1aa  92-black-buildings/invade-near-e1.png
 b8f8b88b58ed2a691b6f6d271bf841a00d15bdb4fea70c3d023688872da59b97  92-black-buildings/invade-near-e2.png
 004d2269ee98fa777dfb3a209cfc4e327963b97d133bd72b93a6364c228ef008  92-black-buildings/invade-near-e3.png
+a271c3ad99b5ac3599a8c27a54e751867572f360b309088960846066c3d45770  92-black-buildings/oracle-b/bbar3-entry.png
+56081903982179b79e2c013ffdda9a8ff9fe229401c35985dc2676f4ae7646e4  92-black-buildings/oracle-b/bbar3-far-0.png
+6aa69c330160c7697ea1f37765cf571cee4d8582a57aa46c9fd3188b47a7229e  92-black-buildings/oracle-b/bbar3-near-0.png
+6604689965aafe9aa1f41951eb1d1a76726cf498c5caec3e4f5ccdfd0cc9ea11  92-black-buildings/oracle-b/meta.json
+8903ffb9b7cb304debaca511baf5fde3f9a6a4beb9e8734e1113f34507cf809c  92-black-buildings/oracle-b/port-classic-bbar3-far.png
+eb09c38306acb7e9b1a640bb30072ea535d4f12fbea02357c6875c1ac702de89  92-black-buildings/oracle-b/port-classic-bbar3-near.png
+a3957749b329f8439665a26ad33b4043ba25e6fdc705a61594e1e10b0b7f2567  92-black-buildings/oracle-b/port-web-bbar3-far.png
+cf1efb8192c6ba6f4f3cdae1eba85fd766fc611855f0e9b6b303cba36eb91ea5  92-black-buildings/oracle-b/port-web-bbar3-near.png
+a271c3ad99b5ac3599a8c27a54e751867572f360b309088960846066c3d45770  92-black-buildings/oracle-b/ruins-entry.png
+e23c66f447463df6654fd1e09880cac58c0712dd619411423118ab4233ddd5be  92-black-buildings/oracle-b/scroll3-crash-game.log
+07fa7b5bebf490739ca283a8ddd83b5fb955b04fd8b43c30f6c7cf17ee36c54f  92-black-buildings/oracle-b/scroll3-crash-meta.json
+a45c529929b21df286447823c0fa40fcb64c10736a987f399ed51a3a471cfbbd  92-black-buildings/oracle-b/start-bbar3.tsg
+aba87ae4255c3c4915cc2b974bbfdf4203f81564d6343a2ac3fa0f47c299b3f1  92-black-buildings/oracle-b/start.tsg
 2114c70de617867871b7a6baed5ac6646c06f010c78c6d1b60b24912a1eac420  92-black-buildings/oracle/meta.json
 b83a7fbf4cd14f33ac5c5286da1be68220eb6058240afb8cc935f16aa8f574dc  92-black-buildings/oracle/p41-80-16-0.png
 b83a7fbf4cd14f33ac5c5286da1be68220eb6058240afb8cc935f16aa8f574dc  92-black-buildings/oracle/p41-80-16-1.png

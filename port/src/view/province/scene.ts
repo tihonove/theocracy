@@ -55,6 +55,9 @@ export interface ProvinceScene {
   hover?: Man | null;
   /** Этап 92: пустые тайлы карты — тайлом соседа (веб-режим, ViewMode.fillBlankTiles; terrain.ts fillBlankTiles); нет — как оригинал. */
   fillBlank?: boolean;
+  /** Этап 92: фон картинки постройки, записанный цветом (1bbar-d.spn), — прозрачный (веб-режим, ViewMode.keyBuildingBackground;
+   *  buildings.ts keyedBackground); нет — как оригинал (чёрный прямоугольник). */
+  keyBuildingBg?: boolean;
 }
 
 /** Путь карты провинции (Province.mapFile; в сохранении — с хвостовыми пробелами/нулями). */
@@ -115,7 +118,7 @@ export function paintProvince(f: Frame, res: Resources, s: ProvinceScene): void 
   const map0 = sceneMap(res, s.province, s.mapEdits), map = s.fillBlank ? fillBlankTiles(map0) : map0; // этап 92: веб-режим
   const water = s.anim && near ? { tables: waterTables(res), step: waterStep(s.anim.water) } : undefined;
   paintTerrainCached(f, res, map, s.view, win, scale, false, s.vis, water); // этап 52: буфер земли (те же пиксели, что paintTerrain)
-  paintBuildings(f, res, s.province.buildings, s.view, win, scale, false, s.vis?.litBuilding);
+  paintBuildings(f, res, s.province.buildings, s.view, win, scale, false, s.vis?.litBuilding, s.keyBuildingBg); // этап 92: веб-режим
   if (near && s.anim && !s.anim.hostiles) {
     const a = s.bldAnims ?? { enabled: codeEnabled(s.province), phase: portPhase(s.anim.frames) };
     paintBuildingAnims(f, res, s.province.buildings, s.view, win, a.enabled, a.phase, s.vis?.litBuilding);
