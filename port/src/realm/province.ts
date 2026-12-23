@@ -3,7 +3,7 @@
 // (FUN_081d45c0, FUN_081d4770, Province_AddStock 0x81d4a10 с флагом 1 — только готовые неснесённые склады) 📖.
 
 import {
-  BUILDING_TYPES, createManObject, IS_LEADER_CASTE, isStore, manIndexAllocator, recalcStats,
+  BUILDING_TYPES, createManObject, IS_LEADER_CASTE, isStore, manIndexAllocator, recalcStats, ruinBuilding,
   type Building, type GameState, type Man, type ManList, type Province, type SimContext,
 } from '../core/index.ts';
 import { DIP_TRIBES, provincesOf } from './diplomacy.ts';
@@ -204,19 +204,8 @@ function transferTribeChain(s: GameState, p: Province, from: number, to: number,
   // постройки провинции в `to` (палатки и дорожные камни — в 10); у Province_TransferTribe это та же строка (этап 39: мёртвая — убрана)
 }
 
-const RUIN_STAGE = 3; // число: стадия картинки «развалины» (cBuilding::vslot59)
-/** К испанцам — каждое здание bld vslot +0xf4 (cBuilding::vslot59 0x81b8600) 📖: стройка заново (underConstruction 1, снос 0,
- *  стадия 3), запасы 0, needLeft := min(needLeft, 70 % полной цены +0x15c) — полной цены в .tsg нет, needLeft не трогается ❓
- *  (как Dragon1 модуля миссий); люди внутри выходят. Подклассы (шахты, хижины миссий…) со своим vslot59 — как база ❓.
- *  ✅ сцена lose-spain этапа 28: после бегства из 25 запасы 25 — 0. */
-function ruinBuilding(p: Province, b: Building): void {
-  b.underConstruction = 1;
-  b.unkB9 = 0;
-  b.stage = RUIN_STAGE;
-  b.stock = b.stock.map(() => 0);
-  for (const l of p.men) for (const m of [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles]) if (m.building === b.index) m.building = 0;
-  b.workers = []; b.menInside = 0;
-}
+// К испанцам — каждое здание bld vslot +0xf4 (ruinBuilding ядра: core/ruin.ts — база cBuilding::vslot59 0x81b8600 📖; у 13 классов
+// с пустым vslot59 — ничего ✅ сцена lose-spain этапа 28: Quarry 25 — стадия 0). ✅ та же сцена: запасы 25 — 0.
 
 /** Province_ChangeOwner(prov, new, flag) 0x81d6570 📖: сообщение «потеряна нейтралам»; захват между державами < 6 — победитель берёт
  *  казна_побеждённого / число_его_провинций (побеждённый теряет столько же); владелец, постройки — новому; люди нового

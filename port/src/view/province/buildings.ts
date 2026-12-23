@@ -14,7 +14,7 @@
 // (cProvince::Paint 0x81d93b0: FUN_0813c200, затем FUN_0813be20); люди — после построек.
 
 import type { Building } from '../../core/index.ts';
-import { blit, type Frame } from '../frame.ts';
+import { blit, type Frame, type Indexed } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { NEAR, type Pt, type Rect, type Scale } from './geometry.ts';
 import { BUILDING_GFX, type BuildingGfx } from './tables.gen.ts';
@@ -90,15 +90,45 @@ export function buildingImagePos(b: Building, s: Scale = NEAR): Pt {
 
 /** Проход 1 по всем постройкам (FUN_0813c200 → FUN_081b0bf0; дальний вид FUN_0813c250 → FUN_081b16c0 — картинка
  *  набора [стадия·2 + 1]). */
-export function paintBuildings(f: Frame, res: Resources, bs: readonly Building[], view: Pt, win: Rect, s: Scale = NEAR, dark = false, lit?: Uint8Array): void {
+export function paintBuildings(f: Frame, res: Resources, bs: readonly Building[], view: Pt, win: Rect, s: Scale = NEAR, dark = false, lit?: Uint8Array,
+  keyBackground = false): void {
   for (const [k, b] of bs.entries()) {
     const file = buildingFile(b, s.id === 'far');
     if (!file || !res.has(file)) continue;
-    const sp = res.sprite(file), fr = sp.sprite.frames[0];
+    const sp = res.sprite(file), fr0 = sp.sprite.frames[0], fr = keyBackground ? { ...fr0, ...keyedBackground(fr0) } : fr0;
     const p = buildingImagePos(b, s);
     const pal = sp.pal[2 * b.tribe + (dark || (lit && !lit[k]) ? 1 : 0)] ?? sp.pal[0]; // число: GetPalette(картинка, 2·племя + (+0x15 ? 0 : 1))
     blit(f, fr, win.x + p.x - view.x + fr.x, win.y + p.y - view.y + fr.y, pal, 'key', win);
   }
+}
+
+const keyed = new WeakMap<Indexed, Indexed>();
+/** Этап 92 (замечание 59) — модификация вида для веб-режима (ViewMode.keyBuildingBackground): у картинки, все четыре угла которой —
+ *  один и тот же непрозрачный индекс (фон записан цветом, а не ключом 0: из 380 картинок построек так только 1bbar-d.spn и
+ *  s1bbar-d.spn — развалины Barrackb3, индекс 238, чёрный во всех палитрах), связная с краем область этого индекса становится
+ *  прозрачной (0). Оригинал рисует фон как есть — чёрный прямоугольник ✅ (эталон этапа 92: work/92-black-buildings/oracle-b).
+ *  Внутренние пиксели того же индекса (у 1bbar-d — 32) остаются. Без такого фона — та же картинка. */
+export function keyedBackground(fr: Indexed): Indexed {
+  let q = keyed.get(fr);
+  if (q) return q;
+  const { width: w, height: h, pixels: px } = fr, bg = px[0];
+  if (!w || !h || bg === 0 || px[w - 1] !== bg || px[(h - 1) * w] !== bg || px[h * w - 1] !== bg) { keyed.set(fr, fr); return fr; }
+  const out = px.slice(), st: number[] = [];
+  for (let x = 0; x < w; x++) st.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y++) st.push(y * w, y * w + w - 1);
+  while (st.length) {
+    const i = st.pop()!;
+    if (out[i] !== bg) continue;
+    out[i] = 0;
+    const x = i % w;
+    if (x > 0) st.push(i - 1);
+    if (x < w - 1) st.push(i + 1);
+    if (i >= w) st.push(i - w);
+    if (i + w < w * h) st.push(i + w);
+  }
+  q = { width: w, height: h, pixels: out };
+  keyed.set(fr, q);
+  return q;
 }
 
 /** Где рисуются анимации постройки (проход 2): прямоугольники на экране по всем кадрам каждого слоя (для маски тестов). Места
