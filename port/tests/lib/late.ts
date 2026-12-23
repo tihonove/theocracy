@@ -11,7 +11,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  loadGame, menOf, resolveModules, stepInPlace, PROVINCE_FRAME_US,
+  loadGame, menOf, resolveModules, PROVINCE_FRAME_US,
   type Command, type GameEvent, type GameState, type ModuleSet, type SimContext, type SpellBody, type World,
 } from '../../src/core/index.ts';
 import { PLAY_MODULES, REGISTRY } from '../../src/registry.ts';
@@ -22,6 +22,7 @@ import { gameFile, workDir } from './data.ts';
 import { selap } from './realm.ts';
 import { fnv, playWorld } from '../playthrough/lib/play.ts';
 import { diffPaths } from '../playthrough/lib/control.ts';
+import { stepPastLetters } from './letters.ts';
 
 /** Суток сверх дня конца партии эталона, которые порт ещё может пройти (конец позже — расхождение видно в тесте). */
 const END_SLACK = 2; // число: сутки запаса
@@ -151,7 +152,7 @@ export async function replayScene(id: string, opts: {
   const out: SceneRun = { s, ev: [], daily: [], lines: 0, windows: [], visits: [], rngTrace: [] };
   const lines = new Map(rec.daily.map(l => [l.day, l]));
   const tick = (cmds: Command[], dt: number): GameEvent[] => {
-    const e = stepInPlace(s, { dtUs: dt, commands: cmds }, mods, P, world);
+    const e = stepPastLetters(s, { dtUs: dt, commands: cmds }, mods, P, world);
     out.ev.push(...e);
     for (const x of e) if (x.type === 'missionInfo') out.windows.push([s.save.game.missions.day, (x as any).text]); // сутки обработчика (DailyTick)
     for (const x of e) if (x.type === 'outcome' && !out.end) out.end = { day: s.save.game.realm.day, result: (x as any).result, code: (x as any).code };

@@ -7,6 +7,8 @@
 //   realm-trade      — Transportation Panel отряда unit=<индекс> (по умолчанию 0; нет отрядов — Realm без окна), dest=<провинция>;
 //   realm-info       — режим выбора провинции (курсор provinf) или Province Info провинции prov (open=1), limit=1 — Storage поверх.
 //   realm-trade      — (этап 16) ещё pinfo=1|2 — Province Info subject / destination поверх окна, price=1|2 — Storage Limit поверх;
+//   realm-letter     — (этап 90) письмо державы о войне: sel=<держава> (по умолчанию 2 — Yaxuna), before=<отношение до, 2…5>
+//                      (по умолчанию — отношение игрока к ней; война или незнакомы — 3, нейтралитет);
 //   realm-trade      — (этап 80) ещё tscroll=<значение>,<бегунок> — прокрутка людей (cClient +0x74) и x бегунка ползунка;
 //   realm-unitreq    — (этап 16) список своих отрядов у города провинции prov (cUnitReq), scroll=<строка>;
 //   realm-unitcmd    — (этап 16) Caravan Command Panel отряда unit (по умолчанию 0) к провинции dest (по умолчанию prov); кнопки —
@@ -16,27 +18,28 @@
 import { MS_PER_DAY_AT_SCALE_1, type GameState } from '../../core/index.ts';
 import type { FileSource, Frame } from '../../view/index.ts';
 import { createFrame, paintRealm, paintRealmPointer, playerTribeOf, realmProvinceAt, realmViewOf } from '../../view/index.ts';
-import { DIP_ACTIONS, tradeFiles, tradeUiOf, diplomacyUiOf, settingsUiOf, storageUiOf, UNITCMD_KINDS, type DipAction, type PanelValues, type UnitCmdKind } from '../../view/panels/index.ts';
+import { letterKey, REL, relationTo, DIP_ACTIONS, tradeFiles, tradeUiOf, diplomacyUiOf, settingsUiOf, storageUiOf, UNITCMD_KINDS, type DipAction, type PanelValues, type UnitCmdKind } from '../../view/panels/index.ts';
 import { AppSession } from '../session.ts';
-import { MODE_INFO, MODE_STORAGE, paintModePointer, paintRealmPanels, realmPanelsIdle, type RealmPanelCtx, type RealmPanelsState } from './realm.ts';
+import { MODE_INFO, MODE_STORAGE, openLetter, paintModePointer, paintRealmPanels, realmPanelsIdle, type RealmPanelCtx, type RealmPanelsState } from './realm.ts';
 
-export type RealmPanelLabView = 'realm-settings' | 'realm-storage' | 'realm-diplomacy' | 'realm-info' | 'realm-trade' | 'realm-unitreq' | 'realm-unitcmd';
-export const REALM_PANEL_LAB_VIEWS: readonly RealmPanelLabView[] = ['realm-settings', 'realm-storage', 'realm-diplomacy', 'realm-info', 'realm-trade', 'realm-unitreq', 'realm-unitcmd'];
+export type RealmPanelLabView = 'realm-settings' | 'realm-storage' | 'realm-diplomacy' | 'realm-info' | 'realm-trade' | 'realm-unitreq' | 'realm-unitcmd' | 'realm-letter';
+export const REALM_PANEL_LAB_VIEWS: readonly RealmPanelLabView[] = ['realm-settings', 'realm-storage', 'realm-diplomacy', 'realm-info', 'realm-trade', 'realm-unitreq', 'realm-unitcmd', 'realm-letter'];
 
 export interface RealmPanelLabOpts {
   values?: PanelValues; unit?: number; dest?: number; prov?: number; sel?: number; dialog?: string; jewels?: number; mode?: number; open?: number; limit?: number;
-  px?: number; py?: number; pinfo?: number; price?: number; scroll?: number;
+  before?: number; px?: number; py?: number; pinfo?: number; price?: number; scroll?: number;
   /** Этап 80: прокрутка людей Transportation Panel и место бегунка (tscroll=<значение>,<бегунок>). */
   tscroll?: { scroll: number; thumb: number };
   /** Условия кнопок Caravan Command Panel (исполнитель Realm; нет — все доступны). */
   canOrder?: RealmPanelCtx['canOrder'];
 }
 export const REALM_LAB_PARK = { x: 760, y: 300 }; // число: курсор кадров эталона Realm (frames_realm.py REALM_PARK)
+const YAXUNA = 2, LETTER_WAR = 6; // число: Yaxuna («война всем»); код письма о войне (FUN_08162390)
 const PROV_25 = 0x19; // число: Halls of Freedom (сценарии эталона)
 
 export function realmPanelLabOpts(q: URLSearchParams): RealmPanelLabOpts {
   const n = (k: string) => { const v = q.get(k); return v === null || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v); };
-  return { unit: n('unit'), dest: n('dest'), prov: n('prov'), sel: n('sel'), dialog: q.get('dialog') ?? undefined, jewels: n('jewels'), mode: n('mode'), open: n('open'), limit: n('limit'), px: n('px'), py: n('py'),
+  return { unit: n('unit'), dest: n('dest'), prov: n('prov'), sel: n('sel'), dialog: q.get('dialog') ?? undefined, jewels: n('jewels'), mode: n('mode'), open: n('open'), limit: n('limit'), before: n('before'), px: n('px'), py: n('py'),
     pinfo: n('pinfo'), price: n('price'), scroll: n('scroll'), tscroll: tscrollOf(q.get('tscroll')) };
 }
 
@@ -74,6 +77,10 @@ export function realmPanelLabState(view: RealmPanelLabView, state: GameState, o:
       if (!state.save.game.realm.realmUnits.items[unit] || !state.save.game.realm.provinces.items[dest]) return r;
       const enabled = Object.fromEntries(UNITCMD_KINDS.map(k => [k, o.canOrder ? o.canOrder(unit, dest, k) : true])) as Record<UnitCmdKind, boolean>;
       return { ...r, unitCmd: { unit, province: dest, enabled } };
+    }
+    case 'realm-letter': {
+      const other = o.sel ?? YAXUNA, rel = o.before ?? relationTo(state, tribe, other), l = { tribe: other, code: LETTER_WAR, before: rel };
+      return openLetter(r, letterKey(l) ? l : { ...l, before: REL.neutral }, null);
     }
     case 'realm-info':
       if (!o.open) return { ...r, mode: MODE_INFO };

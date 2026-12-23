@@ -5,10 +5,11 @@
 // сравнение с вехой/строкой ai.jsonl следующей даты.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadGame, readSave, stepInPlace, type EmpireAI, type GameEvent, type GameState, type SaveData } from '../../src/core/index.ts';
+import { loadGame, readSave, type EmpireAI, type GameEvent, type GameState, type SaveData } from '../../src/core/index.ts';
 import { repoRoot } from '../../src/platform/node/gamedir.ts';
 import { workDir } from './data.ts';
 import { realmMods, selap, world } from './realm.ts';
+import { stepPastLetters } from './letters.ts';
 
 export const RECREATE11 = 'stages/11-ai/src/run-tasks.sh <задачи> (живой эталон; stages/11-ai/out/scenarios.md, «Как пересоздать»)';
 export const SPEC = 'realm=original,economy=original,ai=original';
@@ -55,7 +56,7 @@ export function runTo(s: GameState, toDay: number, spec = SPEC, onDay?: (s: Game
   const mods = realmMods(spec), all: GameEvent[] = [];
   s.timer.locks = 0;
   while (s.save.game.realm.day < toDay && s.flow === 'playing') {
-    const ev = stepInPlace(s, { dtUs: s.save.game.realm.msPerDay * 1000, commands: [] }, mods, selap(), world()); // число: мс → мкс
+    const ev = stepPastLetters(s, { dtUs: s.save.game.realm.msPerDay * 1000, commands: [] }, mods, selap(), world()); // число: мс → мкс
     all.push(...ev);
     if (onDay?.(s, ev) === false) break;
   }

@@ -13,6 +13,7 @@ export const SMOKE_ADDRESS: Readonly<Record<string, string>> = {
   'panel-bldsel': 'state=init&place=19',
   'realm-unitreq': 'state=built/trade-four',
   'realm-unitcmd': 'state=built/trade-four&unit=3&dest=31&modules=realm=original',
+  'realm-letter': 'state=built/letter-war',
   economy: 'state=built/pt-built&modules=economy=original&game=pause',
   combat: `state=built/pt-gates&modules=${ALL_MODULES}&cmd=enterProvince:province=31&t=1`,
   'battle-stat': 'state=built/fight-5v5',

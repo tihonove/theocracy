@@ -157,3 +157,6 @@
   первым). Storage Limit поверх Province Info: Escape / Return закрывают оба (лимиты записаны), i — оба без записи, p — только
   Storage. Diplomacy: d закрывает и с открытым диалогом; ответ cDipTextBox — только Return (или d). Окно имени сохранения: Escape —
   ничего. Полная таблица — `stages/89-escape-exit/out/research.md`, «Таблица критерия 1».
+- 2026-12-22 (этап 90): новое окно в порте — **письмо державы о войне** (cDipTextBox на Realm, FUN_08162390). Чем закрывается: Return — OK
+  (`+0xbc` = 0x48, cOKButton 0x8161dc0) ✅, кнопка OK ✅; Escape и прочие клавиши — ничего ✅. Порт — так же, в классике и в веб-режиме
+  (`port/tests/power-letter.test.ts`). В таблице `out/hotkeys.md` §5 строки нет.

@@ -18,6 +18,7 @@ import { TRADE_STATES } from './trade.ts';
 import { TAILS3_REALM_STATES } from './tails3-realm.ts';
 import { SPECIAL_STATES } from './special.ts';
 import { AI_STATES } from './ai.ts';
+import { LETTER_STATES } from './power-letter.ts';
 import { AI_TACTICS_STATES } from './ai-tactics.ts';
 import { MISSION_STATES } from './missions.ts';
 import { DRAGON_STATES } from './dragon.ts';
@@ -427,6 +428,7 @@ const BUILT_RAW: readonly BuiltState[] = [
   ...SA73_STATES, // этап 73, замечание 44: states/built/slaves-attack.ts (рабы при нападении на провинцию: тревога, захват, испанцы)
   ...PP76_STATES, // этап 76, замечание 45: states/built/pyramid-76.ts (жрец и пирамида: все сферы, внутри, чужая сфера, стройка, выпуск, церемония)
   ...FB78_STATES, // этап 78, замечание 49: states/built/feedback-78-49.ts (Province Info 25: списки длиннее окна — прокрутка)
+  ...LETTER_STATES, // этап 90: states/built/power-letter.ts (канун письма державы о войне: виды play, realm-letter)
   ...FB80_STATES, // этап 80, замечание 50: states/built/feedback-80-50.ts (караван у 25: каст больше, чем видно в Transportation Panel)
 ];
 

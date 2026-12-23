@@ -120,6 +120,8 @@ export interface ButtonElement {
   /** Подпись поверх картинки (cVOAButton с текстом: середина по ширине и высоте). */
   label?: { font: string; text: (c: PanelCtx) => string };
   disabled?: (c: PanelCtx) => boolean;
+  /** Без подсветки под курсором: cTextButton::Paint (0x816ea00) фокус не рисует 📖 ✅ ok/ok-hover.png (этап 90). */
+  plain?: boolean;
   /** Команда ядра по нажатию (не исполняется здесь). n — шаг ящика cVOValueBox за кадр разгона (этап 38, М2; щелчок — 1). */
   command?: (c: PanelCtx, n?: number) => Command | null;
   /** Этап 38, М1: автоповтор cVOAButton (SetRepeatMode; сообщение при нажатии, +0xb3 = 1): bld — SetRepeatValues(5, 750, 40, 3000),
@@ -217,7 +219,7 @@ export function paintPanel(f: Frame, p: Panel, c: PanelCtx): void {
         // pyr-empty этапа 16: текст (172, 157, 131) → (74, 60, 32))
         if (e.disabled?.(c)) { const n = c.res.image(e.img); blit(f, n, X + e.x, Y + e.y, DPAL, 'sub'); }
         // фокус — Add поверх картинки и надписи ✅ кадр settings-hover-ok (OK)
-        if (!e.disabled?.(c) && c.ui.focus === e.id) blit(f, img, X + e.x, Y + e.y, FPAL, 'add');
+        if (!e.plain && !e.disabled?.(c) && c.ui.focus === e.id) blit(f, img, X + e.x, Y + e.y, FPAL, 'add');
         break;
       }
       case 'custom': e.paint(f, c, { x: X, y: Y }); break;
