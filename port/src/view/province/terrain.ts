@@ -44,6 +44,47 @@ export function provinceMap(m: GameMap): ProvinceMap {
   return { grid, tiles, flags };
 }
 
+/** Пустой тайл: кадр 0 атласов (terrainb / terrains) — сплошной чёрный ромб (индекс 248, чёрный в обеих палитрах). Оригинал
+ *  рисует его как есть (FUN_08075f40 — тайл без подмены; карта — FUN_08077ad0, тип и тайл из файла как есть) ✅ эталон этапа 92:
+ *  провинция 41, клетки (88,64) и (80,16) — чёрный ромб, 2880 пикселей, как кадр 0. Такие клетки — изъян карт (41, 37, 38). */
+export const BLANK_TILE = 0; // число: номер кадра атласа (данные игры)
+
+/** Соседи клетки по сторонам ромба в постоянном порядке: верх-лево, верх-право, низ-лево, низ-право (нечётная строка сдвинута
+ *  на полклетки влево — cellTopLeft). */
+export function diamondNeighbours(g: Grid, x: number, y: number): Pt[] {
+  const l = y & 1 ? x - 1 : x;
+  return [{ x: l, y: y - 1 }, { x: l + 1, y: y - 1 }, { x: l, y: y + 1 }, { x: l + 1, y: y + 1 }].filter(p => inGrid(g, p.x, p.y));
+}
+
+/** Тайл вместо пустого (веб-режим, fillBlankTiles): тайл соседа (diamondNeighbours) с непустым тайлом, тип которого (байт [0] без
+ *  бита постройки) чаще всех у таких соседей; при равенстве — первого по порядку. Ничего не выдумывается: копия существующего
+ *  соседнего тайла. Непустых соседей нет — null (клетка остаётся как есть). */
+export function blankSubstitute(pm: ProvinceMap, x: number, y: number): number | null {
+  const ns = diamondNeighbours(pm.grid, x, y).map(p => cellIndex(pm.grid, p.x, p.y)).filter(j => pm.tiles[j] !== BLANK_TILE);
+  if (!ns.length) return null;
+  const type = (j: number) => pm.flags[j] & ~SKIP_FLAG, count = (j: number) => ns.filter(k => type(k) === type(j)).length;
+  return pm.tiles[ns.reduce((b, j) => (count(j) > count(b) ? j : b), ns[0])];
+}
+
+const blankFilled = new WeakMap<ProvinceMap, ProvinceMap>();
+/** Этап 92 (замечание 59) — модификация вида для веб-режима (ViewMode.fillBlankTiles): клетки с пустым тайлом рисуются тайлом
+ *  соседа (blankSubstitute) вместо чёрного ромба оригинала. Типы клеток не меняются (симуляция и радар их не видят иначе). Кэш —
+ *  по карте; нет пустых клеток — та же карта. */
+export function fillBlankTiles(pm: ProvinceMap): ProvinceMap {
+  let q = blankFilled.get(pm);
+  if (q) return q;
+  let tiles: Uint16Array | null = null;
+  for (let y = 0; y < pm.grid.h; y++) for (let x = 0; x < pm.grid.w + (y & 1); x++) {
+    const i = cellIndex(pm.grid, x, y);
+    if (i >= pm.tiles.length || pm.tiles[i] !== BLANK_TILE) continue;
+    const t = blankSubstitute(pm, x, y);
+    if (t !== null) (tiles ??= pm.tiles.slice())[i] = t;
+  }
+  q = tiles ? { ...pm, tiles } : pm;
+  blankFilled.set(pm, q);
+  return q;
+}
+
 const EDGE_FRAMED = 0x10, EDGE_PLAIN_Y = 2; // число: cProvince 0x81c81d0 — FUN_08077f70(карта, рамка ? 16 : 0, рамка ? 16 : 2)
 
 /** cMap::MakeEdgeOfTheWorld (FUN_08077f70): барьер (байт [0] |= 0x80) — первые и последние 2·oy + 2 строки целиком, в

@@ -19,7 +19,7 @@ import { NEAR, type Pt, type Rect, type Scale } from './geometry.ts';
 import { paintPeople, paintPeopleFar, peopleFiles, type PeopleOptions } from './people.ts';
 import { fogFiles, type Visibility } from './fog.ts';
 import { paintMissiles, type MissileSprite } from './missiles.ts';
-import { markMapAnims, provinceMap, TERRAIN_FAR, TERRAIN_NEAR, type ProvinceMap } from './terrain.ts';
+import { fillBlankTiles, markMapAnims, provinceMap, TERRAIN_FAR, TERRAIN_NEAR, type ProvinceMap } from './terrain.ts';
 import { mapAnimObjects, paintMapAnims, WATER_FILES, waterStep, waterTables, type AnimClock, type MapAnimObj } from './anim.ts';
 import { MAP_ANIM_SPRITES } from './anim-tables.gen.ts';
 import { paintTerrainCached } from './terrain-cache.ts';
@@ -53,6 +53,8 @@ export interface ProvinceScene {
   /** Человек под курсором (шаг 9; этап 84 — hover.ts): рамка 0xff3030. Нет / null — рамки нет (приложение не даёт его, пока
    *  тянут рамку выделения). */
   hover?: Man | null;
+  /** Этап 92: пустые тайлы карты — тайлом соседа (веб-режим, ViewMode.fillBlankTiles; terrain.ts fillBlankTiles); нет — как оригинал. */
+  fillBlank?: boolean;
 }
 
 /** Путь карты провинции (Province.mapFile; в сохранении — с хвостовыми пробелами/нулями). */
@@ -109,7 +111,8 @@ export function sceneLive(res: Resources, p: Province, clock?: AnimClock): Scene
 export const sceneMapAnims = (res: Resources, p: Province, clock?: AnimClock): MapAnimObj[] => sceneLive(res, p, clock).anims;
 
 export function paintProvince(f: Frame, res: Resources, s: ProvinceScene): void {
-  const win = s.win ?? MAP_WINDOW, scale = s.scale ?? NEAR, map = sceneMap(res, s.province, s.mapEdits), near = scale.id === 'near';
+  const win = s.win ?? MAP_WINDOW, scale = s.scale ?? NEAR, near = scale.id === 'near';
+  const map0 = sceneMap(res, s.province, s.mapEdits), map = s.fillBlank ? fillBlankTiles(map0) : map0; // этап 92: веб-режим
   const water = s.anim && near ? { tables: waterTables(res), step: waterStep(s.anim.water) } : undefined;
   paintTerrainCached(f, res, map, s.view, win, scale, false, s.vis, water); // этап 52: буфер земли (те же пиксели, что paintTerrain)
   paintBuildings(f, res, s.province.buildings, s.view, win, scale, false, s.vis?.litBuilding);

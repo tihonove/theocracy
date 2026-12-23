@@ -17,6 +17,9 @@ export interface ViewMode {
   smoothScroll: boolean;
   /** Этап 53: границы ширины логического кадра (высота — всегда h). Классический — только 800 (кадр оригинала). */
   frame: FrameRange;
+  /** Этап 92 (замечание 59): клетку карты с пустым тайлом (тайл 0 — сплошной чёрный ромб; изъян данных оригинала: карты 41, 37,
+   *  38) рисовать тайлом соседа (fillBlankTiles, view/province/terrain.ts) — true; как оригинал, чёрным ромбом ✅ — false. */
+  fillBlankTiles: boolean;
 }
 
 /** Границы логического кадра: ширина W — чётная, в [minW, maxW]; высота h. */
@@ -26,9 +29,9 @@ export interface FrameRange { readonly h: number; readonly minW: number; readonl
 const CLASSIC_FRAME: FrameRange = { h: 600, minW: 800, maxW: 800 }; // число: cVVC::OpenDisplay 800×600 (view/frame.ts)
 
 export const MODES: Readonly<Record<ModeId, ViewMode>> = {
-  classic: { smoothScroll: false, frame: CLASSIC_FRAME },
+  classic: { smoothScroll: false, frame: CLASSIC_FRAME, fillBlankTiles: false },
   // W от 800 (4:3, уже — полосы сверху/снизу) до 1440 (2,4:1 — все мониторы 21:9; шире — полосы по бокам): design.md §1
-  web: { smoothScroll: true, frame: { ...CLASSIC_FRAME, maxW: 1440 } }, // число: предел W, design.md §1
+  web: { smoothScroll: true, frame: { ...CLASSIC_FRAME, maxW: 1440 }, fillBlankTiles: true }, // число: предел W, design.md §1
 };
 
 /** Плавная прокрутка провинции (веб). Скорости — пикс. экрана в секунду при «скорости прокрутки» игры S = REF_SPEED
