@@ -3,12 +3,12 @@
 //   (RealmUnit_FeedDays); все умерли — отряд снимается со всех дорог (FUN_08129830).
 //   day — Realm_DailyTick 0x81f94a0 после миссий и ИИ (их зовёт ядро): города по порядку (cCross::vslot2 — команды отрядов),
 //   дороги по порядку (Road_MoveUnits), союзники ≥ ALLIED_JOIN_YEARS лет отдают игроку провинцию каждые 7 суток
-//   (Province_Annex). Перед этим — «перерисовка карты» (FUN_081f9ff0 обзор, FUN_081fc350 знакомство соседей) ❓ когда:
-//   в оригинале — при рисовании карты после FUN_081f9b80 (смена владельца, отношений) и после загрузки.
+//   (Province_Annex).
+//   Обзор провинций (FUN_081f9ff0) и знакомство соседей (FUN_081fc350) — не здесь: сутки их не считают, только перерисовка карты
+//   после сброса (смена владельца, отношений, загрузка) — core/realmmap.ts, конец такта Realm и письмо державы 📖 ✅ (этап 94).
 
-import { DAYS_PER_YEAR, rndScaled, type GameState, type Params, type SimContext } from '../core/index.ts';
-import { isAllied, isKnown, isSameSide, meet, DIP_TRIBES } from './diplomacy.ts';
-import { crossRoads, F, unitTribe } from './model.ts';
+import { DAYS_PER_YEAR, realmMapReset, rndScaled, type GameState, type Params, type SimContext } from '../core/index.ts';
+import { isAllied, isKnown, DIP_TRIBES } from './diplomacy.ts';
 import { changeOwner } from './province.ts';
 import { crossDay, feedDays, moveRoad, offRoads, sweep, type CmdHandlers, type RealmCtx } from './units.ts';
 import { enterCmd, tentingCmd } from './enter.ts';
@@ -18,31 +18,8 @@ export const HANDLERS: CmdHandlers = { enter: enterCmd, tenting: tentingCmd, tra
 const WEEK = 7; // число: «uVar6 == (uVar6 / 7) * 7» — раз в 7 суток (Realm_DailyTick)
 
 export function realmCtx(s: GameState, ctx: SimContext): RealmCtx {
-  const rc: RealmCtx = { s, ctx, params: ctx.params, dead: new Set(), dirty: () => mapRefresh(s) };
+  const rc: RealmCtx = { s, ctx, params: ctx.params, dead: new Set(), dirty: () => realmMapReset(s) };
   return rc;
-}
-
-/** FUN_081f9ff0 — обзор (+0x40a30): провинции «своей стороны» игрока (cTribe::IsSameSide) и их соседи по дорогам, провинции
- *  с отрядами игрока; FUN_081fc350 — знакомство: владельцы соседних по дороге провинций, незнакомые, — Tribe_Init (3) 📖. */
-export function mapRefresh(s: GameState): void {
-  const g = s.save.game, realm = g.realm, P = realm.provinces.items, player = g.playerTribe;
-  for (const c of realm.crosses.items) for (const ri of crossRoads(c)) {
-    const r = realm.roads.items[ri];
-    const a = P[realm.crosses.items[r.fields[0]].province], b = P[realm.crosses.items[r.fields[2]].province];
-    if (a !== b && a.owner !== b.owner && !isKnown(g.tribes, a.owner, b.owner)) meet(g.tribes, a.owner, b.owner);
-  }
-  const seen = new Array<boolean>(P.length).fill(false);
-  for (const p of P) p.unk40a30 = isSameSide(g.tribes, player, p.owner) ? 1 : 0;
-  for (const c of realm.crosses.items) {
-    if (!P[c.province].unk40a30) continue;
-    for (const ri of crossRoads(c)) {
-      const r = realm.roads.items[ri];
-      seen[realm.crosses.items[r.fields[0]].province] = true;
-      seen[realm.crosses.items[r.fields[2]].province] = true;
-    }
-  }
-  for (const u of realm.realmUnits.items) if (unitTribe(u) === player && u.fields[F.province] > 0) seen[u.fields[F.province] - 1] = true;
-  seen.forEach((v, i) => { if (v) P[i].unk40a30 = 1; });
 }
 
 /** Отряды получают N суток (кормёжка) 📖. */
@@ -55,7 +32,6 @@ export function unitsAdvance(s: GameState, days: number, ctx: SimContext): void 
 /** Realm_DailyTick: города, дороги, союзники 📖. */
 export function realmDay(s: GameState, ctx: SimContext): void {
   const rc = realmCtx(s, ctx);
-  mapRefresh(s);
   const realm = s.save.game.realm;
   for (let c = 0; c < realm.crosses.items.length; c++) crossDay(rc, c, HANDLERS);
   sweep(rc);

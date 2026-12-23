@@ -3,10 +3,10 @@
 // функции оригинала — комментарии src/realm/*.ts (Realm_RouteDays 0x81f9d30, Road_MoveUnits 0x8129870, Town_UnitArrives
 // 0x8128b00, RealmUnit_FeedDays 0x812bcb0, RealmUnit_FeedMan 0x812b410, cUCMDTrade 0x812a8f0, UCMDTrade_LoadFood 0x812c7c0).
 import { describe, expect, it } from 'vitest';
-import { saveGame, loadGame, type Command, type GameState } from '../src/core/index.ts';
+import { saveGame, loadGame, realmMapDraw, realmMapReset, type Command, type GameState } from '../src/core/index.ts';
 import {
   caravanDays, CMD, F, feedDays, loadFood, march, newCmd, newUnit, rationCorn, rationMeat, realmCtx, routeDays, ROUTE, storeGet,
-  storeSet, storeFree, storePut, storeTake, T, unitCross, unload, countIn, C, crossInDir, roadBetween, mapRefresh,
+  storeSet, storeFree, storePut, storeTake, T, unitCross, unload, countIn, C, crossInDir, roadBetween,
 } from '../src/realm/index.ts';
 import { catalogState } from './lib/realm-data.ts';
 import { ctxOf, man, runDays, selap, start } from './lib/realm.ts';
@@ -264,7 +264,7 @@ describe('карта Realm: знакомство и обзор (FUN_081fc350, FU
     const pairs = r.roads.items.map(x => [P[r.crosses.items[x.fields[0]].province].owner, P[r.crosses.items[x.fields[2]].province].owner])
       .filter(([a, b]) => a !== b);
     for (const [a, b] of pairs) { g.tribes[a].relation[b] = 0; g.tribes[b].relation[a] = 0; } // забыть знакомство
-    mapRefresh(s);
+    realmMapReset(s); realmMapDraw(s);
     for (const [a, b] of pairs) { expect(g.tribes[a].relation[b]).toBe(3); expect(g.tribes[b].relation[a]).toBe(3); }
     expect(g.realm.provinces.items[HOME].unk40a30).toBe(1);
     expect(g.realm.provinces.items[NB].unk40a30).toBe(1); // сосед по дороге

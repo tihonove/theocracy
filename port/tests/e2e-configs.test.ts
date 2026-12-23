@@ -66,7 +66,8 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.fb86a.config.ts', // этапа 86, А (под Province Info провинция стоит — классика и веб)
   'playwright.fb85.config.ts', // этапа 85 (замечание 56: окно Character Info — классика и веб)
   'playwright.fb89.config.ts', // этапа 89 (замечание 58: Escape закрывает окна каравана — классика, веб, полный экран)
-  'playwright.fb90.config.ts']; // этапа 90 (письмо державы о войне — классика, веб, полный экран)
+  'playwright.fb90.config.ts', // этапа 90 (письмо державы о войне — классика, веб, полный экран)
+  'playwright.av94.config.ts']; // этапа 94 (союзник объявил войну: обзор провинций — классика, веб)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -134,6 +135,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.fb85.config.ts', ['charpanel-85-game.spec.ts']], // этап 85 (замечание 56)
       ['playwright.fb89.config.ts', ['escape-89-game.spec.ts']], // этап 89 (замечание 58)
       ['playwright.fb90.config.ts', ['power-letter-90-game.spec.ts']], // этап 90 (письмо державы)
+      ['playwright.av94.config.ts', ['ally-vision-94-game.spec.ts']], // этап 94 (обзор провинций)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк

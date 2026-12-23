@@ -97,6 +97,7 @@ describe('письмо державы против эталона', () => {
       if (existsSync(join(DIR, set, 'save/after.tsg'))) {
         const o = loadGame(bytes(`${set}/save/after.tsg`)).save.game, p = g.saved!.save.game;
         expect(p.realm.day).toBe(o.realm.day);
+        expect(p.realm.provinces.items.map(x => [x.owner, x.unk40a30])).toEqual(o.realm.provinces.items.map(x => [x.owner, x.unk40a30])); // обзор провинций — этап 94
         expect(p.tribes.map(t => [t.relation, t.modification])).toEqual(o.tribes.map(t => [t.relation, t.modification]));
         expect(p.empireAI.map(e => e && [e.state, e.provinces.map(q => q.army)])).toEqual(o.empireAI.map(e => e && [e.state, e.provinces.map(q => q.army)]));
       }

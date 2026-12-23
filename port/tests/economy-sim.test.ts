@@ -204,12 +204,16 @@ describe('еда, голод, лечение, рождение (food.md, populat
     expect([farm.stock[R.meat], site.stock[R.corn], site.stock[R.wood]]).toEqual([0, 0, 2]);
   });
   it('пустая провинция игрока через 10 суток уходит нейтралам (племя 7)', () => {
-    const s = start(), p = hall(s), ctx = ctxOf(s);
+    const s = start(), p = hall(s), at = hallIndex(s), ctx = ctxOf(s), sent: unknown[] = [];
+    ctx.dispatch = c => { sent.push(c); }; // Realm — заглушка: команда ушла, владельца ставит сама экономика (этап 94)
+    delete s.mapDirty;
     for (const l of p.men) { l.groups = []; l.singles = []; }
     days(s, 9, ctx);
-    expect(p.owner).toBe(0);
+    expect([p.owner, sent, s.mapDirty]).toEqual([0, [], undefined]);
     days(s, 1, ctx);
     expect(p.owner).toBe(7);
+    expect(sent).toEqual([{ type: 'provinceChangeOwner', province: at, tribe: 7, chain: true }]); // Province_ChangeOwner(prov, 7, 1)
+    expect(s.mapDirty, 'карта Realm сброшена').toBe(true);
     expect(ctx.events.some(e => e.type === 'provinceLost')).toBe(true);
   });
   it('что ест: лама — кукурузу, ягуар — мясо, люди — оба', () => {
