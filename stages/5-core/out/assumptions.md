@@ -176,7 +176,7 @@
 - `port/src/core/fog.ts` — `*  (её держит экономика); совпадает с маской +0x5c, если в прямоугольник не заходит след соседней постройки ❓ (как`
 - `port/src/core/man.ts` — `*  каст vslot3 пустой (cMan::vslot3 0x80adce0) 📖, этап 48 (замечание 25). Длину анимации (FUN_0809bef0) не трогает ❓. */`
 - `port/src/core/query.ts` — `/** Ресурсы по индексу (structs.md, cBuilding+0x1a) 📖; 4, 5 = золото, нефрит ❓ (assumptions.md). */`
-- `port/src/core/ruin.ts` — `// min(needLeft, 70 % полной цены +0x15c) — полной цены в .tsg нет, needLeft не трогается ❓ (out/assumptions.md этапа 92); люди`
+- `port/src/core/ruin.ts` — `/** Man_Die 0x8098980 человеку без карты провинции 📖: hp 0, призрак, с работы снят (FUN_080974d0); предметы не падают ❓. Остаётся в`
 - `port/src/core/save/codec.ts` — `/** cCollection<T>::Load мира (0x82db440 и др.): u32 count, u32 ❓, count × зарегистрированный объект. */`
 - `port/src/core/save/gamesettings.ts` — `mouse: number;        // u8 ❓ настройка мыши`
 - `port/src/core/save/gamesettings.ts` — `slots: number[];      // 17 × u32 ❓ (DAT_0859b984) — в эталоне все 0xffffffff, кроме первого`

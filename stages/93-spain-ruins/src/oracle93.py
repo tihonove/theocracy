@@ -199,12 +199,12 @@ def run(name):
 
 
 def manifest():
-    rows = []
+    rows = ['# work/93-spain-ruins — записи эталона этапа 93 (не в git); пересъёмка — src/mk-start.ts, src/oracle93.py. sha256  путь']
     for name in SCENES:
         for f in ('start.tsg', 'after.tsg', 'blds.jsonl', 'meta.json'):
             p = WORK / name / f
             if p.exists():
-                rows.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  work/93-spain-ruins/{name}/{f}')
+                rows.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  93-spain-ruins/{name}/{f}')
     MANIFEST.parent.mkdir(exist_ok=True)
     MANIFEST.write_text('\n'.join(rows) + '\n')
     log(MANIFEST, len(rows))

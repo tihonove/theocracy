@@ -1,0 +1,21 @@
+# work/93-spain-ruins — записи эталона этапа 93 (не в git); пересъёмка — src/mk-start.ts, src/oracle93.py. sha256  путь
+03f6581d8249f465955bc73b1ba2ae9a2d87476937fe0b2c9a360caf9e39bc1b  93-spain-ruins/enter/start.tsg
+426ab991b90f727b25bedc02117e73be06fc7d0f54e43750e2543d0ac3876711  93-spain-ruins/enter/after.tsg
+36b9978639fc34f569d619cf99de945dbe702640ab321218a5309efbb35744c4  93-spain-ruins/enter/blds.jsonl
+895157d545378eb589a463df9f67ecc30a97095598988776ad2bc53d4e0db209  93-spain-ruins/enter/meta.json
+8bcc62e12b452e6a75429c00f2b7def028a83bc19acbf1096126d2e5f1006a81  93-spain-ruins/enter-men/start.tsg
+4117071fe369d947a6447dab64fdaa6b1b6a3b19a78e6b894cd8e7175f3a1604  93-spain-ruins/enter-men/after.tsg
+b82291d52fa148be361ee73a887a46896c61548939651faee954876daf7580dd  93-spain-ruins/enter-men/blds.jsonl
+31523565bab314a8333601848847a6ae1f9713f35a23781680f0e8a83e93983a  93-spain-ruins/enter-men/meta.json
+72a9825e69207d9427b2ecfb70da7debee3c2d4f33f4391a6bee74a592316a7b  93-spain-ruins/capture/start.tsg
+549b53f57e24ddb0c7c2279d529402f7939388a8de4c1ab59800854ab4f6d3c2  93-spain-ruins/capture/after.tsg
+5e34c6b7b6c28a378c44ffcfc6a0c01a2767872e78da67481b77b6e557d06f0f  93-spain-ruins/capture/blds.jsonl
+f2730981789b5ee9adca434a984f4704afb0157ba5662835e28ebff9e97459f1  93-spain-ruins/capture/meta.json
+3ca114ad854cb02ccc684fe9df2e513577ad8b880df0d2a993a64fe882d67758  93-spain-ruins/capture-pop/start.tsg
+ffce02f60f0e301691eda3264464201c40779008ac39d6e36055daa78c2771ac  93-spain-ruins/capture-pop/after.tsg
+93fb7d187461442459d20a2efffe50a903539d0b3d18b3979c55620db9ecd16b  93-spain-ruins/capture-pop/blds.jsonl
+0500aaa55642609a42ec083562d501e3b4e163009c56c67a08be174646253564  93-spain-ruins/capture-pop/meta.json
+3ffcc9c6126e434ffa55f71fc1b783df98bc29e395ff35091504ebc819c95c3e  93-spain-ruins/dragon/start.tsg
+b5f854fa4657b0b6880ba2b754d6eead1fad16c58e2e5e50d584e685e8088e3d  93-spain-ruins/dragon/after.tsg
+8cbe56e9a2b7b4b83be40065dcc533149bc79755116917ef04620891f7fa3a4c  93-spain-ruins/dragon/blds.jsonl
+ecde43794545aa555131d024aa0986f924bd65fa311499396d6449f0cc824b3b  93-spain-ruins/dragon/meta.json

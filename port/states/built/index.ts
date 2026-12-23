@@ -54,6 +54,7 @@ import { FB36B_STATES } from './feedback-36b.ts';
 import { FB37_STATES } from './feedback-37.ts';
 import { PP76_STATES } from './pyramid-76.ts';
 import { FB39A_STATES } from './feedback-39a.ts';
+import { R93_STATES } from './ruins-93.ts';
 import { FB39B_STATES } from './feedback-39b.ts';
 import { FB39C_STATES } from './feedback-39c.ts';
 import { FB50_STATES } from './feedback-50.ts';
@@ -430,6 +431,7 @@ const BUILT_RAW: readonly BuiltState[] = [
   ...FB78_STATES, // этап 78, замечание 49: states/built/feedback-78-49.ts (Province Info 25: списки длиннее окна — прокрутка)
   ...LETTER_STATES, // этап 90: states/built/power-letter.ts (канун письма державы о войне: виды play, realm-letter)
   ...FB80_STATES, // этап 80, замечание 50: states/built/feedback-80-50.ts (караван у 25: каст больше, чем видно в Transportation Panel)
+  ...R93_STATES, // этап 93: states/built/ruins-93.ts (руины испанцев: вход в их провинцию, захват в открытой, Realm)
 ];
 
 /** Этап 76: жрецы (касты 0, 21–24) — работники cWorker: место работы у них есть в памяти всегда (0 — свободен), как после

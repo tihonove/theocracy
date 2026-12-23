@@ -202,6 +202,7 @@ export function changeOwner(c: MoveCtx, to: number, chain: boolean): void {
   p.owner = to;
   const men = ruinMenOf(c);
   for (const b of p.buildings) { setBuildingTribe(c, b, to); if (to === SPAIN) ruinBuilding(p, b, c.params, men); }
+  if (to === SPAIN) for (const b of p.buildings) delete b.work; // vslot59 → FUN_081b7390 каждой: ближайшие источники — заново (экономика считает при обращении)
   changeOwnerMen(c, to, chain);
   p.emptyDays = 0;
   c.emit?.({ type: 'provinceOwner', province: c.province, from, to });
