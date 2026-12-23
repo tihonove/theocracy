@@ -8,6 +8,7 @@ import type { RngState } from './random.ts';
 import type { GameState } from './state.ts';
 import type { Building, EmpireAI, MagicItem, Man } from './save/index.ts';
 import type { ProvinceTerrain } from './placemen.ts';
+import type { RuinMen } from './ruin.ts';
 import { stoppedClock, manualClock, type Clock } from './clock.ts';
 import type { GameEnd } from './gameend.ts';
 import type { WalkAnim } from './walk.ts';
@@ -125,6 +126,9 @@ export interface BattleOps {
    *  люди прочих племён 0…7 → `to` (Province_TransferTribe 0x81d6340 с флагом `chain` — понижение «до упора»). Зовёт Realm,
    *  когда владельца меняет команда (Finish миссии, ИИ), а игрок внутри (этап 35). Нет — Realm переводит людей сам. */
   changeOwnerMen?(to: number, chain: boolean): void;
+  /** Человек постройки, которую разрушают (cBuilding::vslot59, core/ruin.ts), в открытой провинции: внутри — Man_Die, снятый с
+   *  работы — Man_GoToWork(0) и, если сидит в другой постройке, приказ «выйти» (этап 93). Нет — ядро делает это без карты. */
+  ruinMen?: RuinMen;
   /** Province_TransferTribe 0x81d6340 в открытой провинции: люди племени `from` → `to` (vslot 0xbc, выход из здания, с `chain` —
    *  понижение «до упора» Man_CloneAsCaste), здания `from` → `to`. Зовёт Realm из автобоя (Emulate/Escape — флаг 1, игрок внутри;
    *  ✅ этап 51 e-win / e-lose). Нет — Realm переносит список сам без понижения. */

@@ -24,4 +24,5 @@ export * from './fog.ts';
 export * from './mapedit.ts';
 export * from './bytes.ts';
 export * from './msgbar.ts';
+export * from './buildcost.ts';
 export * from './ruin.ts';

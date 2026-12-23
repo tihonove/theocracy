@@ -9,7 +9,7 @@
 // провинции (World.terrain); нет карты — сырая точка файла. Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
 import {
-  addManToList, createManObject, freeCellNear, manIndexAllocator, recalcStats, ringFreeCell, searchFreeFrom,
+  addManToList, createManObject, dieOffMap, freeCellNear, manIndexAllocator, recalcStats, ringFreeCell, searchFreeFrom,
   type GameState, type Man, type ManList, type Params, type Province, type SimContext, type SpellBody,
 } from '../core/index.ts';
 import { alive } from './people.ts';
@@ -209,8 +209,7 @@ export function killMan(b: BodyCtx, prov: number, m: Man, vaporize: boolean): vo
   const l = provinceOf(b.s, prov).men[m.tribe];
   const g = l?.groups.find(x => x.leader === m);
   if (g) { l.singles.push(...g.members); g.members = []; }
-  m.cur[HP] = 0;
-  m.doing = DOING_GHOST;
+  dieOffMap(provinceOf(b.s, prov), m); // HP 0, призрак, с работы снят (FUN_080974d0; ✅ сцена dragon этапа 93: Quarry без работника)
 }
 
 /** Province_AddStock(prov, 6, n, 1): драгоценности — в казну владельца провинции (как addToStores Realm, r = 6) 📖. */

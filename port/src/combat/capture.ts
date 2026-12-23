@@ -4,7 +4,7 @@
 // (пересчёт владельца в конце боя), FUN_081b0680 (здание — новому племени), FUN_0809c890 (захват здания бойцом),
 // FUN_080a83b0 + cProvince::vslot52 0x81d0150 (предмет падает — cMitemObj). Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
-import { BUILDING_TYPES, IS_LEADER_CASTE, menOf, type Building, type Man } from '../core/index.ts';
+import { BUILDING_TYPES, IS_LEADER_CASTE, menOf, ruinBuilding, type Building, type Man, type RuinMen } from '../core/index.ts';
 import { construct, dropItems, recalcNew, unlink } from './drop.ts';
 import { isAlive, type Fighter } from './fighter.ts';
 import { isFighter, updateVision } from './formulas.ts';
@@ -25,6 +25,7 @@ const CASTE_MITEM = 5; // число: каста cMitemObj
 const CASTE_LAMA = 28, CASTE_JAGUAR = 2; // число: касты, у которых предметы падают при клонировании (Man_CloneAsCaste)
 const NO_CASTE = 42; // число: '*' (0x2a) — понижать некуда (vtable +0xe0)
 const LOW16 = 0xffff0000; // число: старшие биты tribeMask сохраняются при смене племени (vslot45)
+const CMD_LEAVE = 5; // число: userCmd 5 — выйти из постройки (FUN_080a8b60)
 const CMD_STOP = 0xd; // число: userCmd 0xd — стоп (Man_CmdStop)
 
 /** Понижение касты — cMan_<класс> vtable +0xe0 (FUN_081bf000 «DemoteMan»), из бинарника: число — каста, пара — [обычный,
@@ -187,7 +188,8 @@ export function transferTribe(c: MoveCtx, from: number, to: number, chain: boole
 
 /** Province_ChangeOwner 0x81d6570 📖: (1) игрок → нейтралы — сообщение 10 ❓ текст (событие provinceOwner); (2) оба < 6
  *  (одиночная игра) — новому jewel_старого / число_провинций_старого, у старого столько же списать; (3) owner := новый, все
- *  здания → новому (FUN_081b0680); к испанцам — vslot 0xf4 зданий и объекты миссий ❓ (этап 12); (4) люди нового племени —
+ *  здания → новому (FUN_081b0680); к испанцам — каждому следом vslot59 «разрушить»
+ *  (core/ruin.ts ✅ сцены capture, capture-pop этапа 93; миссии провинции — ядро по событию provinceOwner, этап 12); (4) люди нового племени —
  *  стоп (Man_CmdStop(1)), люди остальных племён 0…7 переходят новому (TransferTribe с цепочкой `chain`); (5) не текущая
  *  провинция — Realm_CheckGameEnd (ядро: при выходе в Realm), emptyDays := 0. Запасы лежат в зданиях — уходят с ними. */
 export function changeOwner(c: MoveCtx, to: number, chain: boolean): void {
@@ -198,11 +200,23 @@ export function changeOwner(c: MoveCtx, to: number, chain: boolean): void {
     if (old && nw && n) { const share = Math.trunc(old.jewel / n); nw.jewel += share; old.jewel -= share; }
   }
   p.owner = to;
-  for (const b of p.buildings) setBuildingTribe(c, b, to);
+  const men = ruinMenOf(c);
+  for (const b of p.buildings) { setBuildingTribe(c, b, to); if (to === SPAIN) ruinBuilding(p, b, c.params, men); }
   changeOwnerMen(c, to, chain);
   p.emptyDays = 0;
   c.emit?.({ type: 'provinceOwner', province: c.province, from, to });
 }
+
+/** Люди разрушаемой постройки (cBuilding::vslot59 0x81b8600) в открытой провинции 📖: внутри — Man_Die 0x8098980; снятый с работы —
+ *  FUN_080a02b0(m, 0) (Man_GoToWork), а если он в другой постройке — FUN_080a8b60(m, 1) (userCmd 5 с флагом). */
+export const ruinMenOf = (c: MoveCtx): RuinMen => ({
+  die: m => kill(c, m),
+  offWork: m => {
+    goToWork(c, m);
+    c.workerToWork?.(m);
+    if (m.building) liveOf(m).mv.userCmd = { cmd: CMD_LEAVE, flag: true };
+  },
+});
 
 /** Province_ChangeOwner 0x81d6570, шаг (4) 📖: люди племени `to` — Man_CmdStop(1); люди прочих племён 0…7 → `to`
  *  (Province_TransferTribe с флагом `chain`: отряды распадаются, каждый живой понижается «до упора»). Шов BattleOps.changeOwnerMen:
