@@ -17,6 +17,7 @@ import {
   type Command, type GameEvent, type GameState, type Man, type RealmUnit, type World,
 } from '../src/core/index.ts';
 import { REGISTRY } from '../src/registry.ts';
+import { ruinsNothing } from '../src/core/index.ts';
 import {
   COMPLETE, ITEM, M, RESULT, T, THIEF_PATH, liveMission, mission, timer,
 } from '../src/missions/index.ts';
@@ -333,7 +334,9 @@ describe('М6 — 43, кольцо в пещеру; таймеры дракон�
     expect(ev).toContainEqual(expect.objectContaining({ type: 'missionTimer', timer: T.dragon1 }));
     const p = prov(s, 43);
     expect(p.buildings).toHaveLength(n0);
-    expect(p.buildings.filter(b => !(b.unkC & 2)).every(b => b.stage === 3 && b.underConstruction === 1)).toBe(true); // число: vslot59
+    const hit = p.buildings.filter(b => !(b.unkC & 2) && !ruinsNothing(b.type)); // этап 92: у 13 классов vslot59 пустой (core/ruin.ts)
+    expect(hit.length).toBeGreaterThan(0);
+    expect(hit.every(b => b.stage === 3 && b.underConstruction === 1)).toBe(true); // число: vslot59
     expect(flagged(s, 43)[0].stage).not.toBe(3); // число: пещера
     expect(p.men.every(l => menOf(l).length === 0)).toBe(true);
     expect(p.owner).toBe(7); // число: нейтралы

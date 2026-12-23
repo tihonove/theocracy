@@ -113,7 +113,8 @@ describe('к испанцам — здания в развалины (cBuilding:
       const before = p.buildings.map(b => b.stock.reduce((a, v) => a + v, 0)).reduce((a, v) => a + v, 0);
       stepInPlace(s, { dtUs: 0, commands: [{ type: 'provinceChangeOwner', province: 25, tribe: to }] }, mods, P); // число: провинция
       const after = p.buildings.map(b => b.stock.reduce((a, v) => a + v, 0)).reduce((a, v) => a + v, 0);
-      if (ruin) { expect(after).toBe(0); expect(p.buildings.every(b => b.underConstruction === 1 && b.stage === 3)).toBe(true); } // число: стадия развалин
+      // этап 92: типы с пустым vslot59 (core/ruin.ts — Quarry, шахты, палатки…) не трогаются ✅ lose-spain (Quarry 25 — стадия 0)
+      if (ruin) { expect(after).toBe(0); expect(p.buildings.filter(b => !ruinsNothing(b.type)).every(b => b.underConstruction === 1 && b.stage === 3)).toBe(true); } // число: стадия развалин
       else expect(after).toBe(before);
     }
   });
@@ -123,7 +124,7 @@ describe('к испанцам — здания в развалины (cBuilding:
 // кольца (верх слева направо, левый столбец сверху вниз, низ справа налево, правый столбец снизу вверх), затем prov vslot +0xd8 =
 // cProvince::vslot52 0x81d0150 — волна FUN_08151160 от найденной клетки, сама она в ответ не входит ✅ сцена m8 (эталон кладёт
 // половины кольца на (141,200), (197,352) при точках файла (143,202), (199,354); раньше порт — (143,201), (199,353)).
-import { ringFreeCell, searchFreeFrom, type ProvinceTerrain, type SaveData } from '../src/core/index.ts';
+import { ringFreeCell, ruinsNothing, searchFreeFrom, type ProvinceTerrain, type SaveData } from '../src/core/index.ts';
 
 describe('cProvince::vslot5 0x81d0400 и vslot52 0x81d0150 — клетка предмета миссии', () => {
   const W = 20, H = 20; // число: карта 20×20 клеток, вся проходима (тип 1)
