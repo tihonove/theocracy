@@ -57,6 +57,8 @@ export interface ProvinceScreen {
   bldAnims?: ProvinceScene['bldAnims'];
   /** Правки карты открытой провинции (GameState.mapEdits: стена М11 — FUN_08215c30, этап 41); нет — карта файла. */
   mapEdits?: readonly MapCellEdit[];
+  /** Этап 92 (замечание 59): пустые тайлы — тайлом соседа (веб-режим, ViewMode.fillBlankTiles); нет — как оригинал (чёрный ромб). */
+  fillBlank?: boolean;
   /** Этап 53 (веб): широкий кадр fw × 600 — окно карты на всю ширину, панель и правая часть полос — к правому краю
    *  (dx = fw − 800), вид 2 — по центру; полосы режутся по `chrome` (числа — у приложения). Нет — кадр оригинала 800. */
   wide?: WideScreen;
@@ -135,7 +137,7 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
   }
   const win = mapWindow(s.panel, s.slide, fw), off = sideOffset(s.panel, s.slide);
   if (dx) blackOutsideWorld(f, res, s, win); // этап 53: окно шире мира (дальний вид малых карт) — за краем мира чёрное
-  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: screenPeople(res, s), vis: screenVisibility(res, s), missiles: s.missiles, ghost: s.ghost, anim: s.anim, bldAnims: s.bldAnims, mapEdits: s.mapEdits, hover: s.hover });
+  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: screenPeople(res, s), vis: screenVisibility(res, s), missiles: s.missiles, ghost: s.ghost, anim: s.anim, bldAnims: s.bldAnims, mapEdits: s.mapEdits, hover: s.hover, fillBlank: s.fillBlank });
   s.over?.(f);
   if (off === 0 && !dx) { paintSidePanel(f, res); s.side?.(f); }
   else if (SIDE_AT.x + off < WIN_FULL.w) paintSlidingPanel(f, res, s.side, off + dx, fw); // этап 53: в широком кадре — от правого края
