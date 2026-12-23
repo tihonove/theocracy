@@ -1426,12 +1426,16 @@ export class AppSession {
     const pl = this.shell.prov.panels?.placing ?? null; // этап 24, кусок Г: картинка постройки «в руке» (стадия 0)
     const key = (p ? p.buildings.map(b => `${b.type}.${b.stage}.${b.upgraded ?? 0}`).join(',') : '') + `|${pl ?? ''}`;
     if (key === this.filesKey) return;
-    const entered = this.filesKey === null; // экран провинции только что открыт — файлы загрузил вход (enterProvince)
+    // Экран провинции только что открыт — файлы загрузил вход (enterScreen), но по состоянию ДО команды enterProvince: экономика
+    // входа (Emulate, cProvince::vslot1) двигает стройки (стадия 0 → 1 → 2), и картинок новых стадий может не быть. Без них
+    // постройка не рисуется, а клетки её следа земля пропускает (0x40) — чёрные ромбы (замечание 59, этап 92). Поэтому
+    // пропускаем догрузку только если всё уже есть.
+    const entered = this.filesKey === null;
     this.filesKey = key;
-    if (entered) return;
-    const state = this.game.state;
+    const state = this.game.state, need = [...screenFiles(screenOf(state, i).province), ...(pl !== null ? ghostFiles(pl, ghostStage(pl)) : [])];
+    if (entered && need.every(f => this.res.has(f))) return;
     this.pending = this.pending.then(async () => {
-      await this.res.load([...screenFiles(screenOf(state, i).province), ...(pl !== null ? ghostFiles(pl, ghostStage(pl)) : [])]);
+      await this.res.load(need);
       await this.res.load(provincePanelFiles({ state, province: i, tribe: 0, res: this.res, values: STUB_VALUES,
         ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels));
     });
