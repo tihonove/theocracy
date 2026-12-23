@@ -124,6 +124,7 @@
   `landing-game.spec.ts` — на грани предела 240 с (бой ≈ 4 мин): гонять одиночно.
 
 ## Входящие
+- 2026-12-23 (этап 93). Допущение 17 (vslot59 у подклассов, needLeft) закрыто: `tests/ruin-93-oracle.test.ts` сверяет needLeft построек lose-spain и m6 ✅.
 - 2026-11-26, **этап 30** (критерий 8): титры после YOU WIN сделаны — ваш `out/assumptions.md` п. 11 устарел. Ok → 9 картинок →
   меню; кадры `scenes/win/run-after-end-0…8.png` = кадрам порта побитово (`tests/credits.test.ts`). `tests/late-end.test.ts`
   «оболочка порта от before.tsg»: после Ok у победы — титры (Space ×9), затем меню.

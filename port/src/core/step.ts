@@ -38,6 +38,7 @@ import {
 import { addDays } from './calendar.ts';
 import { aiManaOnProvinceEnter } from './newgame.ts';
 import { menOf } from './query.ts';
+import { ruinOnEnter } from './ruin.ts';
 import { placeEntryMen, placeVoidMen, type EnterHooks } from './placemen.ts';
 import { realmGameEnd } from './gameend.ts';
 import { realmMapDraw } from './realmmap.ts';
@@ -189,6 +190,8 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
         prepRng = { ...ctx.rng }; // виду: стартовые кадры анимаций карты и птиц (этап 25) — копия, ГСЧ не тратится
         mods.combat.mapPrep?.(s, c.province, ctx);
         mods.economy.placeBuildings?.(s, c.province, ctx);
+        const pv = s.save.game.realm.provinces.items[c.province];
+        if (pv) ruinOnEnter(pv, ctx.params); // провинция испанцев: каждой постройке vslot59 — сразу после Place (0x81c8dc0…; этап 93)
       };
       mods.ai.provinceEnter?.(s, c.province, { ...ctx, mapPrep }); // AISpawnArmy, AIPlaceWorkers (там же, после маны; этап 11)
       mapPrep();

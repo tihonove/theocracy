@@ -4,7 +4,7 @@
 // Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
 import { subcellBits, type BattleOps, type Building, type GameState, type Man, type ManCell, type SimContext } from '../core/index.ts';
-import { changeOwnerMen, cloneAsCasteTroop, demoteOf, promoteOf, transferTribe } from './capture.ts';
+import { changeOwnerMen, cloneAsCasteTroop, demoteOf, promoteOf, ruinMenOf, transferTribe } from './capture.ts';
 import { isFighter } from './formulas.ts';
 import { BUILDING_FLAG, footprintOf, gridFor, inMap, manAt, mapIndex, NO_POS, passable, removeFromGrid, step as stepCell } from './grid.ts';
 import { CMD, pushAside } from './orders.ts';
@@ -129,6 +129,7 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
     canLead: (leader: Man, caste: number) => (LEADS.get(leader.caste) ?? []).includes(caste),
     cloneAsCaste: (m: Man, caste: number) => cloneAsCasteTroop(c, m, caste), // Man_CloneAsCaste + vslot56 (troopCaste Comm1) 📖
     changeOwnerMen: (to: number, chain: boolean) => changeOwnerMen(c, to, chain),
+    ruinMen: ruinMenOf(c),
     transferTribeMen: (from: number, to: number, chain: boolean) => transferTribe(c, from, to, chain),
     endFlag: () => battleEndFlag(c),
     addInferior: (leader: Man, m: Man) => addInferior(c, leader, m, true),

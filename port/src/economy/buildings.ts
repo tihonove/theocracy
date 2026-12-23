@@ -6,7 +6,7 @@
 //   production.md, education.md; сверка таблицы — tests/economy-buildings.test.ts (с таблицей construction.md).
 // Тип постройки — индекс в BUILDING_TYPES (порядок прототипов загрузчика сейва).
 
-import { BUILDING_TYPES, type Building, type ParamKey, type Params } from '../core/index.ts';
+import { BUILDING_TYPES, hasCost, type Building, type ParamKey, type Params } from '../core/index.ts';
 import { C, R } from './ids.ts';
 
 /** Класс постройки оригинала (что делает Building_Emulate: vslot12..15) 📖 (базы cBld_* — readable/cBld_*.c). */
@@ -30,8 +30,6 @@ export interface BuildingSpec {
   roomFixed?: number;
   /** Ключ *_STORING_CAPACITY (InitCommon: capacity +0xae). */
   capacity?: ParamKey;
-  /** Цена стройки по ресурсам (CreateAt: needLeft, InitCommon: cost +0x15c). */
-  cost?: Partial<Record<number, ParamKey>>;
   /** Добывающие: ресурс (+0x178), каста мастера (+0x17c), часы раба и мастера на единицу (×3600 → +0x17d/+0x181). */
   prod?: { resource: number; master: number; slaveHours: ParamKey; masterHours: ParamKey };
   /** Шахты: начальный запас месторождения (*_STARTRESOURCE → +0x184 максимум). */
@@ -51,32 +49,28 @@ const barrack = (size: 'SMALL' | 'MIDDLE' | 'BIG'): Partial<Record<number, Param
   [C.Swordsman]: `KARDOS_LEARN_IN_DAYS_IN_${size}`, [C.Archer]: `IJASZ_LEARN_IN_DAYS_IN_${size}`,
   [C.Spearman]: `DARDAS_LEARN_IN_DAYS_IN_${size}`,
 }); // cBld_Barrack1.c: learnTime[26], [6], [1]
-const wood = (k: ParamKey) => ({ [R.wood]: k });
-const ws = (w: ParamKey, s: ParamKey) => ({ [R.wood]: w, [R.stone]: s });
-const wsj = (w: ParamKey, s: ParamKey, j: ParamKey) => ({ [R.wood]: w, [R.stone]: s, [R.jewel]: j });
 const pyr = (n: string, caste: number, learn: ParamKey): BuildingSpec => ({
   kind: 'pyramid', room: `${n}_ROOM_FOR_PEOPLE` as ParamKey,
-  cost: wsj(`${n}_WOOD` as ParamKey, `${n}_STONE` as ParamKey, `${n}_JEWEL` as ParamKey), learn: { [caste]: learn },
+  learn: { [caste]: learn },
 });
 
 /** Таблица по имени типа (BUILDING_TYPES). Ключи — как в коде оригинала, в т. ч. его странности (Barrackb* — места
  *  BARRACKA*, Barracka1 — ключи BARRACKA3, Pyrame1 — срок PAP5) 📖 construction.md, education.md. */
 const TENT_ROOM = 500, ROADSTONE_ROOM = 50000; // число: мест палатки и дорожного камня — литералы конструкторов (0x827af40, cBld_RoadStone)
 const SPECS: Record<string, BuildingSpec> = {
-  Farm1: { kind: 'prod', room: 'FARM1_ROOM_FOR_PEOPLE', capacity: 'FARM1_STORING_CAPACITY', cost: wood('FARM1_WOOD'),
+  Farm1: { kind: 'prod', room: 'FARM1_ROOM_FOR_PEOPLE', capacity: 'FARM1_STORING_CAPACITY',
     prod: { resource: R.corn, master: C.Farmer, slaveHours: 'SLAVE_CORN_HOURS', masterHours: 'FARMER_CORN_HOURS' } },
-  Farm2: { kind: 'prod', room: 'FARM2_ROOM_FOR_PEOPLE', capacity: 'FARM2_STORING_CAPACITY', cost: wood('FARM2_WOOD'),
+  Farm2: { kind: 'prod', room: 'FARM2_ROOM_FOR_PEOPLE', capacity: 'FARM2_STORING_CAPACITY',
     prod: { resource: R.corn, master: C.Farmer, slaveHours: 'SLAVE_CORN_HOURS', masterHours: 'FARMER_CORN_HOURS' } },
-  Farm3: { kind: 'prod', room: 'FARM3_ROOM_FOR_PEOPLE', capacity: 'FARM3_STORING_CAPACITY', cost: wood('FARM3_WOOD'),
+  Farm3: { kind: 'prod', room: 'FARM3_ROOM_FOR_PEOPLE', capacity: 'FARM3_STORING_CAPACITY',
     prod: { resource: R.corn, master: C.Farmer, slaveHours: 'SLAVE_CORN_HOURS', masterHours: 'FARMER_CORN_HOURS' } },
-  Ranch: { kind: 'prod', room: 'RANCH_ROOM_FOR_PEOPLE', capacity: 'RANCH_STORING_CAPACITY', cost: wood('RANCH_WOOD'),
+  Ranch: { kind: 'prod', room: 'RANCH_ROOM_FOR_PEOPLE', capacity: 'RANCH_STORING_CAPACITY',
     prod: { resource: R.meat, master: C.Farmer, slaveHours: 'SLAVE_MEAT_HOURS', masterHours: 'FARMER_MEAT_HOURS' } },
-  Boathouse: { kind: 'prod', room: 'BOATHOUSE_ROOM_FOR_PEOPLE', capacity: 'BOATHOUSE_STORING_CAPACITY', cost: wood('BOATHOUSE_WOOD'),
+  Boathouse: { kind: 'prod', room: 'BOATHOUSE_ROOM_FOR_PEOPLE', capacity: 'BOATHOUSE_STORING_CAPACITY',
     prod: { resource: R.meat, master: C.Farmer, slaveHours: 'SLAVE_MEAT_HOURS', masterHours: 'FARMER_MEAT_HOURS' } },
-  Hut: { kind: 'prod', room: 'HUT_ROOM_FOR_PEOPLE', capacity: 'HUT_STORING_CAPACITY', cost: wood('HUT_WOOD'),
+  Hut: { kind: 'prod', room: 'HUT_ROOM_FOR_PEOPLE', capacity: 'HUT_STORING_CAPACITY',
     prod: { resource: R.wood, master: C.Woodc, slaveHours: 'SLAVE_WOOD_HOURS', masterHours: 'LAMBERJACK_WOOD_HOURS' } },
   Goldsmith1: { kind: 'jewelry', room: 'GOLDSMITH_ROOM_FOR_PEOPLE', capacity: 'GOLDSMITH_STORING_CAPACITY',
-    cost: ws('GOLDSMITH_WOOD', 'GOLDSMITH_STONE'),
     prod: { resource: R.jewel, master: C.Kezmuves, slaveHours: 'SLAVE_JEWEL_HOURS', masterHours: 'CRAFTSMAN_JEWEL_HOURS' } },
   Quarry: { kind: 'mine', room: 'QUARRY_ROOM_FOR_PEOPLE', capacity: 'QUARRY_STORING_CAPACITY', deposit: 'QUARRY_STARTRESOURCE',
     prod: { resource: R.stone, master: C.Miner, slaveHours: 'SLAVE_STONE_HOURS', masterHours: 'MINER_STONE_HOURS' } },
@@ -84,36 +78,34 @@ const SPECS: Record<string, BuildingSpec> = {
     prod: { resource: R.gold, master: C.Miner, slaveHours: 'SLAVE_GOLD_HOURS', masterHours: 'MINER_GOLD_HOURS' } },
   JadeMine: { kind: 'mine', room: 'JADEMINE_ROOM_FOR_PEOPLE', capacity: 'JADEMINE_STORING_CAPACITY', deposit: 'JADEMINE_STARTRESOURCE',
     prod: { resource: R.jade, master: C.Miner, slaveHours: 'SLAVE_JADE_HOURS', masterHours: 'MINER_JADE_HOURS' } },
-  Store1: { kind: 'store', room: 'STORE1_ROOM_FOR_PEOPLE', capacity: 'STORE1_STORING_CAPACITY', cost: ws('STORE1_WOOD', 'STORE1_STONE') },
-  Store2: { kind: 'store', room: 'STORE2_ROOM_FOR_PEOPLE', capacity: 'STORE2_STORING_CAPACITY', cost: ws('STORE2_WOOD', 'STORE2_STONE') },
-  Store3: { kind: 'store', room: 'STORE3_ROOM_FOR_PEOPLE', capacity: 'STORE3_STORING_CAPACITY',
-    cost: wsj('STORE3_WOOD', 'STORE3_STONE', 'STORE3_JEWEL') },
-  Mstore: { kind: 'store', room: 'MSTORE_ROOM_FOR_PEOPLE', capacity: 'MSTORE_STORING_CAPACITY', cost: wood('MSTORE_WOOD') },
-  Blacksmith: { kind: 'plain', room: 'BLACKSMITH_ROOM_FOR_PEOPLE', cost: wsj('BLACKSMITH_WOOD', 'BLACKSMITH_STONE', 'BLACKSMITH_JEWEL') },
-  Armourer: { kind: 'armoury', room: 'H_ARMOURER_ROOM_FOR_PEOPLE', capacity: 'H_ARMOURER_STORING_CAPACITY',
-    cost: wsj('H_ARMOURER_WOOD', 'H_ARMOURER_STONE', 'H_ARMOURER_JEWEL') },
-  Jaguarlair: { kind: 'animal', room: 'JLAIR_ROOM_FOR_PEOPLE', cost: wsj('JLAIR_WOOD', 'JLAIR_STONE', 'JLAIR_JEWEL'),
+  Store1: { kind: 'store', room: 'STORE1_ROOM_FOR_PEOPLE', capacity: 'STORE1_STORING_CAPACITY' },
+  Store2: { kind: 'store', room: 'STORE2_ROOM_FOR_PEOPLE', capacity: 'STORE2_STORING_CAPACITY' },
+  Store3: { kind: 'store', room: 'STORE3_ROOM_FOR_PEOPLE', capacity: 'STORE3_STORING_CAPACITY' },
+  Mstore: { kind: 'store', room: 'MSTORE_ROOM_FOR_PEOPLE', capacity: 'MSTORE_STORING_CAPACITY' },
+  Blacksmith: { kind: 'plain', room: 'BLACKSMITH_ROOM_FOR_PEOPLE' },
+  Armourer: { kind: 'armoury', room: 'H_ARMOURER_ROOM_FOR_PEOPLE', capacity: 'H_ARMOURER_STORING_CAPACITY' },
+  Jaguarlair: { kind: 'animal', room: 'JLAIR_ROOM_FOR_PEOPLE',
     learn: { [C.MoJaguar]: 'MOJAGUAR_LEARN_IN_DAYS' },
     animal: { birthDays: 'JLAIR_JAGUAR_BIRTH', master: C.MoJaguar, animal: C.Jaguar, food: R.meat } },
-  Lamal: { kind: 'animal', room: 'LLAIR_ROOM_FOR_PEOPLE', cost: wsj('LLAIR_WOOD', 'LLAIR_STONE', 'LLAIR_JEWEL'),
+  Lamal: { kind: 'animal', room: 'LLAIR_ROOM_FOR_PEOPLE',
     learn: { [C.LamaDriver]: 'LAMADRIVER_LEARN_IN_DAYS' },
     animal: { birthDays: 'LLAIR_LAMA_BIRTH', master: C.LamaDriver, animal: C.Lama, food: R.corn } },
-  Hosp1: { kind: 'heal', room: 'HOSPITAL1_ROOM_FOR_PEOPLE', cost: ws('HOSPITAL1_WOOD', 'HOSPITAL1_STONE') },
-  Hosp2: { kind: 'heal', room: 'HOSPITAL2_ROOM_FOR_PEOPLE', cost: ws('HOSPITAL2_WOOD', 'HOSPITAL2_STONE') },
-  Hosp3: { kind: 'heal', room: 'HOSPITAL3_ROOM_FOR_PEOPLE', cost: wsj('HOSPITAL3_WOOD', 'HOSPITAL3_STONE', 'HOSPITAL3_JEWEL') },
-  School1: { kind: 'school', room: 'SCHOOLA1_ROOM_FOR_PEOPLE', cost: ws('SCHOOLA1_WOOD', 'SCHOOLA1_STONE'), learn: school('SMALL') },
-  School2: { kind: 'school', room: 'SCHOOLA2_ROOM_FOR_PEOPLE', cost: ws('SCHOOLA2_WOOD', 'SCHOOLA2_STONE'), learn: school('MIDDLE') },
-  School3: { kind: 'school', room: 'SCHOOLA3_ROOM_FOR_PEOPLE', cost: wsj('SCHOOLA3_WOOD', 'SCHOOLA3_STONE', 'SCHOOLA3_JEWEL'), learn: school('BIG') },
-  Schoolb1: { kind: 'school', room: 'SCHOOLB1_ROOM_FOR_PEOPLE', cost: ws('SCHOOLB1_WOOD', 'SCHOOLB1_STONE'), learn: school('SMALL') },
-  Schoolb2: { kind: 'school', room: 'SCHOOLB2_ROOM_FOR_PEOPLE', cost: ws('SCHOOLB2_WOOD', 'SCHOOLB2_STONE'), learn: school('MIDDLE') },
-  Schoolb3: { kind: 'school', room: 'SCHOOLB3_ROOM_FOR_PEOPLE', cost: wsj('SCHOOLB3_WOOD', 'SCHOOLB3_STONE', 'SCHOOLB3_JEWEL'), learn: school('BIG') },
-  Barrack1: { kind: 'school', room: 'BARRACKA1_ROOM_FOR_PEOPLE', cost: ws('BARRACKA1_WOOD', 'BARRACKA1_STONE'), learn: barrack('SMALL') },
-  Barracka2: { kind: 'school', room: 'BARRACKA2_ROOM_FOR_PEOPLE', cost: ws('BARRACKA2_WOOD', 'BARRACKA2_STONE'), learn: barrack('MIDDLE') },
-  Barracka1: { kind: 'school', room: 'BARRACKA3_ROOM_FOR_PEOPLE', cost: wsj('BARRACKA3_WOOD', 'BARRACKA3_STONE', 'BARRACKA3_JEWEL'), learn: barrack('BIG') },
-  Barrackb1: { kind: 'school', room: 'BARRACKA1_ROOM_FOR_PEOPLE', cost: ws('BARRACKB1_WOOD', 'BARRACKB1_STONE'), learn: barrack('SMALL') },
-  Barrackb2: { kind: 'school', room: 'BARRACKA2_ROOM_FOR_PEOPLE', cost: ws('BARRACKB2_WOOD', 'BARRACKB2_STONE'), learn: barrack('MIDDLE') },
-  Barrackb3: { kind: 'school', room: 'BARRACKA3_ROOM_FOR_PEOPLE', cost: wsj('BARRACKB3_WOOD', 'BARRACKB3_STONE', 'BARRACKB3_JEWEL'), learn: barrack('BIG') },
-  Bossbld: { kind: 'school', room: 'PALACE_ROOM_FOR_PEOPLE', cost: wsj('PALACE_WOOD', 'PALACE_STONE', 'PALACE_JEWEL'),
+  Hosp1: { kind: 'heal', room: 'HOSPITAL1_ROOM_FOR_PEOPLE' },
+  Hosp2: { kind: 'heal', room: 'HOSPITAL2_ROOM_FOR_PEOPLE' },
+  Hosp3: { kind: 'heal', room: 'HOSPITAL3_ROOM_FOR_PEOPLE' },
+  School1: { kind: 'school', room: 'SCHOOLA1_ROOM_FOR_PEOPLE', learn: school('SMALL') },
+  School2: { kind: 'school', room: 'SCHOOLA2_ROOM_FOR_PEOPLE', learn: school('MIDDLE') },
+  School3: { kind: 'school', room: 'SCHOOLA3_ROOM_FOR_PEOPLE', learn: school('BIG') },
+  Schoolb1: { kind: 'school', room: 'SCHOOLB1_ROOM_FOR_PEOPLE', learn: school('SMALL') },
+  Schoolb2: { kind: 'school', room: 'SCHOOLB2_ROOM_FOR_PEOPLE', learn: school('MIDDLE') },
+  Schoolb3: { kind: 'school', room: 'SCHOOLB3_ROOM_FOR_PEOPLE', learn: school('BIG') },
+  Barrack1: { kind: 'school', room: 'BARRACKA1_ROOM_FOR_PEOPLE', learn: barrack('SMALL') },
+  Barracka2: { kind: 'school', room: 'BARRACKA2_ROOM_FOR_PEOPLE', learn: barrack('MIDDLE') },
+  Barracka1: { kind: 'school', room: 'BARRACKA3_ROOM_FOR_PEOPLE', learn: barrack('BIG') },
+  Barrackb1: { kind: 'school', room: 'BARRACKA1_ROOM_FOR_PEOPLE', learn: barrack('SMALL') },
+  Barrackb2: { kind: 'school', room: 'BARRACKA2_ROOM_FOR_PEOPLE', learn: barrack('MIDDLE') },
+  Barrackb3: { kind: 'school', room: 'BARRACKA3_ROOM_FOR_PEOPLE', learn: barrack('BIG') },
+  Bossbld: { kind: 'school', room: 'PALACE_ROOM_FOR_PEOPLE',
     learn: { [C.Spy]: 'SPY_LEARN_IN_DAYS', [C.Trader]: 'TRADER_LEARN_IN_DAYS' } },
   PyramidA1: pyr('PYRAMIDA1', C.JudasPriest5, 'PAP5_LEARN_IN_DAYS_IN_SMALL'),
   Pyrama2: pyr('PYRAMIDA2', C.JudasPriest5, 'PAP5_LEARN_IN_DAYS_IN_BIG'),
@@ -162,13 +154,8 @@ export const roomOf = (type: number, p: Params): number => specOf(type).roomFixe
 /** Вместимость `*_STORING_CAPACITY` (+0xae; после загрузки — из selap, Store1_InitCommon 0x82dc480) 📖 ✅ B2. */
 export const capacityOf = (type: number, p: Params): number => val(p, specOf(type).capacity);
 
-/** Цена стройки cost[7] (+0x15c) 📖 ✅ C1, C4, B9. */
-export function costOf(type: number, p: Params): number[] {
-  const c = new Array<number>(R.count).fill(0);
-  const s = specOf(type).cost ?? {};
-  for (const [r, k] of Object.entries(s)) c[Number(r)] = val(p, k);
-  return c;
-}
+/** Цена стройки cost[7] (+0x15c) — в ядре (core/buildcost.ts): её же читает «разрушить» vslot59 (этап 93). */
+export { costOf } from '../core/index.ts';
 
 /** Срок обучения касты в секундах (learnTime[каста] = дни · DAY_SECONDS); 0 — здесь не учат 📖. */
 export function learnTimeOf(type: number, caste: number, p: Params, daySeconds: number): number {
@@ -222,5 +209,5 @@ const SIZE: Record<string, readonly [number, number]> = {
 
 /** Размер фундамента или null — тип игрок не строит (нет цены: шахты, хижины, Monsta, Tent…). */
 export function sizeOf(type: number): readonly [number, number] | null {
-  return specOf(type).cost ? SIZE[BUILDING_TYPES[type]] ?? null : null;
+  return hasCost(type) ? SIZE[BUILDING_TYPES[type]] ?? null : null;
 }
