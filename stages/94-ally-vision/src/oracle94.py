@@ -38,7 +38,7 @@ TOWN = {11: (226, 253), 19: (400, 327), 21: (209, 338), 25: (421, 355)}   # cros
 DIP = (0xa4, 0x77)                   # окно Diplomacy и его кнопки — stages/10-realm/src/realm_oracle.py
 DIP_ROW0, DIP_CLOSE, BTN1 = (DIP[0] + 131, DIP[1] + 68), (398, 462), (342, 398)
 SURE_YES, ANSWER_OK = (DIP[0] + 204, DIP[1] + 210), (DIP[0] + 240, DIP[1] + 287)
-CMD_ENTER = (285, 165)               # Caravan Command Panel: Go There And Enter
+CMD_ATTACK = (393, 165)              # Caravan Command Panel: Go There And Attack (чужая провинция — остальные серые)
 
 
 def log(*a):
@@ -191,7 +191,7 @@ def far(s):
     s.save(1, 'before.tsg')
     s.live(f'move {x} {y}', 'sleep 0.3', f'click {x} {y}', 'sleep 0.8', f'move {TOWN[11][0]} {TOWN[11][1]}', 'sleep 0.5', f'rclick {TOWN[11][0]} {TOWN[11][1]}',
            'wait_log "Unit CMD req" 5', 'sleep 1')
-    s.click(CMD_ENTER)
+    s.click(CMD_ATTACK)
     s.shot('order')
     run(s, 0.5, 'wait_log "You have lost" 60')
     s.shot('lost')

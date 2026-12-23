@@ -101,7 +101,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
   (ctx as { spells?: SpellCaster }).spells = mods.magic.caster?.(ctx); // шов магии видит тот же ctx (этап 9)
   s.tick++;
   // этап 94: загруженная партия — у оригинала первый кадр Realm рисуется до первых суток (время после загрузки заперто)
-  if (s.screen.kind === 'realm') realmMapDraw(s);
+  if (s.screen.kind === 'realm' && !s.dayRest?.letter) realmMapDraw(s);
   // этап 90: письмо закрыто (хозяин с окном тактов под ним не даёт) — остаток суток, пока без команд игрока: у оригинала цикл
   // письма FUN_08162390 вложен в сутки, ввод доходит до игры только после них; замок времени остаток не держит 📖 ✅ fast
   if (s.screen.kind === 'realm' && s.dayRest?.letter) { const r = s.dayRest; delete s.dayRest; realmDays(s, r, true, mods, ctx); }
@@ -110,8 +110,9 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
   if (s.screen.kind === 'realm') realmFrame(s, mods, ctx);
   else provinceTick(s, Math.max(0, Math.trunc(input.dtUs)), mods, ctx);
   // конец кадра Realm — рисование карты (FUN_081a67a0: ввод → Realm_AdvanceTime → EndRefresh): сброс этого такта — пересчёт
-  // обзора и знакомств; в провинции карта не рисуется (этап 94)
-  if (s.screen.kind === 'realm') realmMapDraw(s);
+  // обзора и знакомств; в провинции карта не рисуется; под письмом — тоже: его кадр уже был (diplomacy.ts), а сбросы той
+  // же команды ИИ после письма (война другим державам) у оригинала случаются, когда оно закрыто (этап 94)
+  if (s.screen.kind === 'realm' && !s.dayRest?.letter) realmMapDraw(s);
   return events;
 }
 
