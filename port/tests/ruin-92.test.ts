@@ -8,6 +8,7 @@ import { BUILDING_TYPES, loadGame, NO_RUIN_TYPE_NAMES, RUIN_STAGE, ruinBuilding,
 import { buildingFile } from '../src/view/province/buildings.ts';
 import { BUILDING_GFX } from '../src/view/province/tables.gen.ts';
 import { start } from './lib/economy.ts';
+import { selap } from './lib/realm.ts';
 import { hasRecord, hasScene, replayScene, sceneDir } from './lib/late.ts';
 
 const SPAIN_PROV = 25; // число: провинция lose-spain (Halls of Freedom), этап 28
@@ -16,16 +17,16 @@ const SPAIN_PROV = 25; // число: провинция lose-spain (Halls of Fr
 const RUIN_NO_IMAGE = ['Scroll'];
 
 describe('vslot59 по классам (core/ruin.ts)', () => {
-  it('ровно 16 типов (13 классов) не разрушаются; у остальных — стадия 3, стройка, запасы 0, люди выходят', () => {
+  it('ровно 16 типов (13 классов) не разрушаются; у остальных — стадия 3, стройка, запасы 0, внутри никого', () => {
     expect(NO_RUIN_TYPE_NAMES.every(n => BUILDING_TYPES.includes(n))).toBe(true);
     expect(BUILDING_TYPES.filter((_, t) => ruinsNothing(t)).sort()).toEqual([...NO_RUIN_TYPE_NAMES].sort());
     const s = start(), p = s.save.game.realm.provinces.items.find(q => q.buildings.length && q.men.some(l => l.singles.length))!;
     const proto = p.buildings[0];
     for (let t = 0; t < BUILDING_TYPES.length; t++) {
       const b: Building = { ...structuredClone(proto), type: t, stage: 2, underConstruction: 0, stock: proto.stock.map(() => 5), workers: [1], menInside: 1 }; // число: стадия, запасы, работник
-      const m = p.men.flatMap(l => l.singles)[0], was = m.building;
+      const m = p.men.flatMap(l => l.singles)[0], was = structuredClone(m);
       m.building = b.index;
-      const before = structuredClone(b), hit = ruinBuilding(p, b);
+      const before = structuredClone(b), hit = ruinBuilding(p, b, selap());
       if (ruinsNothing(t)) {
         expect(hit, BUILDING_TYPES[t]).toBe(false);
         expect(b, BUILDING_TYPES[t]).toEqual(before);
@@ -36,7 +37,7 @@ describe('vslot59 по классам (core/ruin.ts)', () => {
         expect(b.stock.every(v => v === 0)).toBe(true);
         expect(m.building).toBe(0);
       }
-      m.building = was;
+      Object.assign(m, was); // внутри — погиб (этап 93)
     }
   });
 
@@ -45,7 +46,7 @@ describe('vslot59 по классам (core/ruin.ts)', () => {
     for (let t = 0; t < BUILDING_TYPES.length; t++) {
       if (!BUILDING_GFX[t] || RUIN_NO_IMAGE.includes(BUILDING_TYPES[t])) continue;
       const b: Building = { ...structuredClone(proto), type: t, stage: 0 };
-      ruinBuilding(s.save.game.realm.provinces.items[0], b);
+      ruinBuilding(s.save.game.realm.provinces.items[0], b, selap());
       expect(buildingFile(b, false), `${BUILDING_TYPES[t]} ближний`).toBeTruthy();
       expect(buildingFile(b, true), `${BUILDING_TYPES[t]} дальний`).toBeTruthy();
     }

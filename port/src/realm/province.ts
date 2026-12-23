@@ -3,7 +3,7 @@
 // (FUN_081d45c0, FUN_081d4770, Province_AddStock 0x81d4a10 с флагом 1 — только готовые неснесённые склады) 📖.
 
 import {
-  BUILDING_TYPES, createManObject, IS_LEADER_CASTE, isStore, manIndexAllocator, recalcStats, ruinBuilding,
+  BUILDING_TYPES, createManObject, dieOffMap, IS_LEADER_CASTE, isStore, manIndexAllocator, recalcStats, ruinBuilding,
   type Building, type GameState, type Man, type ManList, type Province, type SimContext,
 } from '../core/index.ts';
 import { DIP_TRIBES, provincesOf } from './diplomacy.ts';
@@ -79,6 +79,17 @@ function leaveBuildingClosed(p: Province, m: Man): void {
   if (b) { const i = b.workers.indexOf(m.index); if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; } }
   m.voidPosReason = LEFT_BUILDING; m.unk100 = m.building; m.x = VOID_POS; m.y = VOID_POS; m.unkF8 &= POS_HIGH;
   m.building = 0;
+}
+
+/** Man_Die человеку внутри разрушаемой постройки закрытой провинции (cBuilding::vslot59, этап 93) 📖: призрак — сразу вон из списка
+ *  (как cloneClosed); подчинённые погибшего командира — в одиночки. */
+function dieClosed(p: Province, m: Man): void {
+  dieOffMap(p, m);
+  const l = p.men[m.tribe], g = l.groups.find(x => x.leader === m);
+  if (g) l.singles.push(...g.members);
+  l.groups = l.groups.filter(x => x !== g);
+  for (const x of l.groups) x.members = x.members.filter(y => y !== m);
+  l.singles = l.singles.filter(x => x !== m);
 }
 
 /** cProvince::vslot61 (снять с работы): место работы — 0, у постройки работы −1 назначенный этой касты 📖 (как
@@ -205,7 +216,8 @@ function transferTribeChain(s: GameState, p: Province, from: number, to: number,
 }
 
 // К испанцам — каждое здание bld vslot +0xf4 (ruinBuilding ядра: core/ruin.ts — база cBuilding::vslot59 0x81b8600 📖; у 13 классов
-// с пустым vslot59 — ничего ✅ сцена lose-spain этапа 28: Quarry 25 — стадия 0). ✅ та же сцена: запасы 25 — 0.
+// с пустым vslot59 — ничего ✅ сцена lose-spain этапа 28: Quarry 25 — стадия 0). ✅ та же сцена: запасы 25 — 0, needLeft — не
+// больше 70 % цены (этап 93).
 
 /** Province_ChangeOwner(prov, new, flag) 0x81d6570 📖: сообщение «потеряна нейтралам»; захват между державами < 6 — победитель берёт
  *  казна_побеждённого / число_его_провинций (побеждённый теряет столько же); владелец, постройки — новому; люди нового
@@ -226,13 +238,13 @@ export function changeOwner(s: GameState, prov: number, to: number, ctx: SimCont
     }
   }
   p.owner = to;
-  for (const b of p.buildings) { setBuildingTribe(b, to); if (to === SPAIN) ruinBuilding(p, b); }
   // флаг (третий аргумент) — TransferTribe с понижением «до упора». Открытую провинцию (игрок внутри: Finish миссии в кадре
   // провинции) ведёт модуль боя — люди переходят его кодом (шов BattleOps.changeOwnerMen: vslot45, выход из здания,
   // Man_CloneAsCaste); нет шва (бой — заглушка или нет карты) — только перенос в список без понижения ❓ (как до этапа 35).
   // Этап 35: М1 «9 холмов» — воины и погонщики Pueblo (племя 7) → рабы ✅ e35-capture.
   const closed = !(s.screen.kind === 'province' && s.screen.province === prov);
   const ops = closed ? null : ctx.battleOps?.(s, prov);
+  for (const b of p.buildings) { setBuildingTribe(b, to); if (to === SPAIN) ruinBuilding(p, b, ctx.params, ops?.ruinMen ?? { die: m => dieClosed(p, m) }); }
   if (ops?.changeOwnerMen) ops.changeOwnerMen(to, chain);
   else for (let t = 0; t < CHANGE_OWNER_TRIBES; t++) if (t !== to) { if (chain && closed) transferTribeChain(s, p, t, to, ctx); else transferTribe(p, t, to); }
   if (to === SPAIN) ctx.emit({ type: 'provinceToSpain', province: prov });
