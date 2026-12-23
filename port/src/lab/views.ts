@@ -252,6 +252,7 @@ export const VIEWS: LabView[] = [
   realmPanelView('realm-info', 'Realm: Info — выбор провинции (open=1 — Province Info, limit=1)'),
   realmPanelView('realm-unitreq', 'Realm: список отрядов в точке cUnitReq (prov=…, scroll=…) — этап 16'),
   realmPanelView('realm-unitcmd', 'Realm: Caravan Command Panel cUnitCMDReq (unit=…, dest=…) — этап 16'),
+  realmPanelView('realm-letter', 'Realm: письмо державы о войне cDipTextBox (sel=держава, before=2…5) — этап 90'),
   windowView('win-exit-realm', 'окно выхода Realm (cVOExit)'),
   windowView('win-exit-prov', 'окно выхода провинции (cVOProvExit; confirm=escape|emulate, off=1; confirm=demote|demote2 — окно «понизить» этапа 16)'),
   windowView('win-exit-menu', 'окно выхода главного меню (cConfirmVO)'),

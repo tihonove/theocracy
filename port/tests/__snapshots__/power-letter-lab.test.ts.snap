@@ -1,0 +1,25 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`вид realm-letter и состояния этапа 90 > letter-allied : окно державы 2, письма первых суток > окно 1`] = `"c38e26f85bc6fe35914bdaa944bfc4c13903c5fbfe25cf1dce96386386dfc0f1"`;
+
+exports[`вид realm-letter и состояния этапа 90 > letter-allied : окно державы 2, письма первых суток 1`] = `"8fe758adf151beed0ce0a4810e0c1f88f6324082b04c00a90a0d2cbaf8ebafcb"`;
+
+exports[`вид realm-letter и состояния этапа 90 > letter-fast before=5: окно державы 2, письма первых суток > окно 1`] = `"c38e26f85bc6fe35914bdaa944bfc4c13903c5fbfe25cf1dce96386386dfc0f1"`;
+
+exports[`вид realm-letter и состояния этапа 90 > letter-fast before=5: окно державы 2, письма первых суток 1`] = `"8ac407ef1391ddeca47063918c5af240a3b5c78e3108935dfafa6c8ec2bd0199"`;
+
+exports[`вид realm-letter и состояния этапа 90 > letter-friendly : окно державы 2, письма первых суток > окно 1`] = `"c90fe52f0c56c5c91bb7491c738becd898948e65856ba64ae6d36636973de76e"`;
+
+exports[`вид realm-letter и состояния этапа 90 > letter-friendly : окно державы 2, письма первых суток 1`] = `"0130f5d209fae58395000ffbe7c4e9407a5a498e11e68167c3266ca48941fa88"`;
+
+exports[`вид realm-letter и состояния этапа 90 > letter-hostile : окно державы 2, письма первых суток > окно 1`] = `"43526fde2c2df4650e84e7b33f4e03b428a44ad6c7433093fedfc4358e8ed6a9"`;
+
+exports[`вид realm-letter и состояния этапа 90 > letter-hostile : окно державы 2, письма первых суток 1`] = `"e5ac055b42bb49042afa77611a707a5956f869af1e49a7b65707702694c241ad"`;
+
+exports[`вид realm-letter и состояния этапа 90 > letter-queue sel=5: окно державы 5, письма первых суток > окно 1`] = `"8c93a2f324f7be86cecd3cee1ea377a3f268b3f79d8bff3791759b7b0a804f10"`;
+
+exports[`вид realm-letter и состояния этапа 90 > letter-queue sel=5: окно державы 5, письма первых суток 1`] = `"58cfa278dfe57b154c4357db84c198800e1cedcb52791b5946a1e5a580fbe0df"`;
+
+exports[`вид realm-letter и состояния этапа 90 > letter-war : окно державы 2, письма первых суток > окно 1`] = `"a96523fb9d8f52bee065a63ebfbdf19f157430de78095b937b8369ccb8a4c079"`;
+
+exports[`вид realm-letter и состояния этапа 90 > letter-war : окно державы 2, письма первых суток 1`] = `"4dcad408a793852ecc86670f6fbc1bbe3219065db4f9bee68db5bb9fdf3e4571"`;

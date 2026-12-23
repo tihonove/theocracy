@@ -19,6 +19,7 @@ import { selap, tribeDescr } from '../../lib/realm.ts';
 import { formsOf } from '../../lib/ai-tactics.ts';
 import { provRes } from '../../lib/province-frames.ts';
 import { control, diffPaths, type Control } from './control.ts';
+import { stepPastLetters } from '../../lib/letters.ts';
 
 /** Чья партия: записи в work/ и срезы в git. По умолчанию — этап 13 (без звука); этап 30 (со звуком, своя съёмка той же
  *  партии) переключает источник в начале своего файла теста (`setPlaySource(PLAY30)`; у vitest модуль — на файл). */
@@ -183,7 +184,7 @@ export function runChunk(chunk: string, s: GameState, toDay: number, opts: { fro
   s.timer.locks = 0;
   while (s.save.game.realm.day < toDay && s.flow === 'playing') {
     const d = s.save.game.realm.day;
-    const ev = stepInPlace(s, { dtUs: s.save.game.realm.msPerDay * 1000, commands: opts.cmds?.[d] ?? [] }, mods, P, world); // число: мс → мкс
+    const ev = stepPastLetters(s, { dtUs: s.save.game.realm.msPerDay * 1000, commands: opts.cmds?.[d] ?? [] }, mods, P, world); // число: мс → мкс
     if (opts.cmds?.[d]) delete opts.cmds[d];
     r.ev.push(...ev);
     if (s.save.game.realm.day !== d) check();

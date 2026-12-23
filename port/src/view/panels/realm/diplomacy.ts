@@ -246,9 +246,10 @@ export function dialogPanel(u: DiplomacyUi): Panel | null {
 // (0x48), cNoButton / cCancelButton — Escape (1) (конструкторы); Close окна — Escape: конструктор cVODiplomacy переписывает
 // +0xcb4 := 1 (cCloseButton +0xbf8) 📖
 const DIP_RETURN = 0x48, DIP_ESCAPE = 1; // число: eKeyCode Return / Escape (KeyTableConvert)
+const PRESS_SHIFT = 1; // число: сдвиг надписи нажатой cTextButton (+0x118, +0x11c) = (1, 1) — cOKButton и соседи; ✅ ok/ok-down.png
 const button = (id: string, x: number, y: number, key: string, msg: number, hotkey?: number): Element[] => [
-  { kind: 'button', id, x, y, img: BUTT[0], pressedImg: BUTT[1], msg, ui: id, ...(hotkey ? { hotkey } : {}) },
-  { kind: 'custom', paint: (f, c, at) => { const i = c.res.image(BUTT[0]); paintTextButtonLabel(f, c.res.font(SMALL_BLACK), c.res.str(key), at.x + x, at.y + y, i.width, i.height); } },
+  { kind: 'button', id, x, y, img: BUTT[0], pressedImg: BUTT[1], msg, ui: id, plain: true, ...(hotkey ? { hotkey } : {}) },
+  { kind: 'custom', paint: (f, c, at) => { const i = c.res.image(BUTT[0]), d = c.ui.down === id ? PRESS_SHIFT : 0; paintTextButtonLabel(f, c.res.font(SMALL_BLACK), c.res.str(key), at.x + x + d, at.y + y + d, i.width, i.height); } },
 ];
 /** Часть ключа вопроса по действию (diplomacy_<…>_question_N). */
 const QUESTION: Record<DipAction, string> = {
@@ -263,8 +264,9 @@ const ANSWER = { img: `${DIR}box1.raw`, x: 32, y: 50 }; // число: cDipTextB
 /** Действия cDipSureBox без согласия другой стороны — ответ известен сразу (ключ по действию; у Declare War — ещё и по
  *  отношению ДО объявления: allied, friendly, neutral, hostile) 📖 notes/realm-diplomacy.md; ✅ кадр dip-answer (neutral).
  *  У действий JewelBox ответ — accept/reject по решению ИИ (cEmpireAI) — в порте ждёт события исполнителя (❓ не сделано). */
+const REL_KEY: Readonly<Record<number, string>> = { [REL.allied]: 'allied', [REL.friendly]: 'friendly', [REL.neutral]: 'neutral', [REL.hostile]: 'hostile' };
 export function answerKey(action: DipAction, relBefore: number, other: number): string | null {
-  const rel: Readonly<Record<number, string>> = { [REL.allied]: 'allied', [REL.friendly]: 'friendly', [REL.neutral]: 'neutral', [REL.hostile]: 'hostile' };
+  const rel = REL_KEY;
   switch (action) {
     case 'declareWar': return rel[relBefore] ? `diplomacy_declarewar_answer_${rel[relBefore]}_${other}` : null;
     case 'breakAlliance': return `diplomacy_breakalliance_answer_${other}`;
@@ -276,16 +278,33 @@ export function answerKey(action: DipAction, relBefore: number, other: number): 
 
 /** Окно ответа: box1.raw, заголовок diplomacy_messagebox (40, 13, 325×30) big по центру; текст (40, 50, 325×200) small по центру
  *  (✅ кадр — строки по центру); OK (181, 225) — id 0x11. */
-function answerPanel(key: string): Panel {
+const answerPanel = (key: string): Panel => textBoxPanel('dip-answer', { x: DIP_AT.x + ANSWER.x, y: DIP_AT.y + ANSWER.y }, key);
+/** cDipTextBox (конструктор 0x8160f00) с текстом key в точке экрана; кнопка OK — `<id>-ok`. */
+function textBoxPanel(id: string, at: { x: number; y: number }, key: string): Panel {
   return {
-    id: 'dip-answer',
-    rect: { x: DIP_AT.x + ANSWER.x, y: DIP_AT.y + ANSWER.y, w: 405, h: 258 }, // число: размер box1.raw
+    id,
+    rect: { ...at, w: 405, h: 258 }, // число: размер box1.raw
     source: 'cDipTextBox (0x2c0, msg 0x19)',
     elements: () => [
       { kind: 'image', x: 0, y: 0, img: ANSWER.img, mode: 'key' },
       textBox('diplomacy_messagebox', { x: 40, y: 13, w: 325, h: 30 }, BIG_BLACK, 0), // число: cDipTextBox — заголовок
       textBox(key, { x: 40, y: 50, w: 325, h: 200 }, SMALL_BLACK, 0, c => { try { return c.res.str(key); } catch { return ''; } }), // число: текст
-      ...button('dip-answer-ok', 181, 225, 'diplomacy_button_ok', 0x11, DIP_RETURN), // число: OK (181, 225)
+      ...button(`${id}-ok`, 181, 225, 'diplomacy_button_ok', 0x11, DIP_RETURN), // число: OK (181, 225)
     ],
   };
 }
+
+// ---------------------------------------------------------------- письмо державы (этап 90, FUN_08162390)
+/** Письмо державы игроку — событие diplomacyLetter: кто, код FUN_08162390, отношение игрока к ней до действия. */
+export interface PowerLetter { tribe: number; code: number; before: number }
+/** Место окна письма на экране: (200, 150) — тот же cDipTextBox, что ответ в Diplomacy, но прямо в корне экрана ✅ war/letter.png. */
+export const LETTER_AT = { x: 200, y: 150 }; // число: FUN_08162390, конструктор 0x8160f00
+const LETTER_WAR = 6; // число: код письма о войне (cTribe::DeclareWar 0x815acf0)
+export const LETTER_PANEL = 'power-letter';
+/** Ключ текста письма: война — diplomacy_declarewar_request_<отношение до>_<держава>. Прочие коды (0…5, 7, 8) в Prophecy никто
+ *  не шлёт 📖 (stages/90-power-letter/out/research.md §1) — null, окна нет. */
+export function letterKey(l: PowerLetter): string | null {
+  const rel = REL_KEY[l.before];
+  return l.code === LETTER_WAR && rel ? `diplomacy_declarewar_request_${rel}_${l.tribe}` : null;
+}
+export const letterPanel = (l: PowerLetter): Panel => textBoxPanel(LETTER_PANEL, LETTER_AT, letterKey(l) ?? '');

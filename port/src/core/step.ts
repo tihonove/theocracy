@@ -9,6 +9,8 @@
 //        n = min(прошло_мс / мс_на_сутки, 10);
 //        если n: realm.unitsAdvance(n); пока n и партия идёт: [missions.day; ai.think за племена 0…7 ≠ игрок;
 //                realm.day]; дата +1; n−1.  Событие days; сброс таймера (остаток теряется);
+//                письмо державы игроку (diplomacyLetter из хода ИИ) прерывает сутки: такт кончается, остаток — в начале
+//                следующего такта, до команд, и при запертом времени (dayRest.letter, этап 90);
 //                magic.provincesPass? (пирамиды), economy.provincesPass; missions.afterDays;
 //        missions.check каждый кадр;
 //      экран провинции — не больше одного кадра провинции на такт, раз в 83 333 мкс без догона:
@@ -25,7 +27,7 @@
 
 import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
-import type { GameState } from './state.ts';
+import type { DayRest, GameState } from './state.ts';
 import type { RngState } from './random.ts';
 import { mapEditsOf, withMapEdits } from './mapedit.ts';
 import { SIM_ASPECTS, type MissionsModule, type ModuleSet, type SimContext, type SpellCaster, type World } from './seams.ts';
@@ -51,6 +53,9 @@ export interface StepInput {
 
 export interface StepResult { state: GameState; events: GameEvent[] }
 
+/** Контекст такта: letter — команда ИИ послала игроку письмо державы (dailyTasks). */
+interface StepContext extends SimContext { letter?: boolean }
+
 /** Чистый такт: копия состояния + stepInPlace. */
 export function step(state: GameState, input: StepInput, mods: ModuleSet, params: Params, world?: World): StepResult {
   const s = structuredClone(state);
@@ -70,6 +75,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     rng: s.rng.main,
     emit: e => {
       events.push(e);
+      if (e.type === 'diplomacyLetter') (ctx as StepContext).letter = true; // этап 90: сутки прерываются после этой команды ИИ
       if (e.type === 'provinceOwner') mods.missions.ownerChanged?.(s, e.province, e.from, e.to, ctx); // Province_ChangeOwner 0x81d68c1 → миссии
     },
     dispatch: c => { applyCommand(s, c, mods, ctx); },
@@ -93,6 +99,9 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
   };
   (ctx as { spells?: SpellCaster }).spells = mods.magic.caster?.(ctx); // шов магии видит тот же ctx (этап 9)
   s.tick++;
+  // этап 90: письмо закрыто (хозяин с окном тактов под ним не даёт) — остаток суток, пока без команд игрока: у оригинала цикл
+  // письма FUN_08162390 вложен в сутки, ввод доходит до игры только после них; замок времени остаток не держит 📖 ✅ fast
+  if (s.screen.kind === 'realm' && s.dayRest?.letter) { const r = s.dayRest; delete s.dayRest; realmDays(s, r, true, mods, ctx); }
   timerAdvance(s.timer, Math.max(0, Math.trunc(input.dtUs)));
   for (const c of input.commands ?? []) applyCommand(s, c, mods, ctx);
   if (s.screen.kind === 'realm') realmFrame(s, mods, ctx);
@@ -230,7 +239,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       mods.realm.provinceLeave?.(s, p, ctx); // FUN_081fa220: люди в постройках-выходах → отряды Realm (этап 10)
       ctx.emit({ type: 'leftProvince', province: p });
       checkOutcome(s, mods, ctx); // FUN_081fa4f0 в конце FUN_081fa470
-      if (s.dayRest) { const r = s.dayRest; delete s.dayRest; realmDays(s, r.n, r.passed, true, mods, ctx); } // вход был посреди суток (этап 88)
+      if (s.dayRest) { const r = s.dayRest; delete s.dayRest; realmDays(s, r, true, mods, ctx); } // вход был посреди суток (этап 88)
       return;
     }
   }
@@ -269,25 +278,29 @@ function reject(c: Command, reason: string, ctx: SimContext): void {
 
 /** FUN_081f97e0 — кадр Realm. */
 function realmFrame(s: GameState, mods: ModuleSet, ctx: SimContext): void {
+  if (s.dayRest?.letter) return; // письмо: сутки не кончены — ни новых суток, ни конца партии (этап 90)
   const realm = s.save.game.realm;
-  let n = daysForFrame(timerElapsedMs(s.timer), realm.msPerDay);
+  const n = daysForFrame(timerElapsedMs(s.timer), realm.msPerDay);
   if (n) {
     mods.realm.unitsAdvance(s, n, ctx);
     // вход в провинцию посреди суток (миссия ведёт игрока в провинцию — FUN_081fa470 из Initialize, этап 12): у оригинала
     // цикл провинции идёт внутри суточного шага: остаток этих суток и проход провинций — после выхода (dayRest) ✅ m4, m10 (этап 88)
-    realmDays(s, n, 0, false, mods, ctx);
+    if (!realmDays(s, { n, passed: 0 }, false, mods, ctx)) return;
   }
   checkOutcome(s, mods, ctx); // FUN_081fa4f0
 }
 
-/** Сутки кадра Realm и проход провинций; `resumed` — первые из них продолжаются с места входа в провинцию. */
-function realmDays(s: GameState, n: number, passed: number, resumed: boolean, mods: ModuleSet, ctx: SimContext): void {
+/** Сутки кадра Realm и проход провинций; `resumed` — первые из них продолжаются с места остановки (вход в провинцию или
+ *  письмо). false — прерваны письмом державы: остаток — в s.dayRest, проход провинций и конец партии — после него. */
+function realmDays(s: GameState, rest: DayRest, resumed: boolean, mods: ModuleSet, ctx: SimContext): boolean {
   const realm = s.save.game.realm;
+  let { n, passed, letter } = rest;
   while (n && s.flow === 'playing') {
     if (!resumed) mods.missions.day(s, ctx);
-    if (s.screen.kind === 'province') { s.dayRest = { n, passed }; return; }
+    if (s.screen.kind === 'province') { s.dayRest = { n, passed }; return true; }
     resumed = false;
-    dailyTasks(s, mods, ctx);
+    letter = dailyTasks(s, letter, mods, ctx);
+    if (letter) { s.dayRest = { n, passed, letter }; return false; }
     realm.day = addDays(realm.day, 1); // cTomyTime(0,0,1) + FUN_081a2180
     passed++;
     n--;
@@ -297,17 +310,25 @@ function realmDays(s: GameState, n: number, passed: number, resumed: boolean, mo
   mods.magic.provincesPass?.(s, passed, ctx); // vslot14 пирамид из Building_Emulate (этап 9) — до сдвига lastEmulateDay
   mods.economy.provincesPass(s, ctx); // FUN_081faba0
   mods.missions.afterDays(s, ctx); // FUN_081fa6a0
+  return true;
 }
 
-/** FUN_081f94a0 — суточные дела после шага миссий. */
-function dailyTasks(s: GameState, mods: ModuleSet, ctx: SimContext): void {
+/** FUN_081f94a0 — суточные дела после шага миссий; `from` — продолжить после письма. Письмо державы (FUN_08162390 — вложенный
+ *  цикл в ходе ИИ) останавливает их → место остановки; undefined — сделаны все. */
+function dailyTasks(s: GameState, from: DayRest['letter'], mods: ModuleSet, ctx: StepContext): DayRest['letter'] {
   const player = s.save.game.playerTribe;
-  for (let t = 0; t < AI_TRIBES; t++) {
+  for (let t = from?.tribe ?? 0; t < AI_TRIBES; t++) {
     if (t === player) continue;
-    const cmds = mods.ai.think({ tribe: t, state: s, memory: s.save.game.empireAI[t] ?? null }, ctx);
-    for (const c of cmds) applyCommand(s, c, mods, ctx);
+    const cmds = from ? from.commands : mods.ai.think({ tribe: t, state: s, memory: s.save.game.empireAI[t] ?? null }, ctx);
+    from = undefined;
+    for (let k = 0; k < cmds.length; k++) {
+      ctx.letter = false;
+      applyCommand(s, cmds[k], mods, ctx);
+      if (ctx.letter) return { tribe: t, commands: cmds.slice(k + 1) };
+    }
   }
   mods.realm.day(s, ctx);
+  return undefined;
 }
 
 /** FUN_081fa4f0: исход партии — шов миссий, иначе условие ядра Realm_CheckGameEnd 0x81fa4f0 (gameend.ts; у оригинала

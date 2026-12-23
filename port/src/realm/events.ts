@@ -28,8 +28,9 @@ declare module '../core/command.ts' {
     realmMessage: { code: number; province?: number; unit?: number; tribe?: number };
     /** cMsgSender realm+0x5b8: «племя from ↔ to» (Realm_SendTribeMsg). */
     tribeMessage: { from: number; to: number };
-    /** Письмо игроку (FUN_08162390): объявление войны (6), разрыв союза (0), торговли (2), закрытие границ (4). */
-    diplomacyLetter: { tribe: number; code: number };
+    /** Письмо игроку (FUN_08162390): объявление войны (6), разрыв союза (0), торговли (2), закрытие границ (4); before —
+     *  отношение игрока к державе ДО действия (по нему текст письма о войне, этап 90). */
+    diplomacyLetter: { tribe: number; code: number; before: number };
     /** Ответ на действие Diplomacy (окно cDipTextBox): согласие, отношение до действия. */
     diplomacyResult: { tribe: number; other: number; action: string; accepted: boolean; before: number };
     provinceOwner: { province: number; from: number; to: number };

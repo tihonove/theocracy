@@ -69,7 +69,12 @@ export function noConsent(d: DipCtx, action: NoConsentAction, rec: number, from:
   if (spec.from === null ? cur === spec.to : cur !== spec.from) return false;
   if (propagate) {
     noConsent(d, action, from, rec, false);
-    if (rec === d.s.save.game.playerTribe) d.ctx.emit({ type: 'diplomacyLetter', tribe: from, code: spec.letter });
+    if (rec === d.s.save.game.playerTribe) {
+      // FUN_08162390: перед циклом окна — FUN_081f93f0 (замок времени на каждое письмо, парного отпирания нет — время после
+      // закрытия стоит, пока игрок не нажмёт Pause) 📖 ✅ этап 90; затем окно — сутки прерываются (core/step.ts dayRest)
+      d.ctx.dispatch({ type: 'timeLock' });
+      d.ctx.emit({ type: 'diplomacyLetter', tribe: from, code: spec.letter, before: cur });
+    }
   } else d.dirty();
   setRel(d, rec, from, spec.to);
   return true;
