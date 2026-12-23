@@ -4,7 +4,7 @@
 // (пересчёт владельца в конце боя), FUN_081b0680 (здание — новому племени), FUN_0809c890 (захват здания бойцом),
 // FUN_080a83b0 + cProvince::vslot52 0x81d0150 (предмет падает — cMitemObj). Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
-import { BUILDING_TYPES, IS_LEADER_CASTE, menOf, type Building, type Man } from '../core/index.ts';
+import { BUILDING_TYPES, IS_LEADER_CASTE, menOf, realmMapReset, type Building, type Man } from '../core/index.ts';
 import { construct, dropItems, recalcNew, unlink } from './drop.ts';
 import { isAlive, type Fighter } from './fighter.ts';
 import { isFighter, updateVision } from './formulas.ts';
@@ -200,6 +200,7 @@ export function changeOwner(c: MoveCtx, to: number, chain: boolean): void {
   p.owner = to;
   for (const b of p.buildings) setBuildingTribe(c, b, to);
   changeOwnerMen(c, to, chain);
+  realmMapReset(c.s); // FUN_081f9b80: обзор и знакомства — первым кадром Realm после выхода (этап 94)
   p.emptyDays = 0;
   c.emit?.({ type: 'provinceOwner', province: c.province, from, to });
 }

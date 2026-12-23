@@ -3,6 +3,7 @@
 // «распространить» (1 — с панели/ИИ): получатель решает (ИИ — cEmpireAI::AcceptPeace/AcceptAlliance), затем ставит своё
 // отношение и зовёт то же действие у другой стороны с признаком 0 (та ставит своё, платит, карта Realm перерисовывается).
 
+import { realmMapDraw } from '../core/index.ts';
 import type { EmpireAI, GameState, Realm, SimContext, Tribe } from '../core/index.ts';
 
 export type TribeView = readonly Tribe[];
@@ -73,6 +74,9 @@ export function noConsent(d: DipCtx, action: NoConsentAction, rec: number, from:
       // FUN_08162390: перед циклом окна — FUN_081f93f0 (замок времени на каждое письмо, парного отпирания нет — время после
       // закрытия стоит, пока игрок не нажмёт Pause) 📖 ✅ этап 90; затем окно — сутки прерываются (core/step.ts dayRest)
       d.ctx.dispatch({ type: 'timeLock' });
+      // под окном карта рисуется: сброс — от второй стороны (выше), своё отношение игрока ещё прежнее — обзор бывшего союзника
+      // остаётся открытым до следующего сброса 📖 ✅ этап 94
+      realmMapDraw(d.s);
       d.ctx.emit({ type: 'diplomacyLetter', tribe: from, code: spec.letter, before: cur });
     }
   } else d.dirty();
@@ -138,10 +142,4 @@ export function offer(d: DipCtx, action: OfferAction, rec: number, from: number,
   if (to !== null) { setRel(d, rec, from, to); d.dirty(); }
   if (jewels) t[rec].jewel = Math.max(0, t[rec].jewel - jewels) >>> 0; // Tribe_SubJewels («Not enough» — Fatal; окно не даёт больше казны)
   return true;
-}
-
-/** Знакомство (Tribe_Init 0x815a6e0, рекурсивно): relation = 3 у обоих. */
-export function meet(t: Tribe[], a: number, b: number): void {
-  if (t[a].relation[b] === REL.unknown) t[a].relation[b] = REL.neutral;
-  if (t[b].relation[a] === REL.unknown) t[b].relation[a] = REL.neutral;
 }
