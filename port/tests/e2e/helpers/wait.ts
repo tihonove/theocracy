@@ -73,6 +73,18 @@ export async function untilFrames(page: Page, n: number, wallMs = WALL_GUARD_MS)
   return untilFrame(page, f0 + n, wallMs);
 }
 
+/** Этап 91: кадр страницы после движения мыши прошёл. Кнопка под курсором (`shell.buttons.focus`) ищется в кадре приложения
+ *  (src/input/buttons.ts buttonsFrame — как сообщение 0x40 у оригинала), а нажатие берёт готовый фокус: нажали раньше кадра —
+ *  нажатие пропало. Пауза в мс этого не гарантирует (кадр под нагрузкой дольше). Два вызова rAF: цикл страницы — между ними. */
+export const pointerSeen = (page: Page): Promise<void> =>
+  page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+
+/** Этап 91: кнопка `id` под курсором — следующее нажатие достанется ей. */
+export async function focused(page: Page, id: string, wallMs = 60_000): Promise<void> {
+  await expect.poll(() => page.evaluate(() => (window as never as { theo: { shell: { buttons: { focus: string | null } } } }).theo.shell.buttons.focus),
+    { message: `кнопка ${id} под курсором`, timeout: wallMs, intervals: [50] }).toBe(id);
+}
+
 /** Боковая панель провинции доехала (выезд — по кадру провинции, src/app/side-slide.ts: `shell.prov.slide.anim`). */
 export async function slid(page: Page, wallMs = WALL_GUARD_MS): Promise<void> {
   await page.waitForFunction(() => {

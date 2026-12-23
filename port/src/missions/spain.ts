@@ -1,7 +1,7 @@
 // Испанцы: даты высадок, высадка (cMissionTimer_Spain0/1::Fire 0x82138d0 / 0x8213ad0, Rearm 0x8214230), выбор места
 // (Spain_ChooseLandingProvince 0x82137a0), ранний приход (Spain_CheckEarlyArrival 0x81fa6a0) 📖 formulas.md §4.
 
-import { addDays, rndScaled, spanDays, DAYS_PER_YEAR, type GameState, type RealmUnit, type SimContext } from '../core/index.ts';
+import { addDays, rndScaled, spanDays, DAYS_PER_YEAR, type GameState, type RealmUnit, type SimContext, type UnitCmd } from '../core/index.ts';
 import {
   M, SPAIN, T, T_FIRED, landingsLeft, mission, owns, setLandingsLeft, timer, COMPLETE, RESULT,
 } from './handler.ts';
@@ -37,20 +37,27 @@ const NEW_HEADING = 4; // число: param_1[0x11] = 4 в FUN_0812aaa0
 const ROUTE_ENTER = 1; // число: режим маршрута cUCMDEnter (ctor 0x812a630)
 const CROSS_X = 0, CROSS_Y = 1; // число: номера полей Cross.fields (+4, +8 — точка города)
 
-/** Отряд испанцев (§4.3 п. 3, 6): FUN_0812aaa0(6, cUCMDEnter(town)) — в конец коллекции отрядов, скорость 1, направление 4;
- *  затем +0x44 := 0, +4 := сила, FUN_081287c0(town, unit) — в список города, точка, город и провинция (+1) отряда.
- *  Повтор правила Realm (src/realm/model.ts newUnit, units.ts park) и ИИ (src/ai/realm-ops.ts spawnUnit) — модули друг
- *  друга не видят (помощник ядра — предложение formulas §8 п. 9). Возвращает индекс отряда. */
-export function landUnit(s: GameState, town: number, force: number): number {
-  const realm = s.save.game.realm;
+/** Новый отряд Realm — FUN_0812aaa0(племя, команда) 📖: в конец коллекции отрядов мира (FUN_082d0f70, realm+0x1f398), скорость 1,
+ *  направление 4; людей, города и провинции нет, точка (0, 0).
+ *  Повтор правила Realm (src/realm/model.ts newUnit) и ИИ (src/ai/realm-ops.ts spawnUnit) — модули друг друга не видят
+ *  (помощник ядра — предложение formulas §8 п. 9). */
+export function newRealmUnit(s: GameState, tribe: number, cmd: UnitCmd): RealmUnit {
   const fields = new Array<number>(UNIT_FIELD_COUNT).fill(0);
-  fields[F.tribe] = SPAIN; fields[F.speed] = 1; fields[F.heading] = NEW_HEADING;
+  fields[F.tribe] = tribe; fields[F.speed] = 1; fields[F.heading] = NEW_HEADING;
   const u: RealmUnit = {
-    cmds: { step: CMD_STEP, items: [{ cls: 'cUCMDEnter', unk14: 1, unk4: ROUTE_ENTER, unk10: town + 1 }] }, currentCmd: 0,
+    cmds: { step: CMD_STEP, items: [cmd] }, currentCmd: 0,
     unkA4: new Array<number>(STORE_BYTES).fill(0), unkC4: 0, province: 0, men: { groups: [], singles: [] }, id: 0, fields,
     unk28: new Array<number>(CARGO).fill(0), unk2e: new Array<number>(CARGO).fill(0), tail: new Array<number>(TAIL_COUNT).fill(0),
   };
-  realm.realmUnits.items.push(u);
+  s.save.game.realm.realmUnits.items.push(u);
+  return u;
+}
+
+/** Отряд испанцев (§4.3 п. 3, 6): FUN_0812aaa0(6, cUCMDEnter(town)) — newRealmUnit; затем +0x44 := 0, +4 := сила,
+ *  FUN_081287c0(town, unit) — в список города, точка, город и провинция (+1) отряда (повтор src/realm/units.ts park). Возвращает индекс отряда. */
+export function landUnit(s: GameState, town: number, force: number): number {
+  const realm = s.save.game.realm;
+  const u = newRealmUnit(s, SPAIN, { cls: 'cUCMDEnter', unk14: 1, unk4: ROUTE_ENTER, unk10: town + 1 });
   const idx = realm.realmUnits.items.length - 1;
   u.fields[F.heading] = 0;
   u.fields[F.army] = force >>> 0;

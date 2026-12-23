@@ -177,3 +177,6 @@ Prophecy доигрывается до конца: все миссии и цеп
 - 2026-12-02, от этапа 51 (кусок Р): `missions/index.ts` — `keepsBattle` (MissionList_AnyKeepsBattle, слот 15) и `allDone` (FUN_0820f240) для ядра и боя, только Prophecy. FUN_081d7e40 теперь спрашивает миссии: М3, М4, М5, М7, М8, М11 до исхода — вход без рамки края мира, бой с кадра входа ✅ b-m8, b-m7. Коммит 87a25d2a. Комментарий `view/panels/province/hostiles.ts` («списка миссий… нет ❓ — не считаются») устарел.
 - 2026-12-02, от этапа 51 (кусок К): `missions/descr/m11.ts` — cWallDestruct живёт всю анимацию: `Province.wallUfo {x, y, counter}`, `WALL_UFO_AT` (0xecf, 0xb21), `WALL_UFO_FRAMES` (32, файл), тайлы на счётчике 10, событие `wallUfoCreated`, `wallUfoLeave` при выходе; `handler.ts` — убрано `MissionsLive.wallUfo`; `events.ts`, `index.ts`. ✅ k-wall. Коммит feb26318.
 - 2026-12-02, от этапа 51 (кусок Я): `missions/descr/m03.ts m3Unseen` — Finish М3 читает живой туман (`fogNow`, маска — шов экономики), а не счёт с нуля. Коммит 93349b09; `verify-41g-m3` зелёный.
+- 2026-12-22, от этапа 91: `missions/descr/m04.ts attack` создаёт отряд Realm племени 5 (`missions/spain.ts newRealmUnit` = FUN_0812aaa0); он
+  пустеет, живёт до следующих суток и удаляется с сообщением «караван умер от голода» ✅. В `out/assumptions.md` строка «Отряд М4: объект отряда
+  Realm не создаётся» устарела.

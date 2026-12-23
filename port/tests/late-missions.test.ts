@@ -111,9 +111,6 @@ SCENES.push({
   // этап 88: сошлось побитово (late.ts — без лишнего кадра после входа щелчком; для боя — правки этапа 88)
 });
 
-/** ГСЧ суток после визита в провинцию: порт ≠ эталон (вход/бой — вне модуля миссий; scenarios.md «Расхождения», Р-ГСЧ). */
-const rngKnown = (days: number[], port: [number, number], oracle: [number, number]): string[] =>
-  days.flatMap(d => [`${d} rng.0: ${port[0]} ≠ ${oracle[0]}`, `${d} rng.1: ${port[1]} ≠ ${oracle[1]}`]);
 const ev = (r: ReturnType<typeof sceneRecord>, kind: string) => r.events.find(e => e.kind === kind)!;
 
 SCENES.push({
@@ -188,9 +185,8 @@ SCENES.push({
     const by = ev(r, 'inside0').by!;
     expect(Object.entries(by).filter(([k]) => k.startsWith('5:') && k.endsWith(':alive')).reduce((a, [, n]) => a + n, 0)).toBe(186); // число: misi004 — 186 человек отрядом ✅
   },
-  // пустой отряд нападения (племя 5) эталон держит в коллекции до следующих суток, порт убирает сразу
+  // этап 91: сошлось побитово — пустой отряд нападения (племя 5) живёт до следующих суток (missions/descr/m04.ts attack)
   // этап 88: ГСЧ сошёлся побитово (остаток суток автовхода — после выхода, core/step.ts dayRest; мёртвые на входе — сразу призраки)
-  known: ['523578 units.2.1: 0 ≠ 5', '523578 units.2.2: 28 ≠ -1', '523578 units.2.3: 28 ≠ -1', '523578 units.2.4: 41 ≠ 0', '523578 units.3: undefined ≠ [0,0,28,28,41]'],
 });
 SCENES.push({
   id: 'm10', mission: 10,
