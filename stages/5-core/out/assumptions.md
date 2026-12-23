@@ -245,6 +245,11 @@
 - `port/src/core/step.ts` — `// боя, т. е. раньше миссий ❓ (этап 17: миссии в кадре видят ИИ того же кадра; ГСЧ миссий кадра не тратят)`
 - `port/states/built/ai-tactics.ts` — `const PCT = 100; // число: качество 100 %, если у племени нет записи ❓`
 - `port/states/built/ai-tactics.ts` — `*  cMan::cMan (manExtraOf), характеристики — Man_RecalcStats новичка с качеством племени ❓ (сытость, направление — раба). */`
+- `port/states/built/ally-vision.ts` — `description: 'ai-war, отношения 0 ↔ 2 = 5 (союз), 1 ↔ 2 = 1 (правки ❓ показ), карта перерисована: провинции Yaxuna и их соседи открыты ✅ ' +`
+- `port/states/built/ally-vision.ts` — `description: 'ai-war, война 0 ↔ 2 (письма не будет), союз 0 ↔ 1 (правки ❓ показ): Diplomacy → Axocopan → Break Alliance — ' +`
+- `port/states/built/ally-vision.ts` — `description: 'ai-war, война 0 ↔ 2; 31 — у игрока, без людей девятые сутки (правки ❓ показ): на следующих сутках она уйдёт нейтралам ' +`
+- `port/states/built/ally-vision.ts` — `description: 'realm-march, отряд идёт дальше, входить в чужую 22 (unitEnter), и уже на её половине дороги; 31 снова у Axocopan (правка ❓ показ): 22 открыта, пока отряд в ней 📖 (FUN_0812c1a0).',`
+- `port/states/built/ally-vision.ts` — `description: 'vision-unit, отряд снят без сброса карты (правка ❓ показ; в игре — вошёл в провинцию): 22 ещё открыта ✅ (набор far).',`
 - `port/states/built/anim.ts` — `*  характеристики — как у консольного человека этой касты (Man_RecalcStats, новичок) ❓. */`
 - `port/states/built/anim.ts` — `recalcStats(m, s.save.game.tribes[PLAYER]?.unkRect ?? [100, 100, 100, 100], env!.params); // число: качество 100 %, если записи нет ❓`
 - `port/states/built/anim.ts` — `'(полупрозрачно) 📖; рядом mocsar (ключ). С эталоном не сверено ❓ (в сценах w25/h25/k25 роя в окне не было).',`

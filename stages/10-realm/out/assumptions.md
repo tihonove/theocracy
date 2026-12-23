@@ -58,7 +58,6 @@
 - `port/src/realm/castes.ts` — `*  (поле не в сохранении: после загрузки 0 ❓ → считается жрецом) 📖. */`
 - `port/src/realm/commands.ts` — `*  целиком, затем одиночки) ❓ (в оригинале — те, кто зашёл в постройку-выход: provinceLeave). */`
 - `port/src/realm/commands.ts` — `// своя/союзная цель — GoTown + Wait (cUnitCMDReq 1), иначе — Enter (cUnitCMDReq 4, маршрут режима 1) ❓ выбор`
-- `port/src/realm/daily.ts` — `//   (Province_Annex). Перед этим — «перерисовка карты» (FUN_081f9ff0 обзор, FUN_081fc350 знакомство соседей) ❓ когда:`
 - `port/src/realm/daily.ts` — `*  переходит игроку (Province_Annex: ИИ — армию в людей и рабочих, шов; смена владельца без доли казны; наместник ❓) 📖. */`
 - `port/src/realm/daily.ts` — `*  владельца (флаг 0); Governor_Run — шов экономики ❓ (не зовётся). */`
 - `port/src/realm/diplomacy.ts` — `*  Цена — из tribe%d.dsc по номеру файла cEmpireAI+1 (нет файла — отказ ❓). */`

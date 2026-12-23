@@ -28,6 +28,9 @@ export interface GameState {
   /** Прерванные сутки кадра Realm (step.ts): вход в провинцию посреди суток (автовход по брифингу, этап 88) — остаток доделает
    *  выход; письмо державы (этап 90, FUN_08162390) — остаток доделает следующий такт. В .tsg нет. */
   dayRest?: DayRest;
+  /** Карта Realm сброшена (FUN_081f9b80) и ещё не перерисована: обзор провинций и знакомства пересчитает ближайший кадр Realm
+   *  (realmmap.ts, этап 94). После загрузки — всегда. В .tsg нет. */
+  mapDirty?: true;
 }
 
 /** Остаток суток кадра Realm: n — суток осталось (с прерванными), passed — прошло; letter — сутки прерваны письмом: ИИ какой
@@ -45,7 +48,7 @@ export type Screen =
 /** Живое состояние сразу после загрузки: ГСЧ с зерна, таймер сброшен и заперт (время в Realm стоит ✅ эталон п. 7;
  *  где именно ставится запирание при старте — ❓), экран Realm. */
 export function freshRuntime(): Omit<GameState, 'save' | 'settings'> {
-  return { rng: newGameRng(), timer: newTimer(1), screen: { kind: 'realm' }, flow: 'playing', tick: 0 };
+  return { rng: newGameRng(), timer: newTimer(1), screen: { kind: 'realm' }, flow: 'playing', tick: 0, mapDirty: true };
 }
 
 /** Загрузка партии как в игре: разбор сохранения, шаг загрузки оригинала (Д-1: члены отрядов в обратном порядке —

@@ -164,7 +164,6 @@
 - `port/src/app/economy-values.ts` — `*  провинции, как monthlyOf ювелирки ❓ (что берёт JewelRecipe здания — запас провинции или свой — не разобрано); не ювелирка — null. */`
 - `port/src/app/economy-values.ts` — `/** Ювелирка (cVOBldProcessor): рецепт — сколько золота, нефрита берёт и сколько драгоценностей даёт (jewelRecipe) 📖 ❓. */`
 - `port/src/core/newgame.ts` — `// 📖 код, ❓ предположение. Сверка — tests/newgame.test.ts (С6 этапа 5: init.dat → новая партия эталона → Y.tsg).`
-- `port/src/core/newgame.ts` — `*  3) провинция, где стоит отряд Realm игрока (FUN_0812c1e0 +0x20 — племя, FUN_0812c490 +0x24 — провинция ❓ номер).`
 - `port/src/core/placemen.ts` — `// проверен objdump: тот же код, что у лидеров отрядов). Пометки: ✅ эталон, 📖 код, ❓ предположение.`
 - `port/src/core/placemen.ts` — `// Что в порте упрощено (❓, stages/7-economy/out/assumptions.md):`
 - `port/src/core/placemen.ts` — `const RING_MAX = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓`
@@ -191,7 +190,6 @@
 - `port/src/economy/events.ts` — `noProduction: 7,     // число: стройке нечего взять ❓`
 - `port/src/economy/events.ts` — `noSlaves: 8,         // число: стройке нечего взять, рабов нет ❓`
 - `port/src/economy/food.ts` — `// эталон держит призраков со ссылками (этап 20, Р-4); держатели ссылок, которых порт не ведёт (ИИ боя), — ❓`
-- `port/src/economy/food.ts` — `p.owner = NEUTRAL_TRIBE; // Province_ChangeOwner — остальное (Realm, ИИ) не делается ❓ (этапы 10, 12)`
 - `port/src/economy/food.ts` — `*  если отряд пуст ❓ (смерть лидера с живыми членами — модуль людей, этап 8). */`
 - `port/src/economy/food.ts` — `/** Man_AddHP 0x80988c0: HP += d в [0, max]. HP 0 — смерть: в порте сразу призрак (doing = 10) и снятие с работы ❓`
 - `port/src/economy/food.ts` — `*  ❓ (поиск клетки vslot52 без карты не делается; трасса суток мест не сверяет). Этап 28, решено без человека. */`

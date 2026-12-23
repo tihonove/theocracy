@@ -1,7 +1,7 @@
 // Суточный расчёт провинции: еда, голод, лечение, рождение рабов, пустая провинция, сообщения —
 // Province_EatHealBirth 0x81db7e0 (food.md, population.md) 📖. Вызывается из прохода провинций (pass.ts) с номером суток.
 
-import { SECONDS_PER_DAY, type GameState, type Man, type Params, type Province, type SimContext } from '../core/index.ts';
+import { realmMapReset, SECONDS_PER_DAY, type GameState, type Man, type Params, type Province, type SimContext } from '../core/index.ts';
 import { C, DOING, R } from './ids.ts';
 import { T, isDemolished, isStoreType, produces, consumes, producedOf } from './buildings.ts';
 import { addFood, birthPeriod, birthStep, chooseFood, foodValue, healAmount, isHungry, starvationDelta, wantsToEat, type Diet } from './formulas.ts';
@@ -120,7 +120,9 @@ export function eatHealBirth(e: FoodCtx, day: number): void {
   if (people === 0) {
     p.emptyDays += Math.trunc(sec / SECONDS_PER_DAY);
     if (p.emptyDays > EMPTY_DAYS_LIMIT) {
-      p.owner = NEUTRAL_TRIBE; // Province_ChangeOwner — остальное (Realm, ИИ) не делается ❓ (этапы 10, 12)
+      // Province_ChangeOwner(prov, 7, 1) — модуль Realm: сообщение «You have lost …», постройки, миссии, сброс карты (этап 94) 📖 ✅
+      e.ctx.dispatch({ type: 'provinceChangeOwner', province: e.index, tribe: NEUTRAL_TRIBE, chain: true });
+      if (p.owner !== NEUTRAL_TRIBE) { p.owner = NEUTRAL_TRIBE; realmMapReset(st); } // Realm — заглушка (лаборатория экономики)
       e.ctx.emit({ type: 'provinceLost', province: e.index, to: NEUTRAL_TRIBE });
     }
   } else p.emptyDays = 0;

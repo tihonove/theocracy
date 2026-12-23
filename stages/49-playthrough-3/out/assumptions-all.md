@@ -88,12 +88,12 @@
 
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
-| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 158 | 48 | 29 |
+| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 163 | 49 | 31 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 104 | 10 | 16 |
-| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 129 | 53 | 42 |
+| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 127 | 53 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 149 | 44 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
-| [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 50 | 9 | 6 |
+| [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 49 | 9 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
 | [12-missions](#этап-12-missions) | [`stages/12-missions/out/assumptions.md`](../../../stages/12-missions/out/assumptions.md) | 65 | 13 | 25 |
 | [13-playthrough](#этап-13-playthrough) | [`stages/13-playthrough/out/assumptions.md`](../../../stages/13-playthrough/out/assumptions.md) | 20 | 4 | 2 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1636 | 653 | 679 |
+| **всего** | 46 документов | 1638 | 654 | 681 |
 
 <a id="этап-5-core"></a>
 
@@ -389,6 +389,11 @@
 - `port/src/core/step.ts` — `// боя, т. е. раньше миссий ❓ (этап 17: миссии в кадре видят ИИ того же кадра; ГСЧ миссий кадра не тратят)`
 - `port/states/built/ai-tactics.ts` — `const PCT = 100; // число: качество 100 %, если у племени нет записи ❓`
 - `port/states/built/ai-tactics.ts` — `*  cMan::cMan (manExtraOf), характеристики — Man_RecalcStats новичка с качеством племени ❓ (сытость, направление — раба). */`
+- `port/states/built/ally-vision.ts` — `description: 'ai-war, отношения 0 ↔ 2 = 5 (союз), 1 ↔ 2 = 1 (правки ❓ показ), карта перерисована: провинции Yaxuna и их соседи открыты ✅ ' +`
+- `port/states/built/ally-vision.ts` — `description: 'ai-war, война 0 ↔ 2 (письма не будет), союз 0 ↔ 1 (правки ❓ показ): Diplomacy → Axocopan → Break Alliance — ' +`
+- `port/states/built/ally-vision.ts` — `description: 'ai-war, война 0 ↔ 2; 31 — у игрока, без людей девятые сутки (правки ❓ показ): на следующих сутках она уйдёт нейтралам ' +`
+- `port/states/built/ally-vision.ts` — `description: 'realm-march, отряд идёт дальше, входить в чужую 22 (unitEnter), и уже на её половине дороги; 31 снова у Axocopan (правка ❓ показ): 22 открыта, пока отряд в ней 📖 (FUN_0812c1a0).',`
+- `port/states/built/ally-vision.ts` — `description: 'vision-unit, отряд снят без сброса карты (правка ❓ показ; в игре — вошёл в провинцию): 22 ещё открыта ✅ (набор far).',`
 - `port/states/built/anim.ts` — `*  характеристики — как у консольного человека этой касты (Man_RecalcStats, новичок) ❓. */`
 - `port/states/built/anim.ts` — `recalcStats(m, s.save.game.tribes[PLAYER]?.unkRect ?? [100, 100, 100, 100], env!.params); // число: качество 100 %, если записи нет ❓`
 - `port/states/built/anim.ts` — `'(полупрозрачно) 📖; рядом mocsar (ключ). С эталоном не сверено ❓ (в сценах w25/h25/k25 роя в окне не было).',`
@@ -869,7 +874,6 @@
 - `port/src/app/economy-values.ts` — `*  провинции, как monthlyOf ювелирки ❓ (что берёт JewelRecipe здания — запас провинции или свой — не разобрано); не ювелирка — null. */`
 - `port/src/app/economy-values.ts` — `/** Ювелирка (cVOBldProcessor): рецепт — сколько золота, нефрита берёт и сколько драгоценностей даёт (jewelRecipe) 📖 ❓. */`
 - `port/src/core/newgame.ts` — `// 📖 код, ❓ предположение. Сверка — tests/newgame.test.ts (С6 этапа 5: init.dat → новая партия эталона → Y.tsg).`
-- `port/src/core/newgame.ts` — `*  3) провинция, где стоит отряд Realm игрока (FUN_0812c1e0 +0x20 — племя, FUN_0812c490 +0x24 — провинция ❓ номер).`
 - `port/src/core/placemen.ts` — `// проверен objdump: тот же код, что у лидеров отрядов). Пометки: ✅ эталон, 📖 код, ❓ предположение.`
 - `port/src/core/placemen.ts` — `// Что в порте упрощено (❓, stages/7-economy/out/assumptions.md):`
 - `port/src/core/placemen.ts` — `const RING_MAX = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓`
@@ -896,7 +900,6 @@
 - `port/src/economy/events.ts` — `noProduction: 7,     // число: стройке нечего взять ❓`
 - `port/src/economy/events.ts` — `noSlaves: 8,         // число: стройке нечего взять, рабов нет ❓`
 - `port/src/economy/food.ts` — `// эталон держит призраков со ссылками (этап 20, Р-4); держатели ссылок, которых порт не ведёт (ИИ боя), — ❓`
-- `port/src/economy/food.ts` — `p.owner = NEUTRAL_TRIBE; // Province_ChangeOwner — остальное (Realm, ИИ) не делается ❓ (этапы 10, 12)`
 - `port/src/economy/food.ts` — `*  если отряд пуст ❓ (смерть лидера с живыми членами — модуль людей, этап 8). */`
 - `port/src/economy/food.ts` — `/** Man_AddHP 0x80988c0: HP += d в [0, max]. HP 0 — смерть: в порте сразу призрак (doing = 10) и снятие с работы ❓`
 - `port/src/economy/food.ts` — `*  ❓ (поиск клетки vslot52 без карты не делается; трасса суток мест не сверяет). Этап 28, решено без человека. */`
@@ -1817,7 +1820,6 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/realm/castes.ts` — `*  (поле не в сохранении: после загрузки 0 ❓ → считается жрецом) 📖. */`
 - `port/src/realm/commands.ts` — `*  целиком, затем одиночки) ❓ (в оригинале — те, кто зашёл в постройку-выход: provinceLeave). */`
 - `port/src/realm/commands.ts` — `// своя/союзная цель — GoTown + Wait (cUnitCMDReq 1), иначе — Enter (cUnitCMDReq 4, маршрут режима 1) ❓ выбор`
-- `port/src/realm/daily.ts` — `//   (Province_Annex). Перед этим — «перерисовка карты» (FUN_081f9ff0 обзор, FUN_081fc350 знакомство соседей) ❓ когда:`
 - `port/src/realm/daily.ts` — `*  переходит игроку (Province_Annex: ИИ — армию в людей и рабочих, шов; смена владельца без доли казны; наместник ❓) 📖. */`
 - `port/src/realm/daily.ts` — `*  владельца (флаг 0); Governor_Run — шов экономики ❓ (не зовётся). */`
 - `port/src/realm/diplomacy.ts` — `*  Цена — из tribe%d.dsc по номеру файла cEmpireAI+1 (нет файла — отказ ❓). */`

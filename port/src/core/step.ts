@@ -12,7 +12,7 @@
 //                письмо державы игроку (diplomacyLetter из хода ИИ) прерывает сутки: такт кончается, остаток — в начале
 //                следующего такта, до команд, и при запертом времени (dayRest.letter, этап 90);
 //                magic.provincesPass? (пирамиды), economy.provincesPass; missions.afterDays;
-//        missions.check каждый кадр;
+//        missions.check каждый кадр; карта Realm, если сброшена, — обзор провинций и знакомства (realmmap.ts, этап 94);
 //      экран провинции — не больше одного кадра провинции на такт, раз в 83 333 мкс без догона:
 //        economy.provinceFrame? (здания FUN_0813c1b0 и люди экономики; при настоящем бое — из его кадра после шага 4, этап 73), combat.provinceFrame, magic.provinceFrame,
 //        missions.provinceFrame? (MissionList_TickResults — шаг 13 cProvince::Do, этап 12);
@@ -41,6 +41,7 @@ import { menOf } from './query.ts';
 import { ruinOnEnter } from './ruin.ts';
 import { placeEntryMen, placeVoidMen, type EnterHooks } from './placemen.ts';
 import { realmGameEnd } from './gameend.ts';
+import { realmMapDraw } from './realmmap.ts';
 import { realmMsgAge, realmMsgPost, realmMsgRead } from './msgbar.ts';
 
 /** Племена с ИИ державы: 0…7 кроме игрока (FUN_081f94a0: `bVar7 < 8`). */
@@ -100,6 +101,8 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
   };
   (ctx as { spells?: SpellCaster }).spells = mods.magic.caster?.(ctx); // шов магии видит тот же ctx (этап 9)
   s.tick++;
+  // этап 94: загруженная партия — у оригинала первый кадр Realm рисуется до первых суток (время после загрузки заперто)
+  if (s.screen.kind === 'realm' && !s.dayRest?.letter) realmMapDraw(s);
   // этап 90: письмо закрыто (хозяин с окном тактов под ним не даёт) — остаток суток, пока без команд игрока: у оригинала цикл
   // письма FUN_08162390 вложен в сутки, ввод доходит до игры только после них; замок времени остаток не держит 📖 ✅ fast
   if (s.screen.kind === 'realm' && s.dayRest?.letter) { const r = s.dayRest; delete s.dayRest; realmDays(s, r, true, mods, ctx); }
@@ -107,6 +110,10 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
   for (const c of input.commands ?? []) applyCommand(s, c, mods, ctx);
   if (s.screen.kind === 'realm') realmFrame(s, mods, ctx);
   else provinceTick(s, Math.max(0, Math.trunc(input.dtUs)), mods, ctx);
+  // конец кадра Realm — рисование карты (FUN_081a67a0: ввод → Realm_AdvanceTime → EndRefresh): сброс этого такта — пересчёт
+  // обзора и знакомств; в провинции карта не рисуется; под письмом — тоже: его кадр уже был (diplomacy.ts), а сбросы той
+  // же команды ИИ после письма (война другим державам) у оригинала случаются, когда оно закрыто (этап 94)
+  if (s.screen.kind === 'realm' && !s.dayRest?.letter) realmMapDraw(s);
   return events;
 }
 

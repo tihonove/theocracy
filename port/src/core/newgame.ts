@@ -17,6 +17,7 @@
 
 import { loadGame, type GameState } from './state.ts';
 import type { Params } from './params/index.ts';
+import { updateKnownProvinces } from './realmmap.ts';
 import type { SaveData } from './save/index.ts';
 
 /** Племя игрока одиночной игры: DAT_0864538a = 0 (FUN_0817c800) → gameInfo->playerTribe (FUN_081457e0) 📖 ✅ Y.tsg. */
@@ -44,52 +45,6 @@ export function startNewGame(s: GameState): GameState {
   g.scenarioFlag = GAMEINFO_FLAG50;
   updateKnownProvinces(s.save); // cMapBitmap → FUN_081f9ff0 при первой перерисовке карты Realm 📖 ✅ Y.tsg
   return s;
-}
-
-// ------------------------------------------------------------------ FUN_081f9ff0: провинции, видимые игроку
-
-const TRIBE_NONE_A = 9, TRIBE_NONE_B = 10; // число: cTribe::IsSameSide 0x815… — племена 9 и 10 ни с кем не «свои»
-const ALLIED = 5; // число: Tribe_IsAllied — отношение 5 (союз)
-
-/** cTribe::IsSameSide (_other/08150000: сам — да; 9/10 — нет; иначе Tribe_IsKnown (relation ≠ 0) и союз) 📖. */
-export function isSameSide(save: SaveData, a: number, b: number): boolean {
-  if (a === b) return true;
-  if (a === TRIBE_NONE_A || a === TRIBE_NONE_B || b === TRIBE_NONE_A || b === TRIBE_NONE_B) return false;
-  const rel = save.game.tribes[a]?.relation[b] ?? 0;
-  return rel !== 0 && rel === ALLIED;
-}
-
-/** Поля объектов Realm, которые читает FUN_081f9ff0 (раскладка — загрузчики, codec.ts). */
-const ROAD_FROM = 0, ROAD_TO = 2; // число: cRoad +0x8 и +0x10 — поля 0 и 2 Road.fields (cRoad::cRoad 0x8129240) 📖
-const UNIT_PROVINCE = 0, UNIT_TRIBE = 4; // число: cRealmUnit +0x24 и +0x20 — поля 0 и 4 RealmUnit.fields (0x812ac60) 📖
-
-/**
- * FUN_081f9ff0 (_other/081f0000): Province.unk40a30 — «провинция открыта игроку»:
- *  1) каждая провинция: IsSameSide(игрок, владелец) ? 1 : 0;
- *  2) перекрёсток (Cross) открытой провинции открывает провинции обоих концов каждой своей дороги
- *     (cCross+0x38 — номера дорог = Cross.longs; концы дороги +0x8/+0x10 — номера перекрёстков; +0x20 перекрёстка —
- *     номер провинции, FUN_08128560 переводит его в указатель);
- *  3) провинция, где стоит отряд Realm игрока (FUN_0812c1e0 +0x20 — племя, FUN_0812c490 +0x24 — провинция ❓ номер).
- * Метки шагов 2–3 копятся отдельно и ставятся в конце (шаг 2 смотрит только итог шага 1) 📖.
- */
-export function updateKnownProvinces(save: SaveData): void {
-  const realm = save.game.realm, provs = realm.provinces.items, player = save.game.playerTribe;
-  const mark = new Uint8Array(provs.length);
-  provs.forEach(p => { p.unk40a30 = isSameSide(save, player, p.owner) ? 1 : 0; });
-  const crosses = realm.crosses.items, roads = realm.roads.items;
-  const markCross = (c: number) => { const pr = crosses[c]?.province; if (pr !== undefined && pr < mark.length) mark[pr] = 1; };
-  for (const c of crosses) {
-    if (!provs[c.province]?.unk40a30) continue;
-    for (const r of c.longs.values) {
-      const road = roads[r];
-      if (!road) continue;
-      markCross(road.fields[ROAD_FROM]);
-      markCross(road.fields[ROAD_TO]);
-    }
-  }
-  for (const u of realm.realmUnits.items)
-    if (u.fields[UNIT_TRIBE] === player && u.fields[UNIT_PROVINCE] < mark.length) mark[u.fields[UNIT_PROVINCE]] = 1;
-  mark.forEach((m, i) => { if (m) provs[i].unk40a30 = 1; });
 }
 
 // ------------------------------------------------------------------ вход в провинцию: мана ИИ
