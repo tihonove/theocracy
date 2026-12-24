@@ -21,10 +21,10 @@ function click(app: AppSession, p: { x: number; y: number }) {
 const btn = (app: AppSession, screen: 'menu' | 'intro', id: string) => (screen === 'menu' ? app.lay.menu : app.lay.intro).buttons.find(b => b.id === id)!;
 
 describe('автомат экранов', () => {
-  it('меню: работают Prophecy и Load (кусок Б); Exit — окно подтверждения (этап 14); остальные пункты нарисованы и на клик не реагируют', async () => {
+  it('меню: работают Prophecy и Load (кусок Б); Exit — окно подтверждения (этап 14); остальные пункты нарисованы и на клик не реагируют (Help — этап 98, tests/menu-buttons-98.test.ts)', async () => {
     const app = await AppSession.open(files);
     expect(app.shell.screen).toBe('menu');
-    for (const id of ['tutorial', 'scenario', 'multi', 'help', 'credits', 'intro', 'exit']) {
+    for (const id of ['tutorial', 'scenario', 'multi', 'credits', 'intro', 'exit']) {
       click(app, center(btn(app, 'menu', id)));
       expect(app.shell.screen, id).toBe('menu');
       if (id === 'exit') { // этап 14: окно cConfirmVO «Are you sure…»; Escape (No) — закрыть
@@ -33,7 +33,6 @@ describe('автомат экранов', () => {
         expect(app.shell.windows?.menuExit).toBe(false);
       }
     }
-    app.input({ kind: 'key', code: 0x13, qualifier: 1 }); // Help по горячей клавише — тоже ничего
     expect(app.shell.screen).toBe('menu');
     expect(app.log).toEqual([]);
     click(app, center(btn(app, 'menu', 'single')));
