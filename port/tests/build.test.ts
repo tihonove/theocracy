@@ -19,6 +19,7 @@ import { ALL_VIDEO_CLIPS as VIDEO_CLIPS } from '../src/platform/video/manifest.t
 import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
 import { privacyProblems } from './lib/privacy.ts';
 import { helpLeaks } from './lib/help96-leak.ts';
+import { tutorialLeaks } from './lib/tutorial97-leak.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'theo-build-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -50,6 +51,7 @@ describe.each(['server', 'user'] as const)('сборка VITE_GAME_FILES=%s', mo
     for (const f of files) if (game.has(await sha256Hex(new Uint8Array(readFileSync(f))))) leaked.push(relative(out, f));
     expect(leaked).toEqual([]);
     expect(await helpLeaks(files)).toEqual([]); // этап 96: расшифрованных текстов справки нет (нет файлов игры — сверять не с чем, пусто)
+    expect(await tutorialLeaks(files)).toEqual([]); // этап 97: и текстов и картинок туториала
     expect(rel.filter(f => /\.(mpg|mpeg|webm)$/i.test(f))).toEqual([]); // этап 61: ролики — только с дев-сервера / из импорта
     const js = files.filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8')).join('\n');
     expect(js).toContain(`VITE_GAME_FILES:\`${mode}\``);

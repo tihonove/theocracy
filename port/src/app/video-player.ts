@@ -41,6 +41,8 @@ export interface VideoHost {
 export interface VideoInfo {
   name: string | null; phase: 'idle' | 'loading' | 'playing'; muted: boolean; volume: number;
   layer: Rect | null; video: Rect | null; covered: boolean; size: { w: number; h: number } | null; outcomes: { name: string; outcome: VideoOutcome; why?: string }[];
+  /** Этап 97: субтитры урока — текст на экране и место полосы (нет — null). */
+  subtitle?: string | null; subtitles?: Rect | null;
 }
 
 const px = (v: number) => `${Math.round(v * 100) / 100}px`; // число: сотые доли пикселя
@@ -181,7 +183,7 @@ export class VideoPlayer {
     const v = this.video, l = this.layer;
     const r = (e: HTMLElement | null): Rect | null => { if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
     return { name: this.name, phase: this.phase, muted: !!v?.muted, volume: v?.volume ?? 0, layer: r(l), video: r(v), covered: l !== null,
-      size: v && v.videoWidth ? { w: v.videoWidth, h: v.videoHeight } : null, outcomes: [...this.outcomes] };
+      size: v && v.videoWidth ? { w: v.videoWidth, h: v.videoHeight } : null, outcomes: [...this.outcomes], subtitle: this.subtitle(), subtitles: r(this.subsEl) };
   }
 
   /** Этап 97: текст субтитров на экране (тесты: window.__theo.video); нет субтитров — null. */
