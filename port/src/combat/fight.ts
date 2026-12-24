@@ -5,13 +5,13 @@
 // Тактического ИИ здесь нет (этап 11): люди без приказа — Rest/Guard + осмотр + ответный удар, как cMan без cBattleAI.
 // Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
-import { rndScaled, IS_LEADER_CASTE, type Man } from '../core/index.ts';
+import { removeFromSlots, rndScaled, IS_LEADER_CASTE, type Man } from '../core/index.ts';
 import { GUARD_DEFAULT } from './castes.gen.ts';
 import { meleeHit } from './damage.ts';
 import { isAlive, isEnemyTribe, reveal, type Fighter } from './fighter.ts';
 import { attackRange, combatOf, setAttackCooldown, updateSpeed } from './formulas.ts';
 import { heroRange } from './heroes.ts';
-import { dirTo, manAt, manDistance, removeFromGrid, step } from './grid.ts';
+import { dirTo, manAt, manDistance, NO_POS, removeFromGrid, step } from './grid.ts';
 import { DOING, MODE, SELECTED, STATUS, fightOf, liveOf, provLive, selectedCount, type ManFight } from './live.ts';
 import { FLAGS, MAXRAD, dropLook, foundOf, lookQueued, postEnemyLook, postFollowLook, postPrioLook, seeNow, serviceOne, takeReady } from './look.ts';
 import { animOf, cellType, fighterFor, goToWork, requestRoute, setDoing, walkToTarget, type MoveCtx } from './move.ts';
@@ -568,12 +568,19 @@ function leaveSquad(c: MoveCtx, m: Man): void {
   while (g && g.members.length) removeFromTeam(c, g.members[0]);
 }
 
-/** Man_Vaporize 0x80989c0: doing 10, убрать из сетки; осмотр снят ❓ (у оригинала запрос живёт до удаления объекта) 📖. */
+/** Man_Vaporize 0x80989c0: doing 10, убрать из сетки; осмотр снят ❓ (у оригинала запрос живёт до удаления объекта) 📖.
+ *  В постройке — cProvince::vslot36 LeaveBuilding 0x81d2ca0 веткой doing 10: +0xfc := 2, +0x100 := постройка, места нет, слот
+ *  постройки свободен (FUN_081b4220), +0xe9 := 0 📖 (этап 95). */
 export function vaporize(c: MoveCtx, m: Man): void {
   m.doing = GHOST;
   removeFromGrid(c.g, m);
   dropLook(provLive(c.p), m);
+  if (!m.building) return;
+  const b = c.building(m.building);
+  if (b && removeFromSlots(b, m.index) && b.menInside > 0) b.menInside--;
+  m.voidPosReason = VOID_LEFT; m.unk100 = m.building; m.building = 0; m.x = NO_POS; m.y = NO_POS;
 }
+const VOID_LEFT = 2; // число: +0xfc «вышел из постройки» (vslot36)
 
 /** Ссылки на людей (manRefs) — refs.ts (этап 26; экспорт — из index.ts). */
 export { referenced } from './refs.ts';

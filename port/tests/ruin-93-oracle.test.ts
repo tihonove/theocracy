@@ -1,7 +1,7 @@
 // Этап 93: «разрушить» (vslot59) против записей эталона work/93-spain-ruins (съёмка — stages/93-spain-ruins/src: mk-start.ts,
 // oracle93.py; память игры по кадрам blds.jsonl и after.tsg) и сцен этапа 28 (lose-spain — Realm, m6 — Dragon1). Порт ведёт ту
 // же партию теми же командами; сравнение построек — побитовое: тип, племя, стадия, стройка, снос, единица стройки, needLeft,
-// запасы, назначенные, сколько внутри; полная цена +0x15c из памяти игры = costOf.
+// запасы, назначенные, сколько внутри; полная цена +0x15c из памяти игры = costOf; capacity — в after.tsg (этап 95).
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -44,13 +44,14 @@ function same(p: Province, r: Row, what: string): void {
   for (const b of port) { expect(r.blds![b.index], `${what} ${b.index}`).toBeDefined(); expect(mine(b), `${what} ${BUILDING_TYPES[b.type]} ${b.index}`).toEqual(theirs(r.blds![b.index])); }
   expect(Object.keys(r.blds!).map(Number).filter(i => !port.some(b => b.index === i) && !tents.has(i)).length, what).toBeLessThanOrEqual(1); // число: одна палатка старта
 }
-/** Поля построек after.tsg эталона = порту после выхода (capacity — не из файла: оба берут её из selap). */
+/** Поля построек after.tsg эталона = порту после выхода; capacity — с этапа 95 (в blds.jsonl её нет: по памяти — capacity-95.test.ts). */
 function sameTsg(p: Province, o: Province, what: string): void {
-  const key = (b: Building) => ({ index: b.index, type: BUILDING_TYPES[b.type], x: b.x, y: b.y, ...mine(b), cost: 0 });
+  const key = (b: Building) => ({ index: b.index, type: BUILDING_TYPES[b.type], x: b.x, y: b.y, capacity: b.capacity, ...mine(b), cost: 0 });
   expect(p.buildings.map(key), what).toEqual(o.buildings.map(key));
 }
 async function player(n: string, provinces: number[]) {
   const s = load(n, 'start.tsg'), world = await playWorld(s, provinces), mods = playMods();
+  mods.economy.loaded?.(s, P); // загрузка сохранения (createRunner): InitCommon ставит capacity по типу — Farm3 старта 30 → 60 (этап 95)
   return { s, step: (dtUs: number, commands: Command[] = []) => stepInPlace(s, { dtUs, commands }, mods, P, world) };
 }
 

@@ -180,3 +180,17 @@ describe('вход отряда в провинцию ИИ (Prophecy): арми�
     void rngInit;
   });
 });
+
+describe('смерть в автобое закрытой провинции', () => {
+  it('убитый внутри постройки выходит из неё (Man_Vaporize 0x80989c0 → cProvince::vslot36 0x81d2ca0) 📖 (этап 95)', () => {
+    const s = ten(), p = s.save.game.realm.provinces.items[PROV], b = p.buildings[0], ctx = ctxOf(s, selap(), []);
+    const foes = [...p.men[1].singles];
+    for (const m of foes) { m.building = b.index; m.cur[0] = 1; }
+    b.workers = foes.map(m => m.index); b.menInside = foes.length;
+    battleTurn(s, p, AB.EMULATE_PERCENT, ctx);
+    const dead = foes.filter(m => m.cur[0] === 0), live = foes.filter(m => m.cur[0] > 0);
+    expect(dead.length).toBeGreaterThan(0);
+    expect([b.menInside, b.workers]).toEqual([live.length, live.map(m => m.index)]);
+    for (const m of dead) expect([m.doing, m.building, m.voidPosReason, m.unk100]).toEqual([10, 0, 2, b.index]); // число: призрак, «вышел из постройки»
+  });
+});
