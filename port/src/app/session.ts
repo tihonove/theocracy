@@ -1315,6 +1315,7 @@ export class AppSession {
       const c = this.shell.prov;
       this.shell = { ...this.shell, buttons: { focus: null, armed: null }, sliderDrag: null, ...(c?.input ? { prov: { ...c, input: { ...c.input, drag: null } } } : {}) };
       this.help = helpInput(helpStart(), { kind: 'move', ...this.shell.pointer }, this.res); // фокус — где курсор уже стоит
+      this.relayer(); // веб-режим: точка широкой провинции → точка картинки 800
     }).catch(() => {});
   }
 

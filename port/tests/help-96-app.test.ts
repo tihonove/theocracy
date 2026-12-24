@@ -7,6 +7,8 @@ import { newGame, saveGame, type UiSound } from '../src/core/index.ts';
 import { keyCodeOf, qualifierOf, type InputEvent } from '../src/input/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import type { GameFiles } from '../src/platform/files.ts';
+import { buildGameManifest } from '../src/platform/node/game-manifest.ts';
+import { parseGameManifest } from '../src/platform/upload.ts';
 import { memoryStore } from '../src/platform/store.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import { HELP_BUTTONS, HELP_FIELD, helpMenu, helpPage, helpSub } from '../src/view/help/index.ts';
@@ -47,6 +49,7 @@ describe.skipIf(!HAS_HELP).each([['классика', false], ['веб-режи�
     vi.spyOn(app.game!.runner.modules.sound, 'ui').mockImplementation(u => { ui.push(u); });
     app.input(SHIFT_F1); app.input({ kind: 'keyup', code: SHIFT_F1.kind === 'key' ? SHIFT_F1.code : 0 }); await app.settled(); app.tick(FRAME);
     expect(app.help).toMatchObject({ menu: null, page: null });
+    expect(app.shell.pointer.x).toBe(Math.min(799, Math.max(0, app.rawPointer()!.x - centerShift(app.frameWidth())))); // число: курсор — в точках картинки 800
     expect([app.layoutOf(), app.stoneScreen(), app.musicScreen()]).toEqual(['center', false, null]);
     press(mid(helpMenu(app.res)[0]!.rect)); await app.settled();
     press(mid(helpSub(app.res, app.help!.sub).find(s => s.text === 'Hotkeys')!.rect)); await app.settled();
@@ -77,6 +80,11 @@ describe.skipIf(!HAS_HELP).each([['классика', false], ['веб-режи�
 });
 
 describe('Shift+F1: где не открывается', () => {
+  it.skipIf(!HAS_HELP)('«принеси свои файлы»: справка принимается (вся data/help/config и английские тексты — в манифесте загрузки)', async () => {
+    const want = diskFiles().list().filter(p => p.startsWith('data/help/config/') || p.startsWith('data/help/texts/english/') || p.startsWith('data/help/menugfx/'));
+    const have = new Set((await parseGameManifest(JSON.stringify(buildGameManifest()))).entries.map(e => e.path));
+    expect(want.length).toBeGreaterThan(60); expect(want.filter(p => !have.has(p))).toEqual([]); // число: не пустой список
+  });
   it.skipIf(!HAS_HELP)('главное меню (пункт Help серый — правило проекта), окно выхода', async () => {
     const files = diskFiles();
     const menu = await AppSession.open(files, PLAY_MODULES, REGISTRY, memoryStore(), undefined, { mode: 'classic' });
