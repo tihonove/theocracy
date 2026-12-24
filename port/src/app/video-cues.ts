@@ -83,6 +83,8 @@ export function insertVideo<T>(queue: (T | VideoRequest)[], cue: VideoCue, open:
  *  «ролика нет» не добавляет ни кадра и не теряет ввод. */
 export class VideoCues {
   has: ((name: string) => boolean) | null = null;
+  /** Этап 97: ролик нужен, а не готов (урок туториала) — попросить библиотеку перекодировать его следующим; null — некого. */
+  want: ((name: string) => void) | null = null;
   queue: string[] = [];
   /** Ролик найден и идёт (музыка CD — стоп). */
   playing = false;
@@ -128,6 +130,19 @@ export function webVideoRect(box: Rect, vw: number, vh: number): Rect {
   const byW = box.w * vh <= box.h * vw; // упирается в ширину — она точно box.w (без ошибки округления), иначе высота
   const w = byW ? box.w : vw * box.h / vh, h = byW ? vh * box.w / vw : box.h;
   return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h }; // число: половина — по центру
+}
+
+/** Этап 97: экран ролика урока туториала — 640×480 оригинала (MOVIE_SCREEN) с роликом по центру и полосой субтитров `strip`
+ *  (место на экране ролика). Классический режим — экран 1:1 в пикселях кадра 800×600 по центру (ролик — ровно там же, где
+ *  classicVideoRect), веб-режим — весь экран ролика вписан в `box` (ролик 352×240 — в своей доле экрана, как у оригинала).
+ *  `box` — для классики элемент кадра, для веба — окно. */
+export function movieScreenRects(mode: 'classic' | 'web', box: Rect, vw: number, vh: number, strip: Rect): { video: Rect; strip: Rect } {
+  const s = mode === 'classic' ? classicVideoRect(box, MOVIE_SCREEN.w, MOVIE_SCREEN.h) : webVideoRect(box, MOVIE_SCREEN.w, MOVIE_SCREEN.h);
+  const sx = s.w / MOVIE_SCREEN.w, sy = s.h / MOVIE_SCREEN.h;
+  return {
+    video: { x: s.x + (MOVIE_SCREEN.w - vw) / 2 * sx, y: s.y + (MOVIE_SCREEN.h - vh) / 2 * sy, w: vw * sx, h: vh * sy }, // число: половина — по центру
+    strip: { x: s.x + strip.x * sx, y: s.y + strip.y * sy, w: strip.w * sx, h: strip.h * sy },
+  };
 }
 
 /** Громкость ролика 0…1: канал 100/256 под мастер-усилением микшера порта (Soundfx, уже с ½ ConvertSW и «без звука»). */

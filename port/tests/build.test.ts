@@ -15,7 +15,7 @@ import { manifestPath } from '../src/platform/node/gamedir.ts';
 import { GAME_MANIFEST_FILE, parseGameManifest } from '../src/platform/upload.ts';
 import { MUSIC_MANIFEST_FILE, parseMusicManifest } from '../src/platform/music.ts';
 import { musicManifestPath } from '../src/platform/node/music-manifest.ts';
-import { VIDEO_CLIPS } from '../src/platform/video/manifest.ts';
+import { ALL_VIDEO_CLIPS as VIDEO_CLIPS } from '../src/platform/video/manifest.ts'; // этап 97: и уроки туториала
 import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
 import { privacyProblems } from './lib/privacy.ts';
 import { helpLeaks } from './lib/help96-leak.ts';

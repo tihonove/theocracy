@@ -15,6 +15,7 @@ import type { AppSession } from './session.ts';
 import { VideoPlayer, type VideoHost } from './video-player.ts';
 import { curtainOf, PROPHECY_VIDEOS, skipKey, START_VIDEOS, synthSkipAllowed, videosOff } from './video-cues.ts';
 import { LOCK } from './web-mode.ts';
+import { TUTORIAL_VIDEOS } from './tutorial.ts';
 
 const REFRESH_MS = 5000; // число: мс — опрос готовых роликов, если библиотека не сообщает о готовности сама (своё)
 
@@ -48,7 +49,7 @@ export interface VideoPage {
 export async function bootVideoPage(app: AppSession, lib: VideoLibrary, host: VideoHost): Promise<VideoPage | null> {
   if (lib === noVideos) return null;
   const known = new Set<string>();
-  const refresh = () => Promise.all(PROPHECY_VIDEOS.filter(n => !known.has(n)).map(async n => {
+  const refresh = () => Promise.all([...PROPHECY_VIDEOS, ...TUTORIAL_VIDEOS].filter(n => !known.has(n)).map(async n => { // этап 97: и уроки
     // ready — без побочных действий: get библиотеки платформы просит неготовый ролик следующим, и опрос всех 10 при открытии
     // ставил бы последний опрошенный (end, 84 с) перед заставками старта
     try { if (lib.ready ? await lib.ready(n) : await lib.get(n)) known.add(n); } catch { /* нет — нет */ }
@@ -56,7 +57,7 @@ export async function bootVideoPage(app: AppSession, lib: VideoLibrary, host: Vi
   await refresh();
   const sub = (lib as { subscribe?(f: () => void): () => void }).subscribe; // библиотека платформы: «что-то готово»
   if (sub) sub.call(lib, () => void refresh()); else setInterval(() => void refresh(), REFRESH_MS);
-  app.enableVideos(n => known.has(n));
+  app.enableVideos(n => known.has(n), n => { void lib.get(n).then(b => { if (b) known.add(n); }).catch(() => {}); }); // этап 97: урок не готов — get просит его следующим
   app.videos.cue(...START_VIDEOS);
   const player = new VideoPlayer(lib, host);
   const keys = new Set<string>(), buttons = new Set<number>();
@@ -68,7 +69,7 @@ export async function bootVideoPage(app: AppSession, lib: VideoLibrary, host: Vi
     const name = app.videoNow(), c = curtainOf(name, player.active);
     if (c === 'cover') player.cover(); else if (c === 'release') player.release();
     if (name === null || player.active) return;
-    void player.play(name, () => app.videoStarted()).then(() => { app.videoDone(); pump(); });
+    void player.play(name, () => app.videoStarted(), app.videoSubtitles(name)).then(() => { app.videoDone(); pump(); }); // этап 97: субтитры урока
   };
   return {
     player,

@@ -16,8 +16,13 @@
 //   Этап 62 (замечание 29): чёрный слой живёт отдельно от ролика — «занавес». play() кладёт его (если ещё нет) и по окончании
 //   снимает только <video>, слой остаётся; снимает его release(). Страница (video-page.ts) держит занавес, пока очередь роликов
 //   не пуста (cover() — и пока следующий ролик ищется), и снимает после последнего: между роликами подряд кадра игры не видно.
+//   Этап 97: ролик урока туториала — с субтитрами (play(…, subs)): <canvas> полосы (0, 420, 640, 60) экрана ролика 640×480 над
+//   <video>; текст — по currentTime ролика, полоса перерисовывается при смене текста (кадр страницы). Место — movieScreenRects:
+//   классика — экран ролика 1:1 в пикселях кадра по центру, веб — весь экран ролика вписан в окно.
 import { noVideos, type VideoLibrary } from '../platform/video/library.ts';
-import { classicVideoRect, StallWatch, VIDEO_WATCH, webVideoRect, type Rect } from './video-cues.ts';
+import { classicVideoRect, movieScreenRects, StallWatch, VIDEO_WATCH, webVideoRect, type Rect } from './video-cues.ts';
+import { frameToRgba } from '../view/frame.ts';
+import { SUBTITLE_RECT, type SubtitleStrip } from '../view/tutorial/subtitles.ts';
 
 export type VideoOutcome = 'ended' | 'skipped' | 'absent' | 'error';
 
@@ -52,6 +57,9 @@ export class VideoPlayer {
   private placed = '';
   /** Отпускание Escape, пока ролик ищется: у оригинала оно лежит в очереди событий и цикл ролика читает его первым. */
   private skipPending = false;
+  /** Этап 97: субтитры текущего ролика и их полоса на странице. */
+  private subs: SubtitleStrip | null = null;
+  private subsEl: HTMLCanvasElement | null = null;
 
   constructor(lib: VideoLibrary = noVideos, host: VideoHost) { this.lib = lib; this.host = host; }
 
@@ -88,7 +96,7 @@ export class VideoPlayer {
   private readonly onResize = (): void => this.place();
 
   /** Проиграть ролик. `onShow` — ролик найден и слой показан (музыка CD — стоп). Не бросает. */
-  async play(name: string, onShow?: () => void): Promise<VideoOutcome> {
+  async play(name: string, onShow?: () => void, subs: SubtitleStrip | null = null): Promise<VideoOutcome> {
     if (this.active) return 'error'; // один ролик за раз (очередь — у вызывающего)
     this.name = name; this.phase = 'loading'; this.skipPending = false;
     let blob: Blob | undefined;
@@ -103,6 +111,15 @@ export class VideoPlayer {
     video.playsInline = true; video.preload = 'auto'; video.controls = false; video.disablePictureInPicture = true;
     video.volume = this.vol();
     layer.append(video);
+    if (subs) { // этап 97: полоса субтитров — свой canvas в пикселях экрана ролика
+      const c = document.createElement('canvas');
+      c.id = 'video-subtitles';
+      c.width = SUBTITLE_RECT.w; c.height = SUBTITLE_RECT.h;
+      c.style.cssText = 'position:absolute;display:block;image-rendering:pixelated;pointer-events:none;';
+      layer.append(c);
+      this.subs = subs; this.subsEl = c;
+      this.paintSubs();
+    }
     this.video = video; this.placed = '';
     this.phase = 'playing';
     this.place();
@@ -136,6 +153,7 @@ export class VideoPlayer {
     video.removeAttribute('src');
     try { video.load(); } catch { /* уже снят */ }
     video.remove(); // занавес остаётся: снимает его release() (страница — после последнего ролика очереди)
+    this.subsEl?.remove(); this.subs = null; this.subsEl = null;
     URL.revokeObjectURL(url);
     this.video = null; this.placed = '';
     return this.done(name, outcome, outcome === 'error' ? why : undefined);
@@ -151,6 +169,7 @@ export class VideoPlayer {
 
   /** Кадр страницы: громкость (ползунок Soundfx мог сдвинуться) и место (размер кадра мог смениться без resize). */
   frame(): void {
+    this.paintSubs();
     if (this.video) {
       const v = this.vol();
       if (Math.abs(this.video.volume - v) > 1e-6) this.video.volume = v; // число: допуск сравнения громкости
@@ -163,6 +182,17 @@ export class VideoPlayer {
     const r = (e: HTMLElement | null): Rect | null => { if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
     return { name: this.name, phase: this.phase, muted: !!v?.muted, volume: v?.volume ?? 0, layer: r(l), video: r(v), covered: l !== null,
       size: v && v.videoWidth ? { w: v.videoWidth, h: v.videoHeight } : null, outcomes: [...this.outcomes] };
+  }
+
+  /** Этап 97: текст субтитров на экране (тесты: window.__theo.video); нет субтитров — null. */
+  subtitle(): string | null { return this.subs?.text ?? null; }
+
+  /** Этап 97: полоса субтитров по времени ролика — перерисовать, если сменился текст. */
+  private paintSubs(): void {
+    const s = this.subs, c = this.subsEl;
+    if (!s || !c || !s.at(this.video ? this.video.currentTime : 0)) return;
+    const ctx = c.getContext('2d');
+    ctx?.putImageData(new ImageData(frameToRgba(s.frame, new Uint8ClampedArray(new ArrayBuffer(s.frame.width * s.frame.height * 4))) as Uint8ClampedArray<ArrayBuffer>, s.frame.width, s.frame.height), 0, 0); // число: 4 байта RGBA
   }
 
   /** Текущее время ролика (с), нет — −1. */
@@ -187,11 +217,13 @@ export class VideoPlayer {
     } else box = { x: 0, y: 0, w: l.clientWidth, h: l.clientHeight };
     const vw = v?.videoWidth ?? 0, vh = v?.videoHeight ?? 0;
     const inner: Rect = { x: 0, y: 0, w: box.w, h: box.h };
-    const r = vw && vh ? (this.host.mode === 'classic' ? classicVideoRect(inner, vw, vh) : webVideoRect(inner, vw, vh)) : { x: 0, y: 0, w: 0, h: 0 };
-    const key = `${box.x},${box.y},${box.w},${box.h}|${r.x},${r.y},${r.w},${r.h}`;
+    const m = this.subs && vw && vh ? movieScreenRects(this.host.mode, inner, vw, vh, SUBTITLE_RECT) : null; // этап 97: экран ролика урока
+    const r = m ? m.video : vw && vh ? (this.host.mode === 'classic' ? classicVideoRect(inner, vw, vh) : webVideoRect(inner, vw, vh)) : { x: 0, y: 0, w: 0, h: 0 };
+    const key = `${box.x},${box.y},${box.w},${box.h}|${r.x},${r.y},${r.w},${r.h}|${m ? 1 : 0}`;
     if (key === this.placed) return;
     this.placed = key;
     if (this.host.mode === 'classic') Object.assign(l.style, { left: px(box.x), top: px(box.y), width: px(box.w), height: px(box.h) });
     if (v) Object.assign(v.style, { left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h) });
+    if (m && this.subsEl) Object.assign(this.subsEl.style, { left: px(m.strip.x), top: px(m.strip.y), width: px(m.strip.w), height: px(m.strip.h) });
   }
 }

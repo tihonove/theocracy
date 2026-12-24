@@ -22,7 +22,7 @@ import { LAB_LINK, pagesPlugin, REPO_LINK } from '../src/platform/node/pages-plu
 import { REPO_URL } from '../src/platform/site.ts';
 import { GAME_MANIFEST_FILE } from '../src/platform/upload.ts';
 import { MUSIC_MANIFEST_FILE, type MusicManifestJson } from '../src/platform/music.ts';
-import { VIDEO_CLIPS } from '../src/platform/video/manifest.ts';
+import { ALL_VIDEO_CLIPS as VIDEO_CLIPS } from '../src/platform/video/manifest.ts'; // этап 97: и уроки туториала
 import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
 import { privacyProblems } from './lib/privacy.ts';
 

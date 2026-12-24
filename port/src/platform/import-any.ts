@@ -11,8 +11,7 @@ import { isMusicFile, isTrackFile, type MusicFile, type MusicImportReport } from
 import type { UserMusic } from './music-open.ts';
 import { ensureSpace, isQuotaError, type StorageProbe } from './quota.ts';
 import { gameSetRecord, musicSetRecord, type SetRecord, type SetRegistry } from './sets.ts';
-import { findVideoSources, type VideoCopyReport, type VideoSource } from './video/import.ts';
-import { VIDEO_CLIPS } from './video/manifest.ts';
+import { findVideoSources, videoFoundText, type VideoCopyReport, type VideoSource } from './video/import.ts';
 
 export interface ImportAnyProgress {
   stage: 'expand' | 'game' | 'music';
@@ -164,7 +163,7 @@ export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDep
   else if (!d.videos) videoNote = '';
   else if (!d.videos.canEncode) videoNote = 'ролики: браузер не умеет кодировать — игра идёт без них';
   else {
-    videoNote = `ролики: найдено ${videoSources.length} из ${VIDEO_CLIPS.length} — копирую в хранилище фоном, игра их не ждёт`;
+    videoNote = `ролики: ${videoFoundText(videoSources)} — копирую в хранилище фоном, игра их не ждёт`; // этап 97: и уроки туториала
     videos = d.videos.importSources(videoSources, { storage: d.storage })
       .catch(e => ({ copied: [], kept: [], same: [], errors: [e instanceof Error ? e.message : String(e)] }));
   }

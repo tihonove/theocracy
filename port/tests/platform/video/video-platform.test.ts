@@ -53,18 +53,18 @@ async function seed(store: VideoStore, names: string[]): Promise<void> {
 
 describe('манифест роликов Prophecy', () => {
   it('10 роликов в порядке показа; имя по пути — только movie/<имя>.mpg из манифеста, без учёта регистра', () => {
-    expect(VIDEO_ORDER).toEqual(['ubi_logo', 'logo', 'intro', 'josda', 'scroll', 'dragon', 'armory', 'tworings', 'spain', 'end']);
+    expect(VIDEO_ORDER.slice(0, 10)).toEqual(['ubi_logo', 'logo', 'intro', 'josda', 'scroll', 'dragon', 'armory', 'tworings', 'spain', 'end']); // число: 10 роликов Prophecy; дальше — уроки туториала (этап 97)
     expect(VIDEO_CLIPS.reduce((a, c) => a + c.size, 0)).toBe(104_417_320); // research.md §3.3: нужны Prophecy — 104 417 320 байт
     expect(videoNameOf('movie/intro.mpg')).toBe('intro');
     expect(videoNameOf('THEOCRACY_DISC2 (дорожка данных).iso/MOVIE/INTRO.MPG')).toBe('intro');
     expect(videoNameOf('Theo\\movie\\Ubi_Logo.mpg')).toBe('ubi_logo');
     expect(videoNameOf('movie/start.mpg')).toBeUndefined(); // Chronicles — не нужен
-    expect(videoNameOf('movie/tutorial/tutorial1.mpg')).toBeUndefined();
+    expect(videoNameOf('movie/tutorial/tutorial1.mpg')).toBe('tutorial1'); // этап 97: уроки туториала — тот же набор (tests/tutorial-97-video.test.ts)
     expect(videoNameOf('intro.mpg')).toBeUndefined();
     expect(videoNameOf('movie/intro.avi')).toBeUndefined();
     expect(clipSpec('INTRO')?.seconds).toBe(49.75);
     expect(orderOf('end')).toBe(9);
-    expect(orderOf('start')).toBe(10);
+    expect(orderOf('start')).toBe(VIDEO_ORDER.length); // неизвестные — в конец (этап 97: после уроков туториала)
     const s = VIDEO_CLIPS[2];
     expect(videoMatch('intro', s.size, s.sha256)).toBe('same');
     expect(videoMatch('intro', s.size, 'ff')).toBe('other');
@@ -251,10 +251,10 @@ async function gameManifest(): Promise<GameManifest> {
 }
 const setup = () => makeWise(Object.entries(GAME).map(([p, data]) => ({ target: '%MAINDIR%\\' + p.replace(/\//g, '\\'), data })));
 const MOVIES = ['intro', 'ubi_logo', 'end'];
-/** Диск: setup.EXE + movie/*.mpg (synth) + movie/tutorial/ и start (не нужны Prophecy). */
+/** Диск: setup.EXE + movie/*.mpg (synth) + start (не нужен Prophecy) и movie/tutorial/ без роликов (уроки — этап 97, свой тест). */
 const disc = (movies = MOVIES) => makeIso([{ path: 'setup.EXE', data: setup() }, { path: 'Autorun.exe', data: peStub() },
   ...movies.map(n => ({ path: `movie/${n}.mpg`, data: SYNTH })), { path: 'movie/start.mpg', data: SYNTH },
-  { path: 'movie/tutorial/tutorial1.mpg', data: SYNTH }], { joliet: true, label: 'THEOCRACY_DISC2' });
+  { path: 'movie/tutorial/readme.txt', data: SYNTH }], { joliet: true, label: 'THEOCRACY_DISC2' });
 const files = (fs: Record<string, Uint8Array>) => sourceEntriesFromFiles(Object.entries(fs).map(([name, b]) => ({ name, blob: blobOf(b) })));
 const probe = (quota: number): StorageProbe => ({ estimate: async () => ({ usage: 0, quota }), persist: async () => true, persisted: async () => false });
 

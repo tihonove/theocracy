@@ -9,7 +9,7 @@ import type { StorageProbe } from '../quota.ts';
 import { videoSetRecord, VIDEO_SET_ID, type SetRegistry } from '../sets.ts';
 import type { SourceEntry } from '../source.ts';
 import type { VideoLibrary } from './library.ts';
-import { clipSpec, orderOf, VIDEO_CLIPS, VIDEO_MANIFEST_ID } from './manifest.ts';
+import { ALL_VIDEO_CLIPS, clipSpec, orderOf, TUTORIAL_CLIPS, VIDEO_CLIPS, VIDEO_MANIFEST_ID, videoPathOf } from './manifest.ts';
 import { copyVideoSources, type VideoCopyReport, type VideoSource } from './import.ts';
 import { VideoQueue, type Transcoder, type VideoProgress } from './queue.ts';
 import type { VideoStore } from './store.ts';
@@ -61,7 +61,9 @@ export function createVideoLibrary(d: VideoLibraryDeps): VideoLibraryHandle {
       if (!reg) return;
       const recs = await store.list();
       const first = [...recs].sort((a, b) => orderOf(a.name) - orderOf(b.name))[0];
-      const r = videoSetRecord(VIDEO_MANIFEST_ID, VIDEO_CLIPS.length, recs, { kind: first?.origin ?? '', name: 'movie/' });
+      // этап 97: уроки туториала есть в хранилище — набор полон, когда готовы и они (17); нет ни одного — по роликам Prophecy (10)
+      const total = recs.some(r => TUTORIAL_CLIPS.some(c => c.name === r.name)) ? ALL_VIDEO_CLIPS.length : VIDEO_CLIPS.length;
+      const r = videoSetRecord(VIDEO_MANIFEST_ID, total, recs, { kind: first?.origin ?? '', name: 'movie/' });
       if (r) await reg.record(r);
     } catch { /* реестр не обязателен */ }
   };
@@ -105,7 +107,7 @@ export function createVideoLibrary(d: VideoLibraryDeps): VideoLibraryHandle {
         if (!r.ok || sig.aborted) continue;
         const blob = await r.blob();
         const src: RandomAccess = blobSource(blob);
-        const entry: SourceEntry = { path: `movie/${c.name}.mpg`, size: blob.size, blob, access: () => src, read: async () => new Uint8Array(await blob.arrayBuffer()) };
+        const entry: SourceEntry = { path: videoPathOf(c.name), size: blob.size, blob, access: () => src, read: async () => new Uint8Array(await blob.arrayBuffer()) };
         await importSources([{ name: c.name, path: entry.path, size: blob.size, entry, origin: 'сервер' }]);
       }
     } catch { /* сервер без роликов — роликов нет */ }

@@ -142,3 +142,30 @@ export function paintSubtitle(f: Frame, font: Font, text: string | null, dx = 0,
   fill(f, 0, r);
   if (text) putTextCentered(f, font, text, SUBTITLE_X + dx, r.y, r, SUBTITLE_PALETTE);
 }
+
+/** Файл субтитров урока i (0…6): FUN_08145710 — sprintf("%s/tutorial%d.txt", строка tutorial_scripting_prefix, i + 1). */
+export const subtitleFile = (str: (key: string) => string, i: number): string => `${str('tutorial_scripting_prefix')}/tutorial${i + 1}.txt`;
+
+/** Субтитры ролика по его времени: полоса 640×60 (место — SUBTITLE_RECT экрана ролика) перерисовывается, только когда сменился
+ *  текст. Время — секунды от начала ролика (у порта — currentTime элемента <video>, out/differences.md). */
+export class SubtitleStrip {
+  readonly frame: Frame;
+  private readonly r: SubtitleReader;
+  private readonly font: Font;
+  private shown: string | null | undefined = undefined;
+  constructor(font: Font, items: readonly Subtitle[], make: (w: number, h: number) => Frame) {
+    this.font = font;
+    this.r = subtitleReader(items);
+    this.frame = make(SUBTITLE_RECT.w, SUBTITLE_RECT.h);
+  }
+  /** Кадр ролика на `seconds`: true — полоса изменилась (её надо вывести заново). */
+  at(seconds: number): boolean {
+    const t = subtitleAt(this.r, subtitleUnits(seconds));
+    if (t === this.shown) return false;
+    this.shown = t;
+    paintSubtitle(this.frame, this.font, t, -SUBTITLE_RECT.x, -SUBTITLE_RECT.y);
+    return true;
+  }
+  /** Текст на экране сейчас (тесты, лаборатория). */
+  get text(): string | null { return this.shown ?? null; }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "prophecy-movies-1",
+  "set": "video (этап 61), уроки туториала",
+  "source": "raw/video/tutorial/*.mpg (CD2 movie/tutorial/): sha256sum, длительность = (кадров ffprobe + 2) / 24",
+  "clips": [
+    {
+      "name": "tutorial1",
+      "size": 2676740,
+      "sha256": "1df920d10d4950d4687c1ecd2ad11958a43fecf9b215b914319734495150ed1e",
+      "seconds": 55.625,
+      "path": "movie/tutorial/tutorial1.mpg"
+    },
+    {
+      "name": "tutorial2",
+      "size": 17049604,
+      "sha256": "63820522b306110637e6826ac6c8f9618fc231b5e553b2e3fdaf47910fb9c8b3",
+      "seconds": 111.875,
+      "path": "movie/tutorial/tutorial2.mpg"
+    },
+    {
+      "name": "tutorial3",
+      "size": 14469124,
+      "sha256": "717d478c00b5eea57a1f5f451719840fc6de41c193d09cc17d2720b27aa18ef0",
+      "seconds": 301.292,
+      "path": "movie/tutorial/tutorial3.mpg"
+    },
+    {
+      "name": "tutorial4",
+      "size": 24483844,
+      "sha256": "0c5af30af52d6e7f260455b20e790fed1ecf44b59729b1c56077bac9613a8c5e",
+      "seconds": 160.542,
+      "path": "movie/tutorial/tutorial4.mpg"
+    },
+    {
+      "name": "tutorial5",
+      "size": 33298436,
+      "sha256": "c8f0ea81ab8a798b46a724624f064951fe57b7ed6af9a1f632eb40b24312615e",
+      "seconds": 218.458,
+      "path": "movie/tutorial/tutorial5.mpg"
+    },
+    {
+      "name": "tutorial6",
+      "size": 8310788,
+      "sha256": "f41a909e26f41184bd55412a2b1d188a4cebb861691ff7cc4cb5850d2b9bb9e6",
+      "seconds": 54.542,
+      "path": "movie/tutorial/tutorial6.mpg"
+    },
+    {
+      "name": "tutorial7",
+      "size": 29292548,
+      "sha256": "d83bb1bcb077e52468a77834b4b0450fd660a5233c26164727371db5aef36cd4",
+      "seconds": 192,
+      "path": "movie/tutorial/tutorial7.mpg"
+    }
+  ]
+}
