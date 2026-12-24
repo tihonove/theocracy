@@ -11,11 +11,16 @@ export const MENU_HELP = 'help';
 export const MENU_CREDITS = 'credits';
 export const MENU_INTRO = 'intro';
 
-/** Действие пункта меню: Help — экран справки (то же действие, что Shift+F1). */
-export type MenuButtonAction = { type: 'openHelp' };
+/** Ролик пункта Intro: только intro.mpg (case 3: FUN_0817bbe0("intro.mpg", 1, 0, …) ✅ movies-game.tlog), тот же, что третий при запуске. */
+export const MENU_INTRO_VIDEO = 'intro';
 
-/** Пункт меню → действие; null — пункт не из этого модуля (или ещё не сделан). */
+/** Действие пункта меню: Help — экран справки (то же действие, что Shift+F1); Credits — титры (тот же экран, что после
+ *  YOU WIN); Intro — ролик (очередь роликов оболочки, app/video-cues.ts; нет ролика — ничего, как у оригинала без файла). */
+export type MenuButtonAction = { type: 'openHelp' } | { type: 'openCredits' };
+
+/** Пункт меню → действие; null — пункт не из этого модуля. */
 export function menuButtonAction(id: string): MenuButtonAction | null {
   if (id === MENU_HELP) return { type: 'openHelp' }; // case 6 → FUN_08131400
+  if (id === MENU_CREDITS) return { type: 'openCredits' }; // case 5 → FUN_08145920
   return null;
 }

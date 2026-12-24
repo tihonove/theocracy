@@ -1,7 +1,7 @@
 // Этап 60, замечание 28 (stages/60-feedback-11/out/research.md, «28»): стартовое меню /play.html?web — нереализованные пункты
 // (всё, кроме Prophecy и Load) серые и не отзываются: наведение — ни фокуса, нажатие — ни нажатого вида, отпускание — ни
 // действия (Exit — окна «Are you sure…» нет), журнал звуков страницы (__theo.soundLog) — без новых строк. Prophecy и Load — как
-// были. /play.html?classic — как оригинал: пункты красные, Credits нажимается, Exit открывает окно.
+// были. /play.html?classic — как оригинал: пункты красные, Credits нажимается (титры, этап 98), Exit открывает окно.
 // Окно 1280×720 → кадр 1066×600. Проект `dev` playwright.config.ts (сервер VITE_PLAY_MODE=classic — режим задан адресом).
 // Снимки — THEO_WORK/60-feedback-11/e2e/ (не в git).
 import { expect, test, type Page } from '@playwright/test';
@@ -13,7 +13,7 @@ import { ready } from './helpers/wait.ts';
 const SHOTS = join(process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work'), '60-feedback-11', 'e2e');
 type Rect = { x: number; y: number; w: number; h: number };
 type Btn = { id: string; rect: Rect };
-const OFF = ['tutorial', 'scenario', 'multi', 'credits', 'intro', 'exit']; // пункты, которых в порте нет (корневой CLAUDE.md, «Цель»); Help — этап 98
+const OFF = ['tutorial', 'scenario', 'multi', 'intro', 'exit']; // пункты, которых в порте нет (корневой CLAUDE.md, «Цель»); Help, Credits — этап 98
 
 const app = <T>(page: Page, expr: string) => page.evaluate(e => (new Function('t', `return ${e}`))((window as never as { theo: unknown }).theo), expr) as Promise<T>;
 const soundLog = (page: Page): Promise<string[]> => page.evaluate(() => (window as never as { __theo: { soundLog(): string[] } }).__theo.soundLog());
@@ -112,6 +112,9 @@ test('классика: пункты меню как у оригинала — �
   for (const b of all) expect((await tint(page, b.rect)).red, `${b.id}: красный`).toBeGreaterThan(0.6); // число: доля
   const cr = await poke(page, all.find(x => x.id === 'credits')!);
   expect(cr.down.armed).toBe('credits');
+  await expect.poll(() => app<number>(page, 't.credits?.index ?? -1')).toBe(0); // этап 98: титры
+  await page.keyboard.press('Escape');
+  await expect.poll(() => app<number>(page, 't.credits?.index ?? -1')).toBe(-1);
   await poke(page, all.find(x => x.id === 'exit')!);
   await expect.poll(async () => (await look(page)).exit).toBe(true);
 });

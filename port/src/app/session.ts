@@ -830,6 +830,7 @@ export class AppSession {
       }
       case 'noManType': this.msgBar = msgBarPost(this.msgBar, WARNING_NOMANTYPE); break; // этап 31, Г1: FUN_081de5d0 case 0xe — никого (cWarningMsg)
       case 'openHelp': this.openHelp(); break; // этап 96: Shift+F1
+      case 'openCredits': this.menuCredits(); break; // этап 98: пункт Credits меню (app/menu-buttons.ts)
       case 'missionObjectives': { // этап 12: окно целей по первой миссии списка провинции (cVOMissionObjective)
         const g = this.game, i = this.shell.province;
         if (g && i !== null && objectivesEnabled(g.state, g.runner.modules, i)) this.pending = this.pending.then(() => this.missionWins.openObjectives(this.res, g.state, i));
@@ -1296,6 +1297,15 @@ export class AppSession {
     this.pending = this.pending.then(() => this.res.load(CREDITS_FILES)).catch(() => {}); // нет файлов — экран без картинки, листается так же
   }
 
+  /** Этап 98: Credits из меню (case 5 → FUN_08145920) — те же титры с первой картинки; нет картинок data/credits у пользователя —
+   *  экран не открывается, меню работает дальше (stages/98-menu-buttons/out/differences.md). */
+  private menuCredits(): void {
+    this.pending = this.pending.then(async () => {
+      await this.res.load(CREDITS_FILES);
+      if (!this.game && !this.help && !this.credits && this.shell.screen === 'menu' && !windowsOpen(this.shell.windows)) this.credits = creditsStart();
+    }).catch(() => {});
+  }
+
   // ---------------------------------------------------------------- этап 96: экран справки (app/help.ts, view/help)
   /** Экран справки FUN_08131400: открыт — партия стоит, ввод — ему; null — нет. */
   help: Help | null = null;
@@ -1337,7 +1347,7 @@ export class AppSession {
     if (e.kind !== 'key' && e.kind !== 'keyup') this.shell = { ...this.shell, pointer: { x: e.x, y: e.y } };
     const c = creditsInput(this.credits!, e);
     if (c) this.credits = c;
-    else this.toMenu();
+    else { const p = this.shell.pointer; this.toMenu(); this.shell = { ...this.shell, pointer: p }; } // этап 98: курсор меню — где мышь (✅ M08–M10)
   }
 
   // ---------------------------------------------------------------- этап 12: окна миссий (src/app/missions/windows.ts)

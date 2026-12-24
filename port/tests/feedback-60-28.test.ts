@@ -21,6 +21,7 @@ const hit = (a: AppSession): ShellHit => (a as unknown as { hit(): ShellHit }).h
 const OMIT = new Set(['phase']);
 const shellOf = (a: AppSession): string => JSON.stringify(a.shell, (k, v: unknown) => (OMIT.has(k) ? undefined : v));
 const ALL = ['single', 'multi', 'intro', 'load', 'credits', 'help', 'exit', 'tutorial', 'scenario']; // MENU_ITEMS
+const ON = ['single', 'load', 'help', 'credits']; // работают в веб-режиме (этап 98: нижние кнопки)
 
 async function open(web: boolean, W = 1066): Promise<AppSession> { // число: W окна 1280×720
   const reg = { ...REGISTRY, sound: { original: () => originalSound({ mixer: recordingMixer() }) } };
@@ -43,11 +44,11 @@ describe('серый шрифт', () => {
 });
 
 describe('веб-режим: серые пункты', () => {
-  it('неактивны все, кроме Prophecy, Load и Help (этап 98); ввода у них нет — регионы меню только эти', async () => {
+  it('неактивны все, кроме Prophecy, Load и нижних кнопок (этап 98); ввода у них нет — регионы меню только эти', async () => {
     const a = await open(true);
-    expect(MENU_WEB.enabled).toEqual(['single', 'load', 'help']); // этап 98: + Help (слово человека 2026-12-24)
+    expect(MENU_WEB.enabled).toEqual(ON); // этап 98: + Help, Credits (слово человека 2026-12-24)
     expect([...a.lay.menu.disabled!.ids].sort()).toEqual(ALL.filter(x => !MENU_WEB.enabled.includes(x)).sort());
-    expect(regionsOf(a.shell, a.lay, hit(a)).map(r => r.id)).toEqual(['single', 'load', 'help']);
+    expect(regionsOf(a.shell, a.lay, hit(a)).map(r => r.id).sort()).toEqual([...ON].sort());
   });
 
   it('кадр: серые пункты нарисованы серым шрифтом, остальное (фон, Prophecy, Load) — как в классике', async () => {
@@ -63,7 +64,7 @@ describe('веб-режим: серые пункты', () => {
       if (!inOff) { if (a !== b) throw new Error(`(${x}, ${y}) вне серых пунктов отличается`); continue; }
       if (a !== b) { changed++; const [r, g, bb] = rgb(b); expect(Math.abs(r - bb)).toBeLessThan(1); expect(Math.abs(r - g)).toBeLessThan(9); } // число: серый (шаг 565)
     }
-    expect(changed).toBeGreaterThan(500); // число: буквы шести серых пунктов (этап 98: Help не серый)
+    expect(changed).toBeGreaterThan(500); // число: буквы серых пунктов (этап 98: Help, Credits не серые)
     // вид — тот же, что paintMenu с серым шрифтом на этих пунктах
     const f = createFrame();
     paintMenu(f, w.res, w.lay.menu, null);
@@ -113,7 +114,7 @@ describe('веб-режим: серые пункты', () => {
 });
 
 describe('классика — как оригинал', () => {
-  it('серых пунктов нет, регионы — все 9 пунктов; Credits нажимается (нажатый вид), Exit открывает окно', async () => {
+  it('серых пунктов нет, регионы — все 9 пунктов; Credits нажимается (нажатый вид, титры — этап 98), Exit открывает окно', async () => {
     const c = await open(false);
     expect(c.lay.menu.disabled).toBeUndefined();
     expect(regionsOf(c.shell, c.lay, hit(c)).map(r => r.id).sort()).toEqual([...ALL].sort());
@@ -124,6 +125,9 @@ describe('классика — как оригинал', () => {
     c.input({ kind: 'down', ...mid(cr), button: 0, qualifier: 0 }); c.tick(0);
     expect(pressedOf(c.shell.buttons)).toBe('credits');
     c.input({ kind: 'up', ...mid(cr), button: 0, qualifier: 0 }); c.tick(0);
+    expect(c.credits).toEqual({ index: 0 }); // этап 98: титры
+    c.input({ kind: 'key', code: 1, qualifier: 0 }); // Escape — снова меню
+    expect([c.credits, c.shell.screen]).toEqual([null, 'menu']);
     const ex = c.lay.menu.buttons.find(b => b.id === 'exit')!.rect;
     c.input({ kind: 'move', ...mid(ex) }); c.tick(0); c.input({ kind: 'down', ...mid(ex), button: 0, qualifier: 0 }); c.tick(0); c.input({ kind: 'up', ...mid(ex), button: 0, qualifier: 0 }); c.tick(0);
     expect(c.shell.windows?.menuExit).toBe(true);

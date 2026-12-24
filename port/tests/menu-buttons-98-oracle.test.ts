@@ -42,7 +42,7 @@ function compare(app: AppSession, name: string): { n: number; box: string } {
   return { n, box: n ? `${x0},${y0}–${x1},${y1}` : '' };
 }
 
-describe.skipIf(!has)('меню и Help против эталона (e98-a)', () => {
+describe.skipIf(!has)('меню, Help и Credits против эталона (e98-a)', () => {
   it('тот же ввод — те же кадры', async () => {
     const app = await AppSession.open(diskFiles(), PLAY_MODULES, REGISTRY, memoryStore(), undefined, { mode: 'classic' });
     const move = (p: Pt) => { app.input({ kind: 'move', x: p[0], y: p[1] }); app.tick(0); };
@@ -67,6 +67,25 @@ describe.skipIf(!has)('меню и Help против эталона (e98-a)', ()
     app.input(key('h', true)); await shot('H04-shift-h');
     await click(EXIT); await shot('M07-after-help-exit');
     expect(app.help).toBeNull();
+    // Credits (case 5 → FUN_08145920): 9 картинок, Space и левый щелчок по очереди; 12 с без ввода; Return, → — ничего
+    const rdown = (p: Pt) => { app.input({ kind: 'down', x: p[0], y: p[1], button: 2 }); app.tick(0); app.input({ kind: 'up', x: p[0], y: p[1], button: 2 }); app.tick(0); }; // число: правая кнопка (xdotool 3)
+    const wait = (s: number) => { for (let t = 0; t < s * 1e6; t += 16_667) app.tick(16_667); }; // число: мкс кадра
+    await click(CREDITS); wait(1); await shot('C00-credits-1', null);
+    expect(app.credits).toEqual({ index: 0 });
+    await shot('C01-credits-1-park'); wait(10); await shot('C02-credits-1-12s');
+    for (let i = 2; i <= 9; i++) {
+      if (i % 2) await click([400, 300]); else app.input(key(' '));
+      await shot(`C${String(i + 1).padStart(2, '0')}-credits-${i}`);
+    }
+    app.input(key('Enter')); app.input(key('ArrowRight')); await shot('C11-credits-9-keys');
+    expect(app.credits).toEqual({ index: 8 });
+    app.input(key(' ')); wait(1); await shot('M08-after-credits');
+    expect(app.credits).toBeNull();
+    await click(CREDITS); app.input(key(' ')); await shot('C12-credits-2b'); // вход заново — с первой картинки
+    app.input(key('Escape')); wait(1); await shot('M09-after-credits-esc');
+    await click(CREDITS); await shot('C13-credits-1c');
+    move([400, 300]); rdown([400, 300]); wait(1); await shot('M10-after-credits-rclick');
+    expect([app.credits, app.shell.screen, app.game]).toEqual([null, 'menu', null]);
     const bad = Object.entries(got).filter(([, v]) => v.n);
     expect(bad, JSON.stringify(bad)).toEqual([]);
   }, 120_000);
