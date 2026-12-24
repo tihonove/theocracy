@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { BUILDING_TYPES, loadGame, readSave, stepInPlace, type Command, type GameEvent, type GameState, type Params, type SaveData } from '../src/core/index.ts';
+import { BUILDING_TYPES, loadGame, menOf, readSave, stepInPlace, type Command, type GameEvent, type GameState, type Params, type SaveData } from '../src/core/index.ts';
 import { repoRoot } from '../src/platform/node/gamedir.ts';
 import { capacityOf } from '../src/economy/buildings.ts';
 import { PLAY_MODULES } from '../src/registry.ts';
@@ -32,14 +32,10 @@ let writeFrom = 'before.tsg';
 
 /** Известные расхождения: метка сверки → «провинция/тип номер поле» и причина. */
 const E15 = 'нарезка суток на такты: дробь суточной еды (e7-fast, расхождение этапа 7)', BIRTH = 'сытость новорождённого: food-70 берёт её из day.jsonl, здесь — своя';
-const WHO = 'сколько внутри — сходится, кто из носильщиков 25 в складе 468 в миг выхода — нет ни при каком числе кадров до 1600 ❓';
-const PORTERS = ['25/Hut 714 workers', '25/Store1 468 workers'];
 const KNOWN: Record<string, { diff: string[]; why: string }> = {
   'e7-fast/t1.tsg': { diff: ['25/Mstore 466 stock'], why: E15 },
   'e7-fast/t2.tsg': { diff: ['25/Mstore 466 stock'], why: E15 },
   'human/t4.tsg': { diff: ['25/Store1 468 stock'], why: BIRTH },
-  '30/c3': { diff: PORTERS, why: WHO },
-  '49/c3': { diff: PORTERS, why: WHO },
 };
 function cmp(what: string, port: GameState, oracle: SaveData): void {
   const d = bldDiffs(port.save, oracle, total);
@@ -105,8 +101,10 @@ describe('Realm', () => {
   for (const [id, prov] of [['a1-sw10', 25], ['a1-sw10-r2', 25], ['a1-sw10-r3', 25], ['a2-mixed', 25], ['a3-priests', 25], ['a4-escape', 25], ['e1-emulate', 31], ['e1-emulate-r2', 31], ['e1-escape', 31]] as const) // число: провинции автобоёв
     it.skipIf(!B[id] || !hasScen(id, 'after.tsg'))(id, () => { const { s } = fight(id, B[id], prov, id === 'a1-sw10-r2' ? 1 : 0, prov === 31); playMods().economy.loaded?.(s, P); cmp(`${id}/after.tsg`, s, save(join(scenDir(id), 'after.tsg'))); }); // число: сдвиг ГСЧ r2
 });
-// число: кадров провинции в c3 (записи номера кадра выхода нет): 13/c3 сходится целиком при 183–201, 357–375, 531–549, … — подобрано
-const C3_FRAMES = 366;
+/** c3 — два визита в 25 одного сеанса эталона: кадров в каждом. Партии 30 и 49 — по pf журнала звука (sound.log: визиты 1–471 и
+ *  472–986, 1–470 и 471–982; последний кадр — уже выход). У партии 13 журнала нет: числа подобраны (сходится при 505–506 и 524–527). */
+const C3_VISITS: Record<string, [number, number]> = { 13: [505, 525], 30: [470, 514], 49: [469, 511] };
+const C3_CAST = 100; // число: кадр заклинания во втором визите (≈ 1,5 с и выбор жреца); на носильщиков не влияет
 describe('партии', () => {
   for (const [n, src] of [['13', PLAY13], ['30', PLAY30], ['49', PLAY49]] as [string, PlaySource][]) {
     for (const c of ['c1', 'c4', 'c6', 'c7']) it(`${n}/${c}`, () => {
@@ -131,8 +129,19 @@ describe('партии', () => {
     }, 600_000);
     it(`${n}/c3`, async () => {
       setPlaySource(src); if (!hasPlay('c3', 'prespell.tsg')) return;
-      const s = playState('c3', 'prespell.tsg'), w = await playWorld(s, [25]);
-      apply(s, [{ type: 'enterProvince', province: 25 }], w); apply(s, [{ type: 'cast', tribe: 0, spell: 2, caster: chunkRecord('c3').extra.priest as number }], w); frames(s, C3_FRAMES, w); apply(s, [{ type: 'leaveProvince' }], w);
+      // второй визит — не с загрузки prespell.tsg: порядок мест выхода построек (GameState.leaveOrder, FUN_081b0410) живёт в памяти
+      // процесса, в .tsg его нет; от него зависит, где выходит носильщик и кто раньше дойдёт до склада
+      const s = playState('c3', 'before.tsg'), w = await playWorld(s, [25]), pre = playSave('c3', 'prespell.tsg'), no = chunkRecord('c3').extra.priest as number;
+      const men = (x: SaveData) => menOf(x.game.realm.provinces.items[25].men[0]);
+      const carriers = (x: SaveData) => men(x).filter(m => m.workBuilding === 714).map(m => `${m.index}: в ${m.building} @${m.x},${m.y},${m.x === 0xffff ? '-' : m.unkF8 & 0xf}`); // число: лесопилка 714; подклетка — 4 бита, у людей без места не сверяется (research.md)
+      const visit = (k: number) => { apply(s, [{ type: 'enterProvince', province: 25 }], w); return (at: number, c: Command[]) => { frames(s, at, w); apply(s, c, w); frames(s, C3_VISITS[n][k] - at, w); apply(s, [{ type: 'leaveProvince' }], w); }; };
+      visit(0)(0, []);
+      cmp(`${n}/c3/prespell`, s, pre); expect(carriers(s.save)).toEqual(carriers(pre));
+      // подмостки съёмки: консоль `man sunpriest`, `mannaking 100`; ГСЧ — записанный
+      s.save.game.realm.provinces.items[25].men[0].singles.push(structuredClone(men(pre).find(m => m.index === no)!)); s.save.game.tribes[0].mana = [100, 100, 100, 100, 100];
+      const mark = marks('c3').find(m => m.file === 'prespell.tsg')!; s.rng.main = { count: mark.rng.count, x: mark.rng.x >>> 0 };
+      visit(1)(C3_CAST, [{ type: 'cast', tribe: 0, spell: 2, caster: no }]);
+      expect(carriers(s.save)).toEqual(carriers(playSave('c3', 'spell.tsg')));
       cmp(`${n}/c3`, s, playSave('c3', 'spell.tsg'));
     }, 300_000);
   }
