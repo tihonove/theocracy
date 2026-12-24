@@ -160,3 +160,7 @@
 - 2026-12-22 (этап 90): новое окно в порте — **письмо державы о войне** (cDipTextBox на Realm, FUN_08162390). Чем закрывается: Return — OK
   (`+0xbc` = 0x48, cOKButton 0x8161dc0) ✅, кнопка OK ✅; Escape и прочие клавиши — ничего ✅. Порт — так же, в классике и в веб-режиме
   (`port/tests/power-letter.test.ts`). В таблице `out/hotkeys.md` §5 строки нет.
+- 2026-12-24 (этап 96): **Shift+F1 в порте работает** — экран справки `FUN_08131400` в провинции и на Realm, классика и веб-режим
+  (`stages/96-help-screen/out/research.md`, тесты `port/tests/help-96*.test.ts`). В `out/hotkeys.md` эти строки записаны как несделанные, П1 в
+  `out/proposed-stages.md` сделан. Клавиши экрана: ↑ ↓ — 10 пикселей, PageUp / PageDown — 301, ← → — BACK / FWD, Escape — выход. Help и
+  Shift+H главного меню остаются неработающими (правило проекта).
