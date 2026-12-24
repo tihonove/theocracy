@@ -56,6 +56,7 @@ export const MODULES: ModuleRule[] = [
   /** Окна миссий (этап 12): брифинг/итог (cVOMissionInfo), цели (cVOMissionObjective) — вид на каркасе этапа 14; подключение
    *  событий модуля миссий и виды лаборатории — приложение. Отдельные строки — для допущений этапа 12. */
   { name: 'mission-views', dir: 'src/view/missions', layer: 'view', deps: ['core', 'view', 'panels'], loaders: true, stage: '12-missions' },
+  { name: 'help-view', dir: 'src/view/help', layer: 'view', deps: ['core', 'view', 'panels'], loaders: true, stage: '96-help-screen' }, // этап 96: экран справки
   { name: 'app-missions', dir: 'src/app/missions', layer: 'app', deps: ['*'], loaders: true, stage: '12-missions' },
   /** Звук (этап 21): события такта, кадр вида и интерфейс → звуки (шов SoundModule); WebAudio — в platform. Слой «вид»: знает
    *  core, не правила. Сторож чисел и порог покрытия — как у модулей симуляции (balance-constants, vitest.config.ts). */
