@@ -15,7 +15,7 @@ import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, ghostCell, manSelectOf, provinceLayer, shellBoxFrame, shellCameraFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { battleBlinkOn, battleButtonStep, battleShown } from './battle-button.ts';
-import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
+import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, provKeyUp, type ProvinceCtx } from './province-input.ts';
 import { paceRealm, type PaceResult } from './realm-pace.ts';
 import { centerShift, fitWidth, MENU_WEB, MODES, REALM_FILL, REPEAT_CLOCK, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
 import { buildRealmWide, buildRealmWideSteps, buildSaveBg, buildSideFill, composeCenter, composeRealmWide, quiltStoneSteps, realmWideFiles, stoneRows, type QuiltStone, type RealmWide } from '../view/realm/wide.ts';
@@ -43,6 +43,8 @@ import { menOnMap, VIEW_FAR } from '../view/province/index.ts';
 import { MissionWindows, missionsReal, objectivesEnabled } from './missions/windows.ts';
 import { PROPHECY_VIDEO, VideoCues, WIN_VIDEO } from './video-cues.ts';
 import { creditsInput, creditsStart, type Credits } from './credits.ts';
+import { helpInput, helpLoaded, helpPressed, helpStart, helpView, helpWheel, type Help } from './help.ts';
+import { helpBaseFiles, loadHelpConfig, paintHelp } from '../view/help/index.ts';
 import { CREDITS_FILES, paintCredits } from '../view/index.ts';
 import { SAVE_BG } from '../view/index.ts';
 
@@ -525,6 +527,7 @@ export class AppSession {
     this.dropPipe();
     this.sliderValue = null; // этап 82: cVOTime строится заново (FUN_081ae4d0) — значение по мс на сутки
     this.credits = null; // этап 30: титры прошлой партии — закрыть
+    this.help = null; // этап 96
     this.resetWindows(); // этап 12: окна прошлой партии не показывать
     this.pending = this.pending.then(() => this.res.load(TRIBE_DSC_FILES)).catch(() => {}); // этап 10: нет файлов — ИИ отказывает
     this.pending = this.pending.then(() => this.res.load(MAN_CFG_FILES)).catch(() => {}); // этап 12: нет файлов — людей миссий нет
@@ -584,7 +587,7 @@ export class AppSession {
    *  shell.ts provinceLayer; не титры, не конец партии, не брифинг миссии); center — картинка 800×600 по центру, заполнитель
    *  по бокам. */
   layoutOf(): 'center' | 'province' {
-    return !this.credits && !this.gameOver && !this.missionWins.info && !!this.game && provinceLayer(this.shell) ? 'province' : 'center';
+    return !this.help && !this.credits && !this.gameOver && !this.missionWins.info && !!this.game && provinceLayer(this.shell) ? 'province' : 'center';
   }
   /** Ширина кадра для камеры провинции (ProvCam.fw): кадр оригинала — без поля (JSON оболочки классики прежний). */
   private camFw(): { fw?: number } { return this.fw === SCREEN_W ? {} : { fw: this.fw }; }
@@ -673,6 +676,11 @@ export class AppSession {
   wheel(x: number, y: number, px: number): boolean {
     if (this.modeId !== 'web' || !px || this.videoNow() !== null || this.credits || this.gameOver || this.missionWins.modal) return false;
     const p = this.fw === SCREEN_W ? { x, y } : this.toScreen({ x, y });
+    if (this.help) { // этап 96: колесо над страницей или ползунком справки — модификация веб-режима (у оригинала колеса нет)
+      const n = helpWheel(this.help, p.x, p.y, px, this.res);
+      if (n) { this.help = n; this.inputs++; }
+      return !!n;
+    }
     const c = this.shell.prov, pc = this.panelCtx();
     if (this.shell.screen === 'game' && c?.panels?.info && pc && !this.shell.team) {
       const n = infoWheelInput(c.panels, pc, p.x, p.y, px);
@@ -693,6 +701,7 @@ export class AppSession {
   /** Событие ввода в координатах экрана 800×600. Действия, которым нужны файлы (загрузка init.dat), — асинхронно; `settled()` ждёт их. */
   private deliver(e: InputEvent): void {
     this.inputs++; // этап 19: любой ввод — кадр мог измениться
+    if (this.help) { this.helpEvent(e); return; } // этап 96: экран справки
     if (this.credits) { this.creditsInput(e); return; } // этап 30: титры после YOU WIN
     if (this.gameOver) { this.gameOverInput(e); return; }
     if (this.missionWins.modal) { this.missionInput(e); return; } // этап 12: окно миссии модально
@@ -820,6 +829,7 @@ export class AppSession {
         break;
       }
       case 'noManType': this.msgBar = msgBarPost(this.msgBar, WARNING_NOMANTYPE); break; // этап 31, Г1: FUN_081de5d0 case 0xe — никого (cWarningMsg)
+      case 'openHelp': this.openHelp(); break; // этап 96: Shift+F1
       case 'missionObjectives': { // этап 12: окно целей по первой миссии списка провинции (cVOMissionObjective)
         const g = this.game, i = this.shell.province;
         if (g && i !== null && objectivesEnabled(g.state, g.runner.modules, i)) this.pending = this.pending.then(() => this.missionWins.openObjectives(this.res, g.state, i));
@@ -930,6 +940,7 @@ export class AppSession {
    *  null; провинция — бой (hostilesPresent ∨ battleSituation) или мир. */
   musicScreen(): MusicScreen | null {
     const w = this.missionWins;
+    if (this.help) return null; // этап 96: цикл FUN_08131400 без FUN_081a3a70 📖 — играет что играло
     if (this.gameOver || this.credits || this.shell.windows?.battleStat) return null; // этап 30: цикл титров FUN_08145920 музыку не трогает
     if (w.info) return musicScreenOf(this.shell.screen, { window: w.info.text });
     if (this.shell.realmPanels?.letter) return null; // этап 90: цикл письма FUN_08162390 без FUN_081a3a70 📖
@@ -984,6 +995,7 @@ export class AppSession {
     const wc = clockFrames(this.windowAccUs, dtUs, REPEAT_CLOCK.windowFrameUs);
     this.windowAccUs = wc.accUs; this.windowFrames += wc.frames;
     this.repeatActions(shellBoxFrame(this.shell, this.lay, this.hit(), wc.frames));
+    if (this.help) { this.sound?.tick(dtUs); return; } // этап 96: справка — свой цикл FUN_08131400: партия стоит, часы звука идут
     if (this.credits) return; // этап 30: титры — свой цикл, партия стоит
     if (this.gameOver) { this.gameOver.scroll = scrollTick(this.gameOver.scroll, dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.gameOver.layout.scrollEnd); return; }
     // этап 40: окно миссии — свой цикл (партия стоит), часы звука идут: каналы кнопок окна и кнопки паузы освобождаются, как у
@@ -1277,11 +1289,47 @@ export class AppSession {
   credits: Credits | null = null;
 
   /** Главное меню: партия освобождена (оригинал — после выхода из vslot4 ✅ С17: «Units Count 0», меню). */
-  private toMenu(): void { this.credits = null; this.game = null; this.shell = createShell(this.frames); this.resetWindows(); }
+  private toMenu(): void { this.credits = null; this.help = null; this.game = null; this.shell = createShell(this.frames); this.resetWindows(); }
 
   private openCredits(): void {
     this.credits = creditsStart();
     this.pending = this.pending.then(() => this.res.load(CREDITS_FILES)).catch(() => {}); // нет файлов — экран без картинки, листается так же
+  }
+
+  // ---------------------------------------------------------------- этап 96: экран справки (app/help.ts, view/help)
+  /** Экран справки FUN_08131400: открыт — партия стоит, ввод — ему; null — нет. */
+  help: Help | null = null;
+  /** Каких файлов справки не хватило (последнее открытие / страница) — для отчётов и тестов. */
+  helpMissing: string[] = [];
+
+  /** Shift+F1: базовые файлы справки (data/help) — и экран поверх провинции или Realm. Нет файлов — экран не открывается. */
+  private openHelp(): void {
+    const from = this.shell.screen, province = this.shell.province, game = this.game;
+    this.pending = this.pending.then(async () => {
+      this.helpMissing = [];
+      await this.res.load([LOCALE_SDB]);
+      const files = helpBaseFiles(this.res);
+      await Promise.all(files.map(f => this.res.load([f]).catch(() => { this.helpMissing.push(f); })));
+      if (this.helpMissing.length || this.help || !this.game || this.game !== game || this.shell.screen !== from || this.shell.province !== province) return;
+      if (windowsOpen(this.shell.windows) || this.missionWins.modal || this.gameOver || this.letterWaiting()) return; // пока грузилось, открылось окно
+      const c = this.shell.prov;
+      this.shell = { ...this.shell, buttons: { focus: null, armed: null }, sliderDrag: null, ...(c?.input ? { prov: { ...c, input: { ...c.input, drag: null } } } : {}) };
+      this.help = helpInput(helpStart(), { kind: 'move', ...this.shell.pointer }, this.res); // фокус — где курсор уже стоит
+    }).catch(() => {});
+  }
+
+  private helpEvent(e: InputEvent): void {
+    if (e.kind === 'keyup') { if (this.shell.prov) this.shell = { ...this.shell, prov: provKeyUp(this.shell.prov, e.code) }; } // стрелка, зажатая до справки, отпущена
+    else if (e.kind !== 'key') this.shell = { ...this.shell, pointer: { x: e.x, y: e.y }, mouseDown: e.kind === 'down' ? true : e.kind === 'up' ? false : this.shell.mouseDown };
+    const was = this.help!, n = helpInput(was, e, this.res);
+    this.help = n;
+    if (!n) return; // Exit / Escape — экран, откуда пришли (ActivateScreen)
+    const b = helpPressed(n);
+    if (b && !helpPressed(was)) this.sound?.ui?.({ kind: 'button', id: b }, this.game?.state ?? null); // SetSample DAT_085c0b40, как у прочих
+    for (const [path, page] of [[n.sub, false], [n.page, true]] as const) {
+      if (path === null || path === (page ? was.page : was.sub)) continue;
+      this.pending = this.pending.then(async () => { this.helpMissing = await loadHelpConfig(this.res, path, page); if (this.help) this.help = helpLoaded(this.help, this.res); }).catch(() => {});
+    }
   }
 
   private creditsInput(e: InputEvent): void {
@@ -1532,7 +1580,7 @@ export class AppSession {
       this.inputs, (this.res as CountedResources).loads ?? 0, this.log.length, this.idOf(this.panelValues), this.idOf(this.lay.provinceBar),
       this.idOf(g), s ? [sc!.kind, sc!.kind === 'province' ? sc!.frames : -1, s.save.game.realm.day, s.flow, s.timer.locks,
         s.save.game.realm.msPerDay, s.save.game.settings51, this.idOf(s.settings)] : 0,
-      go ? [this.idOf(go), go.scroll.scroll, go.scroll.running, go.pressed] : 0, this.credits?.index ?? -1,
+      go ? [this.idOf(go), go.scroll.scroll, go.scroll.running, go.pressed] : 0, this.credits?.index ?? -1, this.help ? this.idOf(this.help) : 0,
       this.infoBar && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.infoBar.bar) : 0, // этап 31, кусок Б: только нарисованное (текст, шрифт, сдвиг)
       realmHoverLit(this.realmHover), this.realmPulseKey(), this.shell.screen === 'realm' && this.res.has(LETTER_BUTTON) ? [msgBarVisible(this.res, this.realmBarNow()), s?.save.game.realm.msgBar.letterButton, s?.save.game.realm.msgBar.lists[0]?.length] : 0, // этап 40, кусок Б: подсветка под курсором, полоса Realm; этап 68: кнопка письма, очередь
       [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
@@ -1566,7 +1614,7 @@ export class AppSession {
    *  брифинги и итоги миссий, Province Info, окно построений, итоги боя, конец партии, титры, заглушка игры) — чёрные поля, как
    *  до этапа 60. Широкий Realm — своим путём (wideRealm). */
   stoneScreen(): boolean {
-    return (this.shell.screen === 'save' || this.shell.screen === 'load') && !this.credits && !this.gameOver && !this.missionWins.info;
+    return (this.shell.screen === 'save' || this.shell.screen === 'load') && !this.help && !this.credits && !this.gameOver && !this.missionWins.info;
   }
 
   /** Этап 62: фон Save/Load веб-режима (buildSaveBg) — один на камень (от ширины окна не зависит). */
@@ -1697,7 +1745,7 @@ export class AppSession {
    *  cVOBattleStat (своя картинка 800×600) ещё открыто; широкий Realm резал его строки полос (cuts) и клал камень по бокам. */
   private isRealmScreen(): boolean {
     const rp = this.shell.realmPanels;
-    return this.shell.screen === 'realm' && !this.credits && !this.gameOver && !this.missionWins.info && rp?.info == null && rp?.tradeInfo == null
+    return this.shell.screen === 'realm' && !this.help && !this.credits && !this.gameOver && !this.missionWins.info && rp?.info == null && rp?.tradeInfo == null
       && !this.shell.windows?.battleStat;
   }
 
@@ -1715,6 +1763,11 @@ export class AppSession {
 
   /** Нарисовать текущий кадр в `f` (this.frame или широкий кадр слоя province). */
   private paint(f: Frame): Frame {
+    if (this.help) { // этап 96: справка — свой экран 800×600, курсор move.spn (DAT_086456a0)
+      paintHelp(f, this.res, helpView(this.help, this.res));
+      if (!this.skipPointer) paintRealmPointer(f, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
+      return f;
+    }
     if (this.credits) { // этап 30: титры — свой экран 800×600, курсор move.spn (cScreen::SetPointer DAT_086456a0)
       paintCredits(f, this.res, this.credits.index);
       paintRealmPointer(f, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);

@@ -142,7 +142,9 @@ export type Action =
   | { type: 'noManType' }
   // --- этап 69: F8 в провинции (FUN_081e2330 case 0x2d) — снимок экрана scr%04d (у оригинала .bmp; Shift — дамп карты
   //     FUN_08073520, в порте не сделан); номер — счётчик DAT_084ca147 (+1 и с Shift). Файл пишет платформа (app/main.ts)
-  | { type: 'screenshot'; shift: boolean };
+  | { type: 'screenshot'; shift: boolean }
+  // --- этап 96: Shift+F1 в провинции (FUN_081e2330 case 0x26) и на Realm (cBigMap::vslot2) — экран справки FUN_08131400
+  | { type: 'openHelp' };
 
 export function createShell(cursorFrames: number): ShellState {
   return {
@@ -219,6 +221,7 @@ const KEY_SCREENSHOT = 0x2d, SHIFT = 1; // число: eKeyCode F8 (KeyTableConv
 /** Клавиши скорости Realm (cBigMap::Notify 0x81a9780, таблица переходов 0x8380060): b (eKeyCode 0xd) → FUN_081f9390(1),
  *  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */
 export const REALM_SPEED_KEYS: Readonly<Record<number, number>> = { 0xd: 1, 0x19: 0x32, 0x18: 0x64 }; // число: eKeyCode → значение (push 1 / 0x32 / 0x64)
+const KEY_HELP = 0x26; // число: eKeyCode F1 (KeyTableConvert); с Shift — справка (этап 96)
 const KEY_ENTER = 0x48; // число: eKeyCode Return (KeyTableConvert)
 const LETTER_HOTKEY = 0x17; // число: eKeyCode l — кнопка письма (этап 68; view/panels/realm/msghist.ts MSGHIST_HOTKEY)
 const RIGHT = 2; // число: правая кнопка мыши (MouseEvent.button)
@@ -361,6 +364,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     if (e.kind === 'up' && e.button === 0) st.sliderDrag = null;
   }
   if (st.screen === 'realm' && e.kind === 'key' && REALM_SPEED_KEYS[e.code] !== undefined) actions.push({ type: 'speedKey', value: REALM_SPEED_KEYS[e.code] });
+  if (st.screen === 'realm' && e.kind === 'key' && e.code === KEY_HELP && (e.qualifier & SHIFT)) actions.push({ type: 'openHelp' }); // этап 96
   const leave = () => {
     // выход: cProvince::vslot2 → FUN_081c0300 → FUN_081c0af0 — Clear наборов SelectedMen всех племён 📖 (этап 24, кусок Е)
     const pc0 = st.prov?.selectedMen.length && st.province !== null ? hit?.province?.() ?? null : null;
@@ -474,6 +478,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
         if (e.code === KEY_MISSION_OBJECTIVES && !e.qualifier) actions.push({ type: 'missionObjectives' }); // этап 12
         if (e.code === KEY_SCROLL_TYPE) st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), scrollType: nextScrollType(st.prov.input?.scrollType) } }; // этап 69: F5 — case 0x2a
         if (e.code === KEY_SCREENSHOT) actions.push({ type: 'screenshot', shift: (e.qualifier & SHIFT) !== 0 }); // этап 69: F8 — case 0x2d
+        if (e.code === KEY_HELP && (e.qualifier & SHIFT)) actions.push({ type: 'openHelp' }); // этап 96: case 0x26 с Shift
         if (e.code === KEY_PAUSE) st.windows = { ...st.windows, pause: true }; // этап 69: FUN_081e2330 case 0x36 (не сетевая) → FUN_080ff010 — окно паузы
         if (e.code === TEAM_KEY) st.team = teamOpen(pc.province, st.prov.selectedMen); // FUN_081e2330 case 0x1f → FUN_081e71e0 (этап 32)
         st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); pn = panelKey(pn, e.code);
