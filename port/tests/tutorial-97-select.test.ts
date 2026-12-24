@@ -81,7 +81,7 @@ describe.skipIf(!HAS_TUTORIAL)('экран выбора урока: ввод', (
     expect(s.key(K.Escape)).toBe('exit');
     expect(s.send({ kind: 'keyup', code: K.Escape })).toBeNull();
     expect(s.key(K.Return)).toBe('start');
-    expect(s.send({ kind: 'key', code: K.Return, qualifier: 1 })).toBeNull(); // с Shift — нет (+0xbd = 0)
+    expect(s.send({ kind: 'key', code: K.Return, qualifier: 1 })).toBeNull(); // с Shift — нет (квалификатор клавиши 0, как у прочих кнопок порта; не сверено)
   });
 
   it('ролика нет: экран заново (урок 1) с подписью; следующее нажатие подпись снимает', async () => {
