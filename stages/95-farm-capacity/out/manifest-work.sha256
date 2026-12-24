@@ -1,0 +1,6 @@
+# work/95-farm-capacity — запись эталона этапа 95 (не в git); пересъёмка — src/mk-start.ts, src/oracle95.py. sha256  путь
+11acc0fe5dd5f8f524d61ea87ae4a72493c9091a279226357cd8bad8be770023  95-farm-capacity/load/start.tsg
+4c32d23bffb09ce234c01dc7d7307a6ed1a7ec4126da417083c152df5cda7951  95-farm-capacity/load/loaded.tsg
+f45b4a6720131acc54ec1bcb95e369d7b601296988a776fc154ebc6f19b1f9ea  95-farm-capacity/load/after.tsg
+84a74d18163d55bae5e3aa74f352aa5363d0b23385fdc4f27af5fbe5c2a4d8df  95-farm-capacity/load/caps.json
+8ff9a409ed55c39f6c2f43aa35fd037ed7dd69784d737555bd2c10d674ed5764  95-farm-capacity/load/meta.json

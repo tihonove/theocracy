@@ -180,6 +180,17 @@ describe('еда, голод, лечение, рождение (food.md, populat
     expect(codes(ctx)).toContain(MSG.starving);
     expect(codes(ctx)).toContain(MSG.unemployed);
   });
+  // Man_AddHP 0x80988c0 → FUN_080974d0 → Man_Vaporize 0x80989c0 → cProvince::vslot36 0x81d2ca0 → FUN_081b4220 (этап 95); ✅ c6 этапов 13, 30, 49
+  it('умер от голода внутри постройки — выходит из неё: слот свободен, menInside − 1, причина 2, +0x100 = постройка', () => {
+    const s = start(), p = hall(s), hut = first(p, 'Hut');
+    const m = p.men[0].singles.find(x => x.caste === C.Slave && x.workBuilding === 0)!;
+    for (const b of p.buildings) b.stock.fill(0);
+    hut.workers = [m.index]; hut.menInside = 1; m.building = hut.index;
+    m.food = 0; m.cur[0] = 7;
+    days(s, 2);
+    expect(m.cur[0]).toBe(0);
+    expect([hut.menInside, hut.workers, m.building, m.voidPosReason, m.unk100]).toEqual([0, [], 0, 2, hut.index]); // число: +0xfc 2 — вышел из постройки
+  });
   it('призрак со ссылками (шов manReferenced, manRefs ≠ 0) остаётся в списке; без ссылок — убран на сутках (этап 20, Р-4)', () => {
     const s = start(), p = hall(s);
     const [a, b] = p.men[0].singles.filter(m => m.caste === C.Slave);

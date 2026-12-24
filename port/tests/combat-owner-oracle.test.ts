@@ -7,6 +7,7 @@
 // Man_Die всем людям игрока (консоль killtribe) → кадры до выхода в Realm. Сверяется: кадр смены владельца (blds.jsonl),
 // флаги боя по кадрам, и после выхода — с after.tsg эталона: владелец, племя 20 зданий, драгоценности племён (доля
 // jewel/число провинций старого владельца), племя и каста людей провинции, emptyDays.
+import { bldDiffs, showBld } from './lib/bld-fields.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -91,6 +92,7 @@ describe.skipIf(!have)('смена владельца провинции про�
       `призраки: эталон ${ghosts.length} (все — племени ${[...new Set(ghosts.map(m => m.tribe))].join(',')}), порт ${portGhosts.length}; ` +
       `живые люди провинции (номер:племя/каста): эталон ${JSON.stringify(refMen)}, порт ${portMen.length}` +
       (JSON.stringify(portMen) === JSON.stringify(refMen) ? ' — те же' : `\n  только эталон ${JSON.stringify(refMen.filter(x => !portMen.includes(x)))}\n  только порт ${JSON.stringify(portMen.filter(x => !refMen.includes(x)))}`));
+    expect(showBld(bldDiffs(s.save, after))).toBe(''); /* все поля построек — этап 95 */
     expect(ownerAt).toBe(fOwner);
     expect(flags).toEqual([]);
     expect(s.screen.kind).toBe('realm');

@@ -8,6 +8,7 @@
 //   TryStep: вход в постройку (vslot35 = 1) — шаг идёт, анимация ходьбы доигрывает внутри (move.ts tryStep → true);
 //   выход — cProvince::vslot36 → FUN_081b4360 места выхода типа (шов SimContext.leavingPos, economy/place.ts leavingPos) и
 //   FUN_0809c070 «отойти» стоящему на первом занятом месте (orders.ts pushAside).
+import { bldDiffs, showBld } from './lib/bld-fields.ts';
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -105,6 +106,7 @@ describe('этап 50 (К), п. 10: солдат, вошедший в чужую
       const s = readSave(new Uint8Array(readFileSync(exit)));
       const theirs = allMen(s.game.realm.provinces.items[HOME]).filter(m => m.building === HUT).map(m => m.index).sort((a, b) => a - b);
       expect(inside).toEqual(theirs);
+      expect(showBld(bldDiffs(app.game!.state.save, s))).toBe(''); /* все поля построек — этап 95 */
     }
   }, 900_000);
 });

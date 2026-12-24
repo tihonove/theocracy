@@ -6,7 +6,7 @@ import { C, DOING, R } from './ids.ts';
 import { T, isDemolished, isStoreType, produces, consumes, producedOf } from './buildings.ts';
 import { addFood, birthPeriod, birthStep, chooseFood, foodValue, healAmount, isHungry, starvationDelta, wantsToEat, type Diet } from './formulas.ts';
 import { addResource, applyCache, recount, storeFreeSpace, takeStock, type Ledger } from './stock.ts';
-import { alive, createMan, forMenInOrder, isWorker, unassign, workBuildingOf, VOID_REASON } from './men.ts';
+import { alive, createMan, forMenInOrder, isWorker, leaveBuildingClosed, unassign, workBuildingOf, VOID_REASON } from './men.ts';
 import { msg, MSG } from './events.ts';
 import { playerOnly, quietFor, type EconomyRuns } from './runs.ts';
 
@@ -150,12 +150,15 @@ function removeMen(p: Province, gone: Set<Man>): void {
 }
 
 /** Man_AddHP 0x80988c0: HP += d в [0, max]. HP 0 — смерть: в порте сразу призрак (doing = 10) и снятие с работы ❓
- *  (Man_RecalcStats/смерть — модуль боя, этап 8). */
+ *  (Man_RecalcStats/смерть — модуль боя, этап 8). Умерший в постройке выходит из неё: FUN_080974d0 → Man_Vaporize 0x80989c0 →
+ *  cProvince::vslot36 LeaveBuilding 0x81d2ca0 → FUN_081b4220 (слот, menInside − 1) 📖 ✅ c6/j1422-20 этапов 13, 30, 49: после
+ *  голода хижина 714 и склад 468 пусты (этап 95; до него умершие навсегда занимали места постройки). */
 function addHp(e: FoodCtx, m: Man, d: number): void {
   if (!alive(m)) return;
   m.cur[0] = Math.max(0, Math.min(m.max[0], m.cur[0] + d));
   if (m.cur[0] === 0) {
     dropItemsClosed(e, m);
+    if (m.building) leaveBuildingClosed(e.p, m);
     m.doing = DOING.ghost;
     unassign(e.p, m);
     e.ctx.emit({ type: 'starved', province: e.index, man: m.index });
