@@ -130,7 +130,8 @@ const CASES: Case[] = [
   { id: 'Backspace — окно паузы', state: 'hk69-pause', keys: [BS, BS] },
   { id: 'стрелка — камера', state: 'hk69-tab', keys: [{ ...ARROW, camera: true }] },
   { id: 'Escape — в Realm', state: 'hk69-tab', keys: [ESC] },
-  { id: 'не сделано (П1): Shift+F1 — ничего', state: 'hk69-tab', prep: [D('1')], keys: [{ ...F(1, { shiftKey: true }), same: true }] },
+  // этап 96 (П1): Shift+F1 — экран справки поверх провинции; Escape закрывает его (не выходит в Realm — F2 меняет вид провинции)
+  { id: 'Shift+F1 — экран справки, Escape — назад в провинцию', state: 'hk69-tab', prep: [D('1')], keys: [{ ...F(1, { shiftKey: true }), loose: true, action: 'openHelp' }, { ...ESC, loose: true }, F(2)] },
   // этап 85 (П2, замечание 56): c — окно Character Info выделенного одного (кнопка-портрет панели одного, +0xbc = 0xe); закрыть —
   // Escape, пробел (окно съедает его: боковая панель не переключается); при группе — ничего (панели одного нет)
   { id: 'c — окно Character Info (один выделен; закрыть — Escape, пробел; группа — ничего)', state: 'hk69-tab', prep: [D('1')], setup: r => {

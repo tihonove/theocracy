@@ -1,0 +1,21 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`лаборатория: вид help > ? 1`] = `"80a931bf8a158d0e"`;
+
+exports[`лаборатория: вид help > ?menu=0 1`] = `"9235af729249faf2"`;
+
+exports[`лаборатория: вид help > ?menu=0&sub=5 1`] = `"318d54c734ff4deb"`;
+
+exports[`лаборатория: вид help > ?menu=0&sub=5&fw=1422 1`] = `"a7ac0430b14988c3"`;
+
+exports[`лаборатория: вид help > ?menu=0&sub=5&y=-300 1`] = `"e532fe50439a4540"`;
+
+exports[`лаборатория: вид help > ?menu=0&sub=5&y=-9999 1`] = `"848f9f217ba4032a"`;
+
+exports[`лаборатория: вид help > ?menu=4&sub=1 1`] = `"f2784698122ed230"`;
+
+exports[`лаборатория: вид help > ?menu=5&sub=1 1`] = `"1dcfffbce6bb0fc2"`;
+
+exports[`лаборатория: вид help > ?menu=6&sub=0&down=back 1`] = `"169b4bd1b638a289"`;
+
+exports[`лаборатория: вид help > ?menu=7&sub=1 1`] = `"2de784fb894091f3"`;

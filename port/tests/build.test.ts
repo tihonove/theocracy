@@ -3,6 +3,7 @@
 // Этап 22: дорожек музыки в выходе нет (ни сжатых — sha256 из манифеста музыки, ни .opus/.wav), манифест музыки на месте.
 // Этап 61: роликов нет (ни .mpg/.webm, ни файлов с sha256 исходников из манифеста роликов).
 // Этап 67: в обеих сборках — боевой адрес облака, без localhost:5192 и отладочного входа.
+// Этап 96: расшифрованных текстов справки (data/help) в выходе нет (tests/lib/help96-leak.ts).
 // Этап 64: privacy.html — в обеих сборках, самодостаточна (tests/lib/privacy.ts), «в игру» — play.html; ссылка на неё со страницы игры.
 import { afterAll, describe, expect, it } from 'vitest';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -17,6 +18,7 @@ import { musicManifestPath } from '../src/platform/node/music-manifest.ts';
 import { VIDEO_CLIPS } from '../src/platform/video/manifest.ts';
 import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
 import { privacyProblems } from './lib/privacy.ts';
+import { helpLeaks } from './lib/help96-leak.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'theo-build-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -47,6 +49,7 @@ describe.each(['server', 'user'] as const)('сборка VITE_GAME_FILES=%s', mo
     const leaked: string[] = [];
     for (const f of files) if (game.has(await sha256Hex(new Uint8Array(readFileSync(f))))) leaked.push(relative(out, f));
     expect(leaked).toEqual([]);
+    expect(await helpLeaks(files)).toEqual([]); // этап 96: расшифрованных текстов справки нет (нет файлов игры — сверять не с чем, пусто)
     expect(rel.filter(f => /\.(mpg|mpeg|webm)$/i.test(f))).toEqual([]); // этап 61: ролики — только с дев-сервера / из импорта
     const js = files.filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8')).join('\n');
     expect(js).toContain(`VITE_GAME_FILES:\`${mode}\``);
