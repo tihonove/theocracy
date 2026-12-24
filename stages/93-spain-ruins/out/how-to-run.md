@@ -22,3 +22,8 @@
 - `cd stages/93-spain-ruins/src && node --no-deprecation --import ./register.mjs mk-start.ts <сцена>` — старт.
 - `ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/93-spain-ruins/src/oracle93.py <сцена>…` —
   съёмка; `manifest` вместо сцены — манифест.
+
+## Оговорка (валидатор, 2026-12-24)
+В лаборатории `r93-enter` и `r93-mines` открываются камерой на пустом месте карты — к развалинам нужно прокрутить; `r93-capture`
+на такте 3000 уже показывает Realm (захват случился раньше) — смотреть на меньшем такте. Содержимое состояний подтверждают тесты
+`tests/ruin-93.test.ts`.
