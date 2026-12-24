@@ -10,6 +10,7 @@
 //       (work/39-province-enter/a/s3, s6: кадр 0 — все люди по клетке и постройке, команды носильщиков; after.tsg).
 // Записи эталона — work/5-core/saves/init/Y.tsg, work/0-oracle/runs/b36-*, work/7-economy/port-saves/place-*,
 // work/39-province-enter/a/*; нет записи — сверка с ней пропускается.
+import { bldDiffs, showBld } from './lib/bld-fields.ts';
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -136,6 +137,7 @@ describe('строка 9: расстановка при входе — FUN_081ca
     frames(app, PLACE_FRAMES);
     await leave(app);
     const R = readSave(stage7File(`place-${st}`, 'R.tsg'));
+    expect(showBld(bldDiffs(app.game!.state.save, R))).toBe(''); /* все поля построек — этап 95 */
     expect(diff(prov(app), R)).toEqual([]); // до правки: s3-built — 976, 1634, 1636, 1637; s6-year — 1636, 1637, 326…328
   }, 180_000);
 
@@ -152,6 +154,7 @@ describe('строка 9: расстановка при входе — FUN_081ca
     const last = rows.filter(r => Object.values(r.men!).every(m => m.realMode === 1)).pop()!.f;
     frames(app, last - 1); // число: после входа порт уже в кадре 1 провинции
     await leave(app);
+    expect(showBld(bldDiffs(app.game!.state.save, after))).toBe(''); /* все поля построек — этап 95 */
     expect(diff(prov(app), after)).toEqual([]);
   }, 180_000);
 

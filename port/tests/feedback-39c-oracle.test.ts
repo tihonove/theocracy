@@ -6,6 +6,7 @@
 //           все 110 в mode 6), люди стоят; повторный вход — приказ не всплывает (трасса 2: ни одного mode 0).
 //   С-move  (п. 12, mode 0 — контроль): рамка march, «идти» к (202, 204), 19 кадров, Escape — 41 перенесены в клетку цели.
 //   С-hut   (п. 12, вместимость), С-mitem (mode 3), С-slave (раб, картинка), С-walk (шедшие работники) — ниже.
+import { bldDiffs, showBld } from './lib/bld-fields.ts';
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -85,7 +86,7 @@ describe('п. 16: приказ в том же такте, что Escape (✅ c/e
       expect(Object.values(last.men).filter(m => m.tribe === 0 && m.mode !== 6).length).toBe(0); // число: mode 6 — Rest
     }
     const o = read(c39('esc/exit.tsg'));
-    if (o) { const d = diff(prov(app), o); log(`С-esc выход: расхождений ${d.length} из 110 ${d.slice(0, 5).join(' ')}`); expect(d).toEqual([]); }
+    if (o) { expect(showBld(bldDiffs(app.game!.state.save, o))).toBe(''); /* все поля построек — этап 95 */ const d = diff(prov(app), o); log(`С-esc выход: расхождений ${d.length} из 110 ${d.slice(0, 5).join(' ')}`); expect(d).toEqual([]); }
     // повторный вход: приказ не всплывает (✅ трасса 2 — ни одного mode 0); 101 кадр, Escape — after.tsg
     await reenter(app);
     const tr2 = trace(c39('esc/trace2.jsonl'));
@@ -94,7 +95,7 @@ describe('п. 16: приказ в том же такте, что Escape (✅ c/e
     if (tr2) expect(tr2.some(f => Object.values(f.men).some(m => m.tribe === 0 && m.mode === 0))).toBe(false);
     await leave(app);
     const o2 = read(c39('esc/after.tsg'));
-    if (o2) { const d = diff(prov(app), o2); log(`С-esc после входа: расхождений ${d.length} из 110 ${d.slice(0, 5).join(' ')}`); expect(d.length).toBe(0); }
+    if (o2) { expect(showBld(bldDiffs(app.game!.state.save, o2))).toBe(''); /* все поля построек — этап 95 */ const d = diff(prov(app), o2); log(`С-esc после входа: расхождений ${d.length} из 110 ${d.slice(0, 5).join(' ')}`); expect(d.length).toBe(0); }
   }, 300_000);
 });
 
@@ -111,7 +112,7 @@ describe('п. 12, контроль mode 0: «идти» и Escape (✅ c/hut-mis
     frames(app, n);
     await leave(app);
     const o = read(c39('hut-miss/exit.tsg'));
-    if (o) { const d = diff(prov(app), o, sel); log(`С-move: расхождений ${d.length} из ${sel.length} ${d.slice(0, 5).join(' ')}`); expect(d).toEqual([]); }
+    if (o) { expect(showBld(bldDiffs(app.game!.state.save, o))).toBe(''); /* все поля построек — этап 95 */ const d = diff(prov(app), o, sel); log(`С-move: расхождений ${d.length} из ${sel.length} ${d.slice(0, 5).join(' ')}`); expect(d).toEqual([]); }
   }, 300_000);
 });
 
@@ -217,6 +218,7 @@ describe('п. 12г: шедшие работники в момент выхода
     const app = await loadAndEnter(new Uint8Array(readFileSync(join(workDir(), '5-core/saves/s3-built/X.tsg'))));
     frames(app, traceFrames(tr) - 1); // число: первый кадр трассы — кадр входа (расстановка), дальше — кадры провинции
     await leave(app);
+    expect(showBld(bldDiffs(app.game!.state.save, o))).toBe(''); /* все поля построек — этап 95 */
     const d = diff(prov(app), o);
     log(`С-walk: расхождений ${d.length} из ${allMen(prov(app)).length} ${d.slice(0, 6).join(' ')}`);
     // 112 из 112 (этап 50, п. 13: ворота cMan::Process, путь через кадр, поворот 45°/кадр, касание — простой). До правки — 111:
@@ -238,6 +240,7 @@ describe('п. 12б: «подобрать» и Escape ✅ c/mitem', () => {
     app.game!.runner.send({ type: 'manPickUp', tribe: 0, province: HOME, men: [meta.spear], item: meta.item });
     frames(app, tr[tr.length - 1].f - tr[first].f + 1);
     await leave(app);
+    expect(showBld(bldDiffs(app.game!.state.save, o))).toBe(''); /* все поля построек — этап 95 */
     const sp = allMen(prov(app)).find(m => m.index === meta.spear)!, osp = allMen(o.game.realm.provinces.items[HOME]).find(m => m.index === meta.spear)!;
     log(`С-mitem: порт ${at(sp)} предметы ${sp.items.map(x => x.type)}; эталон ${at(osp)} предметы ${osp.items.map(x => x.type)}`);
     expect(at(sp)).toBe(at(osp));
@@ -258,6 +261,7 @@ describe('п. 12в: вход в постройку при выходе — ме�
     app.game!.runner.send({ type: 'manToBuilding', tribe: 0, province: HOME, men: sel, building: 462 }); // число: хижина 462
     frames(app, tr[tr.length - 1].f - first.f + 1);
     await leave(app);
+    expect(showBld(bldDiffs(app.game!.state.save, o))).toBe(''); /* все поля построек — этап 95 */
     const inside = (p: Province) => allMen(p).filter(m => m.building === 462).map(m => m.index).sort((a, b) => a - b); // число: хижина 462
     const mine = inside(prov(app)), theirs = inside(o.game.realm.provinces.items[HOME]);
     const d = diff(prov(app), o, sel);

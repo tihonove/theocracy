@@ -2,6 +2,7 @@
 // oracle93.py; память игры по кадрам blds.jsonl и after.tsg) и сцен этапа 28 (lose-spain — Realm, m6 — Dragon1). Порт ведёт ту
 // же партию теми же командами; сравнение построек — побитовое: тип, племя, стадия, стройка, снос, единица стройки, needLeft,
 // запасы, назначенные, сколько внутри; полная цена +0x15c из памяти игры = costOf; capacity — в after.tsg (этап 95).
+import { bldDiffs, showBld } from './lib/bld-fields.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -75,7 +76,7 @@ describe('вход в провинцию испанцев (cProvince::vslot1 →
       }
       step(0, [{ type: 'leaveProvince' }]);
       const o = load(n, 'after.tsg');
-      sameTsg(prov(s, PROV), prov(o, PROV), 'after.tsg');
+      sameTsg(prov(s, PROV), prov(o, PROV), 'after.tsg'); expect(showBld(bldDiffs(s.save, o.save))).toBe(''); /* все поля построек — этап 95 */
       expect(prov(s, PROV).men.map(l => menOf(l).length)).toEqual(prov(o, PROV).men.map(l => menOf(l).length));
       // все 16 типов с пустым vslot59 на месте; у остальных есть и урезанный, и не тронутый needLeft (выше и ниже 70 %)
       const now = new Map(prov(o, PROV).buildings.map(b => [b.index, b]));
@@ -100,7 +101,7 @@ describe('захват испанцами в открытой провинции
       same(prov(s, PROV), rows.find(r => r.owner === 6)!, 'захвачена'); // число: испанцы
       if (s.screen.kind === 'province') step(0, [{ type: 'leaveProvince' }]);
       const o = load(n, 'after.tsg');
-      sameTsg(prov(s, PROV), prov(o, PROV), 'after.tsg');
+      sameTsg(prov(s, PROV), prov(o, PROV), 'after.tsg'); expect(showBld(bldDiffs(s.save, o.save))).toBe(''); /* все поля построек — этап 95 */
     });
   }
 });
@@ -112,7 +113,7 @@ describe('Dragon1 и Realm = эталон', () => {
     for (let k = 0; k < 40 && s.save.game.realm.day < meta.dayAfter; k++) { s.timer.locks = 0; step(s.save.game.realm.msPerDay * 1000); } // число: предел шагов; мс → мкс
     expect(s.save.game.realm.day).toBe(meta.dayAfter);
     same(prov(s, PROV), rows.at(-1)!, 'после');
-    sameTsg(prov(s, PROV), prov(load('dragon', 'after.tsg'), PROV), 'after.tsg');
+    sameTsg(prov(s, PROV), prov(load('dragon', 'after.tsg'), PROV), 'after.tsg'); expect(showBld(bldDiffs(s.save, load('dragon', 'after.tsg').save))).toBe(''); /* все поля построек — этап 95 */
   });
   for (const [id, PROV] of [['lose-spain', 25], ['m6', 43]] as const) { // число: провинции сцен этапа 28
     it.skipIf(!hasRecord(id) || !hasScene(id))(`${id} (этап 28): needLeft, стадия, запасы ${PROV} = after.tsg`, { timeout: 600_000 }, async () => {

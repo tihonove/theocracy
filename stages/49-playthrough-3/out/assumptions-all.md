@@ -1200,7 +1200,7 @@
 - `port/src/combat/enter.ts` — `const RING_LIMIT = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓`
 - `port/src/combat/fight.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/fight.ts` — `*  работы (prov vslot 0xfc = cProvince::vslot61); запрос пути снят. Потери для порта — счётчик losses ❓ (у оригинала окно`
-- `port/src/combat/fight.ts` — `/** Man_Vaporize 0x80989c0: doing 10, убрать из сетки; осмотр снят ❓ (у оригинала запрос живёт до удаления объекта) 📖. */`
+- `port/src/combat/fight.ts` — `/** Man_Vaporize 0x80989c0: doing 10, убрать из сетки; осмотр снят ❓ (у оригинала запрос живёт до удаления объекта) 📖.`
 - `port/src/combat/fighter.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение. Источники — stages/4-balance/out/balance/combat.md, heroes-items.md.`
 - `port/src/combat/fighter.ts` — `/** Состояние магического предмета вне сохранения (cMagicItem +0xc счётчик кадров, +0x18 «каждый второй»; начальное 0 ❓). */`
 - `port/src/combat/fighter.ts` — `*  0x8095690 обнуляет таймеры) 📖, tireCounter 0, vision = обзор касты ❓. */`
@@ -1816,7 +1816,7 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/realm/autobattle.ts` — `/** Константы автобоя (.data, имена ❓ по месту чтения — names/globals.combat.tsv) 📖. */`
-- `port/src/realm/autobattle.ts` — `*  два предмета героя на земле — этап 41); без него — сразу призрак ❓. */`
+- `port/src/realm/autobattle.ts` — `*  два предмета героя на земле — этап 41); без него — сразу призрак ❓ (dieIn). */`
 - `port/src/realm/castes.ts` — `*  (поле не в сохранении: после загрузки 0 ❓ → считается жрецом) 📖. */`
 - `port/src/realm/commands.ts` — `*  целиком, затем одиночки) ❓ (в оригинале — те, кто зашёл в постройку-выход: provinceLeave). */`
 - `port/src/realm/commands.ts` — `// своя/союзная цель — GoTown + Wait (cUnitCMDReq 1), иначе — Enter (cUnitCMDReq 4, маршрут режима 1) ❓ выбор`

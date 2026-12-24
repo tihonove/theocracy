@@ -6,6 +6,7 @@
 //      mode 1 status 3, цель 629; кадр 181 — status 2.
 // Сверка покадрово: люди 794, 834 (клетка, постройка, mode, status, место работы) и слоты школы — по трассам trace.jsonl
 // (кадры 1…179) и trace2.jsonl (180…236). Нет записи — сценарий пропускается.
+import { bldDiffs, showBld } from './lib/bld-fields.ts';
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -104,7 +105,8 @@ describe('п. 12: «труба» для кнопок панелей — «+» и
     app.tick(0); await app.settled(); app.tick(0);
     expect(app.shell.screen).toBe('realm');
     expect(workersOf(prov(app))).toEqual([794]); // число: в Realm — только 794 (как meta B.workRealm)
-    const ex = readSave(new Uint8Array(readFileSync(join(REC, 'exit.tsg')))).game.realm.provinces.items[HOME];
+    const exit = readSave(new Uint8Array(readFileSync(join(REC, 'exit.tsg')))), ex = exit.game.realm.provinces.items[HOME];
+    expect(showBld(bldDiffs(app.game!.state.save, exit))).toBe(''); /* все поля построек — этап 95 */
     expect(workersOf(prov(app))).toEqual(workersOf(ex)); // exit.tsg
     const exSchool = ex.buildings.find(b => b.index === SCHOOL)!, school = prov(app).buildings.find(b => b.index === SCHOOL)!;
     expect(school.workers.filter(x => x)).toEqual(exSchool.workers.filter(x => x));
