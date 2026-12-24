@@ -8,6 +8,7 @@ import { entered, ready, untilFrames } from './helpers/wait.ts';
 const HOME = 25, WEB = { width: 1920, height: 1080 }; // число: провинция новой партии; окно веб-режима
 const GAMEPLAY = { x: 197, y: 95 }, HOTKEYS = { x: 135, y: 295 }, EXIT = { x: 577, y: 500 }; // число: места на кадрах эталона A02, A05
 const TEXT = { x: 280, y: 160, w: 380, h: 310 }; // число: текст страницы на кадре A05
+const LETTERS = 475; // число: тёмных пикселей в TEXT на кадре эталона A05 (той же формулой, что ниже; на A02 — 0)
 
 async function clickPic(page: Page, x: number, y: number) {
   const c = page.locator('#screen'), b = (await c.boundingBox())!, w = await c.evaluate(e => (e as HTMLCanvasElement).width);
@@ -47,7 +48,7 @@ for (const web of [false, true]) {
     await clickPic(page, HOTKEYS.x, HOTKEYS.y);
     await expect.poll(async () => (await see(page)).help?.page).toMatch(/hotkeys\.cfg$/);
     const top = await see(page);
-    expect(top.dark, 'текст страницы нарисован').toBeGreaterThan(open.dark + 500); // число: пикселей букв
+    expect([open.dark, top.dark], 'текст страницы нарисован').toEqual([0, LETTERS]);
     await page.keyboard.press('PageDown');
     await expect.poll(async () => (await see(page)).help?.y).toBe(-301); // число: страница оригинала
     expect((await see(page)).sum).not.toBe(top.sum);
