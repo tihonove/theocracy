@@ -151,9 +151,10 @@ describe('миссии', () => {
 });
 
 describe('capacity в сохранениях эталона (InitCommon пишет её при каждой загрузке и постройке)', () => {
-  // стартовые сохранения, собранные скриптом (правка, не эталон): Farm3 93 — по образцу Farm1; 95 — заведомо чужие числа
-  const EDITED = /^(93-spain-ruins\/(enter|enter-men|dragon)\/(in\/)?(start|save00)\.tsg|95-farm-capacity\/load\/(in\/)?(start|save00)\.tsg)$/;
-  const DIRS = ['5-core/saves', '7-economy/scenarios', '11-ai', '13-playthrough', '23-wonderbow', '28-verify-late/scenes', '39-province-enter', '41-verify-tails', '49-playthrough-3', '70-food/scenes', '93-spain-ruins', '95-farm-capacity'];
+  // стартовые сохранения, собранные скриптом (правка, не эталон): Farm3 93 — по образцу Farm1.
+  // Запись load этапа 95 (чужие числа нарочно, у типов без ключа они остаются) сверяет capacity-95.test.ts
+  const EDITED = /^(93-spain-ruins\/(enter|enter-men|dragon)\/(in\/)?(start|save00)\.tsg)$/;
+  const DIRS = ['5-core/saves', '7-economy/scenarios', '11-ai', '13-playthrough', '23-wonderbow', '28-verify-late/scenes', '39-province-enter', '41-verify-tails', '49-playthrough-3', '70-food/scenes', '93-spain-ruins'];
   it.skipIf(!existsSync(join(W, '93-spain-ruins')))('каждая постройка каждого .tsg: selap по типу, у типов без ключа — 0', () => {
     const files = DIRS.flatMap(d => (existsSync(join(W, d)) ? (readdirSync(join(W, d), { recursive: true }) as string[]).filter(f => f.endsWith('.tsg')).map(f => `${d}/${f}`) : [])).filter(f => !EDITED.test(f));
     const seen = new Set<string>(), bad = new Set<string>(), types = new Set<number>();
