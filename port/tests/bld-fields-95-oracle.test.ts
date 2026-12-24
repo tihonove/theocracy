@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { BUILDING_TYPES, loadGame, readSave, type Command, type GameEvent, type GameState, type Params, type SaveData } from '../src/core/index.ts';
+import { BUILDING_TYPES, loadGame, readSave, stepInPlace, type Command, type GameEvent, type GameState, type Params, type SaveData } from '../src/core/index.ts';
 import { repoRoot } from '../src/platform/node/gamedir.ts';
 import { capacityOf } from '../src/economy/buildings.ts';
 import { PLAY_MODULES } from '../src/registry.ts';
@@ -18,7 +18,8 @@ import { bDir, hasBScene, replayB } from './lib/b41.ts';
 import { dDir, hasDScene, replayD } from './lib/d41.ts';
 import { hasKScene, kDir, replayK } from './lib/k51.ts';
 import { aiDir, runTo } from './lib/ai-oracle.ts';
-import { records, runOracleDays, scenDir, scenState } from './lib/realm-oracle.ts';
+import { realmMods, world } from './lib/realm.ts';
+import { fight, hasScen, records, runOracleDays, scenDir, scenState, type BattleRec } from './lib/realm-oracle.ts';
 import { hasWb, runDaysWb, WB_DIR, WB_SCENARIOS, wbMeta, wonderbowsSeen } from './lib/wonderbow-oracle.ts';
 import { apply, chunkRecord, frames, hasPlay, marks, playMods, playSave, playState, playWorld, PLAY13, PLAY30, PLAY49, runChunk, setPlaySource, type PlaySource } from './playthrough/lib/play.ts';
 
@@ -77,10 +78,32 @@ describe('Realm', () => {
   }, 600_000);
   const R = records<{ cmds: [number, number, number, string][]; milestones: { file: string; day: number }[] }>('routes');
   const KIND: Record<string, Command['type']> = { wait: 'unitGo', enter: 'unitTent', attack: 'unitEnter' };
-  for (const id of ['m1-w-19', 'm2-sl-31', 'm3-l-22', 'm4-w-22-enter', 'e0-attack-31']) it.skipIf(!R[id])(id, () => {
+  for (const id of ['m1-w-19', 'm2-sl-31', 'm3-l-22', 'm4-w-22-enter']) it.skipIf(!R[id])(id, () => {
     const s = scenState(id); let cmds = R[id].cmds.map(([unit, , to, kind]) => ({ type: KIND[kind], tribe: 0, unit, province: to }) as Command);
     for (const m of R[id].milestones) { runOracleDays(s, m.day, cmds, PLAY_MODULES); cmds = []; cmp(`${id}/${m.file}`, s, save(join(scenDir(id), m.file))); }
   }, 300_000);
+  // этап 10, без вех в records: Е0 (армия 25 → 31), караван К1, М5 (два `owner` и союз — консоль и Diplomacy), автобои А и Е
+  const SAVES = (id: string) => (JSON.parse(readFileSync(join(scenDir(id), 'meta.json'), 'utf8')) as { saves: { file: string; day: number }[] }).saves;
+  const now = (s: GameState, c: Command[]) => stepInPlace(s, { dtUs: 0, commands: c }, realmMods('realm=original,economy=original'), P, world());
+  const loadedState = (id: string, f: string) => state(join(scenDir(id), f));
+  const go = (id: string, s: GameState, first: Command[], skip: string[]) => {
+    let cmds = first;
+    for (const m of SAVES(id).filter(x => !skip.includes(x.file) && x.day > s.save.game.realm.day)) { runOracleDays(s, m.day, cmds, PLAY_MODULES); cmds = []; cmp(`${id}/${m.file}`, s, save(join(scenDir(id), m.file))); }
+  };
+  it.skipIf(!hasScen('e0-attack-31', 'army.tsg'))('e0-attack-31', () => { go('e0-attack-31', loadedState('e0-attack-31', 'army.tsg'), [{ type: 'unitEnter', tribe: 0, unit: 0, province: 31 }], []); }, 300_000);
+  it.skipIf(!hasScen('c1-trade-31', 'before.tsg'))('c1-trade-31', () => { // число ниже: отряд T, провинции, грузы — как realm-oracle-routes
+    go('c1-trade-31', loadedState('c1-trade-31', 'before.tsg'), [{ type: 'caravanTrade', tribe: 0, unit: 3, from: 25, to: 31, loadHere: [false, false, true, false, false, false], loadThere: [true, false, false, false, false, false], feedHere: true, feedThere: false } as Command], ['cmd.tsg']);
+  }, 300_000);
+  it.skipIf(!hasScen('m5-via-ally-33', 'before.tsg'))('m5-via-ally-33', () => {
+    const id = 'm5-via-ally-33', s = loadedState(id, 'before.tsg');
+    now(s, [{ type: 'provinceChangeOwner', province: 33, tribe: 0 } as Command]); now(s, [{ type: 'provinceChangeOwner', province: 22, tribe: 1 } as Command]); // число: провинции 33, 22
+    cmp(`${id}/owners.tsg`, s, save(join(scenDir(id), 'owners.tsg')));
+    s.save.game.tribes[0].jewel = 650 * 5; now(s, [{ type: 'diplomacyOffer', tribe: 0, other: 1, action: 'offerAlliance', jewels: 650 * 5 } as Command]); // число: цена союза
+    go(id, s, [{ type: 'unitGo', tribe: 0, unit: 2, province: 33 } as Command], []);
+  }, 300_000);
+  const B = records<BattleRec>('battles');
+  for (const [id, prov] of [['a1-sw10', 25], ['a1-sw10-r2', 25], ['a1-sw10-r3', 25], ['a2-mixed', 25], ['a3-priests', 25], ['a4-escape', 25], ['e1-emulate', 31], ['e1-emulate-r2', 31], ['e1-escape', 31]] as const) // число: провинции автобоёв
+    it.skipIf(!B[id] || !hasScen(id, 'after.tsg'))(id, () => { const { s } = fight(id, B[id], prov, id === 'a1-sw10-r2' ? 1 : 0, prov === 31); playMods().economy.loaded?.(s, P); cmp(`${id}/after.tsg`, s, save(join(scenDir(id), 'after.tsg'))); }); // число: сдвиг ГСЧ r2
 });
 // число: кадров провинции в c3 (записи номера кадра выхода нет): 13/c3 сходится целиком при 183–201, 357–375, 531–549, … — подобрано
 const C3_FRAMES = 366;
