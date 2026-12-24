@@ -10,7 +10,7 @@ import { rndScaled, specialCell, type GameState, type Man, type ManList, type Pr
 import { isFighter, isHighPriest, isPriestLike, C } from './castes.ts';
 import { alive, CMD, newCmd, newUnit } from './model.ts';
 import { NEUTRAL } from './route.ts';
-import { changeOwner, transferTribeFlag } from './province.ts';
+import { changeOwner, leaveBuildingClosed, transferTribeFlag } from './province.ts';
 import { park, takeIntoUnit, type RealmCtx } from './units.ts';
 import { TRIBE_ITEMS } from './diplomacy.ts';
 
@@ -54,8 +54,8 @@ export function sides(p: Province, player: number): { P: Man[]; E: Man[] } {
 
 /** Man_AddHP 0x80988c0 в 32 битах: HP += d, в [0, max]; 0 — Man_RecalcStats → смерть FUN_080974d0 (Man_Die: предметы падают
  *  cMitemObj, ГСЧ) — в открытой провинции через модуль боя (`die`, SpellBody.die) ✅ lose-spain этапа 28 (после бегства из 25
- *  два предмета героя на земле — этап 41); без него — сразу призрак ❓. */
-type Die = ((m: Man) => void) | null;
+ *  два предмета героя на земле — этап 41); без него — сразу призрак ❓ (dieIn). */
+type Die = (m: Man) => void;
 function addHp32(m: Man, d: number, die: Die): void {
   if (!alive(m)) return;
   let hp = i32(m.cur[0] + d);
@@ -63,15 +63,17 @@ function addHp32(m: Man, d: number, die: Die): void {
   if (hp < 0) hp = 0;
   m.cur[0] = hp;
   if (hp !== 0) return;
-  if (die) die(m); else m.doing = DOING_GHOST;
+  die(m);
 }
 const DOING_GHOST = 10; // число: cMan+0x11c призрак
-/** Смерть в открытой провинции (игрок внутри: кнопки Emulate/Escape) — Man_Die модуля боя; закрытая/без боя — null. */
+/** Смерть в открытой провинции (игрок внутри: кнопки Emulate/Escape) — Man_Die модуля боя; закрытая/без боя — призрак, а бывший в
+ *  постройке выходит из неё (Man_Vaporize 0x80989c0 → cProvince::vslot36) 📖 (этап 95). */
 function dieIn(s: GameState, p: Province, ctx: SimContext): Die {
+  const closed = (m: Man): void => { m.doing = DOING_GHOST; if (m.building) leaveBuildingClosed(p, m); };
   const i = s.save.game.realm.provinces.items.indexOf(p);
-  if (s.screen.kind !== 'province' || s.screen.province !== i) return null;
+  if (s.screen.kind !== 'province' || s.screen.province !== i) return closed;
   const body = ctx.spellBody?.(s, i);
-  return body ? m => body.die(m) : null;
+  return body ? m => body.die(m) : closed;
 }
 
 /** Удары пулом по стороне `t` (цикл Province_BattleTurn): случайная цель, удар = min-макрос (два Rnd), не больше HP. */

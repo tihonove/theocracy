@@ -2,6 +2,7 @@
 // (Load эталона) → казна игрока = J (в эталоне — консоль `jewel`, подмостки) → команда порта, как кнопка окна Diplomacy →
 // relation, modification и казна обоих — против after.tsg эталона (всех 8 держав); ключ ответа cDipTextBox — против ключа,
 // прочитанного с кадра эталона answer.png (scenarios.md, таблица Д1–Д6).
+import { bldDiffs, showBld } from './lib/bld-fields.ts';
 import { describe, expect, it } from 'vitest';
 import { stepInPlace, type Command, type GameEvent, type SaveData } from '../src/core/index.ts';
 import { offerAnswerKey } from '../src/app/realm-world.ts';
@@ -39,6 +40,7 @@ describe('Д1–Д6: Diplomacy против Axocopan (P = 7) — отношен�
     const got = offer ? offerAnswerKey(action, res!.accepted, AXOCOPAN) : answerKey(action as 'declareWar', before, AXOCOPAN);
     expect(got).toBe(key);
     expect(show(diff(tribesView(s.save), tribesView(scenSave(id, 'after.tsg'))))).toBe('');
+    expect(showBld(bldDiffs(s.save, scenSave(id, 'after.tsg')))).toBe(''); /* все поля построек — этап 95 */
     expect(s.save.game.realm.day).toBe(rec.day);
   });
 });

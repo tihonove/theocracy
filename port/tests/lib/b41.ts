@@ -73,8 +73,9 @@ export interface BSnap { bx: Bx; by: Record<string, number>; rng: number }
 export interface BRun extends SceneRun { snaps: Map<string, BSnap> }
 
 /** Кадр, в котором эталон исполнил консольную команду / щелчок: съёмка знает лишь окно f0…f1. Перебор окна
- *  (stages/88-enemy-tactics/src/probe-b41.ts): сходится до конца — счёт и состояние ГСЧ — ровно один кадр (b-m4 — 151 и 152). */
-export const CONSOLE_FRAME: Record<string, number> = { 'b-m4': 151, 'b-m10': 158, 'b-m11w': 85, 'b-m8': 677 }; // число: кадры ввода при съёмке
+ *  (stages/88-enemy-tactics/src/probe-b41.ts): сходится до конца — счёт и состояние ГСЧ — ровно один кадр (b-m4 — 151 и 152;
+ *  из них 152 — этап 95: сытость героя 1074 и мясо 548 в after.tsg совпадают только при нём). */
+export const CONSOLE_FRAME: Record<string, number> = { 'b-m4': 152, 'b-m10': 158, 'b-m11w': 85, 'b-m8': 677 }; // число: кадры ввода при съёмке
 
 /** Повтор сцены: консоль провинции эталона (событие pconsole) и приказ — в кадр CONSOLE_FRAME (нет — f0 + 1); снимки порта в кадры
  *  событий inside1/wall эталона (снимок посреди кадра f — порт после f − 1; ring — кадр, где кольцо уже собрано). */

@@ -166,6 +166,12 @@ describe('выпадение предметов (FUN_080a83b0 → cProvince::vsl
     expect([o.x === ar.x && o.y === ar.y, o.cur[0]]).toEqual([false, 1]);
     expect(f.events.length).toBeGreaterThanOrEqual(0);
   });
+  it('смерть в здании — Man_Vaporize 0x80989c0 → cProvince::vslot36 0x81d2ca0: слот свободен, menInside − 1, причина 2 (этап 95)', () => {
+    const f = field(), b = building(f, 480, 0, 15, 10), m = put(f, 'Swordsman', 0xffff, 0xffff, 0);
+    m.building = 480; b.workers.push(m.index); b.menInside = 1;
+    m.cur[0] = 0; manDie(cOf(f), m);
+    expect([m.doing, m.building, m.voidPosReason, m.unk100, b.menInside, b.workers.filter(x => x)]).toEqual([10, 0, 2, 480, 0, []]); // число: призрак, «вышел из постройки»
+  });
   it('в здании — у здания ((bx·3 + (~yc & 1), yc·3)), два предмета — сначала 2-й', () => {
     const f = field();
     const b = building(f, 480, 0, 15, 10);

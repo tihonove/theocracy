@@ -74,7 +74,7 @@ const SLAVE = 25, NO_LOAD_SHAPE = 0xff; // число: каста раба; +0xb
 /** cProvince::vslot36 0x81d2ca0 (LeaveBuilding) вне реального режима (закрытая провинция) 📖: +0xfc := 2, +0x100 := хэндл
  *  постройки, место (−1, −1) (Man_SetPos), постройка выпускает человека (FUN_081b4220: слот, menInside − 1), +0xe9 := 0.
  *  ✅ a-annex этапа 41: работники и рабы присоединённой провинции — вне построек, причина 2, +0x100 = бывшая постройка. */
-function leaveBuildingClosed(p: Province, m: Man): void {
+export function leaveBuildingClosed(p: Province, m: Man): void {
   const b = p.buildings.find(x => x.index === m.building);
   if (b) { const i = b.workers.indexOf(m.index); if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; } }
   m.voidPosReason = LEFT_BUILDING; m.unk100 = m.building; m.x = VOID_POS; m.y = VOID_POS; m.unkF8 &= POS_HIGH;
