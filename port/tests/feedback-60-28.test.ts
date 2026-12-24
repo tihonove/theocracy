@@ -125,7 +125,8 @@ describe('классика — как оригинал', () => {
     c.input({ kind: 'down', ...mid(cr), button: 0, qualifier: 0 }); c.tick(0);
     expect(pressedOf(c.shell.buttons)).toBe('credits');
     c.input({ kind: 'up', ...mid(cr), button: 0, qualifier: 0 }); c.tick(0);
-    expect(c.credits).toEqual({ index: 0 }); // этап 98: титры
+    await c.settled();
+    expect(c.credits).toEqual({ index: 0 }); // этап 98: титры (картинки грузятся — после settled)
     c.input({ kind: 'key', code: 1, qualifier: 0 }); // Escape — снова меню
     expect([c.credits, c.shell.screen]).toEqual([null, 'menu']);
     const ex = c.lay.menu.buttons.find(b => b.id === 'exit')!.rect;
