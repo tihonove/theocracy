@@ -831,6 +831,7 @@ export class AppSession {
       case 'noManType': this.msgBar = msgBarPost(this.msgBar, WARNING_NOMANTYPE); break; // этап 31, Г1: FUN_081de5d0 case 0xe — никого (cWarningMsg)
       case 'openHelp': this.openHelp(); break; // этап 96: Shift+F1
       case 'openCredits': this.menuCredits(); break; // этап 98: пункт Credits меню (app/menu-buttons.ts)
+      case 'playVideo': this.videos.cue(a.name); break; // этап 98: пункт Intro меню — ролик (нет ролика — ничего, музыка не тронута)
       case 'missionObjectives': { // этап 12: окно целей по первой миссии списка провинции (cVOMissionObjective)
         const g = this.game, i = this.shell.province;
         if (g && i !== null && objectivesEnabled(g.state, g.runner.modules, i)) this.pending = this.pending.then(() => this.missionWins.openObjectives(this.res, g.state, i));

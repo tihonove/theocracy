@@ -16,7 +16,11 @@ exports[`лаборатория: вид menu-buttons > ?do=help 1`] = `"7e26be52
 
 exports[`лаборатория: вид menu-buttons > ?do=help-hotkeys 1`] = `"6beab938f1e51532"`;
 
-exports[`лаборатория: вид menu-buttons > ?mode=web 1`] = `"9b7d0dc37b076bf5"`;
+exports[`лаборатория: вид menu-buttons > ?do=intro 1`] = `"ce81b50b85da834d"`;
+
+exports[`лаборатория: вид menu-buttons > ?do=intro-video 1`] = `"3d944e7a4afc98b0"`;
+
+exports[`лаборатория: вид menu-buttons > ?mode=web 1`] = `"9cd2f4bb2e2ef965"`;
 
 exports[`лаборатория: вид menu-buttons > ?mode=web&do=credits 1`] = `"ebe63c25f7c117a8"`;
 

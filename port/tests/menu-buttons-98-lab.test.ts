@@ -24,6 +24,8 @@ const CASES: [addr: string, status: string, oracle: string | null, width: number
   ['do=help-hotkeys', 'страница: data/help/config/gameplay/hotkeys.cfg', 'H03-hotkeys', 800],
   ['do=credits', 'экран: credits 1; режим: classic; do: credits', 'C01-credits-1-park', 800],
   ['do=credits-9', 'экран: credits 9', 'C10-credits-9', 800],
+  ['do=intro', 'экран: menu; режим: classic; do: intro; нажата: —; серые', 'M11-after-intro', 800],
+  ['do=intro-video', 'do: intro-video; нажата: —; ролик: intro', null, 800],
   ['mode=web', 'экран: menu; режим: web', null, 1422], // число: веб-кадр по умолчанию
   ['mode=web&do=credits', 'экран: credits 1; режим: web', null, 1422], // число: веб-кадр по умолчанию
   ['mode=web&do=help&fw=1280', 'экран: help; режим: web', null, 1280], // число: ширина кадра
@@ -45,12 +47,12 @@ describe.skipIf(!HAS_HELP)('лаборатория: вид menu-buttons', () => 
     writeFileSync(join(OUT, `${addr.replace(/[&=,]/g, '_') || 'index'}.png`), encodePng({ width: f.width, height: f.height, rgba: new Uint8Array(frameToRgba(f).buffer) }));
     expect(f.width).toBe(width);
     expect(st).toContain(status);
-    if (addr.startsWith('mode=web')) expect(st).not.toMatch(/серые: [^;]*(help|credits)/);
+    if (addr.startsWith('mode=web')) expect(st).not.toMatch(/серые: [^;]*(help|credits|intro)/);
     if (oracle && existsSync(join(ORACLE, `${oracle}.png`))) expect(diffOracle(f, oracle)).toBe(0);
     expect(createHash('sha256').update(f.px).digest('hex').slice(0, 16)).toMatchSnapshot(); // число: знаков хеша
   }, 60_000);
   it('разные адреса — разные кадры', async () => {
-    const all = await Promise.all(CASES.map(async ([a]) => createHash('sha256').update((await menuLabFrame(diskFiles(), menuLabOpts(new URLSearchParams(a)))).f.px).digest('hex')));
-    expect(new Set(all).size).toBe(CASES.length);
+    const all = await Promise.all(CASES.filter(([a]) => !a.startsWith('do=intro')).map(async ([a]) => createHash('sha256').update((await menuLabFrame(diskFiles(), menuLabOpts(new URLSearchParams(a)))).f.px).digest('hex')));
+    expect(new Set(all).size).toBe(CASES.length - 2); // число: do=intro, do=intro-video — кадр меню (ролик поверх кадра играет страница)
   }, 120_000);
 });

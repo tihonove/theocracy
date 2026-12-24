@@ -42,7 +42,7 @@ function compare(app: AppSession, name: string): { n: number; box: string } {
   return { n, box: n ? `${x0},${y0}–${x1},${y1}` : '' };
 }
 
-describe.skipIf(!has)('меню, Help и Credits против эталона (e98-a)', () => {
+describe.skipIf(!has)('меню, Help, Credits и Intro без ролика против эталона (e98-a)', () => {
   it('тот же ввод — те же кадры', async () => {
     const app = await AppSession.open(diskFiles(), PLAY_MODULES, REGISTRY, memoryStore(), undefined, { mode: 'classic' });
     const move = (p: Pt) => { app.input({ kind: 'move', x: p[0], y: p[1] }); app.tick(0); };
@@ -86,6 +86,9 @@ describe.skipIf(!has)('меню, Help и Credits против эталона (e9
     await click(CREDITS); await shot('C13-credits-1c');
     move([400, 300]); rdown([400, 300]); wait(1); await shot('M10-after-credits-rclick');
     expect([app.credits, app.shell.screen, app.game]).toEqual([null, 'menu', null]);
+    // Intro без ролика (сеанс без роликов — эталон их прячет): «no movie found intro.mpg», сразу меню ✅ M11, M12
+    await click(INTRO); wait(3); await shot('M11-after-intro'); wait(2); await shot('M12-after-intro-5s');
+    expect(app.log).toContainEqual({ type: 'playVideo', name: 'intro' });
     const bad = Object.entries(got).filter(([, v]) => v.n);
     expect(bad, JSON.stringify(bad)).toEqual([]);
   }, 120_000);

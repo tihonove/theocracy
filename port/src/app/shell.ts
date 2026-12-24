@@ -9,8 +9,8 @@
 //     → cScenarioCampaign::vslot1 0x82297b0 → заставка MissionInfo_Show 0x820e7f0;
 //   заставка: Ok → FUN_081fa470(realm, провинция №25) — сразу в провинцию; Back → флаг «игра идёт» = 0 → в меню;
 //     Pause/Replay — свиток (cVOMissionInfo::Notify 0x8211ca0).
-//   Остальные пункты меню в порте не работают (туториал, Chronicles, мультиплеер, Intro); Help — справка, Credits — титры (этап 98,
-//   app/menu-buttons.ts); Load — экран загрузки;
+//   Остальные пункты меню в порте не работают (туториал, Chronicles, мультиплеер); нижние кнопки (этап 98, app/menu-buttons.ts):
+//   Help — справка, Credits — титры, Intro — ролик intro; Load — экран загрузки;
 //   Exit — окно cConfirmVO «Are you sure…» (этап 14; Yes в оригинале — выход из программы, в браузере — закрыть окно:
 //   stages/14-panels/out/assumptions.md, «Окна»).
 

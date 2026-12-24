@@ -1,6 +1,7 @@
 // Этап 98: нижние кнопки стартового меню (cApplication::Start case 6 → FUN_08131400, case 5 → FUN_08145920; app/menu-buttons.ts).
 // Путь человека в AppSession: меню → Help (щелчок или Shift+H) → экран справки → Escape / Exit → снова меню; меню → Credits →
-// 9 картинок (Space, левый щелчок) / Escape / правый щелчок → снова меню. Классика (кадр 800) и веб-режим (1422).
+// 9 картинок (Space, левый щелчок) / Escape / правый щелчок → снова меню; меню → Intro (case 3 → ролик intro.mpg) → ролик (очередь
+// роликов оболочки; проигрыватель здесь — «тест»: videoStarted / videoDone) → снова меню. Классика (кадр 800) и веб-режим (1422).
 // Разбор — stages/98-menu-buttons/out/research.md; кадры против эталона — tests/menu-buttons-98-oracle.test.ts.
 import { describe, expect, it, vi } from 'vitest';
 import { menuButtonAction, MENU_CREDITS, MENU_HELP, MENU_INTRO } from '../src/app/menu-buttons.ts';
@@ -39,10 +40,11 @@ async function open(web: boolean, files: GameFiles = diskFiles()) {
 }
 
 describe('пункт → действие', () => {
-  it('Help — экран справки (то же действие, что Shift+F1); Credits — титры; Intro — пока нет; прочие — не наши', () => {
+  it('Help — экран справки (то же действие, что Shift+F1); Credits — титры; Intro — ролик intro; прочие — не наши', () => {
     expect(menuButtonAction(MENU_HELP)).toEqual({ type: 'openHelp' });
     expect(menuButtonAction(MENU_CREDITS)).toEqual({ type: 'openCredits' });
-    for (const id of [MENU_INTRO, 'single', 'load', 'exit', 'multi', 'tutorial', 'scenario']) expect(menuButtonAction(id)).toBeNull();
+    expect(menuButtonAction(MENU_INTRO)).toEqual({ type: 'playVideo', name: 'intro' }); // только intro.mpg ✅ movies-game.tlog
+    for (const id of ['single', 'load', 'exit', 'multi', 'tutorial', 'scenario']) expect(menuButtonAction(id)).toBeNull();
   });
   it('оболочка: отпускание над Help — действие openHelp, экран остаётся menu; Shift+H — то же, h — ничего', async () => {
     const { app, press, helpAt } = await open(false);
@@ -53,14 +55,11 @@ describe('пункт → действие', () => {
     expect(shellInput(s, key('h', true), app.lay, app.frames, hit(app)).actions).toEqual([{ type: 'openHelp' }]); // +0xbc = 0x13, +0xc0 = 1
     expect(shellInput(s, key('h'), app.lay, app.frames, hit(app)).actions).toEqual([]); // h без Shift — ничего ✅ M06
   });
-  it('веб-режим: Help и Credits не серые и получают ввод (MENU_WEB.enabled); Intro — пока серый', async () => {
-    expect(MENU_WEB.enabled).toContain(MENU_HELP);
-    expect(MENU_WEB.enabled).toContain(MENU_CREDITS);
+  it('веб-режим: Help, Credits и Intro не серые и получают ввод (MENU_WEB.enabled)', async () => {
+    for (const id of [MENU_HELP, MENU_CREDITS, MENU_INTRO]) expect(MENU_WEB.enabled).toContain(id);
     const { app } = await open(true);
-    expect(app.lay.menu.disabled!.ids.has(MENU_HELP)).toBe(false);
-    expect(app.lay.menu.disabled!.ids.has(MENU_CREDITS)).toBe(false);
-    expect(app.lay.menu.disabled!.ids.has(MENU_INTRO)).toBe(true);
-    expect(regionsOf(app.shell, app.lay, hit(app)).map(r => r.id).sort()).toEqual(['credits', 'help', 'load', 'single']);
+    for (const id of [MENU_HELP, MENU_CREDITS, MENU_INTRO]) expect(app.lay.menu.disabled!.ids.has(id), id).toBe(false);
+    expect(regionsOf(app.shell, app.lay, hit(app)).map(r => r.id).sort()).toEqual(['credits', 'help', 'intro', 'load', 'single']);
   });
 });
 
@@ -189,5 +188,48 @@ describe.skipIf(!HAS_CREDITS)('Credits из меню: звук', () => {
     click({ x: 400, y: 300 }); app.input(key(' ')); app.input(key('Escape')); // число: середина картинки
     expect(app.credits).toBeNull();
     expect(ui.mock.calls.length).toBe(n);
+  }, 60_000);
+});
+
+describe.each([['классика', false], ['веб-режим', true]] as const)('меню → Intro → назад: %s', (_, web) => {
+  const STOP = 4, MENU = 0; // число: режимы cCDPlayer (sound/music.ts): стоп, меню
+  async function intro(has: (n: string) => boolean) {
+    const calls: number[] = [];
+    const player = { ...muteMusicPlayer(), play: (t: number) => { calls.push(t); } };
+    const app = await AppSession.open(diskFiles(), PLAY_MODULES, REGISTRY, memoryStore(), player as never, { mode: web ? 'web' : 'classic' });
+    if (web) app.resize(WEB_W);
+    app.enableVideos(has);
+    for (let i = 0; i < 3; i++) app.tick(FRAME); // меню взяло дорожку 3
+    expect([app.music.state.mode, calls]).toEqual([MENU, [3]]);
+    const cx = centerShift(app.frameWidth());
+    const press = (p: Pt, button = 0) => { const q = { x: p.x + cx, y: p.y }; app.input({ kind: 'move', ...q }); app.tick(0); app.input({ kind: 'down', ...q, button }); app.tick(0); app.input({ kind: 'up', ...q, button }); app.tick(0); };
+    const at = mid(app.lay.menu.buttons.find(b => b.id === MENU_INTRO)!.rect);
+    return { app, press, at, calls };
+  }
+  it('ролик есть: идёт только intro, ввод теряется (щелчок, Space — не пропуск), музыка стоп; после — меню и снова дорожка 3 ✅', async () => {
+    const { app, press, at, calls } = await intro(() => true);
+    press(at);
+    expect(app.log).toContainEqual({ type: 'playVideo', name: 'intro' });
+    expect(app.videoNow()).toBe('intro');
+    app.videoStarted(); app.tick(FRAME);
+    expect(app.music.state.mode).toBe(STOP); // cCDPlayer::Stop при найденном ролике ✅
+    const before = JSON.stringify(app.shell);
+    press(at); app.input(key(' ')); app.input(key('Enter')); app.tick(FRAME); // ✅ V02: щелчок и Space ролик не прерывают
+    expect([app.videoNow(), app.videos.queue]).toEqual(['intro', ['intro']]); // второго Intro нет (наблюдение e98-m не повторяем — differences.md)
+    expect(JSON.stringify(app.shell)).toBe(before); // экран стоит
+    app.videoDone(); // Escape (пропуск — страница, video-cues.ts skipKey) или ролик кончился
+    for (let i = 0; i < 3; i++) app.tick(FRAME);
+    expect([app.videoNow(), app.shell.screen, app.game, app.music.state.mode, calls]).toEqual([null, 'menu', null, MENU, [3, 3]]); // ✅ CD play tracks 3..3
+    press(mid(app.lay.menu.buttons.find(b => b.id === 'load')!.rect)); await app.settled(); // ввод снова меню
+    expect(app.shell.screen).toBe('load');
+  }, 60_000);
+  it('ролика нет у пользователя — сразу меню, музыка не тронута (✅ M11: «no movie found», затем меню)', async () => {
+    const { app, press, at, calls } = await intro(() => false);
+    press(at);
+    expect(app.log).toContainEqual({ type: 'playVideo', name: 'intro' });
+    expect(app.videoNow()).toBeNull();
+    for (let i = 0; i < 3; i++) app.tick(FRAME);
+    expect([app.shell.screen, app.music.state.mode, calls]).toEqual(['menu', MENU, [3]]);
+    press(at); expect(app.videoNow()).toBeNull(); // пункт снова нажимается
   }, 60_000);
 });

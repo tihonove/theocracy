@@ -1,7 +1,12 @@
 // Этап 98: нижние кнопки стартового меню — путь человека на /play.html, классика и веб-режим. Меню → щелчок Help → справка
 // (оглавление) → GAMEPLAY → Hotkeys → Escape → меню; Shift+H → справка → Exit → меню; затем Prophecy работает как раньше.
 // Credits → титры: Space и левый щелчок листают, Escape / правый щелчок / Space на 9-й — меню; вход заново — с первой картинки.
-// Веб-режим: Help и Credits не серые (красные пиксели в прямоугольнике пункта). Крючок theo — только чтение.
+// Intro → ролик intro средствами браузера (<video>; ролик — синтетика tests/e2e/fixtures/video61, не данные игры, через крючок
+// window.__theoVideoLibrary, как video61-game): щелчок и Space не пропускают, Escape — меню и снова дорожка 3; ролика нет — сразу меню,
+// музыка не тронута. Веб-режим: Help, Credits, Intro не серые (красные пиксели в прямоугольнике пункта). Крючки theo / __theo — только чтение.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { ready } from './helpers/wait.ts';
 
@@ -99,6 +104,81 @@ for (const web of [false, true]) {
     await expect.poll(() => credits(page)).toBe(-1);
     expect((await see(page)).screen).toBe('menu');
 
+    await clickPic(page, 60, 261); // число: Prophecy
+    await expect(page.locator('#state')).toHaveAttribute('data-screen', 'intro');
+    expect(errors).toEqual([]);
+  });
+}
+
+const CLIP = join(dirname(fileURLToPath(import.meta.url)), 'fixtures/video61/clip608.webm'); // синтетика этапа 61 (testsrc 608×300, 3 с)
+const INTRO = { x: 43, y: 490 }; // число: oracle98.py
+type V = { now: string | null; name: string | null; phase: string; t: number; outcomes: { name: string; outcome: string }[] } | null;
+const vinfo = (page: Page): Promise<V> => page.evaluate(() => (window as never as { __theo?: { video(): V } }).__theo?.video() ?? null);
+const music = (page: Page) => page.evaluate(() => { const t = (window as never as { __theo: { music(): { mode: number }; musicLog(): string[] } }).__theo; return { mode: t.music().mode, plays3: t.musicLog().filter(l => / ev=play t0=3 /.test(l)).length }; });
+
+/** Библиотека роликов страницы: только intro (или ничего). */
+async function withIntro(page: Page, has: boolean): Promise<void> {
+  await page.route('**/__v98/*.webm', route => (has && /\/intro\.webm/.test(route.request().url())
+    ? route.fulfill({ status: 200, contentType: 'video/webm', body: readFileSync(CLIP) }) : route.fulfill({ status: 404, body: '' })));
+  await page.addInitScript(() => {
+    (window as never as { __theoVideoLibrary: unknown }).__theoVideoLibrary = {
+      get: async (name: string) => { const r = await fetch(`/__v98/${name}.webm`); return r.ok ? r.blob() : undefined; },
+    };
+  });
+}
+
+for (const web of [false, true]) {
+  test(`${web ? 'веб-режим' : 'классика'}: меню → Intro → ролик (щелчок, Space — не пропуск) → Escape → меню, дорожка 3`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    if (web) await page.setViewportSize(WEB);
+    await withIntro(page, true);
+    await page.goto(`/play.html?mute&${web ? 'web' : 'classic'}`);
+    // старт страницы: intro — третий стартовый ролик (ubi_logo, logo нет — пропуск молча); Escape — меню
+    await expect.poll(async () => (await vinfo(page))?.phase, { timeout: 30_000 }).toBe('playing');
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await vinfo(page))?.phase).toBe('idle');
+    await ready(page, 'menu');
+    expect((await see(page, { x: 20, y: 480, w: 50, h: 20 })).red, 'Intro нарисован красным, не серым').toBeGreaterThan(20); // число: пункт Intro; пикселей букв
+    await expect.poll(async () => (await music(page)).mode).toBe(0); // число: режим меню
+    const m0 = await music(page);
+
+    await clickPic(page, INTRO.x, INTRO.y);
+    await expect.poll(async () => { const v = await vinfo(page); return v?.phase === 'playing' && v.name === 'intro' && v.t > 0.1; }, { timeout: 30_000 }).toBe(true);
+    expect((await music(page)).mode, 'ролик найден — CD стоп').toBe(4); // число: режим «стоп»
+    const c = page.locator('#screen'), b = (await c.boundingBox())!;
+    await page.mouse.click(b.x + b.width / 3, b.y + b.height / 3); await page.keyboard.press('Space'); await page.keyboard.press('Enter');
+    await page.waitForTimeout(300); // число: мс
+    expect([(await vinfo(page))!.name, (await vinfo(page))!.outcomes.filter(o => o.name === 'intro').length], 'щелчок, Space, Enter — ролик идёт').toEqual(['intro', 1]);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await vinfo(page))!.phase).toBe('idle');
+    await page.waitForTimeout(500); // число: мс — второго Intro от щелчка во время ролика нет
+    const v = (await vinfo(page))!;
+    expect([v.now, v.outcomes.map(o => `${o.name}:${o.outcome}`).slice(-2)]).toEqual([null, ['intro:skipped', 'intro:skipped']]);
+    expect((await see(page)).screen).toBe('menu');
+    await expect.poll(async () => (await music(page)).mode).toBe(0);
+    expect((await music(page)).plays3, 'меню снова включило дорожку 3').toBeGreaterThan(m0.plays3);
+
+    await clickPic(page, 60, 261); // число: Prophecy — меню живо
+    await expect(page.locator('#state')).toHaveAttribute('data-screen', 'intro');
+    expect(errors).toEqual([]);
+  });
+
+  test(`${web ? 'веб-режим' : 'классика'}: Intro без ролика у пользователя — сразу меню, музыка не тронута`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    if (web) await page.setViewportSize(WEB);
+    await withIntro(page, false);
+    await page.goto(`/play.html?mute&${web ? 'web' : 'classic'}`);
+    await ready(page, 'menu');
+    await expect.poll(async () => (await music(page)).mode).toBe(0); // число: режим меню
+    const m0 = await music(page);
+    await clickPic(page, INTRO.x, INTRO.y);
+    await page.waitForTimeout(500); // число: мс
+    const v = await vinfo(page);
+    expect([v?.now ?? null, v?.phase ?? 'idle']).toEqual([null, 'idle']);
+    expect(await music(page)).toEqual(m0);
+    expect((await see(page)).screen).toBe('menu');
     await clickPic(page, 60, 261); // число: Prophecy
     await expect(page.locator('#state')).toHaveAttribute('data-screen', 'intro');
     expect(errors).toEqual([]);

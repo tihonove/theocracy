@@ -16,11 +16,12 @@ export const MENU_INTRO_VIDEO = 'intro';
 
 /** Действие пункта меню: Help — экран справки (то же действие, что Shift+F1); Credits — титры (тот же экран, что после
  *  YOU WIN); Intro — ролик (очередь роликов оболочки, app/video-cues.ts; нет ролика — ничего, как у оригинала без файла). */
-export type MenuButtonAction = { type: 'openHelp' } | { type: 'openCredits' };
+export type MenuButtonAction = { type: 'openHelp' } | { type: 'openCredits' } | { type: 'playVideo'; name: string };
 
 /** Пункт меню → действие; null — пункт не из этого модуля. */
 export function menuButtonAction(id: string): MenuButtonAction | null {
   if (id === MENU_HELP) return { type: 'openHelp' }; // case 6 → FUN_08131400
   if (id === MENU_CREDITS) return { type: 'openCredits' }; // case 5 → FUN_08145920
+  if (id === MENU_INTRO) return { type: 'playVideo', name: MENU_INTRO_VIDEO }; // case 3 → FUN_0817bbe0("intro.mpg")
   return null;
 }
