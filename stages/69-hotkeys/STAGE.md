@@ -164,3 +164,7 @@
   (`stages/96-help-screen/out/research.md`, тесты `port/tests/help-96*.test.ts`). В `out/hotkeys.md` эти строки записаны как несделанные, П1 в
   `out/proposed-stages.md` сделан. Клавиши экрана: ↑ ↓ — 10 пикселей, PageUp / PageDown — 301, ← → — BACK / FWD, Escape — выход. Help и
   Shift+H главного меню остаются неработающими (правило проекта).
+- 2026-12-24 (этап 98): **Help и Shift+H главного меню работают** — пункт Help (id 6, cApplication::Start case 6 → FUN_08131400) открывает тот
+  же экран справки; Shift+H (`+0xbc` = 0x13, `+0xc0` = 1) — то же ✅, h без Shift — ничего ✅; Escape / Exit — снова меню ✅. Классика и
+  веб-режим (Help в веб-режиме больше не серый). Тесты `port/tests/menu-buttons-98*.test.ts`, разбор `stages/98-menu-buttons/out/research.md`.
+  В `out/hotkeys.md` строку Shift+H меню записать как сделанную.

@@ -43,11 +43,11 @@ describe('серый шрифт', () => {
 });
 
 describe('веб-режим: серые пункты', () => {
-  it('неактивны все, кроме Prophecy и Load; ввода у них нет — регионы меню только Prophecy и Load', async () => {
+  it('неактивны все, кроме Prophecy, Load и Help (этап 98); ввода у них нет — регионы меню только эти', async () => {
     const a = await open(true);
-    expect(MENU_WEB.enabled).toEqual(['single', 'load']);
-    expect([...a.lay.menu.disabled!.ids].sort()).toEqual(ALL.filter(x => x !== 'single' && x !== 'load').sort());
-    expect(regionsOf(a.shell, a.lay, hit(a)).map(r => r.id)).toEqual(['single', 'load']);
+    expect(MENU_WEB.enabled).toEqual(['single', 'load', 'help']); // этап 98: + Help (слово человека 2026-12-24)
+    expect([...a.lay.menu.disabled!.ids].sort()).toEqual(ALL.filter(x => !MENU_WEB.enabled.includes(x)).sort());
+    expect(regionsOf(a.shell, a.lay, hit(a)).map(r => r.id)).toEqual(['single', 'load', 'help']);
   });
 
   it('кадр: серые пункты нарисованы серым шрифтом, остальное (фон, Prophecy, Load) — как в классике', async () => {
@@ -63,14 +63,14 @@ describe('веб-режим: серые пункты', () => {
       if (!inOff) { if (a !== b) throw new Error(`(${x}, ${y}) вне серых пунктов отличается`); continue; }
       if (a !== b) { changed++; const [r, g, bb] = rgb(b); expect(Math.abs(r - bb)).toBeLessThan(1); expect(Math.abs(r - g)).toBeLessThan(9); } // число: серый (шаг 565)
     }
-    expect(changed).toBeGreaterThan(500); // число: буквы семи пунктов
+    expect(changed).toBeGreaterThan(500); // число: буквы шести серых пунктов (этап 98: Help не серый)
     // вид — тот же, что paintMenu с серым шрифтом на этих пунктах
     const f = createFrame();
     paintMenu(f, w.res, w.lay.menu, null);
     for (let y = 0; y < 600; y += 3) for (let x = 0; x < 300; x++) expect(wf.px[y * W + x + cx], `${x},${y}`).toBe(f.px[y * 800 + x]); // число: подвыборка; столбцы пунктов
   });
 
-  it('наведение, нажатие, отпускание, горячая клавиша h (Help) — ни нажатого вида, ни звука, ни действия; Prophecy — как раньше', async () => {
+  it('наведение, нажатие, отпускание серых пунктов — ни нажатого вида, ни звука, ни действия; Prophecy — как раньше', async () => {
     const a = await open(true), cx = centerShift(1066); // число: W
     const s0 = shellOf(a), log0 = a.log.length, snd0 = a.sound!.log.length, f0 = a.render().px.slice();
     for (const b of a.lay.menu.buttons.filter(x => a.lay.menu.disabled!.ids.has(x.id))) {
@@ -84,7 +84,7 @@ describe('веб-режим: серые пункты', () => {
       expect(a.shell.screen, b.id).toBe('menu');
       expect(a.shell.windows?.menuExit ?? false, b.id).toBe(false); // Exit — окна «Are you sure…» нет
     }
-    a.input({ kind: 'key', code: 0x13, qualifier: 1 }); a.tick(0); a.input({ kind: 'keyup', code: 0x13 }); a.tick(0); // число: h с модификатором (горячая клавиша Help, MENU_ITEMS)
+    // этап 98: Help больше не серый — горячая клавиша Shift+H открывает справку (tests/menu-buttons-98.test.ts)
     a.input({ kind: 'move', x: 600 + cx, y: 590 }); a.tick(0); // число: курсор туда же, где был в начале (0,0 → в сторону)
     expect(a.log.length, 'действия').toBe(log0);
     expect(a.sound!.log.slice(snd0), 'звуки').toEqual([]);
