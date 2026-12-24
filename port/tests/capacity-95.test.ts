@@ -32,7 +32,13 @@ describe('загрузка сохранения ставит capacity по ти�
     const caps = JSON.parse(readFileSync(join(W, 'caps.json'), 'utf8')) as Record<string, Record<string, number>>;
     expect(Object.keys(caps)).toEqual(['loaded', 'inside', 'left']);
     for (const [at, c] of Object.entries(caps)) expect(c, at).toEqual(mine);
-    for (const f of ['loaded.tsg', 'after.tsg']) expect(Object.fromEntries(blds(readSave(bytes(join(W, f)))).map(b => [b.index, b.capacity])), f).toEqual(mine);
+    const tents = blds(s.save).filter(b => BUILDING_TYPES[b.type] === 'Tent').map(b => String(b.index));
+    for (const f of ['loaded.tsg', 'after.tsg']) { // палатку отряда провинции 41 выход убирает: в after.tsg её нет
+      const got = Object.fromEntries(blds(readSave(bytes(join(W, f)))).map(b => [b.index, b.capacity])), gone = Object.keys(mine).filter(i => !(i in got));
+      expect(gone.length, f).toBe(f === 'after.tsg' ? 1 : 0); // число: одна палатка старта
+      expect(tents, f).toEqual(expect.arrayContaining(gone));
+      expect(got, f).toEqual(Object.fromEntries(Object.entries(mine).filter(([i]) => !gone.includes(i))));
+    }
     // у типов с ключом selap — его число, у прочих — что было в файле
     for (const b of blds(s.save)) expect(b.capacity).toBe(capacityOf(b.type, P) || 7000 + b.type); // число: подмостки
   });
