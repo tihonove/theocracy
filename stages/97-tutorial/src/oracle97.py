@@ -3,6 +3,7 @@
 
   ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/97-tutorial/src/oracle97.py run
   python3 -I stages/97-tutorial/src/oracle97.py manifest     # → stages/97-tutorial/out/manifest-oracle.sha256
+  python3 -I stages/97-tutorial/src/oracle97.py dec          # расшифровка текстов туториала для чтения → work/97-tutorial/dec (не в git)
 
 Сеанс A (без роликов, как эталон по умолчанию): меню → Tutorials → экран выбора, щелчки по 7 урокам, Start без файла
 ролика, клавиши, Exit. Сеанс B (--movies): стартовые ролики — Escape; Tutorials → урок 1 целиком (кадры по ходу, конец сам);
@@ -225,5 +226,22 @@ def manifest():
     log(f'{MANIFEST}: {len(lines)} файлов')
 
 
+def dec():
+    """RSA4096: 7 байт заголовка, затем байт i XOR "theocracy sux"[i%13] XOR "mutant technology"[i%17] (formats.tsv этапа 1)."""
+    k1, k2 = b'theocracy sux', b'mutant technology'
+    data, out = MAIN / 'raw/installed/data', MAIN / 'work/97-tutorial/dec'
+    srcs = {'tutorial': data / 'tutorial', 'scenario_panel': data / 'scenario/panel', 'locale_help': data / 'locale/help',
+            'addon_tutorial': MAIN / 'work/0-oracle/disc2/Addon/data/tutorial'}
+    for name, src in srcs.items():
+        for f in src.rglob('*.txt'):
+            b = f.read_bytes()
+            if b[:7] == b'RSA4096':
+                b = bytes(c ^ k1[i % 13] ^ k2[i % 17] for i, c in enumerate(b[7:]))
+            o = out / name / f.relative_to(src)
+            o.parent.mkdir(parents=True, exist_ok=True)
+            o.write_bytes(b)
+    log(f'расшифровано в {out}')
+
+
 if __name__ == '__main__':
-    {'run': run, 'manifest': manifest}[sys.argv[1]]()
+    {'run': run, 'manifest': manifest, 'dec': dec}[sys.argv[1]]()
