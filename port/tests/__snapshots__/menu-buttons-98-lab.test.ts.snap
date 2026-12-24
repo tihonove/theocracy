@@ -1,0 +1,17 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`лаборатория: вид menu-buttons > ? 1`] = `"ce81b50b85da834d"`;
+
+exports[`лаборатория: вид menu-buttons > ?do=down-credits 1`] = `"46c232dbad30e63a"`;
+
+exports[`лаборатория: вид menu-buttons > ?do=down-help 1`] = `"077c4c1e4a64cf22"`;
+
+exports[`лаборатория: вид menu-buttons > ?do=down-intro 1`] = `"b14e44347dca3821"`;
+
+exports[`лаборатория: вид menu-buttons > ?do=help 1`] = `"7e26be524598f83d"`;
+
+exports[`лаборатория: вид menu-buttons > ?do=help-hotkeys 1`] = `"6beab938f1e51532"`;
+
+exports[`лаборатория: вид menu-buttons > ?mode=web 1`] = `"c62bf08893a091be"`;
+
+exports[`лаборатория: вид menu-buttons > ?mode=web&do=help&fw=1280 1`] = `"e162268b97684f7a"`;

@@ -1342,7 +1342,7 @@ export class AppSession {
   /** Каких файлов справки не хватило (последнее открытие / страница) — для отчётов и тестов. */
   helpMissing: string[] = [];
 
-  /** Shift+F1: базовые файлы справки (data/help) — и экран поверх провинции или Realm. Нет файлов — экран не открывается. */
+  /** Shift+F1 (провинция, Realm) и пункт Help меню (этап 98): базовые файлы справки (data/help) — и экран. Нет файлов — экран не открывается. */
   private openHelp(): void {
     const from = this.shell.screen, province = this.shell.province, game = this.game;
     this.pending = this.pending.then(async () => {
@@ -1350,7 +1350,7 @@ export class AppSession {
       await this.res.load([LOCALE_SDB]);
       const files = helpBaseFiles(this.res);
       await Promise.all(files.map(f => this.res.load([f]).catch(() => { this.helpMissing.push(f); })));
-      if (this.helpMissing.length || this.help || !this.game || this.game !== game || this.shell.screen !== from || this.shell.province !== province) return;
+      if (this.helpMissing.length || this.help || (!this.game && from !== 'menu') || this.game !== game || this.shell.screen !== from || this.shell.province !== province) return; // этап 98: из меню — без партии
       if (windowsOpen(this.shell.windows) || this.missionWins.modal || this.gameOver || this.letterWaiting()) return; // пока грузилось, открылось окно
       const c = this.shell.prov;
       this.shell = { ...this.shell, buttons: { focus: null, armed: null }, sliderDrag: null, ...(c?.input ? { prov: { ...c, input: { ...c.input, drag: null } } } : {}) };

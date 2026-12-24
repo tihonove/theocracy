@@ -1,0 +1,116 @@
+// Этап 98: кнопка Help стартового меню (cApplication::Start case 6 → FUN_08131400; app/menu-buttons.ts). Путь человека в AppSession:
+// меню → Help (щелчок или Shift+H) → экран справки → Escape / Exit → снова меню. Классика (кадр 800) и веб-режим (1422).
+// Разбор — stages/98-menu-buttons/out/research.md; кадры против эталона — tests/menu-buttons-98-oracle.test.ts.
+import { describe, expect, it, vi } from 'vitest';
+import { menuButtonAction, MENU_CREDITS, MENU_HELP, MENU_INTRO } from '../src/app/menu-buttons.ts';
+import { AppSession } from '../src/app/session.ts';
+import { regionsOf, shellInput, createShell, type ShellHit } from '../src/app/shell.ts';
+import { centerShift, MENU_WEB } from '../src/app/web-mode.ts';
+import { keyCodeOf, qualifierOf, type InputEvent } from '../src/input/index.ts';
+import { diskFiles } from '../src/platform/node/disk.ts';
+import type { GameFiles } from '../src/platform/files.ts';
+import { memoryStore } from '../src/platform/store.ts';
+import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
+import { originalSound, recordingMixer } from '../src/sound/index.ts';
+import { muteMusicPlayer } from '../src/sound/music.ts';
+import { HELP_BUTTONS, helpMenu, helpSub } from '../src/view/help/index.ts';
+import { HAS_HELP } from './lib/help96.ts';
+
+const WEB_W = 1422, FRAME = 16_667; // число: ширина веб-кадра; мкс кадра меню
+type Pt = { x: number; y: number };
+const mid = (r: { x: number; y: number; w: number; h: number }): Pt => ({ x: r.x + (r.w >> 1), y: r.y + (r.h >> 1) });
+const key = (k: string, shift = false): InputEvent => ({ kind: 'key', code: keyCodeOf(k, k), qualifier: qualifierOf({ shiftKey: shift }) });
+const hit = (a: AppSession): ShellHit => (a as unknown as { hit(): ShellHit }).hit();
+
+async function open(web: boolean, files: GameFiles = diskFiles()) {
+  const app = await AppSession.open(files, PLAY_MODULES, REGISTRY, memoryStore(), undefined, { mode: web ? 'web' : 'classic' });
+  if (web) app.resize(WEB_W);
+  const cx = () => centerShift(app.frameWidth());
+  const press = (p: Pt, button = 0) => { const q = { x: p.x + cx(), y: p.y }; app.input({ kind: 'move', ...q }); app.tick(0); app.input({ kind: 'down', ...q, button }); app.tick(0); app.input({ kind: 'up', ...q, button }); app.tick(0); };
+  const helpBtn = app.lay.menu.buttons.find(b => b.id === MENU_HELP)!;
+  return { app, press, helpAt: mid(helpBtn.rect) };
+}
+
+describe('пункт → действие', () => {
+  it('Help — экран справки (то же действие, что Shift+F1); Credits и Intro — пока нет; прочие — не наши', () => {
+    expect(menuButtonAction(MENU_HELP)).toEqual({ type: 'openHelp' });
+    for (const id of [MENU_CREDITS, MENU_INTRO, 'single', 'load', 'exit', 'multi', 'tutorial', 'scenario']) expect(menuButtonAction(id)).toBeNull();
+  });
+  it('оболочка: отпускание над Help — действие openHelp, экран остаётся menu; Shift+H — то же, h — ничего', async () => {
+    const { app, press, helpAt } = await open(false);
+    press(helpAt);
+    expect(app.log).toContainEqual({ type: 'openHelp' });
+    expect(app.shell.screen).toBe('menu');
+    const s = createShell(app.frames);
+    expect(shellInput(s, key('h', true), app.lay, app.frames, hit(app)).actions).toEqual([{ type: 'openHelp' }]); // +0xbc = 0x13, +0xc0 = 1
+    expect(shellInput(s, key('h'), app.lay, app.frames, hit(app)).actions).toEqual([]); // h без Shift — ничего ✅ M06
+  });
+  it('веб-режим: Help не серый и получает ввод (MENU_WEB.enabled); Credits, Intro — пока серые', async () => {
+    expect(MENU_WEB.enabled).toContain(MENU_HELP);
+    const { app } = await open(true);
+    expect(app.lay.menu.disabled!.ids.has(MENU_HELP)).toBe(false);
+    expect(app.lay.menu.disabled!.ids.has(MENU_CREDITS)).toBe(true);
+    expect(regionsOf(app.shell, app.lay, hit(app)).map(r => r.id)).toEqual(['single', 'load', 'help', 'tutorial']); // этап 97: и Tutorials
+  });
+});
+
+describe.skipIf(!HAS_HELP).each([['классика', false], ['веб-режим', true]] as const)('меню → Help → назад: %s', (_, web) => {
+  it.each([['щелчок', 'Escape'], ['Shift+H', 'Exit']] as const)('%s → Hotkeys → %s → меню', async (how, out) => {
+    const { app, press, helpAt } = await open(web);
+    const before = app.render().px.slice();
+    if (how === 'щелчок') press(helpAt); else app.input(key('h', true));
+    await app.settled(); app.tick(FRAME);
+    expect(app.help).toMatchObject({ menu: null, page: null });
+    expect(app.game).toBeNull();
+    expect(app.shell.screen).toBe('menu');
+    expect([app.layoutOf(), app.musicScreen()]).toEqual(['center', null]); // музыка меню идёт дальше (у FUN_08131400 нет FUN_081a3a70)
+    expect(app.render().px).not.toEqual(before);
+    if (web) expect([app.render().width, app.render().px[0]]).toEqual([WEB_W, 0]); // чёрные поля
+    press(mid(helpMenu(app.res)[0]!.rect)); await app.settled();
+    press(mid(helpSub(app.res, app.help!.sub).find(s => s.text === 'Hotkeys')!.rect)); await app.settled();
+    expect(app.help!.page).toMatch(/gameplay\/hotkeys\.cfg$/);
+    expect(app.helpMissing).toEqual([]);
+    if (out === 'Escape') app.input(key('Escape'));
+    else press((b => ({ x: b.x + 60, y: b.y + 17 }))(HELP_BUTTONS.find(b => b.id === 'help-exit')!)); // число: середина 120×34
+    expect(app.help).toBeNull();
+    expect(app.shell.screen).toBe('menu');
+    expect(app.shell.buttons).toEqual({ focus: null, armed: null });
+    app.tick(FRAME); await app.settled();
+    expect(app.help).toBeNull();
+  }, 60_000);
+});
+
+describe.skipIf(!HAS_HELP)('Help из меню: звук и края', () => {
+  it('нажатие Help звучит как прочие пункты меню (button1), пункты справки — без звука, Exit — button1', async () => {
+    const reg = { ...REGISTRY, sound: { original: () => originalSound({ mixer: recordingMixer() }) } };
+    const app = await AppSession.open(diskFiles(), 'sound=original', reg, memoryStore(), muteMusicPlayer(), { mode: 'classic' });
+    const ui = vi.fn();
+    (app as unknown as { sound: { ui: unknown } }).sound.ui = ui;
+    const p = mid(app.lay.menu.buttons.find(b => b.id === MENU_HELP)!.rect);
+    const click = (q: Pt) => { app.input({ kind: 'move', ...q }); app.tick(0); app.input({ kind: 'down', ...q, button: 0 }); app.tick(0); app.input({ kind: 'up', ...q, button: 0 }); app.tick(0); };
+    click(p); await app.settled();
+    expect(app.help).not.toBeNull();
+    const n = ui.mock.calls.length;
+    expect(n).toBeGreaterThan(0);
+    const e = (b => ({ x: b.x + 60, y: b.y + 17 }))(HELP_BUTTONS.find(b => b.id === 'help-exit')!); // число: середина 120×34
+    click(e);
+    expect(ui.mock.calls.slice(n).map(c => c[0])).toEqual([{ kind: 'button', id: 'help-exit' }]);
+    expect(app.help).toBeNull();
+  }, 60_000);
+  it('нет data/help у пользователя — справка не открывается, меню работает дальше (Load)', async () => {
+    const all = diskFiles();
+    const cut: GameFiles = { origin: 'без справки', list: () => all.list().filter(p => !p.startsWith('data/help/')), has: p => !p.startsWith('data/help/') && all.has(p),
+      read: p => (p.startsWith('data/help/') ? Promise.reject(new Error(p)) : all.read(p)) };
+    const { app, press, helpAt } = await open(false, cut);
+    press(helpAt); await app.settled();
+    expect(app.help).toBeNull(); expect(app.helpMissing.length).toBeGreaterThan(5);
+    expect(app.shell.screen).toBe('menu');
+    press(mid(app.lay.menu.buttons.find(b => b.id === 'load')!.rect)); await app.settled();
+    expect(app.shell.screen).toBe('load');
+  }, 60_000);
+  it('Shift+F1 в меню — по-прежнему ничего (у меню справка только на Shift+H)', async () => {
+    const { app } = await open(false);
+    app.input(key('F1', true)); await app.settled();
+    expect(app.help).toBeNull();
+  }, 60_000);
+});
