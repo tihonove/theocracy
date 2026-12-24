@@ -85,7 +85,7 @@ describe('Shift+F1: где не открывается', () => {
     const have = new Set((await parseGameManifest(JSON.stringify(buildGameManifest()))).entries.map(e => e.path));
     expect(want.length).toBeGreaterThan(60); expect(want.filter(p => !have.has(p))).toEqual([]); // число: не пустой список
   });
-  it.skipIf(!HAS_HELP)('главное меню (пункт Help серый — правило проекта), окно выхода', async () => {
+  it.skipIf(!HAS_HELP)('главное меню (Shift+F1 — ничего; справка из меню — Help и Shift+H, этап 98), окно выхода', async () => {
     const files = diskFiles();
     const menu = await AppSession.open(files, PLAY_MODULES, REGISTRY, memoryStore(), undefined, { mode: 'classic' });
     menu.input(SHIFT_F1); await menu.settled(); expect(menu.help).toBeNull();

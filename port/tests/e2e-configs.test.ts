@@ -137,6 +137,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.fb90.config.ts', ['power-letter-90-game.spec.ts']], // этап 90 (письмо державы)
       ['playwright.av94.config.ts', ['ally-vision-94-game.spec.ts']], // этап 94 (обзор провинций)
       ['playwright.h96.config.ts', ['help-96-game.spec.ts']], // этап 96 (экран справки)
+      ['playwright.mb98.config.ts', ['menu-buttons-98-game.spec.ts']], // этап 98 (нижние кнопки меню)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк

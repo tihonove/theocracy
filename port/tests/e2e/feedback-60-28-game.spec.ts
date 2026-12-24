@@ -13,7 +13,7 @@ import { ready } from './helpers/wait.ts';
 const SHOTS = join(process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work'), '60-feedback-11', 'e2e');
 type Rect = { x: number; y: number; w: number; h: number };
 type Btn = { id: string; rect: Rect };
-const OFF = ['tutorial', 'scenario', 'multi', 'help', 'credits', 'intro', 'exit']; // пункты, которых в порте нет (корневой CLAUDE.md, «Цель»)
+const OFF = ['tutorial', 'scenario', 'multi', 'credits', 'intro', 'exit']; // пункты, которых в порте нет (корневой CLAUDE.md, «Цель»); Help — этап 98
 
 const app = <T>(page: Page, expr: string) => page.evaluate(e => (new Function('t', `return ${e}`))((window as never as { theo: unknown }).theo), expr) as Promise<T>;
 const soundLog = (page: Page): Promise<string[]> => page.evaluate(() => (window as never as { __theo: { soundLog(): string[] } }).__theo.soundLog());
