@@ -560,6 +560,15 @@ export class AppSession {
     return i;
   }
 
+  /** Этап 102 (мостик страницы игры, не правило игры): «Продолжить» лаунчера — сразу загрузить слот, как Load главного меню →
+   *  щелчок по слоту (оболочка: экран Realm, slotsFrom «меню»; действие loadSlot). Пустой слот — ничего (остаётся меню). → загружен ли. */
+  async loadAtStart(slot: number): Promise<boolean> {
+    if (slot < 0 || slot >= SAVE_SLOTS || !(await this.saves.get(slotPath(slot)))) return false;
+    this.shell = { ...shellToRealm(this.shell, this.frames), slotsFrom: 'menu' };
+    this.act({ type: 'loadSlot', slot });
+    return true;
+  }
+
   /** Этап 67: слот хранилища сменился извне (облако скачало сохранение) — открытое окно Load/Save перечитывает подписи
    *  (в очереди pending; оболочка берётся после чтения — как в listSlots выше). */
   refreshSlots(): void {

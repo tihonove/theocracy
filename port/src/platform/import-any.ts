@@ -45,6 +45,8 @@ export interface ImportAnyResult {
   game: UploadReport | null;
   /** Почему файлов игры нет / не записались (по-русски). */
   gameError: string | null;
+  /** Этап 102: файлы игры не записались — не хватило места в хранилище браузера (QuotaError); лаунчер говорит «что делать». */
+  gameQuota?: boolean;
   music: MusicImportReport | null;
   /** Строка о музыке: что подхватилось, «музыки в образе нет» и т. п. */
   musicNote: string;
@@ -111,7 +113,7 @@ export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDep
   const p = r.partial;
   const level = r.found ? { entries: r.entries, origin: r.origin }
     : p && p.chain.every(s => s.kind === 'zip') ? p : null;
-  let game: UploadReport | null = null, gameError: string | null = null;
+  let game: UploadReport | null = null, gameError: string | null = null, gameQuota = false;
   if (level) {
     const origin = level.origin === 'файлы как есть' ? 'файлы' : level.origin;
     try {
@@ -123,6 +125,7 @@ export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDep
     } catch (e) {
       if (!isQuotaError(e)) throw e;
       gameError = (e as Error).message;
+      gameQuota = true;
     }
     const meta = await d.store.getMeta();
     if (d.sets && meta && meta.manifestId === d.manifest.id && Object.keys(meta.status).length)
@@ -167,5 +170,5 @@ export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDep
     videos = d.videos.importSources(videoSources, { storage: d.storage })
       .catch(e => ({ copied: [], kept: [], same: [], errors: [e instanceof Error ? e.message : String(e)] }));
   }
-  return { expand: r, game, gameError, music, musicNote, videoSources, videos, videoNote };
+  return { expand: r, game, gameError, gameQuota, music, musicNote, videoSources, videos, videoNote };
 }
