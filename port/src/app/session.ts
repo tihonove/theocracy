@@ -137,14 +137,16 @@ const shellKey = (s: ShellState): string => JSON.stringify(s, (k, v: unknown) =>
 
 /** Замечание 64: вид шага очереди страницы: запись сохранения, запись настроек, прочий шаг, «тихий» (ошибка — не ошибка). */
 export type StepKind = 'save' | 'settings' | 'step' | 'quiet';
-export interface StepError { kind: StepKind; message: string; quota: boolean; at: number; slot?: number; name?: string; bytes?: Uint8Array }
-/** Запись слота не удалась: байты партии — с ошибкой (их можно скачать файлом). */
+/** encode — партию не удалось записать в байты (saveGame ядра бросил: ошибка игры, хранилище ни при чём; байтов нет). */
+export interface StepError { kind: StepKind; message: string; quota: boolean; at: number; slot?: number; name?: string; bytes?: Uint8Array; encode?: boolean }
+/** Запись слота не удалась. stage: 'encode' — saveGame бросил (байтов нет), 'store' — хранилище отказало (байты партии есть — их
+ *  можно скачать файлом). */
 export class SaveFailed extends Error {
-  readonly slot: number; readonly saveName: string; readonly bytes: Uint8Array;
-  constructor(cause: unknown, slot: number, name: string, bytes: Uint8Array) {
+  readonly slot: number; readonly saveName: string; readonly bytes: Uint8Array | null; readonly stage: 'encode' | 'store';
+  constructor(cause: unknown, slot: number, name: string, bytes: Uint8Array | null, stage: 'encode' | 'store' = 'store') {
     super(cause instanceof Error ? cause.message : String(cause), { cause });
     this.name = cause instanceof Error ? cause.name : 'SaveFailed';
-    this.slot = slot; this.saveName = name; this.bytes = bytes;
+    this.slot = slot; this.saveName = name; this.bytes = bytes; this.stage = stage;
   }
 }
 
@@ -784,7 +786,7 @@ export class AppSession {
       if (kind === 'quiet') return;
       const err: StepError = { kind, message: e instanceof Error ? `${e.name !== 'Error' ? e.name + ': ' : ''}${e.message}` : String(e),
         quota: isQuotaError(e) || (e instanceof SaveFailed && isQuotaError(e.cause)), at: Date.now(),
-        ...(e instanceof SaveFailed ? { slot: e.slot, name: e.saveName, bytes: e.bytes } : {}) };
+        ...(e instanceof SaveFailed ? { slot: e.slot, name: e.saveName, ...(e.bytes ? { bytes: e.bytes } : {}), ...(e.stage === 'encode' ? { encode: true } : {}) } : {}) };
       this.stepErrors.push(err);
       console.error('шаг очереди страницы не выполнен:', kind, e);
       this.onStepError?.(err);
@@ -920,8 +922,10 @@ export class AppSession {
         this.enqueue(async () => {
           if (!this.game) return;
           const g = this.game.state;
-          // имя позиции — в заголовок (withTitle ядра), остальное — saveGame ядра как есть
-          const bytes = saveGame({ ...g, save: withTitle(g.save, a.name) });
+          // имя позиции — в заголовок (withTitle ядра), остальное — saveGame ядра как есть. Бросил (поле состояния вне формата —
+          // замечание 64/65) — слот не трогаем, игроку — «партию не удалось записать» с номером слота (не «места», не «хранилище»)
+          let bytes: Uint8Array;
+          try { bytes = saveGame({ ...g, save: withTitle(g.save, a.name) }); } catch (e) { throw new SaveFailed(e, a.slot, a.name, null, 'encode'); }
           try { await this.writeChecked([[slotPath(a.slot), bytes]]); } catch (e) { throw new SaveFailed(e, a.slot, a.name, bytes); }
         }, 'save');
         break;

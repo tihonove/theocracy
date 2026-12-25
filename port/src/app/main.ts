@@ -101,7 +101,7 @@ async function main(): Promise<void> {
   // захват курсора при показе снимается своей просьбой: мышь — к кнопкам полосы, Escape игре не синтезируется
   const alert = bootSaveAlert(game, { currentSave: () => app.currentSave(), allSaves: () => downloadAllSaves(rawSaves),
     releasePointer: () => { if (lockRelease(lk) === 'exit') document.exitPointerLock(); } });
-  app.onStepError = e => alert.show({ kind: e.kind === 'save' || e.kind === 'settings' ? e.kind : 'page', message: e.message, quota: e.quota, slot: e.slot });
+  app.onStepError = e => alert.show({ kind: e.kind === 'save' || e.kind === 'settings' ? e.kind : 'page', message: e.message, quota: e.quota, slot: e.slot, name: e.name, encode: e.encode });
   if (savesError !== null) alert.show({ kind: 'storage', message: savesError });
   // отказы, которые не ошибка игры: звук/видео без жеста (NotAllowedError), прерванное воспроизведение и загрузка (AbortError)
   const benign = (r: unknown) => r instanceof DOMException && (r.name === 'NotAllowedError' || r.name === 'AbortError');

@@ -18,6 +18,16 @@ describe('полоса ошибок: что видит игрок', () => {
     expect(saveAlertText({ kind: 'storage', message: 'x' }).title).toBe('Сохранения НЕ сохраняются в этом браузере');
     expect(saveAlertText({ kind: 'settings', message: 'x' }).title).toBe('Настройки НЕ записаны');
   });
+  it('партию не удалось записать (saveGame бросил) — слот, имя, «ошибка формата: текст»; совет: ошибка игры, сообщить, прежние целы; не «места»', () => {
+    const msg = 'SaveFormatError: значение -100 вне [0, 65535] (смещение 0x7b870)';
+    const t = saveAlertText({ kind: 'save', message: msg, slot: 2, name: 'дракон 1420/01/02', encode: true });
+    expect(t.title).toBe(`Сохранение в слот 3 («дракон 1420/01/02») НЕ записано: партию не удалось записать (ошибка формата: ${msg})`);
+    expect(t.advice).toMatch(/ошибка игры/);
+    expect(t.advice).toMatch(/сообщите/);
+    expect(t.advice).toMatch(/Прежние сохранения целы/);
+    expect(t.advice).toMatch(/все сохранения/);
+    expect(t.advice).not.toMatch(/Освободите/);
+  });
 });
 
 describe('все сохранения одним zip', () => {

@@ -273,6 +273,43 @@ test('полный экран (веб, Alt+Enter): запись слота от�
   expect(errors.filter(e => !e.includes('квота исчерпана (e2e)'))).toEqual([]);
 });
 
+test('партию не удалось записать (saveGame бросил: поле вне формата) → полоса «ошибка формата» со слотом и именем; «скачать текущую партию» честно говорит «нельзя»; «все сохранения» отдаёт архив', async ({ page }) => {
+  await serverOnly(page);
+  test.skip(project() !== 'server', 'проект server (свой конфиг)');
+  const tsg = await labSave(page);
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+  await putTsg(page, tsg);
+  await page.goto('/play.html?classic&mute&load=1');
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 60_000 });
+  await settled(page);
+  type Theo = { theo: { game: { state: { save: { game: { realm: { day: number } } } } } } };
+  const day = await page.evaluate(() => { const r = (window as never as Theo).theo.game.state.save.game.realm; const d = r.day; r.day = -100; return d; }); // число: как у человека
+  await saveSlot(page, 3, 'dragon');
+  const alert = page.locator('#save-alert');
+  await expect(alert).toBeVisible({ timeout: 30_000 });
+  await expect(alert).toContainText('Сохранение в слот 4 («dragon») НЕ записано: партию не удалось записать (ошибка формата: SaveFormatError');
+  await expect(alert).toContainText('ошибка игры');
+  await expect(alert).not.toContainText('Не хватает места');
+  const game = alert.locator('button[data-act="game"]');
+  await game.click();
+  await expect(game).toContainText('текущую партию записать нельзя');
+  await expect(game).toContainText('-100');
+  await expect(alert.locator('button[data-act="all"]')).toContainText('прежние слоты целы');
+  const dz = page.waitForEvent('download');
+  await alert.locator('button[data-act="all"]').click();
+  expect((await dz).suggestedFilename()).toMatch(/\.zip$/);
+  expect(await page.evaluate(() => (window as never as { __theo: { slot(i: number): Promise<string | null> } }).__theo.slot(3))).toBeNull();
+  // поле в порядке — следующее сохранение записывается (очередь идёт)
+  await page.evaluate(d => { (window as never as Theo).theo.game.state.save.game.realm.day = d; }, day);
+  await saveSlot(page, 3, 'fixed');
+  await settled(page);
+  await expect.poll(() => page.evaluate(() => (window as never as { __theo: { slot(i: number): Promise<string | null> } }).__theo.slot(3))).not.toBeNull();
+  // ошибок страницы нет (щелчок «скачать партию» не бросил); в консоли — только сам отказ шага
+  expect(errors.filter(e => !/шаг очереди страницы не выполнен/.test(e))).toEqual([]);
+});
+
 // Настоящая квота: CDP Storage.overrideQuotaForOrigin действует только в постоянном профиле (у обычного контекста Playwright —
 // профиль «инкогнито»: ответ {} и overrideActive, но запись не ограничена); navigator.storage.estimate() подмену не видит.
 test('настоящая квота (CDP, постоянный профиль): место кончилось → сохранение → полоса «НЕ записано … места»; освободили → записано', async ({ page }) => {
