@@ -1,0 +1,27 @@
+# Этап 100, прогон A (после menu, prophecy, province): в своей 25 враг консолью (man swordsman 1 @N@) → бой →
+# (воины игрока убивают его) конец боя («Battle situation end») → окно итогов → Ok → Realm → сохранение (save00.tsg: мёртвый враг в списке племени 1?).
+sleep 1
+shot a-peace
+console
+wait_log "Console: Show console for editing" 5
+type "man swordsman 1 @N@"
+key Return
+wait_log "Key\[ENTER\] str\[man swordsman 1 @N@\]" 5
+wait_log "^console\| @N@ m[ae]n created" 5
+wait_log "Battle situation begin" 10
+keydown Alt_L
+key c
+keyup Alt_L
+wait_log "^Hide console" 5
+sleep 0.5
+shot a-battle
+# враг гибнет от людей игрока (у начала Prophecy в 25 есть воины): бой кончается сам — «Battle situation end»
+wait_log "Battle situation end" 120
+sleep 2
+shot a-battlestat
+click 400 424
+wait_log "Shell Restored to Realm Shell" 20
+sleep 2
+move 760 300
+sleep 1
+shot a-realm
