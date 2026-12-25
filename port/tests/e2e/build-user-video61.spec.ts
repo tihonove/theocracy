@@ -1,6 +1,7 @@
 // Этап 61, критерии 2 и 4 (быстрая часть, Chromium): сборка «принеси свои», страница игры /play.html. Образ .iso собирается в
 // тесте: setup.EXE (Wise) + movie/ubi_logo.mpg, movie/intro.mpg (фикстура synth.mpg — ffmpeg testsrc, не данные игры) и
-// movie/logo.mpg (мусор — перекодирование падает). Манифесты файлов игры и музыки подменяются маленькими (page.route) —
+// movie/logo.mpg (мусор — перекодирование падает), с этапа 97 и movie/tutorial/tutorial1.mpg (synth.mpg; урок туториала — в том же
+// наборе «ролики», в очереди после роликов Prophecy). Манифесты файлов игры и музыки подменяются маленькими (page.route) —
 // файлы игры на машине не нужны. Проверяется: импорт игры не ждёт роликов («продолжить» активна, пока очередь стоит —
 // воркер перекодирования задержан маршрутом), строка хода роликов, перезагрузка посреди очереди — очередь докодирует;
 // битый ролик — «ошибка», остальные готовы; набор «ролики» в строке наборов; library.get('intro') — Blob WebM из IndexedDB,
@@ -76,11 +77,11 @@ test('ролики из образа: фоном, переживают пере�
   await expect(page.locator('#continue')).toBeEnabled();
   await expect(page.locator('#import-video')).toContainText('ролики: найдено 3 из 10', { timeout: 30_000 });
   await expect(page.locator('#import-video')).toHaveAttribute('data-done', '1', { timeout: 30_000 });
-  await expect(page.locator('#import-video')).toHaveText('ролики: найдено 3 из 10; скопировано 3 — перекодируются фоном, игра их не ждёт; другая версия 3');
-  await expect(line(page)).toHaveText(/^ролики: 1 из 3 — ubi_logo, \d+ %$/);
+  await expect(page.locator('#import-video')).toHaveText('ролики: найдено 3 из 10; уроков туториала: 1 из 7; скопировано 4 — перекодируются фоном, игра их не ждёт; другая версия 4');
+  await expect(line(page)).toHaveText(/^ролики: 1 из 4 — ubi_logo, \d+ %$/);
   await expect(line(page)).toHaveAttribute('data-ready', '0');
   await expect(page.locator('#continue')).toBeEnabled(); // игра не ждёт роликов
-  await expect(page.locator('#sets-line')).toContainText('ролики — файлов 3');
+  await expect(page.locator('#sets-line')).toContainText('ролики — файлов 4');
   await expect(page.locator('#sets-line')).toHaveAttribute('data-sets', 'game,video');
   expect(await rejections(page)).toEqual([]);
 
@@ -89,16 +90,16 @@ test('ролики из образа: фоном, переживают пере�
   release();
   await page.reload();
   await expect(page.locator('#files-bar')).toContainText('3 шт.', { timeout: 30_000 });
-  await expect(line(page)).toHaveText('ролики: готово 2 из 3, с ошибкой 1', { timeout: 60_000 });
-  await expect(page.locator('#sets-line')).toContainText('ролики — файлов 2');
-  await expect(page.locator('#sets-line')).toContainText('готово 2 из 2');
+  await expect(line(page)).toHaveText('ролики: готово 3 из 4, с ошибкой 1', { timeout: 60_000 });
+  await expect(page.locator('#sets-line')).toContainText('ролики — файлов 3');
+  await expect(page.locator('#sets-line')).toContainText('готово 3 из 3');
   const clip = await page.evaluate(async () => {
     const lib = (window as unknown as { __theoVideos: { get(n: string): Promise<Blob | undefined>; store: { list(): Promise<{ name: string; state: string; error?: string }[]> } } }).__theoVideos;
     const b = await lib.get('intro');
     const logo = await lib.get('logo');
     return { type: b?.type, size: b?.size, logo: logo === undefined, recs: (await lib.store.list()).map(r => `${r.name}:${r.state}`).sort() };
   });
-  expect(clip).toMatchObject({ type: 'video/webm', logo: true, recs: ['intro:ready', 'logo:error', 'ubi_logo:ready'] });
+  expect(clip).toMatchObject({ type: 'video/webm', logo: true, recs: ['intro:ready', 'logo:error', 'tutorial1:ready', 'ubi_logo:ready'] });
   expect(clip.size).toBeGreaterThan(1000);
   // Blob из IndexedDB играет в <video> (ожидания — с пределом: страница не виснет, если браузер не играет)
   const played = await page.evaluate(async () => {
@@ -127,7 +128,7 @@ test('ролики из образа: фоном, переживают пере�
 
   // ещё раз — ролики на месте, без импорта
   await page.reload();
-  await expect(line(page)).toHaveText('ролики: готово 2 из 3, с ошибкой 1', { timeout: 30_000 });
+  await expect(line(page)).toHaveText('ролики: готово 3 из 4, с ошибкой 1', { timeout: 30_000 });
   await expect(page.locator('#sets-line')).toHaveAttribute('data-sets', 'game,video');
   // «забыть ролики» — набор и хранилище пусты, игра остаётся
   await page.locator('#forget-video').click();

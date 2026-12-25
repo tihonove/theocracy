@@ -20,7 +20,7 @@ const vinfo = (page: Page): Promise<VInfo> => page.evaluate(() => (window as nev
 
 async function withVideos(page: Page, names: string[]): Promise<void> {
   await page.route('**/__v63/*.webm', route => {
-    const n = /__v63\/([a-z_]+)\.webm/.exec(route.request().url())![1];
+    const n = /__v63\/([a-z0-9_]+)\.webm/.exec(route.request().url())![1];
     if (!names.includes(n)) return route.fulfill({ status: 404, body: '' });
     return route.fulfill({ status: 200, contentType: 'video/webm', body: readFileSync(join(FIX, n === 'ubi_logo' ? 'clip480.webm' : 'clip608.webm')) });
   });

@@ -47,7 +47,7 @@
 - 8 кнопок слева: `gombki.raw`/`gombbe.raw` (211×27, отжата/нажата), x = 0x40, y = 120 + 47·i (✅ совпало с кадром, смещения нет), надпись — `scenario_N_name`;
 - справа картинка выбранного сценария `scenariobmN.raw` (289×223) в (0x1ab, 0x50) и прокручиваемый текст
   (`cScrollTextVO`, область 0x1b9,0x157 / 0x11b×0x86) из файла `ScenarioFNN` = `scenario/panel/<язык>/scn_text_N.txt`
-  (вступление-легенда, напр. «Humopochi … savior of the Huatepec tribe … 1309 … Province of Silversand»);
+  (вступление-легенда);
 - заголовок `ScenarioTitle` = «Chronicles» в (400, 12); кнопки Exit (0x9a, 0x227) и Start (0x21b, 0x227), подписи из
   `locale` (`DAT_0859af24`, `DAT_0859af0c` — какие именно ключи, не проверял ❓).
 - Клик по кнопке сценария (id 10+i) — выделить, показать картинку и текст; Start (id 2) — вернуть выбранный; Exit (id 1) — −1.
@@ -241,15 +241,15 @@ c09-s1-defeat, c10, c11, c12, c13-s7-after-yes, c14-s7-realm`) — та же к�
 | Кадр | Что видно | Что подтверждает |
 |---|---|---|
 | `c01-select` | Экран «Chronicles»: рамка `scenario.raw`, слева 8 кнопок The Trader … The Revolt, выбрана первая (подсвечена), справа портрет Humopochi (`scenariobm1`), поле текста, внизу Exit и Start | экран выбора ✅; все 8 сценариев доступны сразу ✅ |
-| `c03-select-s7` | Выбран The Governor: портрет правителя на троне, снизу в поле **выезжает построчно** текст легенды («This odd legend does not tell the usual…») | смена картинки/текста по клику ✅; текст — бегущая строка |
-| `c04-s1-legend` | Окно-легенда сценария 1: тёмный каменный фон `back.raw`, портрет `legend.raw` (тот же Humopochi), справа бегущий текст («Humopochi was born on the shores of the Large Eastern Sea…»), внизу **Back · Tutorials · Briefing · Start · Pause · Replay** | `cVOScenarioLegend` ✅; кнопки Briefing/Tutorials ✅; в журнале перед ним `Loading OK`, `Shell Changed to Realm Shell`, `Initializing [scenario_1_mission_0]`, музыка `CD play tracks 7..7` ✅ |
+| `c03-select-s7` | Выбран The Governor: портрет правителя на троне, снизу в поле **выезжает построчно** текст легенды | смена картинки/текста по клику ✅; текст — бегущая строка |
+| `c04-s1-legend` | Окно-легенда сценария 1: тёмный каменный фон `back.raw`, портрет `legend.raw` (тот же Humopochi), справа бегущий текст, внизу **Back · Tutorials · Briefing · Start · Pause · Replay** | `cVOScenarioLegend` ✅; кнопки Briefing/Tutorials ✅; в журнале перед ним `Loading OK`, `Shell Changed to Realm Shell`, `Initializing [scenario_1_mission_0]`, музыка `CD play tracks 7..7` ✅ |
 | `c05-s1-province` | После Start: провинция сценария 1, **обычный интерфейс провинции Prophecy** (верхняя полоса, радар, нижняя рамка), дата 1309/05/04, драгоценностей 0, крестьяне, ламы, поле, деревня | Start → `start.mpg` (в журнале) → сразу провинция 0, без Realm ✅; вид провинции общий ✅ |
 | `c06-s1-province-later` | Через 5 с камера сама уехала (журнал: `Battle situation begin`, `Villagers escape!!!`, `Camera to lamadriver.`, `Enemy killed.`, `Mozgatom a felhot` — венг. «двигаю облако», `Second strike!`) | скриптовая камера и облака диалогов миссии S1 ✅ (само облако на кадре не попало) |
 | `c07-s1-after-escape` | Escape в бою: обычное окно выхода «Gods do not favour you. Do you surrender?» (Escape / Emulate / Cancel) | окно выхода общее с Prophecy ✅ |
 | `c08-s1-realm` | Escape → подтверждение «Do you really want to escape from this province?» (Yes/No) | — |
 | `c09-s1-after-yes` | Yes → бой «эмулирован», торговец погиб → **окно поражения сценария**: фон `back.raw`, портрет `veszit.raw` (щит с копьями), текст «Defeat!», кнопки Ok · Pause · Replay | поражение сценария = окно MissionInfo с `veszit.raw` ✅ |
 | `c10-after-defeat-ok` | Ok → **снова экран выбора Chronicles** (выбран The Trader) | конец сценария → экран выбора ✅; в журнале `Writing GameSetings` и музыка меню (дорожка 3) |
-| `c11-s7-legend` | Легенда сценария 7: портрет правителя на троне, текст «In the past, the Axocopans had to face and put down several rebellions…», те же 6 кнопок | легенда в `cScenario_7::vslot1` ✅ |
+| `c11-s7-legend` | Легенда сценария 7: портрет правителя на троне, текст, те же 6 кнопок | легенда в `cScenario_7::vslot1` ✅ |
 | `c12-s7-province` | Start → провинция сценария 7: большая битва у частоколов, дата 1399/01/17, драгоценностей 740 | вход в провинцию 5 ✅; стартовые запасы — из `init.dat` сценария |
 | `c13-s7-escape-dlg` | окно выхода (как `c07`) | — |
 | `c14-s7-after-escape` | **Карта Realm сценария 7**: та же рамка и карта Центральной Америки, но 9 закрашенных провинций (красная, фиолетовые, жёлтые) на юге, интерфейс Realm Prophecy; на верхней полосе кнопка-маска **Diplomacy затемнена** (у Prophecy — светлая, сравнено с `runs/e94-far-load/realm.png`), Save светлая; в журнале `cMapBitmap::ClearPic Init:data/scenario/scn7/realm/terkep.raw`, музыка дорожка 8 | своя карта Realm у сценария ✅; Diplomacy выключена ✅; Realm-интерфейс общий ✅ |

@@ -10,6 +10,7 @@ import { expect, test } from '@playwright/test';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { VIDEO_CLIPS } from '../../src/platform/video/manifest.ts';
 import { builtTsg, clickAt, loadTsg, passClip, prophecyAt, screenAttr, vinfo, windowText } from '../lib/video61-path.ts';
 
 const DIR = process.env.IMAGES_DIR ?? join(homedir(), 'workspace/theocracy/raw/images');
@@ -52,8 +53,9 @@ test('настоящий образ CD2: импорт → заставки → P
   const firstSeen = `«продолжить» через ${(importMs / 1000).toFixed(1)} с после выбора образа (${lineAtContinue}); подсказка ${hint ? 'видна' : 'не видна'}; ` +
     `в меню — заставок показано ${first.outcomes.length}${first.outcomes.length ? ': ' + first.outcomes.map(o => `${o.name}:${o.outcome}`).join(', ') : ''}; готовы к открытию: ${JSON.stringify(first.known)}`;
   log.push(firstSeen);
-  // все 10 готовы (фоном; на странице игры строка хода — над кадром)
-  await expect.poll(async () => (await vinfo(page))!.known.length, { timeout: 1_200_000, intervals: [1000] }).toBe(10);
+  // все 10 роликов Prophecy готовы (фоном; на странице игры строка хода — над кадром). С этапа 97 в образе и 7 уроков
+  // туториала: они в очереди после роликов Prophecy и докодируются дальше, пока идёт путь
+  await expect.poll(async () => { const k = (await vinfo(page))!.known; return VIDEO_CLIPS.filter(c => k.includes(c.name)).length; }, { timeout: 1_200_000, intervals: [1000] }).toBe(VIDEO_CLIPS.length);
   const allMs = Date.now() - t0;
   // Prophecy → josda → Escape → заставка → Enter → провинция
   const pr = await prophecyAt(page);
