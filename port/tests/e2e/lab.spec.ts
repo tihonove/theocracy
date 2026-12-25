@@ -12,7 +12,7 @@ function watchErrors(page: Page): string[] {
 
 test('главная: список «вид × состояние», не меньше 10 состояний, все с файлами', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto('/');
+  await page.goto('/?lab'); // этап 102: корень — лаунчер, лаборатория — ?lab
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });
   const n = Number(await page.locator('#count').textContent());
   expect(n).toBeGreaterThanOrEqual(10);
@@ -26,7 +26,7 @@ test('главная: список «вид × состояние», не мен
 
 test('каждая пара «вид × состояние» открывается без ошибок; шаг «сутки» меняет дату', async ({ page: first, context }) => {
   let page = first;
-  await page.goto('/');
+  await page.goto('/?lab'); // этап 102: корень — лаунчер, лаборатория — ?lab
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });
   const hrefs = await page.locator('#catalog a.cell[data-view="table"]').evaluateAll(as => as.map(a => (a as HTMLAnchorElement).getAttribute('href')!));
   expect(hrefs.length).toBeGreaterThanOrEqual(10);
@@ -132,7 +132,7 @@ test('сохранить .tsg и открыть свой .tsg', async ({ page })
   const saved = readFileSync((await dl.path())!);
   expect(saved.length).toBeGreaterThan(100_000);
 
-  await page.goto('/');
+  await page.goto('/?lab'); // этап 102: корень — лаунчер, лаборатория — ?lab
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });
   await page.locator('#open-tsg').setInputFiles({ name: 'mine.tsg', mimeType: 'application/octet-stream', buffer: saved });
   // Этап 54: обработчик выбора файла (src/lab/main.ts, 'change') сначала читает файл — File.arrayBuffer() 550 КБ у Chromium
@@ -141,7 +141,7 @@ test('сохранить .tsg и открыть свой .tsg', async ({ page })
   await expect(page).toHaveURL(/state=human\/mine\.tsg/, { timeout: 30_000 });
   await expect(page.locator('#summary')).toContainText('казна 0', { timeout: 30_000 });
   await expect(page.locator('#date')).toHaveText('1419/07/05');
-  await page.goto('/');
+  await page.goto('/?lab'); // этап 102: корень — лаунчер, лаборатория — ?lab
   // главная заново строит каталог (файлы игры, /lab-work/index.json — сверка sha256 на дев-сервере, таблица видов × состояний),
   // как и выше перед #open-tsg: 2,5–6,8 с без нагрузки, 3,6–11,2 с под нагрузкой. Сначала дождаться каталога, потом проверить
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });

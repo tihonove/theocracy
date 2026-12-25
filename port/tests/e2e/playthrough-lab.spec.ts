@@ -68,7 +68,7 @@ test('все виды реестра: открываются по адресу �
   test.setTimeout(900_000);
   const { smokeAddress } = await import('../playthrough/lib/lab-smoke.ts');
   const errors = watchErrors(page);
-  await page.goto('/');
+  await page.goto('/?lab'); // этап 102: корень — лаунчер, лаборатория — ?lab
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 60_000 });
   const ids = await page.locator('#catalog tr:nth-child(2) a.cell').evaluateAll(as => as.map(a => (a as HTMLElement).dataset.view!));
   expect(ids.length).toBeGreaterThanOrEqual(65); // число: видов в реестре на конец спринта 5 (+ realm-help этапа 40)

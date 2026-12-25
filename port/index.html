@@ -1,12 +1,10 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Theocracy — лаборатория</title>
-<style>
-  body { background: #111; color: #ddd; font: 14px/1.4 monospace; margin: 16px; }
-  h1 { font-size: 16px; color: #e8b04a; } table { border-collapse: collapse; margin: 8px 0; }
-  td, th { border: 1px solid #333; padding: 2px 6px; text-align: right; } th { color: #aaa; } .err { color: #f66; } a { color: #8cf; } tr.missing { opacity: .6; } .ok { color: #6c6; }
-  .drop { border: 2px dashed #555; padding: 24px; margin: 8px 0; text-align: center; } .drop.over { border-color: #e8b04a; }
-  h2 { font-size: 15px; color: #e8b04a; } button { font: inherit; }
-</style></head>
-<body><h1>Theocracy — лаборатория</h1><div id="boot"></div><div id="out">загрузка…</div>
-<script type="module" src="/src/lab/main.ts"></script></body></html>
+<meta name="color-scheme" content="dark">
+<title>Theocracy</title>
+<!-- этап 102: первая страница — лаунчер (src/app/launcher/); с параметрами лаборатории или ?lab — лаборатория (src/lab/page.ts),
+     с параметрами страницы игры — пересылка на play.html (src/app/launcher/route.ts) -->
+<style>html { background: #15110d; }</style>
+</head>
+<body><noscript>Theocracy web port needs JavaScript. · Нужен JavaScript.</noscript>
+<script type="module" src="/src/app/launcher/entry.ts"></script></body></html>

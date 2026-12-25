@@ -27,6 +27,7 @@ import { bootVideoPage, playVideoLibrary } from './video-page.ts';
 import { movieVolume } from './video-cues.ts';
 import { bootCloud } from './cloud-page.ts';
 import { downloadFile, slotFile, slotOptionLabels } from './save-download.ts';
+import { loadSlotOf, safeKv, trackLastSlot } from './launcher/route.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -55,7 +56,8 @@ async function main(): Promise<void> {
   const rawSaves = await idbStore('theocracy-saves').catch(() => memoryStore());
   // этап 67: облачные сохранения — блок #cloud под кадром; запись слота в игре → отправка (если вошли); без входа — ни одного запроса
   const cloud = bootCloud(rawSaves, document.getElementById('cloud')!, env);
-  const saves = cloud.saves;
+  // этап 102: слот, в который сохранили последним, — для «Продолжить» лаунчера (localStorage, route.ts)
+  const saves = trackLastSlot(cloud.saves, safeKv());
   // набор модулей — из адреса страницы (?modules=economy=stub), как в лаборатории; без него — PLAY_MODULES (экономика оригинала)
   const modules = new URLSearchParams(location.search).get('modules') ?? PLAY_MODULES;
   // этап 21: звук — WebAudio 22050 Гц; контекст — после первого жеста пользователя (autoplay); ?mute — без звука
@@ -92,6 +94,9 @@ async function main(): Promise<void> {
   const lk = createPointerLock();
   // этап 61: ролики — слой <video> в обёртке кадра (она уходит в полный экран); нет роликов — null, страница как раньше
   const vid = await bootVideoPage(app, videoLib, { parent: game, mode: app.modeId, frameEl: canvas, volume: () => movieVolume(snd.mixer.stats().gain) });
+  // этап 102: ?load=N (1…10) — «Продолжить» лаунчера: слот загружается сразу, как Load меню → слот; заставки старта не идут
+  const loadSlot = loadSlotOf(location.search, SAVE_SLOTS);
+  if (loadSlot !== null && await app.loadAtStart(loadSlot)) app.videos.queue.length = 0;
   // этап 55: веб — вывод кадра холстом #out (WebGL, способ масштабирования; present.ts); классика — #screen как был
   let pres: Presenter | null = null;
   const layout = () => {

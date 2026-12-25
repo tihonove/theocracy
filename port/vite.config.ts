@@ -9,8 +9,10 @@ import { videoPlugin } from './src/platform/node/video-plugin.ts';
 
 const repo = resolve(import.meta.dirname, '..');
 export const loadersSrc = resolve(repo, 'stages/2-resources/out/loaders/src');
-// этап 58: сборка для GitHub Pages (`npm run build:pages`): VITE_PAGES=1 — только страница игры, она же index.html
-// (src/platform/node/pages-plugin.ts); VITE_BASE — база адресов (на сайте /theocracy/). Без них — как раньше: база «/».
+// этап 58: сборка для GitHub Pages (`npm run build:pages`): VITE_PAGES=1 — без лаборатории (src/platform/node/pages-plugin.ts);
+// VITE_BASE — база адресов (на сайте /theocracy/). Без них — как раньше: база «/».
+// этап 102: index.html всех сборок и дев-сервера — лаунчер (src/app/launcher/; с параметрами лаборатории — она, src/lab/page.ts,
+// кроме Pages); игра — play.html и на Pages.
 const pages = process.env.VITE_PAGES === '1';
 const page = (f: string) => resolve(import.meta.dirname, f);
 
@@ -23,11 +25,8 @@ export default defineConfig({
     fs: { allow: [repo] }, // загрузчики этапа 2 лежат вне port/
   },
   preview: { host: true, port: Number(process.env.PORT ?? 4173) },
-  // страницы: лаборатория (index.html), игра (play.html, этап 6) и политика конфиденциальности (privacy.html, этап 64 — статическая,
-  // без скриптов, ссылка «в игру» — play.html, на Pages её меняет pages-plugin.ts на ./; текст сверен с кодом —
-  // stages/64-privacy/out/assumptions.md); для Pages — игра и privacy.html
-  build: { target: 'es2022', rolldownOptions: { input: pages
-    ? { play: page('play.html'), privacy: page('privacy.html') }
-    : { main: page('index.html'), play: page('play.html'), privacy: page('privacy.html') } } },
+  // страницы: лаунчер и лаборатория (index.html, этап 102), игра (play.html, этап 6) и политика конфиденциальности (privacy.html,
+  // этап 64 — статическая, без скриптов, ссылка «в игру» — play.html; текст сверен с кодом — stages/64-privacy/out/assumptions.md)
+  build: { target: 'es2022', rolldownOptions: { input: { index: page('index.html'), play: page('play.html'), privacy: page('privacy.html') } } },
   plugins: [gameFilesPlugin(), musicPlugin(), videoPlugin(), workPlugin(), ...(pages ? [pagesPlugin()] : [])], // musicPlugin — музыка /music/ (этап 22); videoPlugin — ролики /video/ для локального режима (этап 61, не в сборку); workPlugin — сохранения эталона из work/ для каталога лаборатории
 });

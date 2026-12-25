@@ -4,10 +4,11 @@
 // (c-files.tsv этапа 3, дорожки и образ из манифеста музыки); по имени — с именами файлов игры; все файлы — текст UTF-8
 // без NUL (ни одного бинарника), сигнатур бинарников (MZ, RIFF, OggS, ISO, zip) нет. Состав — только своё: index.html,
 // game-manifest.json, music-manifest.json, assets/*.js|css (build.test.ts проверяет то же для обычных сборок).
-// Критерий 3 — подпуть: корень (index.html) — страница игры, лаборатории нет; все адреса страницы — под /theocracy/;
-// BASE_URL в коде — /theocracy/; ссылка «лаборатория» заменена ссылкой на репозиторий. Плагин — и по отдельности (ошибки).
-// Этап 64: privacy.html — в составе (/theocracy/privacy.html), самодостаточна, «в игру» — ./ (корень сайта — игра); на странице
-// игры — относительная ссылка privacy.html (единственный адрес страницы вне /theocracy/ и репозитория — относительный, под ним же).
+// Критерий 3 — подпуть: все адреса страниц — под /theocracy/; BASE_URL в коде — /theocracy/; ссылка «лаборатория» заменена ссылкой
+// на репозиторий. Плагин — и по отдельности (ошибки).
+// Этап 102: корень (index.html) — лаунчер, игра — play.html (как в обычных сборках); кода лаборатории в сборке нет.
+// Этап 64: privacy.html — в составе (/theocracy/privacy.html), самодостаточна, «в игру» — play.html (этап 102); на страницах —
+// относительные ссылки privacy.html / play.html (под подпутём).
 // Идёт без файлов игры (входит в CI-набор, tests/ci-set.ts).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -75,14 +76,19 @@ describe('сборка для GitHub Pages (build:pages)', () => {
     rel = files.map(f => relative(out, f)).sort();
   });
 
-  it('состав: только своё; корень — страница игры, лаборатории нет', () => {
-    expect(rel.filter(f => !/^assets\/[\w-]+\.(js|css)$/.test(f))).toEqual([GAME_MANIFEST_FILE, 'index.html', MUSIC_MANIFEST_FILE, 'privacy.html']); // этап 64
-    const html = readFileSync(join(out, 'index.html'), 'utf8');
-    expect(html).toContain('<canvas id="screen"'); // страница игры (play.html)
-    expect(html).toContain('<div id="intro"'); // вводный блок для чужого человека (app/intro.ts)
-    expect(html).not.toContain('лаборатория</a>');
-    expect(html).toContain(REPO_LINK);
-    expect(rel.some(f => /^assets\/main-/.test(f))).toBe(false); // чанк страницы лаборатории (вход main) не собран
+  it('состав: только своё; корень — лаунчер, игра — play.html; лаборатории нет (этап 102)', () => {
+    expect(rel.filter(f => !/^assets\/[\w-]+\.(js|css)$/.test(f))).toEqual([GAME_MANIFEST_FILE, 'index.html', MUSIC_MANIFEST_FILE, 'play.html', 'privacy.html']); // этап 64, 102
+    const index = readFileSync(join(out, 'index.html'), 'utf8'), play = readFileSync(join(out, 'play.html'), 'utf8');
+    expect(index).toMatch(/<script type="module"[^>]* src="\/theocracy\/assets\/index-[\w-]+\.js"/); // лаунчер (app/launcher/entry.ts)
+    expect(index).not.toContain('<canvas');
+    expect(play).toContain('<canvas id="screen"'); // страница игры
+    expect(play).toContain('<div id="intro"'); // вводный блок для чужого человека (app/intro.ts)
+    expect(play).not.toContain('лаборатория</a>');
+    expect(play).toContain(REPO_LINK);
+    const js = files.filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8')).join('\n');
+    expect(js).not.toContain('Theocracy — лаборатория'); // страница лаборатории (lab/page.ts) не собрана
+    expect(js).not.toContain('Состояний в каталоге'); // и её главная (lab/main.ts)
+    expect(js).not.toContain('ln-lab-link'); // ссылки на лабораторию в лаунчере нет
   });
 
   it('нет файлов игры: sha256, размер, имя — против манифестов в git; только текст UTF-8, сигнатур бинарников нет', async () => {
@@ -106,16 +112,17 @@ describe('сборка для GitHub Pages (build:pages)', () => {
     expect(leaked).toEqual([]);
   });
 
-  it('подпуть /theocracy/: адреса страницы под ним; BASE_URL в коде; манифесты — рядом с index.html', () => {
-    const html = readFileSync(join(out, 'index.html'), 'utf8');
-    const urls = [...html.matchAll(/\b(?:src|href)="([^"]+)"/g)].map(m => m[1]);
-    expect(urls.length).toBeGreaterThan(0);
-    for (const u of urls) expect(u.startsWith(BASE) || u.startsWith(REPO_URL) || u === 'privacy.html', u).toBe(true); // этап 64: относительная — под подпутём
-    expect(urls).toContain('privacy.html');
-    // этап 64: privacy.html — самодостаточна; «в игру» — ./ (корень сайта /theocracy/ — страница игры), play.html на сайте нет
+  it('подпуть /theocracy/: адреса страниц под ним; BASE_URL в коде; манифесты — рядом с index.html', () => {
+    for (const page of ['index.html', 'play.html']) {
+      const html = readFileSync(join(out, page), 'utf8');
+      const urls = [...html.matchAll(/\b(?:src|href)="([^"]+)"/g)].map(m => m[1]);
+      expect(urls.length, page).toBeGreaterThan(0);
+      for (const u of urls) expect(u.startsWith(BASE) || u.startsWith(REPO_URL) || ['privacy.html', './', './?lab'].includes(u), `${page}: ${u}`).toBe(true); // этап 64: относительная — под подпутём
+    }
+    expect([...readFileSync(join(out, 'play.html'), 'utf8').matchAll(/\bhref="([^"]+)"/g)].map(m => m[1])).toContain('privacy.html');
+    // этап 64, 102: privacy.html — самодостаточна; «в игру» — play.html (корень сайта теперь лаунчер)
     const privacy = readFileSync(join(out, 'privacy.html'), 'utf8');
-    expect(privacyProblems(privacy, './')).toEqual([]);
-    expect(privacy).not.toContain('play.html');
+    expect(privacyProblems(privacy, 'play.html')).toEqual([]);
     const js = files.filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8')).join('\n');
     expect(js).toContain(`BASE_URL:\`${BASE}\``);
     expect(js).toContain('VITE_GAME_FILES:`user`');
@@ -131,7 +138,7 @@ describe('сборка для GitHub Pages (build:pages)', () => {
     expect(js).toContain(CLOUD_DEFAULTS.clientId);
     expect(js).toContain(CLOUD_DEFAULTS.gisUrl);
     for (const bad of ['localhost:5192', '127.0.0.1:5193', 'VITE_CLOUD_DEV_IDP', 'Отладочный вход', '/token?sub=']) expect(js, bad).not.toContain(bad);
-    expect(readFileSync(join(out, 'index.html'), 'utf8')).toContain('<div id="cloud" hidden>');
+    expect(readFileSync(join(out, 'play.html'), 'utf8')).toContain('<div id="cloud" hidden>');
   });
 });
 
@@ -142,14 +149,15 @@ describe('pagesPlugin', () => {
     expect(p.transformIndexHtml(`<p>x · ${LAB_LINK}</p>`)).toBe(`<p>x · ${REPO_LINK}</p>`);
     expect(() => p.transformIndexHtml('<p>x</p>')).toThrow(/нет ссылки/);
   });
-  it('play.html → index.html; нет play.html или уже есть index.html — ошибка', () => {
-    const emitted: unknown[] = [];
-    const ctx = { emitFile: (f: unknown) => { emitted.push(f); return 'id'; } };
-    const bundle: Record<string, unknown> = { 'play.html': { type: 'asset', source: '<html>' }, 'assets/a.js': { type: 'chunk' } };
-    p.generateBundle.call(ctx, {}, bundle);
-    expect(Object.keys(bundle)).toEqual(['assets/a.js']);
-    expect(emitted).toEqual([{ type: 'asset', fileName: 'index.html', source: '<html>' }]);
-    expect(() => p.generateBundle.call(ctx, {}, {})).toThrow(/нет play.html/);
-    expect(() => p.generateBundle.call(ctx, {}, { 'play.html': { type: 'asset', source: '' }, 'index.html': {} })).toThrow(/index.html уже есть/);
+  it('этап 102: в выходе index.html и play.html; нет — ошибка; код лаборатории в чанке — ошибка', () => {
+    const ok: Record<string, unknown> = { 'index.html': { type: 'asset', source: '' }, 'play.html': { type: 'asset', source: '' }, 'assets/a.js': { type: 'chunk', moduleIds: ['/x/src/app/launcher/main.ts'] } };
+    expect(() => p.generateBundle.call({}, {}, ok)).not.toThrow();
+    expect(() => p.generateBundle.call({}, {}, { 'index.html': { type: 'asset', source: '' } })).toThrow(/нет play.html/);
+    expect(() => p.generateBundle.call({}, {}, { 'play.html': { type: 'asset', source: '' } })).toThrow(/нет index.html/);
+    expect(() => p.generateBundle.call({}, {}, { ...ok, 'assets/b.js': { type: 'chunk', moduleIds: ['/x/port/src/lab/main.ts'] } })).toThrow(/лаборатория/);
+  });
+  it('этап 102: лаунчер (index.html) и privacy.html плагин не трогает', () => {
+    expect(p.transformIndexHtml('<p>x</p>', { path: '/index.html' })).toBe('<p>x</p>');
+    expect(p.transformIndexHtml('<a href="play.html">x</a>', { path: '/privacy.html' })).toBe('<a href="play.html">x</a>');
   });
 });

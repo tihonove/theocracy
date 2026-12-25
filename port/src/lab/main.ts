@@ -77,7 +77,7 @@ function listPage(cat: CatalogEntry[], idx: Record<string, WorkStatus>): void {
 function viewPage(cat: CatalogEntry[], src: StateSource, a: LabAddress): Promise<void> {
   const view = findView(a.view!);
   if (!view) throw new Error(`нет вида «${a.view}» (есть: ${VIEWS.map(v => v.id).join(', ')})`);
-  out.innerHTML = `<p id="controls"><a href="?">← список</a> · <b>${esc(view.title)}</b> ·
+  out.innerHTML = `<p id="controls"><a href="?lab">← список</a> · <b>${esc(view.title)}</b> ·
  <button id="play"></button> <button id="step">шаг: 1 такт</button> <button id="step-day">шаг: сутки</button>
  скорость <select id="speed">${SPEEDS.map(s => `<option value="${s}">${s} такт/кадр</option>`).join('')}</select>
  <button id="save">сохранить .tsg</button> <span id="status">открываю…</span></p>

@@ -1,0 +1,16 @@
+# Этап 100, прогон B (после menu, load с --saves <прогон A>/save): Realm после боя → правый клик по своей 25 → провинция
+# (10 с: музыка — cd.log, люди — кадры) → Escape: окна выхода быть не должно — сразу Realm → сохранение.
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+sleep 1
+shot b-enter
+sleep 9
+shot b-10s
+key Escape
+sleep 1.5
+shot b-escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 760 300
+sleep 1
+shot b-realm
