@@ -25,6 +25,7 @@ import { bootMusic } from '../music-page.ts';
 import { downloadFile, slotFile } from '../save-download.ts';
 import { REALM_FILL, REALM_FILLS, SCALE, SCALE_METHODS, modeOf, realmFillOf } from '../web-mode.ts';
 import { scaleMethodOf } from '../scale.ts';
+import { launcherCloudView, launcherMusicView } from './blocks.ts';
 import { pyramidSvg, STEP_ICON, stoneNoiseUri, sunStoneSvg } from './art.ts';
 import { bytesText, LANG_KEY, LANGS, langOf, t, type Lang, type MsgKey } from './i18n.ts';
 import { cleanTitle, continueSlot, LAUNCHER_KEYS, playHref, readLastSlot, safeKv, writeLastSlot, type PlayMode } from './route.ts';
@@ -97,11 +98,11 @@ function shell(): void {
   </section>
   <section class="ln-sections" aria-label="${esc(L('sec.files'))}, ${esc(L('sec.saves'))}, ${esc(L('sec.screen'))}, ${esc(L('sec.about'))}">
     ${panel('files', L('sec.files'), L('sec.files.note'), '<div id="ln-files"></div><div class="ln-sub-block"><h3>' + esc(L('files.music')) +
-      '</h3><p class="ln-muted">' + esc(L('files.music.note')) + '</p><p id="music-note" class="ln-note" hidden></p><div id="music" class="ln-legacy" lang="ru"></div></div>' +
+      '</h3><p class="ln-muted">' + esc(L('files.music.note')) + '</p><p id="music-note" class="ln-note" hidden></p><div id="music" class="ln-block"></div></div>' +
       '<div class="ln-sub-block"><h3>' + esc(L('files.videos')) + '</h3><div id="ln-videos"></div></div>' +
       '<div class="ln-sub-block"><h3>' + esc(L('files.storage')) + '</h3><p id="ln-storage" class="ln-muted"></p></div>')}
     ${panel('saves', L('sec.saves'), L('sec.saves.note'), `<div id="ln-slots"></div>${uploadHtml()}<div class="ln-sub-block"><h3>${esc(L('saves.cloud'))}</h3>` +
-      `<p class="ln-muted">${esc(L('saves.cloud.note'))}</p><div id="cloud" class="ln-legacy ln-cloud" lang="ru" hidden></div></div>`)}
+      `<p class="ln-muted">${esc(L('saves.cloud.note'))}</p><div id="cloud" class="ln-block ln-cloud" hidden></div></div>`)}
     ${panel('screen', L('sec.screen'), L('sec.screen.note'), screenHtml())}
     ${panel('about', L('sec.about'), L('sec.about.note'), aboutHtml())}
   </section>
@@ -462,6 +463,10 @@ function boot(first: boolean, open: string[] = []): void {
   shell();
   shownMain = '';
   for (const el of keep) document.getElementById(el.id)?.replaceWith(el);
+  if (!first) { // живые блоки — на новом языке
+    cloud?.redraw(launcherCloudView(lang));
+    void music?.then(m => m.redraw(launcherMusicView(lang, GAME_FILES_MODE)));
+  }
   for (const id of open) (document.getElementById(id) as HTMLDetailsElement | null)?.setAttribute('open', '');
   if (!wired) { wire(); wired = true; window.addEventListener('resize', placeSun); }
   renderMain();
@@ -474,9 +479,9 @@ function boot(first: boolean, open: string[] = []): void {
 /** Облако (cloud-page.ts) и музыка (music-page.ts) — один раз за страницу. */
 function attachBlocks(): void {
   const cloudEl = document.getElementById('cloud');
-  if (cloudEl && !cloud) { cloud = bootCloud(rawSaves, cloudEl, env); saves = cloud.saves; cloud.attach(() => void refreshSlots()); }
+  if (cloudEl && !cloud) { cloud = bootCloud(rawSaves, cloudEl, env, launcherCloudView(lang)); saves = cloud.saves; cloud.attach(() => void refreshSlots()); }
   const block = document.getElementById('music'), note = document.getElementById('music-note');
-  if (block && note && !music) music = bootMusic({ mode: GAME_FILES_MODE, base: BASE, block, note, mute: true });
+  if (block && note && !music) music = bootMusic({ mode: GAME_FILES_MODE, base: BASE, block, note, mute: true, view: launcherMusicView(lang, GAME_FILES_MODE) });
 }
 
 let rawSaves: FileStore = memoryStore();
@@ -534,4 +539,10 @@ function demo(): void {
 }
 
 document.documentElement.dataset.files = GAME_FILES_MODE;
+// крючок e2e (только чтение и запись слота — как свой .tsg): облако и хранилище сохранений лаунчера
+(window as unknown as { __ln: unknown }).__ln = {
+  cloud: () => cloud?.sync.status() ?? null,
+  cloudIdle: () => cloud?.sync.idle(),
+  putSlot: (i: number, bytes: Uint8Array) => saves.putMany([[slotPath(i), bytes]]).then(() => refreshSlots()),
+};
 void start();
