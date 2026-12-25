@@ -59,7 +59,7 @@ describe('пункт → действие', () => {
     for (const id of [MENU_HELP, MENU_CREDITS, MENU_INTRO]) expect(MENU_WEB.enabled).toContain(id);
     const { app } = await open(true);
     for (const id of [MENU_HELP, MENU_CREDITS, MENU_INTRO]) expect(app.lay.menu.disabled!.ids.has(id), id).toBe(false);
-    expect(regionsOf(app.shell, app.lay, hit(app)).map(r => r.id).sort()).toEqual(['credits', 'help', 'intro', 'load', 'single']);
+    expect(regionsOf(app.shell, app.lay, hit(app)).map(r => r.id).sort()).toEqual(['credits', 'help', 'intro', 'load', 'single', 'tutorial']);
   });
 });
 

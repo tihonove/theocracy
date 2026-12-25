@@ -20,7 +20,7 @@ exports[`лаборатория: вид menu-buttons > ?do=intro 1`] = `"ce81b50
 
 exports[`лаборатория: вид menu-buttons > ?do=intro-video 1`] = `"3d944e7a4afc98b0"`;
 
-exports[`лаборатория: вид menu-buttons > ?mode=web 1`] = `"9cd2f4bb2e2ef965"`;
+exports[`лаборатория: вид menu-buttons > ?mode=web 1`] = `"c8fa85e60991971c"`;
 
 exports[`лаборатория: вид menu-buttons > ?mode=web&do=credits 1`] = `"ebe63c25f7c117a8"`;
 

@@ -8,7 +8,7 @@ import { sha256Hex } from '../files.ts';
 import { entryAccess, type SourceEntry } from '../source.ts';
 import { ensureSpace, isQuotaError, type StorageProbe } from '../quota.ts';
 import { yieldThread } from '../upload.ts';
-import { clipSpec, orderOf, VIDEO_CLIPS, videoMatch, videoNameOf } from './manifest.ts';
+import { clipSpec, orderOf, TUTORIAL_CLIPS, VIDEO_CLIPS, videoMatch, videoNameOf } from './manifest.ts';
 import type { VideoStore } from './store.ts';
 
 /** Найденный исходник ролика. */
@@ -109,9 +109,15 @@ export async function copyVideoSources(files: readonly VideoSource[], store: Vid
   return rep;
 }
 
-/** Строка итога копирования. */
-export function videoCopyLine(r: VideoCopyReport, found: number): string {
-  const parts = [`ролики: найдено ${found} из ${VIDEO_CLIPS.length}`];
+/** Сколько найдено: «найдено P из 10» роликов Prophecy, и (этап 97) «уроков туториала: T из 7», если они есть. */
+export function videoFoundText(sources: readonly { name: string }[]): string {
+  const t = sources.filter(s => TUTORIAL_CLIPS.some(c => c.name === s.name)).length;
+  return `найдено ${sources.length - t} из ${VIDEO_CLIPS.length}${t ? `; уроков туториала: ${t} из ${TUTORIAL_CLIPS.length}` : ''}`;
+}
+
+/** Строка итога копирования. `found` — найденные ролики (или их число — только Prophecy). */
+export function videoCopyLine(r: VideoCopyReport, found: number | readonly { name: string }[]): string {
+  const parts = [`ролики: ${typeof found === 'number' ? `найдено ${found} из ${VIDEO_CLIPS.length}` : videoFoundText(found)}`];
   if (r.copied.length) parts.push(`скопировано ${r.copied.length} — перекодируются фоном, игра их не ждёт`);
   if (r.kept.length) parts.push(`уже были ${r.kept.length}`);
   const other = r.copied.length + r.kept.length - r.same.length;

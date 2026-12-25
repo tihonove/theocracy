@@ -85,18 +85,25 @@ export interface IntroLayout {
 export function introLayout(res: Resources, textKey = INTRO_TEXT_KEY, back = true): IntroLayout {
   const font = res.font(INTRO_FONT), sf = res.font(SCROLL_FONT);
   const buttons = INTRO_BUTTONS.filter(b => back || b.id !== 'back').map(b => ({ id: b.id, rect: b.rect, text: res.str(b.key), font, pressOffset: PRESS, hotkey: b.hotkey, hotkeyQualifier: 0 }));
-  const lines = scrollLines(res.text(res.str(textKey)));
+  return { buttons, ...scrollText(sf, res.text(res.str(textKey)), SCROLL_RECT, SCROLL_PALETTE) };
+}
+
+/** Картинка свитка cScrollTextVO (окно `rect`, палитра шрифта `palette`) и предел прокрутки H − высота окна. Этап 97: и описание
+ *  урока на экране выбора туториала (FUN_08067640 — тот же класс, своё окно). */
+export function scrollText(sf: ReturnType<Resources['font']>, data: Uint8Array, rect: Rect, palette: number): { text: Frame; scrollEnd: number } {
+  const lines = scrollLines(data);
   const n = lines.length - 1, L = glyphHeight(sf, LINE_GLYPH);
-  const H = n * LINE_GAP + EXTRA_H + (n + 1) * L + SCROLL_RECT.h;
-  const text = createFrame(SCROLL_RECT.w, H);
-  lines.forEach((l, i) => putText(text, sf, l, 0, FIRST_LINE_Y + i * (L + LINE_GAP), undefined, SCROLL_PALETTE));
-  return { buttons, text, scrollEnd: H - SCROLL_RECT.h };
+  const H = n * LINE_GAP + EXTRA_H + (n + 1) * L + rect.h;
+  const text = createFrame(rect.w, H);
+  lines.forEach((l, i) => putText(text, sf, l, 0, FIRST_LINE_Y + i * (L + LINE_GAP), undefined, palette));
+  return { text, scrollEnd: H - rect.h };
 }
 
 // ---------------------------------------------------------------- состояние свитка (сериализуемое)
 export interface ScrollState { scroll: number; running: boolean; accUs: number }
 
-export const scrollStart = (): ScrollState => ({ scroll: START_GAP - SCROLL_RECT.h, running: true, accUs: 0 });
+/** FUN_081f4ac0: scroll = 20 − высота окна (`h` — окно свитка; по умолчанию — заставки). */
+export const scrollStart = (h: number = SCROLL_RECT.h): ScrollState => ({ scroll: START_GAP - h, running: true, accUs: 0 });
 export const scrollPeriodUs = (pixelsPerSec: number): number => Math.trunc(US_PER_S / pixelsPerSec);
 
 /** Кадр свитка: dt мкс прошло (cScrollTextVO::vslot2). */

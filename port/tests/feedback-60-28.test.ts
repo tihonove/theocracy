@@ -21,7 +21,7 @@ const hit = (a: AppSession): ShellHit => (a as unknown as { hit(): ShellHit }).h
 const OMIT = new Set(['phase']);
 const shellOf = (a: AppSession): string => JSON.stringify(a.shell, (k, v: unknown) => (OMIT.has(k) ? undefined : v));
 const ALL = ['single', 'multi', 'intro', 'load', 'credits', 'help', 'exit', 'tutorial', 'scenario']; // MENU_ITEMS
-const ON = ['single', 'load', 'help', 'credits', 'intro']; // работают в веб-режиме (этап 98: нижние кнопки)
+const ON = ['single', 'tutorial', 'load', 'help', 'credits', 'intro']; // работают в веб-режиме (этап 98: нижние кнопки)
 
 async function open(web: boolean, W = 1066): Promise<AppSession> { // число: W окна 1280×720
   const reg = { ...REGISTRY, sound: { original: () => originalSound({ mixer: recordingMixer() }) } };
@@ -44,9 +44,9 @@ describe('серый шрифт', () => {
 });
 
 describe('веб-режим: серые пункты', () => {
-  it('неактивны все, кроме Prophecy, Load и нижних кнопок (этап 98); ввода у них нет — регионы меню только эти', async () => {
+  it('неактивны все, кроме Prophecy, Tutorials (этап 97), Load и нижних кнопок (этап 98); ввода у них нет — регионы меню только эти', async () => {
     const a = await open(true);
-    expect(MENU_WEB.enabled).toEqual(ON); // этап 98: + Help, Credits, Intro (слово человека 2026-12-24)
+    expect(MENU_WEB.enabled).toEqual(ON); // этап 97: Tutorials; этап 98: + Help, Credits, Intro (слово человека 2026-12-24)
     expect([...a.lay.menu.disabled!.ids].sort()).toEqual(ALL.filter(x => !MENU_WEB.enabled.includes(x)).sort());
     expect(regionsOf(a.shell, a.lay, hit(a)).map(r => r.id).sort()).toEqual([...ON].sort());
   });

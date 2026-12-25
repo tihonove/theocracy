@@ -1,0 +1,37 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`лаборатория: вид tutorial > ? 1`] = `"9388aefd162df80c"`;
+
+exports[`лаборатория: вид tutorial > ?down=start 1`] = `"c4e6b2b1112ff786"`;
+
+exports[`лаборатория: вид tutorial > ?lesson=1&t=6 1`] = `"d3904bf2dfea0e3b"`;
+
+exports[`лаборатория: вид tutorial > ?lesson=1&t=6&fw=1422 1`] = `"710f428e0290b8ef"`;
+
+exports[`лаборатория: вид tutorial > ?lesson=2&missing=2 1`] = `"78c3df38ecb91457"`;
+
+exports[`лаборатория: вид tutorial > ?lesson=2&t=6 1`] = `"b0ebfdf5570d3e77"`;
+
+exports[`лаборатория: вид tutorial > ?lesson=3&t=6 1`] = `"d1f82e0891234bf8"`;
+
+exports[`лаборатория: вид tutorial > ?lesson=3&t=30 1`] = `"6dca9fd87d583a28"`;
+
+exports[`лаборатория: вид tutorial > ?lesson=4&t=6 1`] = `"09283a4e4510be56"`;
+
+exports[`лаборатория: вид tutorial > ?lesson=5&t=6 1`] = `"2a8db8bb0ee322a8"`;
+
+exports[`лаборатория: вид tutorial > ?lesson=6&t=6 1`] = `"43325357703b43fe"`;
+
+exports[`лаборатория: вид tutorial > ?movie=0&t=2.5 1`] = `"b0ddc5ae42e89914"`;
+
+exports[`лаборатория: вид tutorial > ?movie=0&t=5.2 1`] = `"b9163d03c43083a1"`;
+
+exports[`лаборатория: вид tutorial > ?movie=0&t=8 1`] = `"96dc03de884a295a"`;
+
+exports[`лаборатория: вид tutorial > ?movie=0&t=8&fw=1066 1`] = `"088f9455c4497672"`;
+
+exports[`лаборатория: вид tutorial > ?movie=3&t=12 1`] = `"bca9ce8d6fcf845e"`;
+
+exports[`лаборатория: вид tutorial > ?movie=6&t=12 1`] = `"b17a0d0a8eac40a2"`;
+
+exports[`лаборатория: вид tutorial > ?t=2.51 1`] = `"5569e0b28bbafd66"`;

@@ -213,7 +213,7 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: User
         const iv = $('import-video');
         iv.textContent = res.videoNote;
         // ролики копируются фоном — итог копирования, когда будет (экран мог смениться — тогда элемент уже не на странице)
-        void res.videos?.then(rep => { iv.textContent = videoCopyLine(rep, res.videoSources.length); iv.dataset.done = '1'; void storageLines(el, d); });
+        void res.videos?.then(rep => { iv.textContent = videoCopyLine(rep, res.videoSources); iv.dataset.done = '1'; void storageLines(el, d); });
         if (res.music) d.onMusic?.();
         last = g ?? await user.report();
       } catch (e) {

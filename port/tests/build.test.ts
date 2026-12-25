@@ -16,11 +16,12 @@ import { manifestPath } from '../src/platform/node/gamedir.ts';
 import { GAME_MANIFEST_FILE, parseGameManifest } from '../src/platform/upload.ts';
 import { MUSIC_MANIFEST_FILE, parseMusicManifest } from '../src/platform/music.ts';
 import { musicManifestPath } from '../src/platform/node/music-manifest.ts';
-import { VIDEO_CLIPS } from '../src/platform/video/manifest.ts';
+import { ALL_VIDEO_CLIPS as VIDEO_CLIPS } from '../src/platform/video/manifest.ts'; // этап 97: и уроки туториала
 import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
 import { privacyProblems } from './lib/privacy.ts';
 import { helpLeaks } from './lib/help96-leak.ts';
 import { creditsLeaks } from './lib/credits98-leak.ts';
+import { tutorialLeaks } from './lib/tutorial97-leak.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'theo-build-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -53,6 +54,7 @@ describe.each(['server', 'user'] as const)('сборка VITE_GAME_FILES=%s', mo
     expect(leaked).toEqual([]);
     expect(await helpLeaks(files)).toEqual([]); // этап 96: расшифрованных текстов справки нет (нет файлов игры — сверять не с чем, пусто)
     expect(creditsLeaks(files)).toEqual([]); // этап 98: картинок титров нет (нет файлов игры — пусто)
+    expect(await tutorialLeaks(files)).toEqual([]); // этап 97: и текстов и картинок туториала
     expect(rel.filter(f => /\.(mpg|mpeg|webm)$/i.test(f))).toEqual([]); // этап 61: ролики — только с дев-сервера / из импорта
     const js = files.filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8')).join('\n');
     expect(js).toContain(`VITE_GAME_FILES:\`${mode}\``);
