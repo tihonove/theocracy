@@ -24,7 +24,7 @@ type VInfo = { now: string | null; phase: string; name: string | null; outcomes:
  *  absent — нет (undefined: «ролика нет», хотя считался готовым). */
 async function withVideos(page: Page, clips: Record<string, Kind>): Promise<void> {
   await page.route('**/__v62/*.webm', async route => {
-    const name = /__v62\/([a-z_]+)\.webm/.exec(route.request().url())![1];
+    const name = /__v62\/([a-z0-9_]+)\.webm/.exec(route.request().url())![1];
     const kind = clips[name];
     if (!kind || kind === 'absent') return route.fulfill({ status: 404, body: '' });
     if (kind === 'broken') return route.fulfill({ status: 200, contentType: 'video/webm', body: Buffer.from('это не webm, а мусор '.repeat(100)) });
