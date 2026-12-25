@@ -37,7 +37,7 @@ export function bootSaveAlert(parent: HTMLElement, o: { currentSave: () => Uint8
   box.setAttribute('role', 'alert');
   box.hidden = true;
   box.style.cssText = 'position:absolute;left:8px;right:8px;top:8px;z-index:50;max-width:760px;margin:0 auto;padding:10px 12px;'
-    + 'background:#3a0d0d;color:#fdd;border:2px solid #f55;font:14px/1.4 system-ui,sans-serif;box-shadow:0 4px 18px #000a;text-align:left';
+    + 'background:#3a0d0d;color:#fdd;border:2px solid #f55;font:14px/1.4 system-ui,sans-serif;box-shadow:0 4px 18px #000a;text-align:left;pointer-events:none'; // щелчки по кадру проходят сквозь текст — ловят только кнопки
   parent.append(box);
   let n = 0;
   const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -72,7 +72,7 @@ export function bootSaveAlert(parent: HTMLElement, o: { currentSave: () => Uint8
         bar = document.createElement('div');
         bar.className = 'save-alert-buttons';
         (bar as HTMLElement).style.cssText = 'margin-top:8px;display:flex;gap:8px;flex-wrap:wrap';
-        const st = 'font:inherit;background:#611;color:#fff;border:1px solid #f88;padding:4px 10px;cursor:pointer';
+        const st = 'pointer-events:auto;font:inherit;background:#611;color:#fff;border:1px solid #f88;padding:4px 10px;cursor:pointer';
         bar.innerHTML = `<button type="button" data-act="game" style="${st}">Скачать текущую партию (.tsg)</button>`
           + `<button type="button" data-act="all" style="${st}">Скачать все сохранения (.zip)</button>`
           + `<button type="button" data-act="close" style="${st};margin-left:auto">Понятно, скрыть</button>`;

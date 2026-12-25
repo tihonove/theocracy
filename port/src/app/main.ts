@@ -99,7 +99,9 @@ async function main(): Promise<void> {
   const alert = bootSaveAlert(game, { currentSave: () => app.currentSave(), allSaves: () => downloadAllSaves(rawSaves) });
   app.onStepError = e => alert.show({ kind: e.kind === 'save' || e.kind === 'settings' ? e.kind : 'page', message: e.message, quota: e.quota, slot: e.slot });
   if (savesError !== null) alert.show({ kind: 'storage', message: savesError });
-  window.addEventListener('unhandledrejection', e => alert.show({ kind: 'page', message: e.reason instanceof Error ? e.reason.message : String(e.reason) }));
+  // отказы, которые не ошибка игры: звук/видео без жеста (NotAllowedError), прерванное воспроизведение и загрузка (AbortError)
+  const benign = (r: unknown) => r instanceof DOMException && (r.name === 'NotAllowedError' || r.name === 'AbortError');
+  window.addEventListener('unhandledrejection', e => { if (!benign(e.reason)) alert.show({ kind: 'page', message: e.reason instanceof Error ? e.reason.message : String(e.reason) }); });
   window.addEventListener('error', e => alert.show({ kind: 'page', message: e.message }));
   let fit = frameFit(SCREEN_W, SCREEN_H, app.mode.frame);
   let relayout = false; // пересчёт — в ближайшем кадре rAF (resize, fullscreenchange сыплют события)

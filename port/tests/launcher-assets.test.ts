@@ -30,13 +30,21 @@ const OWN = new Set([host(REPO_URL), 'www.w3.org']);
 /** В сборке ещё облако этапа 67 (до этапа 102): сервер и скрипт входа Google — только по нажатию «Войти». */
 const OWN_BUILD = new Set([...OWN, host(CLOUD_DEFAULTS.api), host(CLOUD_DEFAULTS.gisUrl)]);
 
+/** Свой компьютер (скрипты снимков, e2e) — не внешний адрес. */
+const LOOPBACK = /^https?:\/\/(localhost|127\.0\.0\.1)[:/]/;
+/** Страница конфиденциальности этапа 64 (до этапа 102) обязана ссылаться на сам сайт и политики Google/GitHub — ссылки <a>, не загрузки. */
+const PAGE_LINKS: Record<string, readonly string[]> = {
+  'privacy.html': ['tihonove.github.io', 'docs.github.com', 'policies.google.com', 'myaccount.google.com'],
+};
+
 /** Нарушения в одном текстовом файле. */
 function problems(file: string, text: string, own: Set<string>): string[] {
   const out: string[] = [];
   if (RASTER_URI.test(text)) out.push(`${file}: data:-URI с растровой картинкой или шрифтом`);
   if (/@font-face/i.test(text)) out.push(`${file}: @font-face`);
   if (/url\(\s*['"]?https?:/i.test(text)) out.push(`${file}: url(http…)`);
-  for (const u of text.match(URLS) ?? []) if (!own.has(host(u))) out.push(`${file}: внешний адрес ${u}`);
+  const allowed = new Set([...own, ...(PAGE_LINKS[file.slice(file.lastIndexOf('/') + 1)] ?? [])]);
+  for (const u of text.match(URLS) ?? []) if (!allowed.has(host(u)) && !LOOPBACK.test(u)) out.push(`${file}: внешний адрес ${u}`);
   for (const m of text.match(EMAIL) ?? []) if (!/^[\w.-]+@[\d.]+$/.test(m) && !/@(types|playwright|vitest|vite)\b/.test(m)) out.push(`${file}: почта ${m}`);
   if (SECRET.test(text)) out.push(`${file}: секрет клиента`);
   return out;

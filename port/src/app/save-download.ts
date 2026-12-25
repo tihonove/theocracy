@@ -48,7 +48,7 @@ export function zipStored(files: readonly { name: string; bytes: Uint8Array }[],
     const head = (sig: number, central: boolean) => {
       const h = new Uint8Array((central ? 46 : 30) + name.length), v = new DataView(h.buffer); // число: размеры заголовков zip
       let o = 0;
-      const u32 = (x: number) => { v.setUint32(o, x, true); o += 4; }, u16 = (x: number) => { v.setUint16(o, x, true); o += 2; };
+      const u32 = (x: number) => { v.setUint32(o, x, true); o += 4; }, u16 = (x: number) => { v.setUint16(o, x, true); o += 2; }; // число: размеры полей zip
       u32(sig); if (central) u16(20); u16(20); u16(0); u16(0); u16(dosTime); u16(dosDate); u32(crc); u32(n); u32(n); u16(name.length); u16(0); // число: версия 2.0
       if (central) { u16(0); u16(0); u16(0); u32(0); u32(off); }
       h.set(name, o);
@@ -62,7 +62,7 @@ export function zipStored(files: readonly { name: string; bytes: Uint8Array }[],
   const cdSize = centrals.reduce((s, c) => s + c.length, 0);
   const end = new Uint8Array(22), v = new DataView(end.buffer); // число: размер конца каталога
   v.setUint32(0, 0x06054b50, true); v.setUint16(8, files.length, true); v.setUint16(10, files.length, true); // число: сигнатура и поля
-  v.setUint32(12, cdSize, true); v.setUint32(16, off, true);
+  v.setUint32(12, cdSize, true); v.setUint32(16, off, true); // число: смещения полей конца каталога
   const out = new Uint8Array(off + cdSize + end.length);
   let p = 0;
   for (const part of [...locals, ...centrals, end]) { out.set(part, p); p += part.length; }
