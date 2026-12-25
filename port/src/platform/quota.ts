@@ -72,6 +72,10 @@ export async function freeSpace(p: StorageProbe | undefined): Promise<number | n
 }
 
 /** Проверка заранее: нужно `need` байт, свободно меньше — QuotaError. Не знаем свободного — молча пропускаем. */
+/** Замечание 64: запас места под сохранения игрока (10 слотов до ~3 МБ, их резервы облака, настройки — с большим запасом). Фоновые
+ *  записи, без которых игра идёт (перекодированные ролики), его не занимают: сохранение важнее ролика. */
+export const SAVES_RESERVE_BYTES = 64 * 1024 * 1024; // число: байт (64 МБ)
+
 export async function ensureSpace(p: StorageProbe | undefined, what: string, need: number): Promise<void> {
   const free = await freeSpace(p);
   if (free !== null && need > free) throw new QuotaError(what, need, free);
