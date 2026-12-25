@@ -2,6 +2,10 @@
 
 exports[`лаборатория: вид menu-buttons > ? 1`] = `"ce81b50b85da834d"`;
 
+exports[`лаборатория: вид menu-buttons > ?do=credits 1`] = `"7b3c9deb218a9672"`;
+
+exports[`лаборатория: вид menu-buttons > ?do=credits-9 1`] = `"eb49606ee8c5610f"`;
+
 exports[`лаборатория: вид menu-buttons > ?do=down-credits 1`] = `"46c232dbad30e63a"`;
 
 exports[`лаборатория: вид menu-buttons > ?do=down-help 1`] = `"077c4c1e4a64cf22"`;
@@ -12,6 +16,12 @@ exports[`лаборатория: вид menu-buttons > ?do=help 1`] = `"7e26be52
 
 exports[`лаборатория: вид menu-buttons > ?do=help-hotkeys 1`] = `"6beab938f1e51532"`;
 
-exports[`лаборатория: вид menu-buttons > ?mode=web 1`] = `"c62bf08893a091be"`;
+exports[`лаборатория: вид menu-buttons > ?do=intro 1`] = `"ce81b50b85da834d"`;
+
+exports[`лаборатория: вид menu-buttons > ?do=intro-video 1`] = `"3d944e7a4afc98b0"`;
+
+exports[`лаборатория: вид menu-buttons > ?mode=web 1`] = `"c8fa85e60991971c"`;
+
+exports[`лаборатория: вид menu-buttons > ?mode=web&do=credits 1`] = `"ebe63c25f7c117a8"`;
 
 exports[`лаборатория: вид menu-buttons > ?mode=web&do=help&fw=1280 1`] = `"e162268b97684f7a"`;

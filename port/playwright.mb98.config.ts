@@ -1,4 +1,4 @@
-// Этап 98 (кнопка Help стартового меню): точечный прогон Chromium на своём
+// Этап 98 (нижние кнопки стартового меню): точечный прогон Chromium на своём
 // дев-сервере, порт E2E_PORT (по умолчанию 5510), VITE_PLAY_MODE=classic — как проект dev общего конфига (режим задаёт адрес:
 // ?classic / ?web). Спек — свой (menu-buttons-98-game: классика и веб-режим).
 //   E2E_PORT=5510 npx playwright test -c playwright.mb98.config.ts
