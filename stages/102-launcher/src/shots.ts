@@ -38,7 +38,8 @@ const SIZES: Record<string, Size> = { // промежуточные: планш�
 };
 
 function server(p: number, env: Record<string, string>): ChildProcess {
-  return spawn('npx', ['vite', '--port', String(p), '--strictPort'], { cwd: port, env: { ...process.env, ...env }, stdio: 'ignore' });
+  // своя группа процессов: npx запускает vite дочерним — гасить всю группу (иначе vite остаётся на порту)
+  return spawn('npx', ['vite', '--port', String(p), '--strictPort'], { cwd: port, env: { ...process.env, ...env }, stdio: 'ignore', detached: true });
 }
 async function waitUp(url: string): Promise<void> {
   for (let i = 0; i < 120; i++) { try { if ((await fetch(url)).ok) return; } catch { /* ещё нет */ } await new Promise(r => setTimeout(r, 500)); }
@@ -203,7 +204,7 @@ async function main(): Promise<void> {
     await playShots(browser);
     await browser.close();
   } finally {
-    for (const p of procs) p.kill();
+    for (const p of procs) { try { process.kill(-p.pid!); } catch { /* уже нет */ } }
   }
   if (!process.argv.includes('--no-cloud')) cloudShots();
   console.log(`снято сейчас: ${done.length}; всего снимков: ${readdirSync(OUT).filter(f => f.endsWith('.png')).length} в ${OUT}${bad ? `; с замечаниями: ${bad}` : ''}`);
