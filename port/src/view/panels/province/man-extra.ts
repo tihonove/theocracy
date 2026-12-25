@@ -34,8 +34,6 @@ declare module '../../../core/command.ts' {
     /** Панель строя ведущего (cVOFormationPanel::Notify 0x80df470): строй 0…3 (труба 0x2f), поворот j/b (0x31 / 0x32).
      *  Заготовка — исполняет этап 8. */
     formation: { tribe: number; province: number; man: number; formation?: number; turn?: 'j' | 'b'; code: number };
-    /** Предметы (cVOMagicItemPanel::Notify 0x80d3030, 0xeb / 0xec): бросить предмет слота 0/1 (FUN_080a83b0). Этап 9. */
-    dropItem: { tribe: number; province: number; man: number; slot: number };
     /** UNGROUP одного (cVOSelectedMan::Notify 0x80c8c00, сообщение 8): выйти из отряда (труба 0x2c). Этап 8. */
     leaveSquad: { tribe: number; province: number; men: number[] };
   }

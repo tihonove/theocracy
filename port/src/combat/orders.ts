@@ -21,6 +21,7 @@ import { provLive } from './live.ts';
 import { CMD_PATROL, patrolOrder, startPatrol } from './patrol.ts';
 import { cloneAsCaste, demoteOf, promoteMan, promoteOf } from './capture.ts';
 import { toggleItem } from './pickup.ts';
+import { dropItem } from './drop.ts';
 import { removeFromSlots } from '../core/index.ts';
 const NO_DEMOTE = 42; // число: '*' (0x2a) — понижать/повышать некуда (vtable +0xe0 / +0xe4)
 
@@ -205,6 +206,16 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
     if (!m || m.doing === DOING.ghost) return reject(`нет человека ${c.man}`); // окно у призрака закрыто (Process 0x80cb050)
     if (!m.items[c.slot]) return reject(`нет предмета в слоте ${c.slot}`); // Notify: itemCount — слот 0 при ≥ 1, слот 1 при ≥ 2
     toggleItem(mc, m, c.slot);
+    return true;
+  }
+  if (isCommand(c, 'dropItem')) { // этап 101 (замечание 61): cVOMagicItemPanel::Notify 0x80d3030 (0xeb / 0xec) → FUN_080a83b0 — сразу, не трубой
+    if (!inProvince(c.province)) return reject('провинция не открыта');
+    const mc = ctxFor(s, c.province, ctx);
+    if (!mc) return reject('нет карты провинции');
+    const m = members(s, c.province, c.tribe, [c.man])[0]?.man;
+    if (!m || m.doing === DOING.ghost) return reject(`нет человека ${c.man}`); // панель одного у призрака не живёт
+    if (!m.items[c.slot]) return reject(`нет предмета в слоте ${c.slot}`); // FUN_080a83b0: slot < itemCount
+    dropItem(mc, m, c.slot); // нет места рядом — предмет остаётся (prov vslot52 вернул 0)
     return true;
   }
   if (isCommand(c, 'menGroup')) {
