@@ -21,7 +21,7 @@ const unhandled = (f: Field) => f.events.filter(e => e.type === 'unhandled').map
 /** Бой: враг с предметами убит — предметы на земле (fight.ts manDie → dropItems). */
 function loot(f: Field, types: number[], x: number, y: number): Man[] {
   const foe = put(f, 'Swordsman', x, y, 1);
-  foe.items = types.map((type, k) => ({ type, flag: 0, handle: k + 1 }));
+  foe.items = types.map(type => ({ type, flag: 0, handle: 0 })); // ненадетый — владелец 0 (cMagicItem::vslot2) ✅ e101
   foe.cur[0] = 0; manDie(cOf(f), foe);
   return types.map(t => onGround(f).find(o => o.mitem!.item!.type === t)!);
 }
@@ -41,6 +41,7 @@ describe('замечание 61: бросить подобранный посл�
     const bonus0 = [...ar.bonus], max0 = [...ar.max];
     pick(f, ar, bow!); pick(f, ar, axe!);
     expect(ar.items.map(i => [i.type, i.flag])).toEqual([[SNAKE_BOW, 1], [AXE, 0]]); // топор лучнику — «notallowed»
+    expect(ar.items.map(i => i.handle)).toEqual([ar.index, 0]); // владелец (cMagicItem +0) — у надетого номер человека ✅ e101
     expect(onGround(f)).toEqual([]);
     frame(f, [drop(f, ar, 0)]); // слот 0 — лук: снят, второй сдвинулся в слот 0
     expect(ar.items.map(i => i.type)).toEqual([AXE]);
@@ -48,6 +49,7 @@ describe('замечание 61: бросить подобранный посл�
     expect(ar.items).toEqual([]);
     expect([ar.bonus, ar.max]).toEqual([bonus0, max0]);
     expect(onGround(f).map(o => [o.mitem!.item!.type, o.mitem!.item!.flag]).sort()).toEqual([[AXE, 0], [SNAKE_BOW, 0]]);
+    expect(onGround(f).map(o => o.mitem!.item!.handle)).toEqual([0, 0]); // снятый — владелец 0 (cMagicItem::vslot2) ✅ e101
     expect(f.events.filter(e => e.type === 'itemDropped').length).toBe(2);
     expect(unhandled(f)).toEqual([]);
   });

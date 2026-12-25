@@ -69,7 +69,8 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.fb90.config.ts', // этапа 90 (письмо державы о войне — классика, веб, полный экран)
   'playwright.av94.config.ts', // этапа 94 (союзник объявил войну: обзор провинций — классика, веб)
   'playwright.launcher102.config.ts', // этапа 102 (лаунчер — первая страница: файлы с сервера и «принеси свои»)
-  'playwright.deploy64.config.ts']; // этапа 102, замечание 64 (сохранения переживают выкладку)
+  'playwright.deploy64.config.ts', // этапа 102, замечание 64 (сохранения переживают выкладку)
+  'playwright.fb101.config.ts']; // этапа 101 (замечание 61: бросить подобранный предмет кнопкой панели — классика, веб)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -145,6 +146,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.launcher102.config.ts', ['launcher-102-game.spec.ts']], // этап 102 (лаунчер; проекты server, user, user-phone, cloud)
       ['playwright.deploy64.config.ts', ['deploy64-saves.spec.ts']], // этап 102, замечание 64
       ['playwright.br100.config.ts', ['battle-reenter-100-game.spec.ts']], // этап 100 (замечание 60)
+      ['playwright.fb101.config.ts', ['drop-101-game.spec.ts']], // этап 101 (замечание 61)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк
