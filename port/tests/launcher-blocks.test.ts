@@ -5,7 +5,7 @@
 // Идёт без файлов игры (CI-набор).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cloudErrorText, cloudHtml, launcherMusicView, musicReportView, whenText } from '../src/app/launcher/blocks.ts';
+import { cloudErrorText, cloudHtml, DEMO_MUSIC, DEMO_VIDEOS, launcherMusicView, musicReportView, videosHtml, whenText } from '../src/app/launcher/blocks.ts';
 import { t } from '../src/app/launcher/i18n.ts';
 import { MUSIC_VIEW_RU } from '../src/app/music-page.ts';
 import { musicReportHtml } from '../src/app/music.ts';
@@ -103,6 +103,25 @@ describe('блок «Музыка» лаунчера', () => {
     expect(MUSIC_VIEW_RU.origin('принесённая музыка (idb)', [2, 3])).toBe('музыка: принесённая музыка (idb); дорожки: 2, 3');
     expect(MUSIC_VIEW_RU.report(R)).toBe(musicReportHtml(R));
     expect(MUSIC_VIEW_RU.noMusic('музыки нет', 'user')).toBe('музыки нет; принести — блок «Музыка» под игрой');
+  });
+});
+
+describe('строка «Ролики» раздела «Файлы игры» (videosHtml)', () => {
+  it('нет библиотеки и каждое состояние хода: числа в data-*, en — без кириллицы, «Удалить ролики» — только когда они есть', () => {
+    expect(videosHtml('ru', null)).toContain('data-total="0"');
+    for (const [k, p] of Object.entries(DEMO_VIDEOS)) for (const lang of ['ru', 'en'] as const) {
+      const h = videosHtml(lang, p);
+      expect(h, k).toContain(`data-ready="${p.ready}" data-total="${p.total}"`);
+      if (lang === 'en') expect(CYR.test(text(h)), `${k}: ${text(h)}`).toBe(false);
+      expect(acts(h).includes('forget-video'), k).toBe(p.total > 0);
+    }
+    expect(text(videosHtml('ru', DEMO_VIDEOS['videos-transcoding']))).toMatch(/готово 12 из 33 · перекодирую «intro\.smk» — 37 %/);
+    expect(text(videosHtml('ru', DEMO_VIDEOS['videos-copying']))).toContain('копирую 12 из 33');
+    expect(text(videosHtml('en', DEMO_VIDEOS['videos-noenc']))).toContain('cannot encode');
+    expect(text(videosHtml('ru', DEMO_VIDEOS['videos-errors']))).toContain('с ошибкой: 2');
+  });
+  it('показ «музыка есть» — все 7 дорожек на месте', () => {
+    expect(musicReportView('en', DEMO_MUSIC)).toContain('data-have="7" data-total="7"');
   });
 });
 

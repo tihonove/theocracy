@@ -6,6 +6,7 @@
 
 import type { CloudStatus, SlotIssue } from '../../platform/cloud/sync.ts';
 import type { MusicImportReport, MusicReport } from '../../platform/music-import.ts';
+import type { VideoProgress } from '../../platform/video/queue.ts';
 import { MUSIC_ACCEPT } from '../../platform/music-import.ts';
 import type { CloudView } from '../cloud-page.ts';
 import type { MusicView } from '../music-page.ts';
@@ -95,6 +96,45 @@ export function musicReportView(lang: Lang, r: MusicReport & Partial<Pick<MusicI
   return `${last}<p id="music-summary" data-have="${have}" data-total="${r.tracks.length}" class="${r.complete ? 'ln-good' : ''}">` +
     `${esc(r.complete ? L('music.complete') : L('music.have', { n: have, total: r.tracks.length }))}</p><ol class="ln-tracks" id="music-tracks">${chips}</ol>`;
 }
+
+// ---------------------------------------------------------------- ролики
+
+/** Строка «Ролики» раздела «Файлы игры» по ходу библиотеки роликов (platform/video/queue.ts); нет библиотеки — null.
+ *  id ln-video-line — числа в data-* (e2e); есть ролики — полоска готовых и «Удалить ролики». */
+export function videosHtml(lang: Lang, p: VideoProgress | null): string {
+  const L = (k: MsgKey, v?: Record<string, string | number>) => t(lang, k, v);
+  if (!p) return `<p class="ln-muted" id="ln-video-line" data-ready="0" data-total="0">${esc(L('files.videos.none'))}</p>`;
+  let line: string;
+  if (p.encoder === 'no') line = L('files.videos.noenc');
+  else if (p.copying) line = L('files.videos.copying', { done: p.copying.done + 1, total: p.copying.total, name: p.copying.name });
+  else if (!p.total) line = L('files.videos.none');
+  else {
+    const parts = [L('files.videos.ready', { ready: p.ready, total: p.total })];
+    if (p.current) parts.push(L('files.videos.current', { name: p.current.name, p: p.current.percent }));
+    else if (p.pending) parts.push(L('files.videos.pending', { n: p.pending }));
+    if (p.errors) parts.push(L('files.videos.errors', { n: p.errors }));
+    line = parts.join(' · ');
+  }
+  const frac = p.total ? p.ready / p.total : 0;
+  return `<p id="ln-video-line" data-ready="${p.ready}" data-total="${p.total}">${esc(line)}</p>` +
+    (p.total ? `<div class="ln-mini"><i style="width:${Math.round(frac * 100)}%"></i></div>` : '') +
+    (p.total ? `<p class="ln-row"><button type="button" class="ln-btn ln-btn-danger ln-btn-sm" id="ln-forget-video" data-act="forget-video">${esc(L('files.videos.forget'))}</button></p>` : '');
+}
+
+/** Показ состояний раздела «Файлы игры» для снимков (дев-сервер, `?demo=videos-…` / `music-have`): ход роликов. */
+export const DEMO_VIDEOS: Record<string, VideoProgress> = {
+  'videos-none': { encoder: 'yes', total: 0, ready: 0, errors: 0, pending: 0 },
+  'videos-noenc': { encoder: 'no', total: 0, ready: 0, errors: 0, pending: 0 },
+  'videos-copying': { encoder: 'yes', total: 0, ready: 0, errors: 0, pending: 0, copying: { done: 11, total: 33, name: 'josda.smk' } },
+  'videos-transcoding': { encoder: 'yes', total: 33, ready: 12, errors: 0, pending: 21, current: { name: 'intro.smk', percent: 37 } },
+  'videos-ready': { encoder: 'yes', total: 33, ready: 33, errors: 0, pending: 0 },
+  'videos-errors': { encoder: 'yes', total: 33, ready: 31, errors: 2, pending: 0 },
+};
+/** То же для музыки: все дорожки CD 2–8 на месте (одна — с потерями, сверена по длительности). */
+export const DEMO_MUSIC: MusicReport = {
+  tracks: [2, 3, 4, 5, 6, 7, 8].map(track => ({ track, status: track === 5 ? 'approx' : 'ok', method: track === 5 ? 'duration' : 'sha256', from: `Track0${track}.wav` })),
+  ok: [2, 3, 4, 6, 7, 8], approx: [5], mismatched: [], missing: [], complete: true,
+};
 
 export function launcherMusicView(lang: Lang, mode: 'server' | 'user'): MusicView {
   const L = (k: MsgKey, v?: Record<string, string | number>) => t(lang, k, v);
