@@ -303,6 +303,7 @@ kbd { font: 600 12px/1 var(--sans); padding: 3px 6px; border: 1px solid rgba(239
   .ln-card { padding: 26px 18px 22px; }
   .ln-h2 { font-size: 24px; }
   .ln-btn-big, .ln-btn-play, .ln-btn-continue { width: 100%; }
+  .ln-btn-big { font-size: 17px; letter-spacing: .03em; padding: 16px 14px; }
   .ln-btn-play { padding: 24px 20px; }
   .ln-tiles { grid-template-columns: 1fr; }
   .ln-tile { flex-direction: row; text-align: left; align-items: center; gap: 14px; padding: 14px 14px; }
