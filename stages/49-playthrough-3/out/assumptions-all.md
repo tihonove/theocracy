@@ -91,7 +91,7 @@
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 163 | 49 | 31 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 104 | 10 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 127 | 53 | 42 |
-| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 149 | 44 | 43 |
+| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 148 | 44 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 49 | 9 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1638 | 654 | 681 |
+| **всего** | 46 документов | 1637 | 654 | 681 |
 
 <a id="этап-5-core"></a>
 
@@ -1228,7 +1228,6 @@
 - `port/src/combat/items.ts` — `/** MG Mask of GOD: свой урон ×10, урон по владельцу (любой) 0 ❓ отладочный. */`
 - `port/src/combat/items.ts` — `*  начальный флаг 0 ❓). */`
 - `port/src/combat/items.ts` — `*  счётчик 0. Смысл fearTimer — ❓. */`
-- `port/src/combat/items.ts` — `/** Надет (cMagicItem +2 equipped; в сохранении — MagicItem.flag ❓ соответствие). */`
 - `port/src/combat/live.ts` — `/** Выход (5), поставленный самим MoveTo порта (идти из здания ❓, orders.ts moveTo), — с работы не снимает. */`
 - `port/src/combat/live.ts` — `/** Потери по ходу боя (смерти в кадре боя, счётчик порта ❓ — у оригинала его нет): игрок, враги. */`
 - `port/src/combat/live.ts` — `/** Сдвиг общего счётчика кадров игры (VM_GetFrameCounter: яд раз в 10 кадров, attackers раз в 100) от кадров провинции ❓ —`
