@@ -60,7 +60,14 @@
 - Облако страницы игры: `cd port && E2E_PORT=5552 npx playwright test -c playwright.cloud67.config.ts` — 8 из 8.
 - Pages, три браузера: `cd port && E2E_PORT=5556 npx playwright test -c playwright.pages58.config.ts` — зелёный.
 - Сборки: `cd port && npm run build:user && npm run build:pages` — проходят.
-- Старые e2e, задетые корнем-лаунчером и сборками (прогнаны точечно в заходе 3) — см. отчёт захода в журнале `STAGE.md`.
+- Старые e2e, задетые корнем-лаунчером, страницей игры и сборками (заход 3, точечно; проект dev общего конфига — свой дев-сервер
+  `VITE_PLAY_MODE=classic`, один воркер): `smoke`, `game`, `flow`, `privacy64-game`, `save-download-77-game`, `file-cache56-game` (10 из 10);
+  `lab` (7 из 7, вся лаборатория через `/?lab`), `landing-game`, `music-game` (5 из 5); `video61-game`, `tutorial-97-game` (15 из 15);
+  `launcher-102-game` в режиме проекта dev (свои тесты проектов server/user/cloud — пропуск). Проекты `build-server` и `build-user`
+  общего конфига (`build-server`, `build-user`, `music-user`, `build-user-image59`, `build-user-video61` — сборки и лаборатория в
+  сборке через `/?view=…`): `E2E_PORT=5552 npx playwright test -c playwright.config.ts --project build-server --project build-user`.
+  Корень Pages с параметрами игры (`./?classic` — `image59-perf`/`build-user-video61` при `IMAGE59_PAGES`/`VIDEO61_PAGES`) — та же
+  пересылка, что проверяют `pages-site` и `deploy64-saves`.
 
 ## Если пропали сохранения (замечание 64)
 Сохранения живут в браузере, в IndexedDB `theocracy-saves` своего сайта (адрес сайта, не вкладки): выкладка новой сборки их не трогает
