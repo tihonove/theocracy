@@ -215,7 +215,7 @@ async function userOnly(page: Page): Promise<void> {
   test.skip(await filesMode(page) !== 'user', 'режим «принеси свои»');
 }
 /** Запомнить, какие фазы и доли хода прошёл главный блок (импорт может идти быстро — ловим наблюдателем в странице). */
-const recordPhases = (page: Page) => page.evaluate(() => {
+const recordPhases = async (page: Page) => { await page.locator('#ln-stage').waitFor({ state: 'attached' }); return page.evaluate(() => {
   const w = window as unknown as { __phases: string[]; __progress: number[] };
   w.__phases = []; w.__progress = [];
   const el = document.getElementById('ln-stage')!;
@@ -227,7 +227,7 @@ const recordPhases = (page: Page) => page.evaluate(() => {
   };
   new MutationObserver(note).observe(el, { attributes: true, childList: true, subtree: true });
   note();
-});
+}); };
 const phases = (page: Page) => page.evaluate(() => { const w = window as unknown as { __phases: string[]; __progress: number[] }; return { __phases: w.__phases, __progress: w.__progress }; });
 
 async function importFolder(page: Page): Promise<void> {
