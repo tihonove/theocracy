@@ -142,6 +142,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.t97.config.ts', ['tutorial-97-game.spec.ts']], // этап 97 (туториал)
       ['playwright.t97p.config.ts', ['tutorial97-movies-perf.spec.ts']], // этап 97 (замер: настоящие ролики уроков)
       ['playwright.launcher102.config.ts', ['launcher-102-game.spec.ts']], // этап 102 (лаунчер; проекты server и user)
+      ['playwright.br100.config.ts', ['battle-reenter-100-game.spec.ts']], // этап 100 (замечание 60)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк

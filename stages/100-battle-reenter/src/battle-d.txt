@@ -1,0 +1,17 @@
+# Этап 100, прогон D-A (после menu, load с --saves d-save): своя 25 (K0 этапа 10, сцена e-win этапа 51: 15 мечников игрока
+# против 4 мечников племени 1 — сохранение собрано портом, tests/battle-reenter-100-oracle.test.ts) → правый клик по 25 →
+# вход (враги в провинции при входе — боевой ИИ) → бой без приказов до «Battle situation end» → окно итогов → Ok → Realm.
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+wait_log "Battle situation begin" 10
+sleep 1
+shot d-battle
+wait_log "Battle situation end" 300
+sleep 2
+shot a-battlestat
+click 400 424
+wait_log "Shell Restored to Realm Shell" 20
+sleep 2
+move 760 300
+sleep 1
+shot a-realm

@@ -52,7 +52,7 @@ describe('кнопки базы (vslot6 подпанелей)', () => {
     expect(ids(BLD_PANEL.elements(ctx(bld(T('Mhut1')))))).not.toContain('bld-demolish');
   });
   it('чужие в провинции (hostilesPresent) — сноса нет', () => {
-    const man = (tribe: number) => ({ tribe, index: tribe + 1 });
+    const man = (tribe: number) => ({ tribe, index: tribe + 1, cur: [100, 0, 0, 0], doing: 0 }); // живые: этап 100 — враг только живой (FUN_081d7e40)
     const men: unknown[] = [{ groups: [], singles: [man(0)] }, { groups: [], singles: [man(1)] }];
     expect(ids(BLD_PANEL.elements(ctx(bld(T('Hut')), [], men)))).not.toContain('bld-demolish');
   });
