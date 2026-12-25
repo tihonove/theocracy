@@ -27,7 +27,8 @@ function watch(page: Page) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('request', r => urls.push(r.url()));
   page.on('response', r => { if (r.status() >= 400) bad.push(`${r.status()} ${r.url()}`); });
-  page.on('requestfailed', r => bad.push(`failed ${r.url()} ${r.failure()?.errorText}`));
+  // этап 102: blob: — память страницы, не сеть; обрыв его чтения при перезагрузке/уходе (ERR_ABORTED) — не ошибка сайта (тест мигал и до этапа)
+  page.on('requestfailed', r => { if (!(r.url().startsWith('blob:') && r.failure()?.errorText === 'net::ERR_ABORTED')) bad.push(`failed ${r.url()} ${r.failure()?.errorText}`); });
   return { errors, bad, urls };
 }
 

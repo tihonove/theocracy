@@ -8,7 +8,7 @@ const port = Number(process.env.E2E_PORT ?? 5188);
 const url = `http://localhost:${port}`;
 export default defineConfig({
   testDir: 'tests/e2e',
-  testMatch: /[\\/]tests[\\/]e2e[\\/](?!build-|music-user|wide|scale-|pages-|cloud67-)[^\\/]*(?<!-timing|-perf)\.spec\.ts$/,
+  testMatch: /[\\/]tests[\\/]e2e[\\/](?!build-|music-user|wide|scale-|pages-|cloud67-|deploy64-)[^\\/]*(?<!-timing|-perf)\.spec\.ts$/,
   timeout: 120_000,
   use: { viewport: { width: 1000, height: 800 }, baseURL: url },
   webServer: [{ command: `npx vite --port ${port} --strictPort`, env: { VITE_PLAY_MODE: 'classic' }, url, reuseExistingServer: !!process.env.S54_REUSE }],

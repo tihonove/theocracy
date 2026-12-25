@@ -2,6 +2,7 @@
 // (main.ts) только переводит события DOM в InputEvent, даёт dt от настенных часов и выводит кадр на canvas.
 // Тот же код гоняют тесты в node (tests/app-session.test.ts).
 
+import { isQuotaError } from '../platform/quota.ts';
 import {
   createRunner, parseModuleSpec, defaultParams, provinceFrameDue, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, newGame, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
   type Command, type GameEvent, type GameState, type ModuleRegistry, type ModuleSpec, type Params, type Runner, type World,
@@ -134,6 +135,21 @@ const shellKey = (s: ShellState): string => JSON.stringify(s, (k, v: unknown) =>
   return v;
 });
 
+/** Замечание 64: вид шага очереди страницы: запись сохранения, запись настроек, прочий шаг, «тихий» (ошибка — не ошибка). */
+export type StepKind = 'save' | 'settings' | 'step' | 'quiet';
+/** encode — партию не удалось записать в байты (saveGame ядра бросил: ошибка игры, хранилище ни при чём; байтов нет). */
+export interface StepError { kind: StepKind; message: string; quota: boolean; at: number; slot?: number; name?: string; bytes?: Uint8Array; encode?: boolean }
+/** Запись слота не удалась. stage: 'encode' — saveGame бросил (байтов нет), 'store' — хранилище отказало (байты партии есть — их
+ *  можно скачать файлом). */
+export class SaveFailed extends Error {
+  readonly slot: number; readonly saveName: string; readonly bytes: Uint8Array | null; readonly stage: 'encode' | 'store';
+  constructor(cause: unknown, slot: number, name: string, bytes: Uint8Array | null, stage: 'encode' | 'store' = 'store') {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+    this.name = cause instanceof Error ? cause.name : 'SaveFailed';
+    this.slot = slot; this.saveName = name; this.bytes = bytes; this.stage = stage;
+  }
+}
+
 export class AppSession {
   shell: ShellState;
   game: Game | null = null;
@@ -251,7 +267,7 @@ export class AppSession {
     app.paceClock = opts.paceClock ?? null; // этап 75: шаг Realm по границам суток — только по явной просьбе (main.ts)
     if (app.modeId === 'web') app.lay.menu = { ...app.lay.menu, disabled: { ids: new Set(app.lay.menu.buttons.map(b => b.id).filter(id => !MENU_WEB.enabled.includes(id))), font: grayFont(res.font(MENU_FONT), MENU_WEB.gray) } }; // этап 60: серые пункты меню
     // этап 22: громкость музыки порта из хранилища — в очереди (settled), не задерживая открытие (хранилище может ждать)
-    app.pending = app.pending.then(async () => app.setMusicVolume(readMusicVolume(await saves.get(MUSIC_VOLUME_PATH).catch(() => undefined))));
+    app.enqueue(async () => app.setMusicVolume(readMusicVolume(await saves.get(MUSIC_VOLUME_PATH).catch(() => undefined))));
     if (app.sound) { // этап 21: громкость меню — из .gamesettings (как при старте игры); без звука хранилище не трогаем
       const gs = await saves.get(GAMESETTINGS_PATH).catch(() => undefined);
       if (gs) { try { app.sound.master(readGameSettings(gs).volume); } catch { /* битый файл — по умолчанию */ } }
@@ -532,8 +548,8 @@ export class AppSession {
     this.credits = null; // этап 30: титры прошлой партии — закрыть
     this.help = null; // этап 96
     this.resetWindows(); // этап 12: окна прошлой партии не показывать
-    this.pending = this.pending.then(() => this.res.load(TRIBE_DSC_FILES)).catch(() => {}); // этап 10: нет файлов — ИИ отказывает
-    this.pending = this.pending.then(() => this.res.load(MAN_CFG_FILES)).catch(() => {}); // этап 12: нет файлов — людей миссий нет
+    this.enqueue(() => this.res.load(TRIBE_DSC_FILES), 'quiet'); // этап 10: нет файлов — ИИ отказывает
+    this.enqueue(() => this.res.load(MAN_CFG_FILES), 'quiet'); // этап 12: нет файлов — людей миссий нет
   }
 
   /** Подписи 10 слотов: имя позиции из первых 64 байт файла или null (FUN_0819ea00). */
@@ -572,7 +588,7 @@ export class AppSession {
   /** Этап 67: слот хранилища сменился извне (облако скачало сохранение) — открытое окно Load/Save перечитывает подписи
    *  (в очереди pending; оболочка берётся после чтения — как в listSlots выше). */
   refreshSlots(): void {
-    this.pending = this.pending.then(async () => {
+    this.enqueue(async () => {
       const slots = await this.listSlots();
       if (this.shell.screen === 'load' || this.shell.screen === 'save') this.shell = { ...this.shell, slots };
     });
@@ -754,12 +770,58 @@ export class AppSession {
 
   settled(): Promise<void> { return this.pending; }
 
+  /** Замечание 64: ошибки шагов очереди, которые игрок должен увидеть (запись сохранения и настроек; прочие сбои шагов). Страница
+   *  (app/main.ts) показывает их полосой поверх кадра. Очередь после ошибки идёт дальше. */
+  readonly stepErrors: StepError[] = [];
+  /** Слушатель новых ошибок (страница). */
+  onStepError: ((e: StepError) => void) | null = null;
+  /** Только ошибки записи сохранения (тесты, крючок страницы). */
+  get saveErrors(): StepError[] { return this.stepErrors.filter(e => e.kind === 'save'); }
+
+  /** Шаг в очередь `pending`. Ошибка шага ловится здесь (в список для игрока, кроме kind 'quiet' — «нет файла — без картинки»):
+   *  до замечания 64 один отказ (квота IndexedDB, закрытое соединение) отклонял очередь навсегда, и все следующие шаги —
+   *  сохранения, загрузки — молча пропускались до перезагрузки вкладки. */
+  private enqueue(f: () => unknown, kind: StepKind = 'step', fin?: () => void): void {
+    this.pending = this.pending.then(f).finally(() => fin?.()).then(() => undefined, (e: unknown) => {
+      if (kind === 'quiet') return;
+      const err: StepError = { kind, message: e instanceof Error ? `${e.name !== 'Error' ? e.name + ': ' : ''}${e.message}` : String(e),
+        quota: isQuotaError(e) || (e instanceof SaveFailed && isQuotaError(e.cause)), at: Date.now(),
+        ...(e instanceof SaveFailed ? { slot: e.slot, name: e.saveName, ...(e.bytes ? { bytes: e.bytes } : {}), ...(e.stage === 'encode' ? { encode: true } : {}) } : {}) };
+      this.stepErrors.push(err);
+      console.error('шаг очереди страницы не выполнен:', kind, e);
+      this.onStepError?.(err);
+    });
+  }
+
+  /** Запись с проверкой чтением; сбой (не квота) — один повтор (хранилище переоткроет соединение). */
+  private async writeChecked(fs: [string, Uint8Array][]): Promise<void> {
+    const once = async () => {
+      await this.saves.putMany(fs);
+      for (const [p, b] of fs) {
+        const r = await this.saves.get(p);
+        if (!r || r.length !== b.length || !r.every((x, i) => x === b[i])) throw new Error(`запись ${p} не подтвердилась чтением`);
+      }
+    };
+    try { await once(); } catch (e) {
+      if (isQuotaError(e)) throw e;
+      await new Promise(r => setTimeout(r, 200)); // число: мс — пауза перед повтором
+      await once();
+    }
+  }
+
+  /** Байты текущей партии (.tsg) прямо из памяти — «скачать сохранение файлом», когда хранилище не пишет. Нет партии — null. */
+  currentSave(name = 'rescue'): Uint8Array | null {
+    if (!this.game) return null;
+    const g = this.game.state;
+    return saveGame({ ...g, save: withTitle(g.save, name) });
+  }
+
   private act(a: Action): void {
     this.log.push(a);
     switch (a.type) {
       case 'startProphecy':
         this.videos.cue(PROPHECY_VIDEO); // этап 61: josda — между щелчком Prophecy и заставкой
-        this.pending = this.pending.then(async () => {
+        this.enqueue(async () => {
           // старт кампании как у оригинала (FUN_081457e0(2) и далее — core/newgame.ts): init.dat + playerTribe 0 и др.
           const state = newGame(await this.files.read(INIT_DAT), (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
           await this.res.load(TRIBE_DSC_FILES).catch(() => {}); // этап 10: tribe%d.dsc для ответа ИИ в Diplomacy
@@ -783,12 +845,12 @@ export class AppSession {
       case 'quitGame':
         this.tutor = tutorOff(); // этап 24: конец «Single Player» — DAT_0865a664 = −1
         this.resetWindows();
-        this.pending = this.pending.then(() => { this.game = null; });
+        this.enqueue(() => { this.game = null; });
         break;
       case 'leaveProvince': { // этап 50 (п. 12): трубу не чистить — остаток исполнит первый кадр следующего входа (pipeOnEnter)
         this.transits++;
         const camera = a.camera; // этап 30: камера экрана при выходе — в провинцию (cProvince +0x40dc0…, core command.ts)
-        this.pending = this.pending.then(() => { this.game?.runner.send({ type: 'leaveProvince', camera }); }).finally(() => { this.transits--; });
+        this.enqueue(() => { try { this.game?.runner.send({ type: 'leaveProvince', camera }); } finally { this.transits--; } });
         break;
       }
       case 'togglePause':
@@ -810,7 +872,7 @@ export class AppSession {
             this.game.state.save.game.settings51 = a.settings.value51;
             const bytes = writeGameSettings(a.settings);
             const music = writeMusicVolume(this.musicVolume); // этап 22: громкость музыки порта — свой файл рядом
-            this.pending = this.pending.then(() => this.saves.putMany([[GAMESETTINGS_PATH, bytes], [MUSIC_VOLUME_PATH, music]]));
+            this.enqueue(() => this.writeChecked([[GAMESETTINGS_PATH, bytes], [MUSIC_VOLUME_PATH, music]]), 'settings');
           }
         }
         break;
@@ -848,26 +910,28 @@ export class AppSession {
       case 'openTutorial': this.openTutorial(); break; // этап 97: пункт Tutorials меню
       case 'missionObjectives': { // этап 12: окно целей по первой миссии списка провинции (cVOMissionObjective)
         const g = this.game, i = this.shell.province;
-        if (g && i !== null && objectivesEnabled(g.state, g.runner.modules, i)) this.pending = this.pending.then(() => this.missionWins.openObjectives(this.res, g.state, i));
+        if (g && i !== null && objectivesEnabled(g.state, g.runner.modules, i)) this.enqueue(() => this.missionWins.openObjectives(this.res, g.state, i));
         break;
       }
       case 'listSlots':
         // сначала дождаться слотов, потом взять оболочку: `{ ...this.shell, slots: await … }` снимает её до await и
         // затирает ввод за время чтения хранилища (указатель, фокус — щелчок по слоту терялся под нагрузкой)
-        this.pending = this.pending.then(async () => { const slots = await this.listSlots(); this.shell = { ...this.shell, slots }; });
+        this.enqueue(async () => { const slots = await this.listSlots(); this.shell = { ...this.shell, slots }; });
         break;
       case 'saveSlot':
-        this.pending = this.pending.then(async () => {
+        this.enqueue(async () => {
           if (!this.game) return;
           const g = this.game.state;
-          // имя позиции — в заголовок (withTitle ядра), остальное — saveGame ядра как есть
-          const bytes = saveGame({ ...g, save: withTitle(g.save, a.name) });
-          await this.saves.putMany([[slotPath(a.slot), bytes]]);
-        });
+          // имя позиции — в заголовок (withTitle ядра), остальное — saveGame ядра как есть. Бросил (поле состояния вне формата —
+          // замечание 64/65) — слот не трогаем, игроку — «партию не удалось записать» с номером слота (не «места», не «хранилище»)
+          let bytes: Uint8Array;
+          try { bytes = saveGame({ ...g, save: withTitle(g.save, a.name) }); } catch (e) { throw new SaveFailed(e, a.slot, a.name, null, 'encode'); }
+          try { await this.writeChecked([[slotPath(a.slot), bytes]]); } catch (e) { throw new SaveFailed(e, a.slot, a.name, bytes); }
+        }, 'save');
         break;
       case 'loadSlot':
         if (this.shell.slotsFrom === 'menu') this.tutor = tutorOff(); // этап 24: загрузка из главного меню (case 4) — счётчик −1; из партии — идёт дальше
-        this.pending = this.pending.then(async () => {
+        this.enqueue(async () => {
           const b = await this.saves.get(slotPath(a.slot));
           if (b) {
             this.startGame(b, (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
@@ -885,7 +949,7 @@ export class AppSession {
     this.pipe = pipeOnEnter(this.pipe, this.pipeProvince, province); // этап 50 (п. 12): остаток трубы — первому кадру входа
     this.selShown = null;
     this.transits++;
-    this.pending = this.pending.then(async () => {
+    this.enqueue(async () => {
       if (!this.game) return;
       // файлы карты — до команды: вход расставляет людей без места по карте (FUN_081ca040, шов World — этап 7)
       const entered = screenOf(this.game.state, province).province;
@@ -926,7 +990,7 @@ export class AppSession {
           this.shell = { ...this.shell, prov: { ...this.shell.prov, view: prov.view, viewId: prov.viewId } };
         }
       }
-    }).finally(() => { this.transits--; });
+    }, 'step', () => { this.transits--; });
   }
 
   /** Этап 21: кнопка паузы Realm при старте партии (её звук; время ядра при старте уже заперто — событий paused нет). */
@@ -937,7 +1001,7 @@ export class AppSession {
   /** Пуск/пауза Realm зависят от запирания времени: если вход/выход провинции ещё в очереди (вход грузит файлы) —
    *  исполнить после них, иначе resume отвергнется в провинции, а выход снова поставит паузу. */
   private afterProvince(f: () => void): void {
-    if (this.transits > 0) this.pending = this.pending.then(f);
+    if (this.transits > 0) this.enqueue(f);
     else f();
   }
 
@@ -1275,7 +1339,7 @@ export class AppSession {
 
   /** Открыть окно конца партии (файлы грузятся; до загрузки окно не рисуется). */
   openGameOver(code: number): void {
-    this.pending = this.pending.then(async () => {
+    this.enqueue(async () => {
       await this.res.load([LOCALE_SDB]);
       await this.res.load(gameOverFiles(this.res, code));
       this.gameOver = { code, layout: gameOverLayout(this.res, code), scroll: scrollStart(), pressed: null };
@@ -1310,7 +1374,7 @@ export class AppSession {
   tutorialMissing: string[] = [];
 
   private openTutorial(): void {
-    this.pending = this.pending.then(async () => {
+    this.enqueue(async () => {
       this.tutorialMissing = [];
       await this.res.load([LOCALE_SDB]);
       await Promise.all(tutorialFiles(this.res).map(f => this.res.load([f]).catch(() => { this.tutorialMissing.push(f); })));
@@ -1318,7 +1382,7 @@ export class AppSession {
       this.tutorialLay = tutorialLayout(this.res);
       this.shell = { ...this.shell, buttons: { focus: null, armed: null } };
       this.tutorial = tutorialInput(tutorialStart(this.res), { kind: 'move', ...this.shell.pointer }, this.tutorialLay, this.res).t;
-    }).catch(() => {});
+    }, 'quiet');
   }
 
   private tutorialEvent(e: InputEvent): void {
@@ -1344,16 +1408,16 @@ export class AppSession {
 
   private openCredits(): void {
     this.credits = creditsStart();
-    this.pending = this.pending.then(() => this.res.load(CREDITS_FILES)).catch(() => {}); // нет файлов — экран без картинки, листается так же
+    this.enqueue(() => this.res.load(CREDITS_FILES), 'quiet'); // нет файлов — экран без картинки, листается так же
   }
 
   /** Этап 98: Credits из меню (case 5 → FUN_08145920) — те же титры с первой картинки; нет картинок data/credits у пользователя —
    *  экран не открывается, меню работает дальше (stages/98-menu-buttons/out/differences.md). */
   private menuCredits(): void {
-    this.pending = this.pending.then(async () => {
+    this.enqueue(async () => {
       await this.res.load(CREDITS_FILES);
       if (!this.game && !this.help && !this.credits && this.shell.screen === 'menu' && !windowsOpen(this.shell.windows)) this.credits = creditsStart();
-    }).catch(() => {});
+    }, 'quiet');
   }
 
   // ---------------------------------------------------------------- этап 96: экран справки (app/help.ts, view/help)
@@ -1365,7 +1429,7 @@ export class AppSession {
   /** Shift+F1 (провинция, Realm) и пункт Help меню (этап 98): базовые файлы справки (data/help) — и экран. Нет файлов — экран не открывается. */
   private openHelp(): void {
     const from = this.shell.screen, province = this.shell.province, game = this.game;
-    this.pending = this.pending.then(async () => {
+    this.enqueue(async () => {
       this.helpMissing = [];
       await this.res.load([LOCALE_SDB]);
       const files = helpBaseFiles(this.res);
@@ -1376,7 +1440,7 @@ export class AppSession {
       this.shell = { ...this.shell, buttons: { focus: null, armed: null }, sliderDrag: null, ...(c?.input ? { prov: { ...c, input: { ...c.input, drag: null } } } : {}) };
       this.help = helpInput(helpStart(), { kind: 'move', ...this.shell.pointer }, this.res); // фокус — где курсор уже стоит
       this.relayer(); // веб-режим: точка широкой провинции → точка картинки 800
-    }).catch(() => {});
+    }, 'quiet');
   }
 
   private helpEvent(e: InputEvent): void {
@@ -1389,7 +1453,7 @@ export class AppSession {
     if (b && !helpPressed(was)) this.sound?.ui?.({ kind: 'button', id: b }, this.game?.state ?? null); // SetSample DAT_085c0b40, как у прочих
     for (const [path, page] of [[n.sub, false], [n.page, true]] as const) {
       if (path === null || path === (page ? was.page : was.sub)) continue;
-      this.pending = this.pending.then(async () => { this.helpMissing = await loadHelpConfig(this.res, path, page); if (this.help) this.help = helpLoaded(this.help, this.res); }).catch(() => {});
+      this.enqueue(async () => { this.helpMissing = await loadHelpConfig(this.res, path, page); if (this.help) this.help = helpLoaded(this.help, this.res); }, 'quiet');
     }
   }
 
@@ -1481,7 +1545,7 @@ export class AppSession {
     w.scan(this.log);
     if (!w.modal) return false;
     w.tick(dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC));
-    if (!w.info && w.queue.length && !w.busy) this.pending = this.pending.then(() => w.openNext(this.res));
+    if (!w.info && w.queue.length && !w.busy) this.enqueue(() => w.openNext(this.res));
     return true;
   }
 
@@ -1552,7 +1616,7 @@ export class AppSession {
     this.filesKey = key;
     const state = this.game.state, need = [...screenFiles(screenOf(state, i).province), ...(pl !== null ? ghostFiles(pl, ghostStage(pl)) : [])];
     if (entered && need.every(f => this.res.has(f))) return;
-    this.pending = this.pending.then(async () => {
+    this.enqueue(async () => {
       await this.res.load(need);
       await this.res.load(provincePanelFiles({ state, province: i, tribe: 0, res: this.res, values: STUB_VALUES,
         ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels));

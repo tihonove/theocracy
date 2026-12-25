@@ -6,7 +6,7 @@
 
 import { bootGameFiles, GAME_FILES_MODE } from '../lab/boot.ts';
 import { idbStore } from '../platform/idb.ts';
-import { memoryStore } from '../platform/store.ts';
+import { memoryStore, type FileStore } from '../platform/store.ts';
 import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
 import { frameToRgba, SAVE_SLOTS, SCREEN_H, SCREEN_W } from '../view/index.ts';
 import { loadNormalize, provinceSummary, storedInStores, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
@@ -21,12 +21,13 @@ import { centerShift, frameFit, isRealmFill, maxStepPx, modeOf, REALM_FILL, REAL
 import { isScaleMethod, scaleMethodOf } from './scale.ts';
 import { createPresenter, type Presenter } from './present.ts';
 import { createPageKeys, pageKeyDown, pageKeysBlur, pageKeyUp } from './page-keys.ts';
-import { createPointerLock, lockAcquired, lockArea, lockBlur, lockDown, lockEscape, lockFsEntered, lockFsExitRequested, lockLost,
+import { createPointerLock, lockRelease, lockAcquired, lockArea, lockBlur, lockDown, lockEscape, lockFsEntered, lockFsExitRequested, lockLost,
   lockMove, lockPoint, lockPoll, lockResize, lockToggle, lockUp } from './pointer-lock.ts';
 import { bootVideoPage, playVideoLibrary } from './video-page.ts';
 import { movieVolume } from './video-cues.ts';
 import { bootCloud } from './cloud-page.ts';
-import { downloadFile, slotFile, slotOptionLabels } from './save-download.ts';
+import { downloadAllSaves, downloadFile, slotFile, slotOptionLabels } from './save-download.ts';
+import { bootSaveAlert } from './save-alert.ts';
 import { loadSlotOf, safeKv, trackLastSlot } from './launcher/route.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
@@ -49,11 +50,19 @@ async function main(): Promise<void> {
   // этап 58: «принеси свои» — вводный блок для чужого человека (что это, какие файлы, ссылка), пока файлы игры не готовы
   const intro = document.getElementById('intro');
   if (intro && GAME_FILES_MODE === 'user') { intro.innerHTML = introHtml(); intro.hidden = false; }
+  // замечание 64: база сохранений открывается первой — «скачать все сохранения» работает и без файлов игры, и при ошибке загрузки
+  let savesError: string | null = null;
+  const rawSavesP: Promise<FileStore> = idbStore('theocracy-saves').catch(e => { savesError = e instanceof Error ? e.message : String(e); return memoryStore(); });
+  document.getElementById('dl-all-btn')?.addEventListener('click', () => {
+    const st = document.getElementById('dl-all-status')!;
+    void rawSavesP.then(downloadAllSaves).then(n => { st.textContent = n ? `файлов: ${n}` : 'сохранений нет'; }, e => { st.textContent = `не вышло: ${e instanceof Error ? e.message : String(e)}`; });
+  });
   // этап 59: образ диска на экране загрузки приносит и музыку — тогда блок «Музыка» и проигрыватель берут её сразу
   const files = await bootGameFiles(document.getElementById('boot')!, { onMusic: () => void musicP.then(m => m.reload()) });
   if (intro) intro.hidden = true;
   // сохранения порта — IndexedDB «theocracy-saves» (save/saveNN.tsg — байты saveGame ядра); нет IndexedDB — в памяти вкладки
-  const rawSaves = await idbStore('theocracy-saves').catch(() => memoryStore());
+  // (замечание 64: не открылась — сохранения в памяти вкладки, и игрок это видит — полоса поверх кадра ниже)
+  const rawSaves = await rawSavesP;
   // этап 67: облачные сохранения — блок #cloud под кадром; запись слота в игре → отправка (если вошли); без входа — ни одного запроса
   const cloud = bootCloud(rawSaves, document.getElementById('cloud')!, env);
   // этап 102: слот, в который сохранили последним, — для «Продолжить» лаунчера (localStorage, route.ts)
@@ -86,12 +95,22 @@ async function main(): Promise<void> {
   // этап 53: веб — кадр W×600 на всю высоту окна (frameFit); классический — страница как до этапа (CSS без класса web)
   document.body.classList.add(app.modeId);
   const game = document.getElementById('game')!;
+  // замечание 64: ошибки записи сохранения и настроек, отказ хранилища, необработанные ошибки страницы — полоса поверх кадра
+  // этап 53, кусок 4: захват курсора (pointer-lock.ts — логика; здесь только события браузера)
+  const lk = createPointerLock();
+  // захват курсора при показе снимается своей просьбой: мышь — к кнопкам полосы, Escape игре не синтезируется
+  const alert = bootSaveAlert(game, { currentSave: () => app.currentSave(), allSaves: () => downloadAllSaves(rawSaves),
+    releasePointer: () => { if (lockRelease(lk) === 'exit') document.exitPointerLock(); } });
+  app.onStepError = e => alert.show({ kind: e.kind === 'save' || e.kind === 'settings' ? e.kind : 'page', message: e.message, quota: e.quota, slot: e.slot, name: e.name, encode: e.encode });
+  if (savesError !== null) alert.show({ kind: 'storage', message: savesError });
+  // отказы, которые не ошибка игры: звук/видео без жеста (NotAllowedError), прерванное воспроизведение и загрузка (AbortError)
+  const benign = (r: unknown) => r instanceof DOMException && (r.name === 'NotAllowedError' || r.name === 'AbortError');
+  window.addEventListener('unhandledrejection', e => { if (!benign(e.reason)) alert.show({ kind: 'page', message: e.reason instanceof Error ? e.reason.message : String(e.reason) }); });
+  window.addEventListener('error', e => alert.show({ kind: 'page', message: e.message }));
   let fit = frameFit(SCREEN_W, SCREEN_H, app.mode.frame);
   let relayout = false; // пересчёт — в ближайшем кадре rAF (resize, fullscreenchange сыплют события)
   // рисовать заново: размер canvas и ImageData сменились (буфер canvas при смене width очищается)
   let shown: Uint32Array | null = null, shownVersion = -1;
-  // этап 53, кусок 4: захват курсора (pointer-lock.ts — логика; здесь только события браузера)
-  const lk = createPointerLock();
   // этап 61: ролики — слой <video> в обёртке кадра (она уходит в полный экран); нет роликов — null, страница как раньше
   const vid = await bootVideoPage(app, videoLib, { parent: game, mode: app.modeId, frameEl: canvas, volume: () => movieVolume(snd.mixer.stats().gain) });
   // этап 102: ?load=N (1…10) — «Продолжить» лаунчера: слот загружается сразу, как Load меню → слот; заставки старта не идут

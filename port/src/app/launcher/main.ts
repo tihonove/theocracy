@@ -22,9 +22,10 @@ import { SAVE_SLOTS, slotTitle } from '../../view/index.ts';
 import { slotPath } from '../session.ts';
 import { bootCloud, type CloudPage } from '../cloud-page.ts';
 import { bootMusic } from '../music-page.ts';
-import { downloadFile, slotFile } from '../save-download.ts';
+import { downloadAllSaves, downloadFile, slotFile } from '../save-download.ts';
 import { REALM_FILL, REALM_FILLS, SCALE, SCALE_METHODS, modeOf, realmFillOf } from '../web-mode.ts';
 import { scaleMethodOf } from '../scale.ts';
+import { DEMO_MUSIC, DEMO_VIDEOS, launcherCloudView, launcherMusicView, musicReportView, videosHtml } from './blocks.ts';
 import { pyramidSvg, STEP_ICON, stoneNoiseUri, sunStoneSvg } from './art.ts';
 import { bytesText, LANG_KEY, LANGS, langOf, t, type Lang, type MsgKey } from './i18n.ts';
 import { cleanTitle, continueSlot, LAUNCHER_KEYS, playHref, readLastSlot, safeKv, writeLastSlot, type PlayMode } from './route.ts';
@@ -36,6 +37,9 @@ const PAGES = import.meta.env.VITE_PAGES === '1'; // прямо import.meta.env 
 const kv = safeKv();
 const MODE_KEY = LAUNCHER_KEYS.mode, MUTE_KEY = LAUNCHER_KEYS.mute;
 const DEFAULT_MODE: PlayMode = modeOf('', env.VITE_PLAY_MODE);
+/** Только дев-сервер: `?demo=…` раздела «Файлы игры» (снимки) — ход роликов и «музыка есть» без настоящего импорта. */
+const DEMO_KEY = import.meta.env.DEV ? new URLSearchParams(location.search).get('demo') ?? '' : '';
+const DEMO = { videos: DEMO_VIDEOS[DEMO_KEY] ?? null, music: DEMO_KEY === 'music-have' };
 
 let lang: Lang = langOf(kv.get(LANG_KEY), location.search, navigator.languages?.length ? navigator.languages : [navigator.language]);
 let st: LauncherState = initialState(GAME_FILES_MODE);
@@ -97,11 +101,11 @@ function shell(): void {
   </section>
   <section class="ln-sections" aria-label="${esc(L('sec.files'))}, ${esc(L('sec.saves'))}, ${esc(L('sec.screen'))}, ${esc(L('sec.about'))}">
     ${panel('files', L('sec.files'), L('sec.files.note'), '<div id="ln-files"></div><div class="ln-sub-block"><h3>' + esc(L('files.music')) +
-      '</h3><p class="ln-muted">' + esc(L('files.music.note')) + '</p><p id="music-note" class="ln-note" hidden></p><div id="music" class="ln-legacy" lang="ru"></div></div>' +
+      '</h3><p class="ln-muted">' + esc(L('files.music.note')) + '</p><p id="music-note" class="ln-note" hidden></p><div id="music" class="ln-block"></div></div>' +
       '<div class="ln-sub-block"><h3>' + esc(L('files.videos')) + '</h3><div id="ln-videos"></div></div>' +
       '<div class="ln-sub-block"><h3>' + esc(L('files.storage')) + '</h3><p id="ln-storage" class="ln-muted"></p></div>')}
     ${panel('saves', L('sec.saves'), L('sec.saves.note'), `<div id="ln-slots"></div>${uploadHtml()}<div class="ln-sub-block"><h3>${esc(L('saves.cloud'))}</h3>` +
-      `<p class="ln-muted">${esc(L('saves.cloud.note'))}</p><div id="cloud" class="ln-legacy ln-cloud" lang="ru" hidden></div></div>`)}
+      `<p class="ln-muted">${esc(L('saves.cloud.note'))}</p><div id="cloud" class="ln-block ln-cloud" hidden></div></div>`)}
     ${panel('screen', L('sec.screen'), L('sec.screen.note'), screenHtml())}
     ${panel('about', L('sec.about'), L('sec.about.note'), aboutHtml())}
   </section>
@@ -129,7 +133,9 @@ function panel(id: string, title: string, note: string, body: string): string {
 
 function uploadHtml(): string {
   const opts = Array.from({ length: SAVE_SLOTS }, (_, i) => `<option value="${i}">${i + 1}</option>`).join('');
-  return `<div class="ln-upload"><label class="ln-btn ln-btn-stone ln-file">${esc(L('saves.upload'))}<input type="file" id="ln-open-tsg" accept=".tsg"></label>
+  return `<p id="ln-saves-broken" class="ln-cloud-err" role="alert" hidden>${esc(L('saves.broken'))}</p>
+<p class="ln-row"><button type="button" class="ln-btn ln-btn-stone ln-btn-sm" data-act="download-all" id="ln-dl-all">${esc(L('saves.all'))}</button><span id="ln-dl-all-status" class="ln-status" role="status"></span></p>
+<div class="ln-upload"><label class="ln-btn ln-btn-stone ln-file">${esc(L('saves.upload'))}<input type="file" id="ln-open-tsg" accept=".tsg"></label>
 <label class="ln-inline">${esc(L('saves.upload.into'))} <select id="ln-open-slot"><option value="">${esc(L('saves.upload.first'))}</option>${opts}</select></label>
 <span id="ln-open-status" class="ln-status" role="status"></span></div>`;
 }
@@ -301,27 +307,11 @@ async function refreshFiles(): Promise<void> {
 function refreshVideos(): void {
   const el = document.getElementById('ln-videos');
   if (!el) return;
-  if (GAME_FILES_MODE === 'server') { el.innerHTML = `<p class="ln-muted">${esc(L('files.videos.none'))}</p>`; return; }
-  const v = deps?.videos;
-  if (!v) { el.innerHTML = `<p class="ln-muted">${esc(L('files.videos.none'))}</p>`; return; }
-  const p = v.progress();
-  let line: string;
-  if (p.encoder === 'no') line = L('files.videos.noenc');
-  else if (p.copying) line = L('files.videos.copying', { done: p.copying.done + 1, total: p.copying.total, name: p.copying.name });
-  else if (!p.total) line = L('files.videos.none');
-  else {
-    const parts = [L('files.videos.ready', { ready: p.ready, total: p.total })];
-    if (p.current) parts.push(L('files.videos.current', { name: p.current.name, p: p.current.percent }));
-    else if (p.pending) parts.push(L('files.videos.pending', { n: p.pending }));
-    if (p.errors) parts.push(L('files.videos.errors', { n: p.errors }));
-    line = parts.join(' · ');
-  }
-  const frac = p.total ? p.ready / p.total : 0;
-  el.innerHTML = `<p id="ln-video-line" data-ready="${p.ready}" data-total="${p.total}">${esc(line)}</p>` +
-    (p.total ? `<div class="ln-mini"><i style="width:${Math.round(frac * 100)}%"></i></div>` : '') +
-    (p.total ? `<p class="ln-row"><button type="button" class="ln-btn ln-btn-danger ln-btn-sm" id="ln-forget-video" data-act="forget-video">${esc(L('files.videos.forget'))}</button></p>` : '');
+  const v = GAME_FILES_MODE === 'server' ? null : deps?.videos ?? null;
+  const p = DEMO.videos ?? v?.progress() ?? null;
+  el.innerHTML = videosHtml(lang, p);
   // идёт копирование роликов импорта — ход и в главном блоке
-  if (p.copying && st.phase === 'importing' && st.progress?.step === 'videos')
+  if (p?.copying && st.phase === 'importing' && st.progress?.step === 'videos')
     dispatch({ type: 'import-progress', progress: { step: 'videos', done: p.copying.done, total: p.copying.total, detail: p.copying.name } });
 }
 
@@ -413,6 +403,12 @@ function wire(): void {
         return;
       }
       case 'continue': writeLastSlot(kv, Number(b.dataset.slot)); return; // ссылка — дальше браузер
+      case 'download-all': {
+        const st = document.getElementById('ln-dl-all-status')!;
+        void downloadAllSaves(rawSaves).then(n => { st.textContent = n ? L('saves.all.ok', { n }) : L('saves.all.none'); st.className = 'ln-status ln-good'; },
+          e => { st.textContent = msg(e); st.className = 'ln-status ln-bad'; });
+        return;
+      }
     }
   });
   document.body.addEventListener('click', e => {
@@ -462,6 +458,10 @@ function boot(first: boolean, open: string[] = []): void {
   shell();
   shownMain = '';
   for (const el of keep) document.getElementById(el.id)?.replaceWith(el);
+  if (!first) { // живые блоки — на новом языке
+    cloud?.redraw(launcherCloudView(lang));
+    void music?.then(m => m.redraw(launcherMusicView(lang, GAME_FILES_MODE)));
+  }
   for (const id of open) (document.getElementById(id) as HTMLDetailsElement | null)?.setAttribute('open', '');
   if (!wired) { wire(); wired = true; window.addEventListener('resize', placeSun); }
   renderMain();
@@ -469,23 +469,33 @@ function boot(first: boolean, open: string[] = []): void {
   if (first) return;
   void refreshFiles();
   void refreshSlots();
+  showSavesBroken();
 }
 
 /** Облако (cloud-page.ts) и музыка (music-page.ts) — один раз за страницу. */
 function attachBlocks(): void {
   const cloudEl = document.getElementById('cloud');
-  if (cloudEl && !cloud) { cloud = bootCloud(rawSaves, cloudEl, env); saves = cloud.saves; cloud.attach(() => void refreshSlots()); }
+  if (cloudEl && !cloud) { cloud = bootCloud(rawSaves, cloudEl, env, launcherCloudView(lang)); saves = cloud.saves; cloud.attach(() => void refreshSlots()); }
   const block = document.getElementById('music'), note = document.getElementById('music-note');
-  if (block && note && !music) music = bootMusic({ mode: GAME_FILES_MODE, base: BASE, block, note, mute: true });
+  if (block && note && !music) music = bootMusic({ mode: GAME_FILES_MODE, base: BASE, block, note, mute: true, view: launcherMusicView(lang, GAME_FILES_MODE) });
+  if (DEMO.music) void music?.then(() => showDemoMusic());
 }
 
 let rawSaves: FileStore = memoryStore();
+/** Замечание 64: база сохранений не открылась — сохранения не хранятся в этом браузере (видно в разделе «Сохранения»). */
+let savesBroken = false;
+function showSavesBroken(): void {
+  const el = document.getElementById('ln-saves-broken');
+  if (el) el.hidden = !savesBroken;
+  if (savesBroken) document.getElementById('ln-sec-saves')?.setAttribute('open', '');
+}
 
 async function start(): Promise<void> {
   if (started) return;
   started = true;
   boot(true);
-  rawSaves = await idbStore('theocracy-saves').catch(() => memoryStore());
+  rawSaves = await idbStore('theocracy-saves').catch(() => { savesBroken = true; return memoryStore(); });
+  showSavesBroken();
   saves = rawSaves;
   attachBlocks();
   void refreshSlots();
@@ -508,6 +518,16 @@ async function start(): Promise<void> {
   demo();
   void refreshFiles();
   void refreshSlots();
+}
+
+/** `?demo=music-have` (дев-сервер): блок музыки — как после импорта всех дорожек (вид, не данные). */
+function showDemoMusic(): void {
+  const block = document.getElementById('music');
+  if (!block) return;
+  block.innerHTML = launcherMusicView(lang, 'user').html(true, '');
+  document.getElementById('music-origin')!.textContent = L('music.tracks', { list: DEMO_MUSIC.tracks.map(x => x.track).join(', ') });
+  document.getElementById('music-report')!.innerHTML = musicReportView(lang, DEMO_MUSIC);
+  document.getElementById('music-note')?.setAttribute('hidden', '');
 }
 
 /** Только дев-сервер: `?demo=<состояние>` — показать состояние главного блока без настоящего импорта (снимки, разбор вида). */
@@ -534,4 +554,10 @@ function demo(): void {
 }
 
 document.documentElement.dataset.files = GAME_FILES_MODE;
+// крючок e2e (только чтение и запись слота — как свой .tsg): облако и хранилище сохранений лаунчера
+(window as unknown as { __ln: unknown }).__ln = {
+  cloud: () => cloud?.sync.status() ?? null,
+  cloudIdle: () => cloud?.sync.idle(),
+  putSlot: (i: number, bytes: Uint8Array) => saves.putMany([[slotPath(i), bytes]]).then(() => refreshSlots()),
+};
 void start();

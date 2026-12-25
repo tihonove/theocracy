@@ -21,7 +21,7 @@ const FUTURE53 = ['wide-province.spec.ts', 'wide-layout.spec.ts', 'wide-matrix.s
 const ALL = [...new Set([...SPECS, ...FUTURE53])].sort();
 /** Осознанно ни в одном проекте общего конфига и не в s54: замеры (*-timing, *-perf), широкие спеки этапа 53 и вывод этапа 55
  *  (scale-*; свои конфиги). */
-const OWN_CONFIG = (s: string) => /^(wide|scale-|pages-|cloud67-)|-(timing|perf)\.spec\.ts$/.test(s); // этап 58: pages-* — playwright.pages58.config.ts; этап 67: cloud67-* — свои серверы облака (playwright.cloud67.config.ts)
+const OWN_CONFIG = (s: string) => /^(wide|scale-|pages-|cloud67-|deploy64-)|-(timing|perf)\.spec\.ts$/.test(s); // этап 58: pages-* — playwright.pages58.config.ts; этап 67: cloud67-* — свои серверы облака (playwright.cloud67.config.ts)
 const BUILD = (s: string) => /^(build-|music-user)/.test(s);
 
 /** Корни, под которыми может лежать port/: обычный и «злые» (имя каталога похоже на имя спека или на шаблон). */
@@ -68,7 +68,9 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.fb89.config.ts', // этапа 89 (замечание 58: Escape закрывает окна каравана — классика, веб, полный экран)
   'playwright.fb90.config.ts', // этапа 90 (письмо державы о войне — классика, веб, полный экран)
   'playwright.av94.config.ts', // этапа 94 (союзник объявил войну: обзор провинций — классика, веб)
-  'playwright.launcher102.config.ts']; // этапа 102 (лаунчер — первая страница: файлы с сервера и «принеси свои»)
+  'playwright.launcher102.config.ts', // этапа 102 (лаунчер — первая страница: файлы с сервера и «принеси свои»)
+  'playwright.deploy64.config.ts', // этапа 102, замечание 64 (сохранения переживают выкладку)
+  'playwright.fb101.config.ts']; // этапа 101 (замечание 61: бросить подобранный предмет кнопкой панели — классика, веб)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -141,8 +143,10 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.mb98.config.ts', ['menu-buttons-98-game.spec.ts', 'menu-buttons-98-intro-perf.spec.ts']], // этап 98 (нижние кнопки меню; intro-perf — настоящий intro.mpg)
       ['playwright.t97.config.ts', ['tutorial-97-game.spec.ts']], // этап 97 (туториал)
       ['playwright.t97p.config.ts', ['tutorial97-movies-perf.spec.ts']], // этап 97 (замер: настоящие ролики уроков)
-      ['playwright.launcher102.config.ts', ['launcher-102-game.spec.ts']], // этап 102 (лаунчер; проекты server и user)
+      ['playwright.launcher102.config.ts', ['launcher-102-game.spec.ts']], // этап 102 (лаунчер; проекты server, user, user-phone, cloud)
+      ['playwright.deploy64.config.ts', ['deploy64-saves.spec.ts']], // этап 102, замечание 64
       ['playwright.br100.config.ts', ['battle-reenter-100-game.spec.ts']], // этап 100 (замечание 60)
+      ['playwright.fb101.config.ts', ['drop-101-game.spec.ts']], // этап 101 (замечание 61)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк

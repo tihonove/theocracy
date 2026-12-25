@@ -139,7 +139,7 @@ export interface Man {
   food: number;                // u16 +0x84 📖 сытость
   visionBase: number;          // u8 +0x86 📖
   unk87: number;               // u8 ❓
-  magicRes: number[];          // 5 × u16 +0x88 📖
+  magicRes: number[];          // 5 × short +0x88 (со знаком: снятый медальон антимагии −100, Soul2 −80; читатели — 0…100) 📖
   meleeRes: number;            // u8 +0x92 📖
   missileRes: number;          // u8 +0x93 📖
   tribe: number;               // u8 +0xb2 📖 племя
