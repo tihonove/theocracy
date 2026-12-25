@@ -198,17 +198,20 @@ export const ITEMS: Readonly<Record<number, ItemHooks>> = {
 
 export const ITEM_COUNT = 50; // число: предметов (MagicItem_Create: id 1…50)
 const hooks = (it: MagicItem): ItemHooks => ITEMS[it.type] ?? {};
-/** Надет (cMagicItem +2 equipped; в сохранении — MagicItem.flag ❓ соответствие). */
+/** Надет (cMagicItem +2 equipped; в сохранении — MagicItem.flag ✅ этап 101: надетый 1, ненадетый 0 — сохранения e101). */
 export const equipped = (it: MagicItem): boolean => it.flag !== 0;
 
-/** cMagicItem::vslot1 + vslot1 класса: владелец, equipped := 1, прибавки 📖. Предмет должен быть в o.man.items. */
+/** cMagicItem::vslot1 + vslot1 класса: владелец (+0 — номер человека, в сохранении MagicItem.handle), equipped := 1, прибавки 📖.
+ *  Предмет должен быть в o.man.items. Владелец в сохранении ✅ этап 101 (e101: надетый лук — handle = номер лучника). */
 export function equipItem(o: Fighter, it: MagicItem, env: CombatEnv): void {
+  it.handle = o.man.index;
   it.flag = 1;
   hooks(it).equip?.(o, env);
 }
-/** vslot2 класса + cMagicItem::vslot2: снять прибавки, equipped := 0 📖. */
+/** vslot2 класса + cMagicItem::vslot2: снять прибавки, владелец := 0, equipped := 0 📖 ✅ этап 101 (e101: снятый и брошенный — handle 0). */
 export function unequipItem(o: Fighter, it: MagicItem, env: CombatEnv): void {
   hooks(it).unequip?.(o, env);
+  it.handle = 0;
   it.flag = 0;
 }
 
