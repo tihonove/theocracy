@@ -47,3 +47,12 @@ ORACLE_LOCK_TIMEOUT=10800 python3 -I ../stages/101-artifact-drop/src/oracle101.p
 python3 -I ../stages/101-artifact-drop/src/oracle101.py manifest
 ```
 Записи — `~/workspace/theocracy/work/101-artifact-drop/oracle/` (кадры, `game.log`, `saves/`), хеши — `out/manifest-oracle.sha256`.
+
+## Замечание 65 — сохранение после снятого медальона антимагии, Soul2, Nature2
+
+```
+npx vitest run tests/feedback-65-save-short.test.ts      # ~1,5 мин: медальон, Soul2/Nature2, М6 — сохранение на каждом такте
+```
+В игре: дайте человеку Medalion of Antimagic, бросьте его кнопкой предмета (сопротивление становится −100), сохраните
+партию в слот. Сохранение проходит, загруженная партия ведёт себя так же. До правки сохранение падало с
+`SaveFormatError … -100`.
