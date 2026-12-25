@@ -12,7 +12,7 @@
 //   6. prefers-reduced-motion: бесконечных анимаций нет (без него — есть);
 //   7. облако (не вошёл / вошёл / синхронизация / ошибка / конфликт / резерв) — проект cloud e2e этапа с LAUNCHER102_SHOTS
 //      (свой сервер облака и подставной Google, порты 5552–5556) и полоса «НЕ записано» в полном экране (проект server,
-//      play-save-failed-fullscreen-wide-ru); --no-cloud — пропустить оба.
+//      play-save-failed-fullscreen-wide-ru), настоящая квота (play-save-failed-real-quota-wide-ru); --no-cloud — пропустить.
 // Скрипт падает (код 1), если на любом снимке есть горизонтальная прокрутка или ошибка в консоли / необработанная ошибка страницы.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -187,7 +187,7 @@ async function playShots(browser: Browser): Promise<void> {
 
 function cloudShots(): void {
   const r = spawnSync('npx', ['playwright', 'test', '-c', 'playwright.launcher102.config.ts', '--project', 'cloud', '--project', 'server',
-    '-g', 'облако на лаунчере|полный экран', '--reporter=line'],
+    '-g', 'облако на лаунчере|полный экран|настоящая квота', '--reporter=line'],
     { cwd: port, env: { ...process.env, E2E_PORT: '5552', LAUNCHER102_SHOTS: OUT }, stdio: 'inherit' });
   if (r.status !== 0) { bad++; console.log('e2e облака / полного экрана упал — их снимки не сняты'); }
 }

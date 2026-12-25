@@ -10,7 +10,7 @@
 //     пропуск): ход раскрытия и роликов, музыка и ролики в «Файлы игры» — есть, «Играть»;
 //   • облако (cloud): блок на языке страницы во всех состояниях — не вошёл (ни одного запроса к облаку и Google), вошёл,
 //     синхронизация, ошибка сервера, конфликт → «Взять из облака» → резерв; снимки — LAUNCHER102_SHOTS=<каталог>.
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { chromium, expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -271,6 +271,69 @@ test('полный экран (веб, Alt+Enter): запись слота от�
   await expect.poll(() => page.evaluate(() => (window as never as { __theo: { slot(i: number): Promise<string | null> } }).__theo.slot(2))).not.toBeNull();
   await expect(alert).toBeHidden();
   expect(errors.filter(e => !e.includes('квота исчерпана (e2e)'))).toEqual([]);
+});
+
+// Настоящая квота: CDP Storage.overrideQuotaForOrigin действует только в постоянном профиле (у обычного контекста Playwright —
+// профиль «инкогнито»: ответ {} и overrideActive, но запись не ограничена); navigator.storage.estimate() подмену не видит.
+test('настоящая квота (CDP, постоянный профиль): место кончилось → сохранение → полоса «НЕ записано … места»; освободили → записано', async ({ page }) => {
+  await serverOnly(page);
+  test.skip(project() !== 'server', 'проект server (свой конфиг)');
+  test.setTimeout(300_000);
+  const tsg = await labSave(page);
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(join(tmpdir(), 'ln102-quota-'));
+  const ctx = await chromium.launchPersistentContext(dir, { viewport: { width: 1440, height: 900 }, baseURL: test.info().project.use.baseURL, locale: 'ru-RU' });
+  try {
+    const p = ctx.pages()[0] ?? await ctx.newPage();
+    const errors = watchErrors(p);
+    // квота — до первой записи источника и один раз (позже браузер подмену не применяет: проверено, overrideActive=false)
+    const cdp = await ctx.newCDPSession(p);
+    const origin = new URL(test.info().project.use.baseURL!).origin;
+    await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: 24 * 1024 * 1024 }); // число: байт — 24 МБ
+    await p.goto('/');
+    await expect(stage(p)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+    await putTsg(p, tsg);
+    await p.goto('/play.html?classic&mute&load=1');
+    await expect(p.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 60_000 });
+    await settled(p);
+    const u0 = await cdp.send('Storage.getUsageAndQuota', { origin });
+    expect(u0.overrideActive).toBe(true);
+    // забить остаток посторонней базой, пока браузер не откажет (настоящий QuotaExceededError)
+    const filled = await p.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((res, rej) => { const q = indexedDB.open('ln102-filler', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+      for (let i = 0; i < 160; i++) { // число: шагов по 256 КБ — больше квоты
+        try {
+          await new Promise((res, rej) => { const t = db.transaction('s', 'readwrite'); t.objectStore('s').put(new Blob([crypto.getRandomValues(new Uint8Array(65536)), crypto.getRandomValues(new Uint8Array(65536)), crypto.getRandomValues(new Uint8Array(65536)), crypto.getRandomValues(new Uint8Array(65536))]), i); t.oncomplete = res; t.onabort = () => rej(t.error); });
+        } catch (e) { db.close(); return (e as DOMException).name; }
+      }
+      db.close();
+      return 'не отказало';
+    });
+    expect(filled).toBe('QuotaExceededError');
+    await saveSlot(p, 2, 'quota full');
+    const alert = p.locator('#save-alert');
+    await expect(alert).toBeVisible({ timeout: 30_000 });
+    await expect(alert).toContainText('Сохранение в слот 3 НЕ записано');
+    await expect(alert).toContainText('места');
+    await expect(alert.locator('.save-alert-why')).toContainText('QuotaExceededError');
+    await shot(p, 'play-save-failed-real-quota-wide-ru');
+    const dl = p.waitForEvent('download');
+    await alert.locator('button[data-act="game"]').click();
+    expect((await dl).suggestedFilename()).toMatch(/\.tsg$/);
+    await alert.locator('button[data-act="close"]').click();
+    expect(await p.evaluate(() => (window as never as { __theo: { slot(i: number): Promise<string | null> } }).__theo.slot(2))).toBeNull();
+    // освободили место (удалили постороннее) → следующее сохранение записано, полосы нет
+    await p.evaluate(() => new Promise((res, rej) => { const q = indexedDB.deleteDatabase('ln102-filler'); q.onsuccess = res; q.onerror = () => rej(q.error); }));
+    await saveSlot(p, 2, 'quota room');
+    await settled(p);
+    await expect.poll(() => p.evaluate(() => (window as never as { __theo: { slot(i: number): Promise<string | null> } }).__theo.slot(2))).not.toBeNull();
+    await expect(alert).toBeHidden();
+    expect(errors.filter(e => !/QuotaExceededError|шаг очереди/.test(e))).toEqual([]);
+  } finally {
+    await ctx.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('прямые адреса: ?lab и параметры лаборатории — лаборатория; ?classic — пересылка на play.html?classic', async ({ page }) => {
