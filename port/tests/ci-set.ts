@@ -49,10 +49,9 @@ export const CI_SET: readonly string[] = [
   'tests/late-end.test.ts',
   'tests/late-missions.test.ts',
   'tests/late-spain.test.ts',
-  'tests/launcher-state.test.ts', // этап 102
-  'tests/launcher-blocks.test.ts', // этап 102
-  'tests/save-alert.test.ts', // этап 102, замечание 64
   'tests/launcher-assets.test.ts', // этап 102, критерий 3
+  'tests/launcher-blocks.test.ts', // этап 102
+  'tests/launcher-state.test.ts', // этап 102
   'tests/layout-doc.test.ts',
   'tests/missions-coverage-doc.test.ts',
   'tests/missions-layout-doc.test.ts',
@@ -88,6 +87,7 @@ export const CI_SET: readonly string[] = [
   'tests/random.test.ts',
   'tests/realm-trade.test.ts',
   'tests/realm75-pace.test.ts',
+  'tests/save-alert.test.ts', // этап 102, замечание 64
   'tests/save-manifest.test.ts',
   'tests/scale.test.ts',
   'tests/side-slide.test.ts',
