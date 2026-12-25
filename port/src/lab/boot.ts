@@ -9,7 +9,7 @@
 // Точка входа для страниц: `bootGameFiles(контейнер) → GameFiles`.
 
 import type { GameFiles } from '../platform/files.ts';
-import { gameFilesMode, openGameFiles, type GameFilesMode, type UserFiles } from '../platform/open.ts';
+import { gameFilesMode, openGameFiles, type GameFilesMode, type OpenedGameFiles, type UserFiles } from '../platform/open.ts';
 import { canPickDirectory, sourceEntriesFromDirectoryPicker, sourceEntriesFromDrop } from '../platform/pick.ts';
 import { idbStore } from '../platform/idb.ts';
 import { idbMusicStore } from '../platform/music-idb.ts';
@@ -73,7 +73,7 @@ ${r.errors.length ? `<details id="report-errors" open><summary class="err">ош�
 }
 
 /** Что нужно странице в режиме user кроме файлов: музыка, реестр наборов, место. */
-interface UserDeps {
+export interface UserDeps {
   music: UserMusic | null;
   sets: SetRegistry | null;
   storage: StorageProbe;
@@ -255,7 +255,7 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: User
 }
 
 /** «Забыть файлы игры» — через реестр наборов (файлы и запись), без реестра — само хранилище. */
-async function forgetGame(user: UserFiles, sets: SetRegistry | null): Promise<void> {
+export async function forgetGame(user: UserFiles, sets: SetRegistry | null): Promise<void> {
   if (sets) await sets.remove(GAME_SET_ID); else await user.forget();
 }
 
@@ -301,17 +301,17 @@ async function userMusicOf(): Promise<UserMusic | null> {
   } catch { return null; }
 }
 
-/** Получить файлы игры по настройке сборки; в режиме user при необходимости — через экран загрузки в `el`. */
-export async function bootGameFiles(el: HTMLElement, opts: BootOptions = {}): Promise<GameFiles> {
-  const mode = opts.mode ?? GAME_FILES_MODE;
-  if (mode === 'server') {
-    // этап 56: локальная копия (IndexedDB) — повторный старт берёт файлы из неё; недоступна — всё с сервера, как раньше
-    const local = opts.cache === undefined ? await pageLocalCopy() : opts.cache;
-    const o = await openGameFiles({ mode, base: BASE + 'game/', cache: local ?? undefined });
-    if (o.kind !== 'ready') throw new Error('недостижимо');
-    filesBar(el, o.files, undefined, local);
-    return o.files;
-  }
+/** Этап 102: режим user без DOM — источник файлов (готово / нужен импорт) и всё, что нужно импорту и строкам страницы
+ *  (музыка, реестр наборов, место, ролики). Его берут экран загрузки ниже (bootGameFiles) и лаунчер (app/launcher). */
+export interface UserBoot {
+  opened: OpenedGameFiles;
+  deps: UserDeps;
+  /** Ответ на «постоянное хранилище» (может прийти позже deps.persisted). */
+  persisted: Promise<boolean | null>;
+}
+
+export async function prepareUser(opts: BootOptions = {}): Promise<UserBoot> {
+  const mode = 'user';
   const store = opts.store ?? await idbStore();
   const storage = browserStorage();
   // этап 59: постоянное хранилище — просим сразу, результат — в строке места
@@ -323,14 +323,29 @@ export async function bootGameFiles(el: HTMLElement, opts: BootOptions = {}): Pr
     openGameFiles({ mode, manifestUrl: BASE + GAME_MANIFEST_FILE, store, allowPartial: opts.allowPartial }),
     userMusicOf(), opts.store ? Promise.resolve(null) : pageSets(), persistedSoon, opts.store ? Promise.resolve(null) : pageVideos(),
   ]);
-  const d: UserDeps = { music, sets, storage, persisted, onMusic: opts.onMusic, videos };
-  void persistedP.then(p => { if (p !== d.persisted) { d.persisted = p; void storageLines(el, d); } }, () => undefined);
-  watchVideos(el, d);
+  const deps: UserDeps = { music, sets, storage, persisted, onMusic: opts.onMusic, videos };
   // хранилища до этапа 59 — записи реестра достраиваются
   if (sets) {
     if (o.user) await backfillGame(sets, o.user.manifest, o.user.store).catch(() => null);
     if (music) await backfillMusic(sets, music.manifest, music.store).catch(() => null);
   }
+  return { opened: o, deps, persisted: persistedP };
+}
+
+/** Получить файлы игры по настройке сборки; в режиме user при необходимости — через экран загрузки в `el`. */
+export async function bootGameFiles(el: HTMLElement, opts: BootOptions = {}): Promise<GameFiles> {
+  const mode = opts.mode ?? GAME_FILES_MODE;
+  if (mode === 'server') {
+    // этап 56: локальная копия (IndexedDB) — повторный старт берёт файлы из неё; недоступна — всё с сервера, как раньше
+    const local = opts.cache === undefined ? await pageLocalCopy() : opts.cache;
+    const o = await openGameFiles({ mode, base: BASE + 'game/', cache: local ?? undefined });
+    if (o.kind !== 'ready') throw new Error('недостижимо');
+    filesBar(el, o.files, undefined, local);
+    return o.files;
+  }
+  const { opened: o, deps: d, persisted: persistedP } = await prepareUser({ ...opts, mode });
+  void persistedP.then(p => { if (p !== d.persisted) { d.persisted = p; void storageLines(el, d); } }, () => undefined);
+  watchVideos(el, d);
   const files = o.kind === 'ready' ? o.files : await uploader(el, o.user, o.report, d, !!opts.allowPartial);
   filesBar(el, files, o.user, undefined, d);
   return files;

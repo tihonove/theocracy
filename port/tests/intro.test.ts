@@ -26,6 +26,6 @@ describe('вводный блок (app/intro.ts)', () => {
   it('play.html: место #intro (скрыто до main.ts), над экраном загрузки #boot; ссылка «лаборатория» помечена для сборки Pages', () => {
     const html = readFileSync(new URL('../play.html', import.meta.url), 'utf8');
     expect(html).toContain('<div id="intro" lang="en" hidden></div><div id="boot"></div>');
-    expect(html).toContain('<a id="lab-link" href="./">лаборатория</a>');
+    expect(html).toContain('<a id="lab-link" href="./?lab">лаборатория</a>'); // этап 102: корень — лаунчер, лаборатория — ?lab
   });
 });
