@@ -44,6 +44,7 @@ import { hoverView } from '../app/hover-lab.ts';
 import { charPanelView } from '../app/charpanel-lab.ts';
 import { helpLabView } from '../app/help-lab.ts';
 import { menuButtonsLabView } from '../app/menu-buttons-lab.ts';
+import { tutorialLabView } from '../app/tutorial-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { animViews } from './anim-lab.ts';
 import { moduleRows, type Session } from './session.ts';
@@ -290,6 +291,7 @@ export const VIEWS: LabView[] = [
   charPanelView(renderFrameInto), // этап 85, замечание 56: src/app/charpanel-lab.ts (окно Character Info)
   helpLabView(renderFrameInto), // этап 96: src/app/help-lab.ts (экран справки, Shift+F1)
   menuButtonsLabView(renderFrameInto), // этап 98: src/app/menu-buttons-lab.ts (нижние кнопки меню: Help, Credits, Intro)
+  tutorialLabView(renderFrameInto), // этап 97: src/app/tutorial-lab.ts (экран выбора урока, субтитры)
   ...animViews(renderFrameInto), // этап 25: src/lab/anim-lab.ts (живая карта: вода, cMapAnim, птицы, постройки, cAnimUFO, жрец)
 ];
 

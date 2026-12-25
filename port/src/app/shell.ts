@@ -147,7 +147,9 @@ export type Action =
   | { type: 'screenshot'; shift: boolean }
   // --- этап 96: Shift+F1 в провинции (FUN_081e2330 case 0x26) и на Realm (cBigMap::vslot2) — экран справки FUN_08131400
   | { type: 'openHelp' }
-  | MenuButtonAction; // этап 98: нижние кнопки меню (app/menu-buttons.ts)
+  | MenuButtonAction // этап 98: нижние кнопки меню (app/menu-buttons.ts)
+  // --- этап 97: пункт Tutorials главного меню — экран выбора урока FUN_08067640 (app/tutorial.ts)
+  | { type: 'openTutorial' };
 
 export function createShell(cursorFrames: number): ShellState {
   return {
@@ -529,6 +531,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     if (st.screen === 'menu') {
       if (id === MENU_PROPHECY) { st = goto(st, 'intro', cursorFrames); st.scroll = scrollStart(); actions.push({ type: 'startProphecy' }); }
       else if (id === MENU_EXIT) st.windows = { menuExit: true }; // cConfirmVO «Are you sure…» (cApplication.c:4213)
+      else if (id === 'tutorial') actions.push({ type: 'openTutorial' }); // этап 97: view/menu.ts, пункт tutorial
       else if (id === MENU_LOAD) { st = goto(st, 'load', cursorFrames); st.slotsFrom = 'menu'; st.saveName = null; actions.push({ type: 'listSlots' }); }
       else { const a = menuButtonAction(id); if (a) actions.push(a); } // этап 98: Help (app/menu-buttons.ts)
     } else if (st.screen === 'intro') {

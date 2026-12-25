@@ -106,6 +106,8 @@ export const CI_SET: readonly string[] = [
   'tests/team-oracle.test.ts',
   'tests/team-window-oracle.test.ts',
   'tests/time.test.ts',
+  'tests/tutorial-97-subtitles.test.ts',
+  'tests/tutorial-97-video.test.ts',
   'tests/verify-41d-wall.test.ts',
   'tests/verify-41v-records.test.ts',
   'tests/verify-51t-readers.test.ts',

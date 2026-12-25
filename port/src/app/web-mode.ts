@@ -275,7 +275,7 @@ export function realmFillOf(search: string, stored: string | null = null): Realm
  *  серый — программно: цвет шрифта → серый той же яркости × gray. */
 export const MENU_WEB = {
   /** Пункты, которые работают (имена menu.cfg). Exit тоже серый: выйти из вкладки браузера игра не может (Yes и так ничего не делал). */
-  enabled: ['single', 'load', 'help'] as readonly string[], // этап 98: + Help
+  enabled: ['single', 'tutorial', 'load', 'help'] as readonly string[], // этап 97: Tutorials; этап 98: + Help
   /** Яркость серого относительно яркости красного шрифта меню. */
   gray: 0.75, // число: подбор по снимку — серый той же яркости, что красный, кажется ярче рабочих пунктов; ×0,75 — тусклее их, но читается
 } as const;

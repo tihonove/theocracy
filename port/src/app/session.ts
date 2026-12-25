@@ -90,6 +90,9 @@ import { governorWarning, govWarnIdle, noManToAssign, tooManyToBuilding, tutorAc
 import { WARNING_NOMANTYPE } from './keysel.ts';
 import { mapEnterAllowed } from './realm-enter.ts';
 import { piped, pipeOnEnter } from './pipe.ts';
+import { lessonOfVideo, tutorialBack, tutorialFrame, tutorialInput, tutorialLayout, tutorialPressed, tutorialStart, tutorialVideo, tutorialView, type Tutorial } from './tutorial.ts';
+import { paintTutorialSelect, tutorialBaseFiles, tutorialFiles, type TutorialLayout } from '../view/tutorial/select.ts';
+import { parseSubtitles, SUBTITLE_FONT, subtitleFile, SubtitleStrip } from '../view/tutorial/subtitles.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -587,7 +590,7 @@ export class AppSession {
    *  shell.ts provinceLayer; не титры, не конец партии, не брифинг миссии); center — картинка 800×600 по центру, заполнитель
    *  по бокам. */
   layoutOf(): 'center' | 'province' {
-    return !this.help && !this.credits && !this.gameOver && !this.missionWins.info && !!this.game && provinceLayer(this.shell) ? 'province' : 'center';
+    return !this.help && !this.tutorial && !this.credits && !this.gameOver && !this.missionWins.info && !!this.game && provinceLayer(this.shell) ? 'province' : 'center';
   }
   /** Ширина кадра для камеры провинции (ProvCam.fw): кадр оригинала — без поля (JSON оболочки классики прежний). */
   private camFw(): { fw?: number } { return this.fw === SCREEN_W ? {} : { fw: this.fw }; }
@@ -702,6 +705,7 @@ export class AppSession {
   private deliver(e: InputEvent): void {
     this.inputs++; // этап 19: любой ввод — кадр мог измениться
     if (this.help) { this.helpEvent(e); return; } // этап 96: экран справки
+    if (this.tutorial) { this.tutorialEvent(e); return; } // этап 97: экран выбора урока
     if (this.credits) { this.creditsInput(e); return; } // этап 30: титры после YOU WIN
     if (this.gameOver) { this.gameOverInput(e); return; }
     if (this.missionWins.modal) { this.missionInput(e); return; } // этап 12: окно миссии модально
@@ -830,6 +834,7 @@ export class AppSession {
       }
       case 'noManType': this.msgBar = msgBarPost(this.msgBar, WARNING_NOMANTYPE); break; // этап 31, Г1: FUN_081de5d0 case 0xe — никого (cWarningMsg)
       case 'openHelp': this.openHelp(); break; // этап 96: Shift+F1
+      case 'openTutorial': this.openTutorial(); break; // этап 97: пункт Tutorials меню
       case 'missionObjectives': { // этап 12: окно целей по первой миссии списка провинции (cVOMissionObjective)
         const g = this.game, i = this.shell.province;
         if (g && i !== null && objectivesEnabled(g.state, g.runner.modules, i)) this.pending = this.pending.then(() => this.missionWins.openObjectives(this.res, g.state, i));
@@ -941,6 +946,7 @@ export class AppSession {
   musicScreen(): MusicScreen | null {
     const w = this.missionWins;
     if (this.help) return null; // этап 96: цикл FUN_08131400 без FUN_081a3a70 📖 — играет что играло
+    if (this.tutorial) return musicScreenOf('menu'); // этап 97: экран выбора — режим 0, как меню (FUN_080663e0 0x80668ff)
     if (this.gameOver || this.credits || this.shell.windows?.battleStat) return null; // этап 30: цикл титров FUN_08145920 музыку не трогает
     if (w.info) return musicScreenOf(this.shell.screen, { window: w.info.text });
     if (this.shell.realmPanels?.letter) return null; // этап 90: цикл письма FUN_08162390 без FUN_081a3a70 📖
@@ -996,6 +1002,7 @@ export class AppSession {
     this.windowAccUs = wc.accUs; this.windowFrames += wc.frames;
     this.repeatActions(shellBoxFrame(this.shell, this.lay, this.hit(), wc.frames));
     if (this.help) { this.sound?.tick(dtUs); return; } // этап 96: справка — свой цикл FUN_08131400: партия стоит, часы звука идут
+    if (this.tutorial && this.tutorialLay) { this.tutorial = tutorialFrame(this.tutorial, dtUs, this.shell.pointer.x, this.shell.pointer.y, this.tutorialLay, this.res); this.sound?.tick(dtUs); return; } // этап 97
     if (this.credits) return; // этап 30: титры — свой цикл, партия стоит
     if (this.gameOver) { this.gameOver.scroll = scrollTick(this.gameOver.scroll, dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.gameOver.layout.scrollEnd); return; }
     // этап 40: окно миссии — свой цикл (партия стоит), часы звука идут: каналы кнопок окна и кнопки паузы освобождаются, как у
@@ -1284,12 +1291,45 @@ export class AppSession {
     }
   }
 
+  // ---------------------------------------------------------------- этап 97: туториал (app/tutorial.ts, view/tutorial)
+  /** Экран выбора урока (FUN_08067640): открыт — ввод ему; null — нет. */
+  tutorial: Tutorial | null = null;
+  private tutorialLay: TutorialLayout | null = null;
+  /** Каких файлов туториала не хватило при последнем открытии (тесты, how-to-run). Нет основы экрана — он не открывается. */
+  tutorialMissing: string[] = [];
+
+  private openTutorial(): void {
+    this.pending = this.pending.then(async () => {
+      this.tutorialMissing = [];
+      await this.res.load([LOCALE_SDB]);
+      await Promise.all(tutorialFiles(this.res).map(f => this.res.load([f]).catch(() => { this.tutorialMissing.push(f); })));
+      if (this.tutorialMissing.some(f => tutorialBaseFiles().includes(f)) || this.shell.screen !== 'menu' || this.game || this.tutorial) return;
+      this.tutorialLay = tutorialLayout(this.res);
+      this.shell = { ...this.shell, buttons: { focus: null, armed: null } };
+      this.tutorial = tutorialInput(tutorialStart(this.res), { kind: 'move', ...this.shell.pointer }, this.tutorialLay, this.res).t;
+    }).catch(() => {});
+  }
+
+  private tutorialEvent(e: InputEvent): void {
+    if (e.kind !== 'key' && e.kind !== 'keyup') this.shell = { ...this.shell, pointer: { x: e.x, y: e.y }, mouseDown: e.kind === 'down' ? true : e.kind === 'up' ? false : this.shell.mouseDown };
+    const was = this.tutorial!, r = tutorialInput(was, e, this.tutorialLay!, this.res);
+    this.tutorial = r.t;
+    const b = tutorialPressed(r.t);
+    if (b && b !== tutorialPressed(was)) this.sound?.ui?.({ kind: 'button', id: b }, null); // SetSample DAT_085c0b40, как у прочих кнопок
+    if (r.out === 'exit') { this.toMenu(); return; } // FUN_08145710: −1 — меню
+    if (r.out === 'start') { // ролик урока; нет — экран выбора заново (у оригинала молча, A11), у порта с подписью (out/differences.md)
+      const name = tutorialVideo(r.t.lesson);
+      if (this.videos.has?.(name)) this.videos.cue(name);
+      else { this.videos.want?.(name); this.tutorial = tutorialBack(this.res, r.t.lesson); }
+    }
+  }
+
   // ---------------------------------------------------------------- этап 30: титры после победы (app/credits.ts, view/credits.ts)
   /** Экран титров (cCreditBitmap): открыт — партия стоит, ввод — ему; null — нет. */
   credits: Credits | null = null;
 
   /** Главное меню: партия освобождена (оригинал — после выхода из vslot4 ✅ С17: «Units Count 0», меню). */
-  private toMenu(): void { this.credits = null; this.help = null; this.game = null; this.shell = createShell(this.frames); this.resetWindows(); }
+  private toMenu(): void { this.credits = null; this.help = null; this.tutorial = null; this.game = null; this.shell = createShell(this.frames); this.resetWindows(); }
 
   private openCredits(): void {
     this.credits = creditsStart();
@@ -1387,7 +1427,14 @@ export class AppSession {
   /** Ролики оболочки (старт, josda, end); ролики миссий — в очереди окон. Включает страница с роликами (enableVideos):
    *  `has` — есть ли готовый ролик (нет — его и не ставят: ни кадра задержки). */
   readonly videos = new VideoCues();
-  enableVideos(has: (name: string) => boolean = () => true): void { this.videos.has = has; this.missionWins.videos = has; }
+  enableVideos(has: (name: string) => boolean = () => true, want?: (name: string) => void): void { this.videos.has = has; this.videos.want = want ?? null; this.missionWins.videos = has; }
+  /** Этап 97: субтитры ролика урока туториала — полоса экрана ролика, страница рисует её поверх <video> по его времени
+   *  (video-player.ts); не урок или нет шрифта — null. Нет файла субтитров — полоса пустая. */
+  videoSubtitles(name: string): SubtitleStrip | null {
+    const i = lessonOfVideo(name), path = i === null ? '' : subtitleFile(k => this.res.str(k), i);
+    if (i === null || !this.res.has(SUBTITLE_FONT)) return null;
+    return new SubtitleStrip(this.res.font(SUBTITLE_FONT), this.res.has(path) ? parseSubtitles(this.res.text(path)) : [], createFrame);
+  }
   /** Ролик, который должен идти сейчас (null — нет): партия стоит, ввод теряется, страница его играет. */
   videoNow(): string | null { return this.videos.queue[0] ?? this.missionWins.video; }
   /** Страница: ролик найден и пошёл (true) — музыка CD стоп (cCDPlayer::Stop, research.md §1.1 п. 10 ✅). */
@@ -1395,7 +1442,9 @@ export class AppSession {
   /** Страница: ролик кончился, пропущен или не найден — дальше по очереди. */
   videoDone(): void {
     this.videos.playing = false;
+    const lesson = lessonOfVideo(this.videos.queue[0] ?? null);
     if (this.videos.queue.length) this.videos.queue.shift(); else this.missionWins.videoDone();
+    if (lesson !== null && this.tutorial) this.tutorial = tutorialBack(this.res); // этап 97: после урока — экран выбора заново, урок 1
     this.inputs++; // кадр под роликом мог измениться (заставка, окно)
   }
   /** Кадр во время ролика: партия и экран стоят (цикл ролика блокирует главный, §1.1 п. 8 📖); часы звука и поток опроса CD
@@ -1581,7 +1630,7 @@ export class AppSession {
       this.inputs, (this.res as CountedResources).loads ?? 0, this.log.length, this.idOf(this.panelValues), this.idOf(this.lay.provinceBar),
       this.idOf(g), s ? [sc!.kind, sc!.kind === 'province' ? sc!.frames : -1, s.save.game.realm.day, s.flow, s.timer.locks,
         s.save.game.realm.msPerDay, s.save.game.settings51, this.idOf(s.settings)] : 0,
-      go ? [this.idOf(go), go.scroll.scroll, go.scroll.running, go.pressed] : 0, this.credits?.index ?? -1, this.help ? this.idOf(this.help) : 0,
+      go ? [this.idOf(go), go.scroll.scroll, go.scroll.running, go.pressed] : 0, this.credits?.index ?? -1, this.help ? this.idOf(this.help) : 0, this.tutorial ? this.idOf(this.tutorial) : 0,
       this.infoBar && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.infoBar.bar) : 0, // этап 31, кусок Б: только нарисованное (текст, шрифт, сдвиг)
       realmHoverLit(this.realmHover), this.realmPulseKey(), this.shell.screen === 'realm' && this.res.has(LETTER_BUTTON) ? [msgBarVisible(this.res, this.realmBarNow()), s?.save.game.realm.msgBar.letterButton, s?.save.game.realm.msgBar.lists[0]?.length] : 0, // этап 40, кусок Б: подсветка под курсором, полоса Realm; этап 68: кнопка письма, очередь
       [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
@@ -1766,6 +1815,11 @@ export class AppSession {
   private paint(f: Frame): Frame {
     if (this.help) { // этап 96: справка — свой экран 800×600, курсор move.spn (DAT_086456a0)
       paintHelp(f, this.res, helpView(this.help, this.res));
+      if (!this.skipPointer) paintRealmPointer(f, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
+      return f;
+    }
+    if (this.tutorial && this.tutorialLay) { // этап 97: экран выбора урока — свой экран 800×600, курсор move.spn
+      paintTutorialSelect(f, this.res, this.tutorialLay, tutorialView(this.tutorial));
       if (!this.skipPointer) paintRealmPointer(f, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
       return f;
     }

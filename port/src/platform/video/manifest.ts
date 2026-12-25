@@ -26,25 +26,46 @@ export const VIDEO_CLIPS: readonly VideoClipSpec[] = [
   { name: 'end', size: 23105540, sha256: '1ea4029323cdbbb840c0ec4795281cc1763ba717275d4288d34f0457463b663b', seconds: 84 },
 ];
 
+/** Этап 97: ролики уроков туториала — movie/tutorial/tutorialN.mpg с CD2 (тот же необязательный набор «ролики»; в очереди
+ *  перекодирования — после роликов Prophecy, урок, на который нажали Start, — следующим). Размеры и sha256 — sha256sum по
+ *  raw/video/tutorial/, длительность — (кадров ffprobe + 2) / 24, как у роликов Prophecy (копия —
+ *  stages/97-tutorial/out/video-tutorial-manifest.json, тест сверяет). */
+export const TUTORIAL_CLIPS: readonly VideoClipSpec[] = [
+  { name: 'tutorial1', size: 2676740, sha256: '1df920d10d4950d4687c1ecd2ad11958a43fecf9b215b914319734495150ed1e', seconds: 55.625 },
+  { name: 'tutorial2', size: 17049604, sha256: '63820522b306110637e6826ac6c8f9618fc231b5e553b2e3fdaf47910fb9c8b3', seconds: 111.875 },
+  { name: 'tutorial3', size: 14469124, sha256: '717d478c00b5eea57a1f5f451719840fc6de41c193d09cc17d2720b27aa18ef0', seconds: 301.292 },
+  { name: 'tutorial4', size: 24483844, sha256: '0c5af30af52d6e7f260455b20e790fed1ecf44b59729b1c56077bac9613a8c5e', seconds: 160.542 },
+  { name: 'tutorial5', size: 33298436, sha256: 'c8f0ea81ab8a798b46a724624f064951fe57b7ed6af9a1f632eb40b24312615e', seconds: 218.458 },
+  { name: 'tutorial6', size: 8310788, sha256: 'f41a909e26f41184bd55412a2b1d188a4cebb861691ff7cc4cb5850d2b9bb9e6', seconds: 54.542 },
+  { name: 'tutorial7', size: 29292548, sha256: 'd83bb1bcb077e52468a77834b4b0450fd660a5233c26164727371db5aef36cd4', seconds: 192 },
+];
+
+/** Все ролики набора: Prophecy, затем уроки. */
+export const ALL_VIDEO_CLIPS: readonly VideoClipSpec[] = [...VIDEO_CLIPS, ...TUTORIAL_CLIPS];
+
 /** Версия манифеста роликов (id набора в реестре). */
 export const VIDEO_MANIFEST_ID = 'prophecy-movies-1';
 
-export const VIDEO_ORDER: readonly string[] = VIDEO_CLIPS.map(c => c.name);
+export const VIDEO_ORDER: readonly string[] = ALL_VIDEO_CLIPS.map(c => c.name);
 
-const BY_NAME = new Map(VIDEO_CLIPS.map(c => [c.name, c]));
+const BY_NAME = new Map(ALL_VIDEO_CLIPS.map(c => [c.name, c]));
+const TUTORIAL = new Set(TUTORIAL_CLIPS.map(c => c.name));
+
+/** Путь ролика на диске игры: `movie/<имя>.mpg`, уроки — `movie/tutorial/<имя>.mpg`. */
+export const videoPathOf = (name: string): string => (TUTORIAL.has(name) ? `movie/tutorial/${name}.mpg` : `movie/${name}.mpg`);
 
 export function clipSpec(name: string): VideoClipSpec | undefined {
   return BY_NAME.get(name.toLowerCase());
 }
 
 /**
- * Имя нужного ролика по пути файла: `…/movie/<имя>.mpg` (без учёта регистра; только прямо в `movie/`, не `movie/tutorial/`),
- * имя — из манифеста. Иначе undefined.
+ * Имя нужного ролика по пути файла: `…/movie/<имя>.mpg` (без учёта регистра; ролики Prophecy — только прямо в `movie/`, уроки
+ * туториала — только в `movie/tutorial/`, этап 97), имя — из манифеста. Иначе undefined.
  */
 export function videoNameOf(path: string): string | undefined {
-  const m = /(?:^|\/)movie\/([^/]+)\.mpg$/i.exec(path.replace(/\\/g, '/'));
-  const name = m?.[1].toLowerCase();
-  return name && BY_NAME.has(name) ? name : undefined;
+  const m = /(?:^|\/)movie\/(tutorial\/)?([^/]+)\.mpg$/i.exec(path.replace(/\\/g, '/'));
+  const name = m?.[2].toLowerCase();
+  return name && BY_NAME.has(name) && TUTORIAL.has(name) === !!m?.[1] ? name : undefined;
 }
 
 /** Мягкая сверка: совпал с эталоном или другая версия (файл принимается в любом случае). */

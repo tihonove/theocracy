@@ -50,7 +50,7 @@ describe('пункт → действие', () => {
     const { app } = await open(true);
     expect(app.lay.menu.disabled!.ids.has(MENU_HELP)).toBe(false);
     expect(app.lay.menu.disabled!.ids.has(MENU_CREDITS)).toBe(true);
-    expect(regionsOf(app.shell, app.lay, hit(app)).map(r => r.id)).toEqual(['single', 'load', 'help']);
+    expect(regionsOf(app.shell, app.lay, hit(app)).map(r => r.id)).toEqual(['single', 'load', 'help', 'tutorial']); // этап 97: и Tutorials
   });
 });
 

@@ -43,11 +43,11 @@ describe('серый шрифт', () => {
 });
 
 describe('веб-режим: серые пункты', () => {
-  it('неактивны все, кроме Prophecy, Load и Help (этап 98); ввода у них нет — регионы меню только эти', async () => {
+  it('неактивны все, кроме Prophecy, Tutorials (этап 97), Load и Help (этап 98); ввода у них нет — регионы меню только эти', async () => {
     const a = await open(true);
-    expect(MENU_WEB.enabled).toEqual(['single', 'load', 'help']); // этап 98: + Help (слово человека 2026-12-24)
+    expect(MENU_WEB.enabled).toEqual(['single', 'tutorial', 'load', 'help']); // этап 97: Tutorials; этап 98: + Help (слово человека 2026-12-24)
     expect([...a.lay.menu.disabled!.ids].sort()).toEqual(ALL.filter(x => !MENU_WEB.enabled.includes(x)).sort());
-    expect(regionsOf(a.shell, a.lay, hit(a)).map(r => r.id)).toEqual(['single', 'load', 'help']);
+    expect(regionsOf(a.shell, a.lay, hit(a)).map(r => r.id).sort()).toEqual([...MENU_WEB.enabled].sort());
   });
 
   it('кадр: серые пункты нарисованы серым шрифтом, остальное (фон, Prophecy, Load) — как в классике', async () => {
