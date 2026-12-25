@@ -4,6 +4,7 @@
 // путь целиком — tests/e2e/save-download-77-game.spec.ts.
 
 import type { FileStore } from '../platform/store.ts';
+import { crc32 } from '../platform/zip.ts';
 import { SAVE_SLOTS, slotTitle } from '../view/index.ts';
 import { slotPath } from './session.ts';
 
@@ -31,4 +32,60 @@ export function downloadFile(name: string, bytes: Uint8Array): void {
   const a = document.createElement('a'), url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' }));
   a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000); // число: мс — ссылка живёт, пока браузер забирает файл
+}
+
+// ---------------------------------------------------------------- замечание 64: все сохранения одним файлом
+
+/** Zip без сжатия (stored) — своим кодом, без зависимостей: имена ASCII, файлы < 4 ГБ. */
+export function zipStored(files: readonly { name: string; bytes: Uint8Array }[], when = new Date()): Uint8Array {
+  const enc = new TextEncoder();
+  const dosTime = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1); // число: поля времени DOS
+  const dosDate = ((when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate(); // число: поля даты DOS
+  const locals: Uint8Array[] = [], centrals: Uint8Array[] = [];
+  let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.bytes), n = f.bytes.length;
+    const head = (sig: number, central: boolean) => {
+      const h = new Uint8Array((central ? 46 : 30) + name.length), v = new DataView(h.buffer); // число: размеры заголовков zip
+      let o = 0;
+      const u32 = (x: number) => { v.setUint32(o, x, true); o += 4; }, u16 = (x: number) => { v.setUint16(o, x, true); o += 2; };
+      u32(sig); if (central) u16(20); u16(20); u16(0); u16(0); u16(dosTime); u16(dosDate); u32(crc); u32(n); u32(n); u16(name.length); u16(0); // число: версия 2.0
+      if (central) { u16(0); u16(0); u16(0); u32(0); u32(off); }
+      h.set(name, o);
+      return h;
+    };
+    const lh = head(0x04034b50, false); // число: сигнатура локального заголовка
+    centrals.push(head(0x02014b50, true)); // число: сигнатура центрального каталога
+    locals.push(lh, f.bytes);
+    off += lh.length + n;
+  }
+  const cdSize = centrals.reduce((s, c) => s + c.length, 0);
+  const end = new Uint8Array(22), v = new DataView(end.buffer); // число: размер конца каталога
+  v.setUint32(0, 0x06054b50, true); v.setUint16(8, files.length, true); v.setUint16(10, files.length, true); // число: сигнатура и поля
+  v.setUint32(12, cdSize, true); v.setUint32(16, off, true);
+  const out = new Uint8Array(off + cdSize + end.length);
+  let p = 0;
+  for (const part of [...locals, ...centrals, end]) { out.set(part, p); p += part.length; }
+  return out;
+}
+
+/** Все сохранения хранилища: слоты (saveNN.tsg) и резервы облака (cloud-backup/saveNN.tsg) — для архива. */
+export async function allSaves(store: Pick<FileStore, 'get'>): Promise<{ name: string; bytes: Uint8Array }[]> {
+  const out: { name: string; bytes: Uint8Array }[] = [];
+  for (let i = 0; i < SAVE_SLOTS; i++) {
+    const s = await slotFile(store, i).catch(() => null);
+    if (s) out.push(s);
+    const b = await store.get(`cloud-backup/${slotFileName(i)}`).catch(() => undefined);
+    if (b && b.length) out.push({ name: `cloud-backup/${slotFileName(i)}`, bytes: b });
+  }
+  return out;
+}
+
+/** «Скачать все сохранения»: theocracy-saves-ГГГГ-ММ-ДД.zip → сколько файлов (0 — нечего скачивать). */
+export async function downloadAllSaves(store: Pick<FileStore, 'get'>): Promise<number> {
+  const files = await allSaves(store);
+  if (!files.length) return 0;
+  const d = new Date(), two = (n: number) => String(n).padStart(2, '0'); // число: две цифры
+  downloadFile(`theocracy-saves-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.zip`, zipStored(files, d));
+  return files.length;
 }

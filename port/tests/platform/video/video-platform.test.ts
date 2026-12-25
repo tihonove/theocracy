@@ -4,6 +4,7 @@
 // movie/ — «роликов нет»), библиотека (get, забыть, локальный режим с «дев-сервером»), плагин дев-сервера.
 // Перекодировщик — подставной (WebCodecs в node нет; настоящий — e2e build-user-video61.spec.ts). Ролик в образах —
 // фикстура synth.mpg (ffmpeg testsrc, не данные игры).
+import { SAVES_RESERVE_BYTES } from '../../../src/platform/quota.ts';
 import { describe, expect, it } from 'vitest';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -110,6 +111,20 @@ describe('хранилище роликов (память)', () => {
 });
 
 describe('очередь перекодирования', () => {
+  it('замечание 64: после ролика не остаётся запаса под сохранения — ролик не пишется, очередь стоит, исходник цел', async () => {
+    const st = memoryVideoStore(), log: string[] = [];
+    await seed(st, ['ubi_logo', 'logo']);
+    const storage = { estimate: async () => ({ usage: 1000, quota: 1000 + SAVES_RESERVE_BYTES }), persist: async () => null, persisted: async () => null };
+    const q = new VideoQueue(st, fakeTranscoder({ log }), { storage });
+    await q.kick();
+    expect(log).toEqual(['ubi_logo']); // перекодировал один — и остановился, ничего не записав
+    expect((await st.list()).every(r => r.state === 'source')).toBe(true);
+    expect(await st.source('ubi_logo')).toBeDefined();
+    expect(q.lowSpace).toBe(true);
+    const roomy = { ...storage, estimate: async () => ({ usage: 0, quota: 10 * SAVES_RESERVE_BYTES }) };
+    await new VideoQueue(st, fakeTranscoder(), { storage: roomy }).kick(); // место освободили — «перезагрузка»
+    expect((await st.list()).every(r => r.state === 'ready')).toBe(true);
+  });
   it('порядок показа, а не порядок копирования; WebM в хранилище, исходники удалены; ход и строка', async () => {
     const st = memoryVideoStore(), log: string[] = [];
     await seed(st, ['end', 'spain', 'intro', 'ubi_logo', 'logo']);

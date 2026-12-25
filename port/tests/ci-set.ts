@@ -51,6 +51,7 @@ export const CI_SET: readonly string[] = [
   'tests/late-spain.test.ts',
   'tests/launcher-state.test.ts', // этап 102
   'tests/launcher-blocks.test.ts', // этап 102
+  'tests/save-alert.test.ts', // этап 102, замечание 64
   'tests/layout-doc.test.ts',
   'tests/missions-coverage-doc.test.ts',
   'tests/missions-layout-doc.test.ts',

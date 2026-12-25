@@ -4,6 +4,7 @@
 // он помечается error, очередь идёт дальше. Очередь — состояние хранилища: после перезагрузки страницы недоделанные
 // исходники докодируются (kick() при открытии библиотеки). Исключения наружу не выходят. Чистый код.
 
+import { ensureSpace, isQuotaError, SAVES_RESERVE_BYTES, type StorageProbe } from '../quota.ts';
 import { orderOf } from './manifest.ts';
 import type { ClipRecord, VideoStore } from './store.ts';
 
@@ -49,6 +50,9 @@ export interface QueueOptions {
   /** Ролик перешёл в ready/error (запись реестра наборов и т. п.). Ошибки обработчика глотаются. */
   onSettled?: (r: ClipRecord) => void | Promise<void>;
   now?: () => number;
+  /** Замечание 64: место хранилища — перекодированный ролик пишется, только если после него останется запас под сохранения
+   *  (SAVES_RESERVE_BYTES); нет — ролик ждёт (до освобождения места или следующего открытия страницы), игра идёт без него. */
+  storage?: StorageProbe;
 }
 
 const msg = (e: unknown) => e instanceof Error ? e.message : String(e);
@@ -62,6 +66,8 @@ export class VideoQueue {
   /** Ролики, которые в этой сессии не удалось ни перекодировать, ни пометить (хранилище сломано) — не крутиться на них. */
   private stuck = new Set<string>();
   private stopped = false;
+  /** Замечание 64: перекодирование остановлено — мало места (запас под сохранения). */
+  lowSpace = false;
   private listeners = new Set<() => void>();
   copying: VideoProgress['copying'];
 
@@ -155,6 +161,10 @@ export class VideoQueue {
         },
       });
       if (ctl.signal.aborted) return;
+      try { await ensureSpace(this.opts.storage, `ролик ${r.name} (с запасом под сохранения)`, out.webm.size + SAVES_RESERVE_BYTES); } catch (e) {
+        if (!isQuotaError(e)) throw e;
+        this.stuck.add(r.name); this.stopped = true; this.lowSpace = true; return; // места мало: сохранениям — в первую очередь
+      }
       settled = await this.store.putReady(r.name, r.sourceSha, out.webm, {
         durationMs: out.durationMs, width: out.width, height: out.height, codec: out.codec, transcodeMs: (this.opts.now ?? Date.now)() - t0,
       });

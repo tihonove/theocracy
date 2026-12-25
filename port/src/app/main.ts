@@ -6,7 +6,7 @@
 
 import { bootGameFiles, GAME_FILES_MODE } from '../lab/boot.ts';
 import { idbStore } from '../platform/idb.ts';
-import { memoryStore } from '../platform/store.ts';
+import { memoryStore, type FileStore } from '../platform/store.ts';
 import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
 import { frameToRgba, SAVE_SLOTS, SCREEN_H, SCREEN_W } from '../view/index.ts';
 import { loadNormalize, provinceSummary, storedInStores, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
@@ -26,7 +26,8 @@ import { createPointerLock, lockAcquired, lockArea, lockBlur, lockDown, lockEsca
 import { bootVideoPage, playVideoLibrary } from './video-page.ts';
 import { movieVolume } from './video-cues.ts';
 import { bootCloud } from './cloud-page.ts';
-import { downloadFile, slotFile, slotOptionLabels } from './save-download.ts';
+import { downloadAllSaves, downloadFile, slotFile, slotOptionLabels } from './save-download.ts';
+import { bootSaveAlert } from './save-alert.ts';
 import { loadSlotOf, safeKv, trackLastSlot } from './launcher/route.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
@@ -49,11 +50,19 @@ async function main(): Promise<void> {
   // этап 58: «принеси свои» — вводный блок для чужого человека (что это, какие файлы, ссылка), пока файлы игры не готовы
   const intro = document.getElementById('intro');
   if (intro && GAME_FILES_MODE === 'user') { intro.innerHTML = introHtml(); intro.hidden = false; }
+  // замечание 64: база сохранений открывается первой — «скачать все сохранения» работает и без файлов игры, и при ошибке загрузки
+  let savesError: string | null = null;
+  const rawSavesP: Promise<FileStore> = idbStore('theocracy-saves').catch(e => { savesError = e instanceof Error ? e.message : String(e); return memoryStore(); });
+  document.getElementById('dl-all-btn')?.addEventListener('click', () => {
+    const st = document.getElementById('dl-all-status')!;
+    void rawSavesP.then(downloadAllSaves).then(n => { st.textContent = n ? `файлов: ${n}` : 'сохранений нет'; }, e => { st.textContent = `не вышло: ${e instanceof Error ? e.message : String(e)}`; });
+  });
   // этап 59: образ диска на экране загрузки приносит и музыку — тогда блок «Музыка» и проигрыватель берут её сразу
   const files = await bootGameFiles(document.getElementById('boot')!, { onMusic: () => void musicP.then(m => m.reload()) });
   if (intro) intro.hidden = true;
   // сохранения порта — IndexedDB «theocracy-saves» (save/saveNN.tsg — байты saveGame ядра); нет IndexedDB — в памяти вкладки
-  const rawSaves = await idbStore('theocracy-saves').catch(() => memoryStore());
+  // (замечание 64: не открылась — сохранения в памяти вкладки, и игрок это видит — полоса поверх кадра ниже)
+  const rawSaves = await rawSavesP;
   // этап 67: облачные сохранения — блок #cloud под кадром; запись слота в игре → отправка (если вошли); без входа — ни одного запроса
   const cloud = bootCloud(rawSaves, document.getElementById('cloud')!, env);
   // этап 102: слот, в который сохранили последним, — для «Продолжить» лаунчера (localStorage, route.ts)
@@ -86,6 +95,12 @@ async function main(): Promise<void> {
   // этап 53: веб — кадр W×600 на всю высоту окна (frameFit); классический — страница как до этапа (CSS без класса web)
   document.body.classList.add(app.modeId);
   const game = document.getElementById('game')!;
+  // замечание 64: ошибки записи сохранения и настроек, отказ хранилища, необработанные ошибки страницы — полоса поверх кадра
+  const alert = bootSaveAlert(game, { currentSave: () => app.currentSave(), allSaves: () => downloadAllSaves(rawSaves) });
+  app.onStepError = e => alert.show({ kind: e.kind === 'save' || e.kind === 'settings' ? e.kind : 'page', message: e.message, quota: e.quota, slot: e.slot });
+  if (savesError !== null) alert.show({ kind: 'storage', message: savesError });
+  window.addEventListener('unhandledrejection', e => alert.show({ kind: 'page', message: e.reason instanceof Error ? e.reason.message : String(e.reason) }));
+  window.addEventListener('error', e => alert.show({ kind: 'page', message: e.message }));
   let fit = frameFit(SCREEN_W, SCREEN_H, app.mode.frame);
   let relayout = false; // пересчёт — в ближайшем кадре rAF (resize, fullscreenchange сыплют события)
   // рисовать заново: размер canvas и ImageData сменились (буфер canvas при смене width очищается)

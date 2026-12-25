@@ -22,7 +22,7 @@ import { SAVE_SLOTS, slotTitle } from '../../view/index.ts';
 import { slotPath } from '../session.ts';
 import { bootCloud, type CloudPage } from '../cloud-page.ts';
 import { bootMusic } from '../music-page.ts';
-import { downloadFile, slotFile } from '../save-download.ts';
+import { downloadAllSaves, downloadFile, slotFile } from '../save-download.ts';
 import { REALM_FILL, REALM_FILLS, SCALE, SCALE_METHODS, modeOf, realmFillOf } from '../web-mode.ts';
 import { scaleMethodOf } from '../scale.ts';
 import { launcherCloudView, launcherMusicView } from './blocks.ts';
@@ -130,7 +130,9 @@ function panel(id: string, title: string, note: string, body: string): string {
 
 function uploadHtml(): string {
   const opts = Array.from({ length: SAVE_SLOTS }, (_, i) => `<option value="${i}">${i + 1}</option>`).join('');
-  return `<div class="ln-upload"><label class="ln-btn ln-btn-stone ln-file">${esc(L('saves.upload'))}<input type="file" id="ln-open-tsg" accept=".tsg"></label>
+  return `<p id="ln-saves-broken" class="ln-cloud-err" role="alert" hidden>${esc(L('saves.broken'))}</p>
+<p class="ln-row"><button type="button" class="ln-btn ln-btn-stone ln-btn-sm" data-act="download-all" id="ln-dl-all">${esc(L('saves.all'))}</button><span id="ln-dl-all-status" class="ln-status" role="status"></span></p>
+<div class="ln-upload"><label class="ln-btn ln-btn-stone ln-file">${esc(L('saves.upload'))}<input type="file" id="ln-open-tsg" accept=".tsg"></label>
 <label class="ln-inline">${esc(L('saves.upload.into'))} <select id="ln-open-slot"><option value="">${esc(L('saves.upload.first'))}</option>${opts}</select></label>
 <span id="ln-open-status" class="ln-status" role="status"></span></div>`;
 }
@@ -414,6 +416,12 @@ function wire(): void {
         return;
       }
       case 'continue': writeLastSlot(kv, Number(b.dataset.slot)); return; // ссылка — дальше браузер
+      case 'download-all': {
+        const st = document.getElementById('ln-dl-all-status')!;
+        void downloadAllSaves(rawSaves).then(n => { st.textContent = n ? L('saves.all.ok', { n }) : L('saves.all.none'); st.className = 'ln-status ln-good'; },
+          e => { st.textContent = msg(e); st.className = 'ln-status ln-bad'; });
+        return;
+      }
     }
   });
   document.body.addEventListener('click', e => {
@@ -474,6 +482,7 @@ function boot(first: boolean, open: string[] = []): void {
   if (first) return;
   void refreshFiles();
   void refreshSlots();
+  showSavesBroken();
 }
 
 /** Облако (cloud-page.ts) и музыка (music-page.ts) — один раз за страницу. */
@@ -485,12 +494,20 @@ function attachBlocks(): void {
 }
 
 let rawSaves: FileStore = memoryStore();
+/** Замечание 64: база сохранений не открылась — сохранения не хранятся в этом браузере (видно в разделе «Сохранения»). */
+let savesBroken = false;
+function showSavesBroken(): void {
+  const el = document.getElementById('ln-saves-broken');
+  if (el) el.hidden = !savesBroken;
+  if (savesBroken) document.getElementById('ln-sec-saves')?.setAttribute('open', '');
+}
 
 async function start(): Promise<void> {
   if (started) return;
   started = true;
   boot(true);
-  rawSaves = await idbStore('theocracy-saves').catch(() => memoryStore());
+  rawSaves = await idbStore('theocracy-saves').catch(() => { savesBroken = true; return memoryStore(); });
+  showSavesBroken();
   saves = rawSaves;
   attachBlocks();
   void refreshSlots();
