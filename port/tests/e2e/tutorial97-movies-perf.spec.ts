@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ALL_VIDEO_CLIPS, TUTORIAL_CLIPS } from '../../src/platform/video/manifest.ts';
+import { subtitleAt, subtitleReader } from '../../src/view/tutorial/subtitles.ts';
 import { fmtMB, sampler } from '../lib/browser-mem.ts';
 
 const DIR = process.env.THEO_VIDEO_DIR ?? join(homedir(), 'workspace/theocracy/raw/video');
@@ -28,7 +29,9 @@ type Rect = { x: number; y: number; w: number; h: number };
 type V = { now: string | null; t: number; known: string[]; phase: string; name: string | null; size: { w: number; h: number } | null;
   outcomes: { name: string; outcome: string; why?: string }[]; subtitle?: string | null } | null;
 type Cue = { start: number; end: number; text: string | null };
-type Seen = { name: string; t: number; text: string | null; lit: number | null };
+/** Смена текста: `t` — время ролика в кадре, где её увидели; `prev` — в предыдущем опрошенном кадре (кадр страницы мог
+ *  задержаться: при ×RATE время ролика между кадрами — десятые доли секунды). */
+type Seen = { name: string; t: number; prev: number; text: string | null; lit: number | null };
 type Rec = { name: string; state: string; transcodeMs?: number; durationMs?: number; width?: number; height?: number; sourceBytes: number; webmBytes?: number };
 
 const vinfo = (page: Page): Promise<V> => page.evaluate(() => (window as never as { __theo?: { video(): V } }).__theo?.video() ?? null);
@@ -47,7 +50,9 @@ const cuesOf = (page: Page, name: string): Promise<Cue[]> => page.evaluate(n => 
   const s = (window as never as { theo: { videoSubtitles(n: string): { r: { items: Cue[] } } | null } }).theo.videoSubtitles(n);
   return s ? s.r.items.map(c => ({ ...c })) : [];
 }, name);
-const seen = (page: Page, name: string): Promise<Seen[]> => page.evaluate(n => (window as never as { __t97: Seen[] }).__t97.filter(s => s.name === n), name);
+/** Записи журнала страницы о ролике `name`, начиная с номера `from` (журнал — с открытия страницы, для всех показов). */
+const seen = (page: Page, name: string, from = 0): Promise<Seen[]> => page.evaluate(([n, f]) => (window as never as { __t97: Seen[] }).__t97.slice(f as number).filter(s => s.name === n), [name, from] as const);
+const logLength = (page: Page): Promise<number> => page.evaluate(() => (window as never as { __t97: Seen[] }).__t97.length);
 
 async function clickPic(page: Page, x: number, y: number) {
   const c = page.locator('#screen'), b = (await c.boundingBox())!, w = await c.evaluate(e => (e as HTMLCanvasElement).width);
@@ -55,16 +60,18 @@ async function clickPic(page: Page, x: number, y: number) {
   await page.mouse.down(); await page.waitForTimeout(100); await page.mouse.up(); await page.waitForTimeout(250); // число: мс
 }
 
-/** Ожидаемая смена текстов: записи с текстом по порядку, подряд одинаковые встык — одна смена. */
+/** Ожидаемая смена текстов — тем же чтением записей, что у оригинала (subtitleAt: GetText cAnimTextReader, указатель только
+ *  растёт; записи внахлёст — следующая ждёт конца прошлой), по всем моментам 1/24 с: момент появления каждого текста. */
 function changes(cues: Cue[]): { text: string; at: number }[] {
-  const out: { text: string; at: number; end: number }[] = [];
-  for (const c of cues) {
-    if (!c.text) continue;
-    const last = out[out.length - 1];
-    if (last && last.text === c.text && c.start <= last.end + 1) { last.end = c.end; continue; }
-    out.push({ text: c.text, at: c.start / UNITS, end: c.end });
+  const r = subtitleReader(cues), out: { text: string; at: number }[] = [];
+  const last = Math.max(0, ...cues.map(c => c.end)) + 1;
+  let shown: string | null = null;
+  for (let u = 0; u <= last; u++) {
+    const t = subtitleAt(r, u);
+    if (t !== shown && t !== null) out.push({ text: t, at: u / UNITS });
+    shown = t;
   }
-  return out.map(({ text, at }) => ({ text, at }));
+  return out;
 }
 
 /** Сверка увиденного с файлом урока: те же тексты по порядку, каждый — не раньше своего начала и не позже tol. */
@@ -72,13 +79,16 @@ function compare(name: string, cues: Cue[], log: Seen[], tol: number) {
   const want = changes(cues);
   const got = log.filter(s => s.text !== null); // журнал — только смены текста: подряд одинаковых нет
   expect(got.map(s => s.text), `${name}: тексты субтитров по порядку`).toEqual(want.map(w => w.text));
-  const lag = got.map((s, i) => +(s.t - want[i]!.at).toFixed(3));
+  // запаздывание — по предыдущему опрошенному кадру: текст должен быть уже в первом кадре после своего момента (плюс кадр
+  // отрисовки: опрос мог идти до кадра проигрывателя)
+  const lag = got.map((s, i) => +(s.prev - want[i]!.at).toFixed(3));
+  const late = got.map((s, i) => +(s.t - want[i]!.at).toFixed(3));
   for (let i = 0; i < lag.length; i++) {
-    expect(lag[i]!, `${name}: «${want[i]!.text.slice(0, 30)}» — момент ${want[i]!.at.toFixed(2)} с, показан на ${got[i]!.t.toFixed(2)} с`).toBeGreaterThanOrEqual(-1 / UNITS - 0.02);
-    expect(lag[i]!, `${name}: «${want[i]!.text.slice(0, 30)}» — запаздывание`).toBeLessThanOrEqual(tol);
+    expect(late[i]!, `${name}: «${want[i]!.text.slice(0, 30)}» — момент ${want[i]!.at.toFixed(2)} с, показан на ${got[i]!.t.toFixed(2)} с`).toBeGreaterThanOrEqual(-1 / UNITS - 0.02);
+    expect(lag[i]!, `${name}: «${want[i]!.text.slice(0, 30)}» — момент ${want[i]!.at.toFixed(2)} с, кадры ${got[i]!.prev.toFixed(2)} → ${got[i]!.t.toFixed(2)} с`).toBeLessThanOrEqual(tol);
     expect(got[i]!.lit ?? 0, `${name}: «${want[i]!.text.slice(0, 30)}» — на холсте субтитров есть текст`).toBeGreaterThan(0);
   }
-  return { texts: want.length, maxLag: lag.length ? Math.max(...lag) : 0 };
+  return { texts: want.length, maxLag: lag.length ? Math.max(...lag) : 0, maxSeenLate: late.length ? Math.max(...late) : 0 };
 }
 
 test.skip(!TUTORIAL_CLIPS.every(c => existsSync(join(DIR, 'tutorial', `${c.name}.mpg`))), `нет роликов уроков в ${join(DIR, 'tutorial')}`);
@@ -96,14 +106,15 @@ test('настоящие ролики уроков: урок 1 вне очере
     // запись того, что видно: каждый кадр (rAF) — смена ролика или текста субтитров, с временем ролика и числом светлых точек
     // холста субтитров (текст нарисован)
     await page.addInitScript(() => {
-      const log: { name: string; t: number; text: string | null; lit: number | null }[] = [];
+      const log: { name: string; t: number; prev: number; text: string | null; lit: number | null }[] = [];
       (window as never as { __t97: typeof log }).__t97 = log;
-      let last = '';
+      let last = '', prev = 0;
       const tick = () => {
         const v = (window as never as { __theo?: { video(): { name: string | null; t: number; subtitle?: string | null } | null } }).__theo?.video();
         if (v?.name) {
           const key = `${v.name}|${v.subtitle ?? ''}`;
-          if (key !== last) { last = key; log.push({ name: v.name, t: v.t, text: v.subtitle ?? null, lit: null }); }
+          if (key !== last) { last = key; log.push({ name: v.name, t: v.t, prev, text: v.subtitle ?? null, lit: null }); }
+          prev = v.t;
           const e = log[log.length - 1];
           const c = document.getElementById('video-subtitles') as HTMLCanvasElement | null;
           if (e && e.text && e.lit === null && c) {
@@ -112,7 +123,7 @@ test('настоящие ролики уроков: урок 1 вне очере
             for (let i = 0; i < px.length; i += 4) if (px[i]! + px[i + 1]! + px[i + 2]! > 96) n++; // число: порог «светлая точка»
             if (n) e.lit = n;
           }
-        } else last = '';
+        } else { last = ''; prev = 0; }
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -173,9 +184,11 @@ test('настоящие ролики уроков: урок 1 вне очере
     await expect.poll(() => tut(page)).toEqual({ lesson: 0, missing: null });
     expect((await vinfo(page))!.outcomes.at(-1)).toMatchObject({ name: 'tutorial1', outcome: 'skipped' });
 
-    // 3. все 17 перекодированы
+    // 3. все ролики дев-сервера (17: 10 Prophecy + 7 уроков; THEO_VIDEO_DIR с частью роликов — сколько есть) перекодированы
+    const served = (await (await page.request.get(new URL('video/manifest.json', baseURL).href)).json() as { clips: unknown[] }).clips.length;
+    if (!process.env.THEO_VIDEO_DIR) expect(served).toBe(ALL_VIDEO_CLIPS.length);
     await expect.poll(async () => { const p = await progress(page); return p && `${p.ready}/${p.total}/${p.errors}/${p.pending}`; }, { timeout: 1_200_000, intervals: [1000] })
-      .toBe(`${ALL_VIDEO_CLIPS.length}/${ALL_VIDEO_CLIPS.length}/0/0`);
+      .toBe(`${served}/${served}/0/0`);
     const allMs = Date.now() - t0;
     const recs = await records(page);
     const peakTranscode = mem.now();
@@ -196,6 +209,7 @@ test('настоящие ролики уроков: урок 1 вне очере
     for (let i = 0; i < TUTORIAL_CLIPS.length; i++) {
       const c = TUTORIAL_CLIPS[i]!, ended = (await vinfo(page))!.outcomes.length;
       if (i) { await clickPic(page, lessonAt(i).x, lessonAt(i).y); await expect.poll(async () => (await tut(page))?.lesson).toBe(i); }
+      const from = await logLength(page);
       await clickPic(page, START.x, START.y);
       await expect.poll(async () => { const v = await vinfo(page); return v?.phase === 'playing' && v.name === c.name; }, { timeout: 60_000 }).toBe(true);
       await page.evaluate(r => { for (const v of document.querySelectorAll('video')) v.playbackRate = r; }, RATE);
@@ -205,9 +219,9 @@ test('настоящие ролики уроков: урок 1 вне очере
       const out = (await vinfo(page))!.outcomes.at(-1)!;
       expect(out, c.name).toMatchObject({ name: c.name, outcome: 'ended' });
       await expect.poll(() => tut(page)).toEqual({ lesson: 0, missing: null }); // конец ролика — экран выбора (урок 1, как у оригинала)
-      const cmp = compare(c.name, await cuesOf(page, c.name), await seen(page, c.name), 0.15 + RATE * 0.05); // число: с — кадр rAF при RATE
+      const cmp = compare(c.name, await cuesOf(page, c.name), await seen(page, c.name, from), 0.15 + RATE * 0.05); // число: с — кадр rAF при RATE
       lessons.push({ name: c.name, seconds: c.seconds, wallMs: wall, ...cmp });
-      console.log(`[t97] ${c.name}: до конца за ${(wall / 1000).toFixed(1)} с (×${RATE}), текстов ${cmp.texts}, наибольшее запаздывание ${cmp.maxLag.toFixed(3)} с`);
+      console.log(`[t97] ${c.name}: до конца за ${(wall / 1000).toFixed(1)} с (×${RATE}), текстов ${cmp.texts}, запаздывание: по кадру ролика до ${cmp.maxLag.toFixed(3)} с, по опросу до ${cmp.maxSeenLate.toFixed(3)} с`);
     }
     const peak = await mem.done();
     expect(crashed).toBe(false);
