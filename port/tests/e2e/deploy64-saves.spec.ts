@@ -122,6 +122,8 @@ test('квота исчерпана → сохранение: полоса «Н�
   const dl = page.waitForEvent('download');
   await alert.locator('button[data-act="game"]').click();
   expect((await dl).suggestedFilename()).toMatch(/^theocracy-\d{8}-\d{4}\.tsg$/);
+  await alert.locator('button[data-act="close"]').click(); // прочитал — скрыл (полоса поверх кадра)
+  await expect(alert).toBeHidden();
   // место вернули — следующее сохранение записывается (очередь страницы не отравлена)
   await full(false);
   const name = await saveTo(page, 2, 'room');

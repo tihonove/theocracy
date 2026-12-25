@@ -31,12 +31,12 @@ export interface SaveAlert {
 
 /** Полоса в `parent` (обёртка кадра). currentSave — байты текущей партии (нет партии — null); allSaves — скачать все слоты. */
 export function bootSaveAlert(parent: HTMLElement, o: { currentSave: () => Uint8Array | null; allSaves: () => Promise<number> }): SaveAlert {
-  if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
   const box = document.createElement('div');
   box.id = 'save-alert';
   box.setAttribute('role', 'alert');
   box.hidden = true;
-  box.style.cssText = 'position:absolute;left:8px;right:8px;top:8px;z-index:50;max-width:760px;margin:0 auto;padding:10px 12px;'
+  // fixed: страница игры не перестраивается (классика — как была), а в полном экране слой внутри #game виден поверх кадра
+  box.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:50;max-width:760px;margin:0 auto;padding:10px 12px;'
     + 'background:#3a0d0d;color:#fdd;border:2px solid #f55;font:14px/1.4 system-ui,sans-serif;box-shadow:0 4px 18px #000a;text-align:left;pointer-events:none'; // щелчки по кадру проходят сквозь текст — ловят только кнопки
   parent.append(box);
   let n = 0;
