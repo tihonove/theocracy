@@ -1,0 +1,93 @@
+// Этап 102, критерий 3: чужое не попало ни в git, ни в сборку. Лаунчер оформлен своим CSS/SVG и системными шрифтами:
+//   (а) файлы этапа в git (git ls-files: port/src/app/launcher/, port/index.html, stages/102-launcher/) — нет картинок и шрифтов
+//       файлами (png/jpg/gif/bmp/webp/ico/ttf/otf/woff*), нет data:-URI с растровой картинкой или шрифтом (свой SVG — можно),
+//       нет @font-face и url(http…), нет адресов сторонних CDN и сайтов (кроме своего репозитория и пространств имён w3.org),
+//       нет почтовых адресов и секретов клиента (client_secret, GOCSPX-…);
+//   (б) уже собранные dist-user/ и dist-pages/ (если есть — иначе пропуск; сборку Pages в чистом каталоге проверяет и
+//       pages-build.test.ts): то же по всем файлам сборки; внешние адреса — только свои (репозиторий, сервер облака и вход Google
+//       этапа 67 — они были до этапа и грузятся лишь по нажатию «Войти через Google»), w3.org;
+//   (в) рантайм-зависимостей нет: в package.json нет раздела dependencies.
+// Идентификатор клиента Google (не секрет) был в репозитории до этапа (platform/cloud/config.ts) — не новое.
+// Идёт без файлов игры (CI-набор).
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { extname, join, relative, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
+import { REPO_URL } from '../src/platform/site.ts';
+
+const port = resolve(import.meta.dirname, '..');
+const root = resolve(port, '..');
+const BINARY = /\.(png|jpe?g|gif|bmp|webp|avif|ico|cur|ttf|otf|woff2?|eot|mp3|wav|ogg|mpg|mp4|webm|iso|mdf|bin|exe|zip)$/i;
+const RASTER_URI = /data:(image\/(png|jpe?g|gif|bmp|webp|avif|x-icon)|font\/|application\/(font|x-font)|application\/octet-stream)/i;
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/g;
+const SECRET = /client_secret|GOCSPX-[A-Za-z0-9_-]+/i;
+const URLS = /https?:\/\/[^\s"'`)<>\\]+/g;
+
+const host = (u: string) => { try { return new URL(u).host; } catch { return u; } };
+/** Свои и безвредные адреса: репозиторий, пространства имён SVG/XML (не запросы). */
+const OWN = new Set([host(REPO_URL), 'www.w3.org']);
+/** В сборке ещё облако этапа 67 (до этапа 102): сервер и скрипт входа Google — только по нажатию «Войти». */
+const OWN_BUILD = new Set([...OWN, host(CLOUD_DEFAULTS.api), host(CLOUD_DEFAULTS.gisUrl)]);
+
+/** Нарушения в одном текстовом файле. */
+function problems(file: string, text: string, own: Set<string>): string[] {
+  const out: string[] = [];
+  if (RASTER_URI.test(text)) out.push(`${file}: data:-URI с растровой картинкой или шрифтом`);
+  if (/@font-face/i.test(text)) out.push(`${file}: @font-face`);
+  if (/url\(\s*['"]?https?:/i.test(text)) out.push(`${file}: url(http…)`);
+  for (const u of text.match(URLS) ?? []) if (!own.has(host(u))) out.push(`${file}: внешний адрес ${u}`);
+  for (const m of text.match(EMAIL) ?? []) if (!/^[\w.-]+@[\d.]+$/.test(m) && !/@(types|playwright|vitest|vite)\b/.test(m)) out.push(`${file}: почта ${m}`);
+  if (SECRET.test(text)) out.push(`${file}: секрет клиента`);
+  return out;
+}
+
+const STAGE_PATHS = ['port/src/app/launcher', 'port/index.html', 'stages/102-launcher'];
+
+describe('лаунчер: чужое не в git (файлы этапа)', () => {
+  const files = execFileSync('git', ['ls-files', '--', ...STAGE_PATHS], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+  it('файлы этапа найдены', () => {
+    expect(files).toEqual(expect.arrayContaining(['port/index.html', 'port/src/app/launcher/launcher.css', 'port/src/app/launcher/art.ts', 'port/src/app/launcher/main.ts']));
+  });
+  it('нет картинок, шрифтов, роликов и прочих бинарников', () => {
+    expect(files.filter(f => BINARY.test(f))).toEqual([]);
+    for (const f of files) expect(readFileSync(join(root, f)).includes(0), `${f}: NUL — бинарный файл`).toBe(false);
+  });
+  it('нет data:-картинок и шрифтов, @font-face, url(http), сторонних адресов, почты и секретов', () => {
+    // журнал и промпт этапа — тексты для людей (там ссылки на сайты и т. п.); проверяем код и вид
+    const code = files.filter(f => /\.(ts|css|html)$/.test(f));
+    expect(code.length).toBeGreaterThan(5);
+    expect(code.flatMap(f => problems(f, readFileSync(join(root, f), 'utf8'), OWN))).toEqual([]);
+  });
+  it('сторож ловит то, что должен (проверка самой проверки)', () => {
+    expect(problems('x.css', '@font-face{src:url(https://fonts.gstatic.com/a.woff2)}', OWN)).toHaveLength(3);
+    expect(problems('x.ts', '"data:image/png;base64,AAAA" a@b.org', OWN)).toHaveLength(2);
+    expect(problems('x.ts', 'const s = "data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\'/>"', OWN)).toEqual([]);
+    expect(BINARY.test('port/src/app/launcher/bg.webp')).toBe(true);
+  });
+});
+
+for (const dir of ['dist-user', 'dist-pages']) {
+  const d = join(port, dir);
+  describe.skipIf(!existsSync(d))(`собранная ${dir}/ (если собрана)`, () => {
+    const walk = (p: string): string[] => readdirSync(p, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(p, e.name)) : [join(p, e.name)]);
+    const all = existsSync(d) ? walk(d) : [];
+    it('нет картинок, шрифтов и бинарников', () => {
+      expect(all.map(f => relative(d, f)).filter(f => BINARY.test(f))).toEqual([]);
+      for (const f of all) expect(readFileSync(f).includes(0), `${relative(d, f)}: NUL`).toBe(false);
+    });
+    it('в текстах сборки — нет data:-картинок и шрифтов, @font-face, url(http), чужих адресов, почты и секретов', () => {
+      const text = all.filter(f => ['.js', '.css', '.html', '.json'].includes(extname(f)) && statSync(f).size > 0);
+      expect(text.length).toBeGreaterThan(2);
+      expect(text.flatMap(f => problems(relative(d, f), readFileSync(f, 'utf8'), OWN_BUILD))).toEqual([]);
+    });
+  });
+}
+
+describe('рантайм-зависимостей нет', () => {
+  it('package.json: раздела dependencies нет (только devDependencies)', () => {
+    const pkg = JSON.parse(readFileSync(join(port, 'package.json'), 'utf8')) as Record<string, unknown>;
+    expect(pkg.dependencies).toBeUndefined();
+    expect(pkg.devDependencies).toBeDefined();
+  });
+});

@@ -1,10 +1,20 @@
-// Этап 102: лаунчер — первая страница (index.html). Свой конфиг — playwright.launcher102.config.ts (проекты server и user); в общем
-// e2e — проект dev («файлы с сервера»), тесты режима user там пропускаются (режим — data-files у <html>).
-//   • файлы с сервера: «готово» → «Играть» → страница игры (меню), широкий экран и телефон; свой .tsg в слот → «Продолжить» →
-//     play.html?load=1 → сразу Realm; Tab доходит до «Играть», фокус виден; на телефоне нет горизонтальной прокрутки;
+// Этап 102: лаунчер — первая страница (index.html). Свой конфиг — playwright.launcher102.config.ts (проекты server, user,
+// user-phone, cloud); в общем e2e — проект dev («файлы с сервера»), тесты других режимов и проектов там пропускаются.
+//   • файлы с сервера (server): «готово» → «Играть» → страница игры (меню), широкий экран и телефон; свой .tsg в слот →
+//     «Продолжить» → play.html?load=1 → сразу Realm (широкий и телефон); сохранение в игре с именем (Save → слот 5 → имя → Ok) →
+//     лаунчер показывает это имя в «Продолжить» и в списке слотов; Tab доходит до «Играть», фокус виден; нет горизонтальной прокрутки;
 //   • прямые адреса живут: ?lab и параметры лаборатории — лаборатория, ?classic — пересылка на play.html?classic;
-//   • принеси свои: «нет файлов» → «Принести файлы игры»; чужой zip → ошибка «не те файлы» → «ещё раз»; показ импорта (?demo).
-import { expect, test, type Page } from '@playwright/test';
+//   • принеси свои (user, user-phone): нет файлов → настоящий импорт папки игры → виден ход (фриз) → «готово» → «Играть» → меню;
+//     перезагрузка лаунчера → сразу «готово»; чужой файл → «не те файлы» → «Принести ещё раз» открывает выбор → импорт → «Играть»;
+//     «Удалить файлы игры» → снова «нет файлов»; показ импорта (?demo); образ диска (LAUNCHER102_IMAGE=1, долгий; нет образа —
+//     пропуск): ход раскрытия и роликов, музыка и ролики в «Файлы игры» — есть, «Играть»;
+//   • облако (cloud): блок на языке страницы во всех состояниях — не вошёл (ни одного запроса к облаку и Google), вошёл,
+//     синхронизация, ошибка сервера, конфликт → «Взять из облака» → резерв; снимки — LAUNCHER102_SHOTS=<каталог>.
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { existsSync, mkdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { settled } from './helpers/wait.ts';
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -13,7 +23,29 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 const filesMode = async (page: Page) => { await page.waitForSelector('html[data-files]', { state: 'attached', timeout: 30_000 }); return page.locator('html').getAttribute('data-files'); };
+const project = () => test.info().project.name;
 const PHONE = { width: 390, height: 844 };
+const FOLDER = process.env.LAUNCHER102_FOLDER ?? join(homedir(), 'workspace/theocracy/raw/installed');
+const IMAGES = process.env.IMAGES_DIR ?? join(homedir(), 'workspace/theocracy/raw/images');
+const IMG = { mdf: join(IMAGES, 'THEOCRACY_DISC2.mdf'), mds: join(IMAGES, 'THEOCRACY_DISC2.mds') };
+const SHOTS = process.env.LAUNCHER102_SHOTS;
+const stage = (page: Page) => page.locator('#ln-stage');
+const noHScroll = async (page: Page) => {
+  const sc = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+  expect(sc.sw, 'горизонтальная прокрутка').toBeLessThanOrEqual(sc.cw);
+};
+const shot = async (page: Page, name: string, full = false) => {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  await page.waitForTimeout(300); // число: мс — переходы
+  await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: full });
+};
+
+/** «Файлы с сервера», не проект облака (там те же тесты не повторяем). */
+async function serverOnly(page: Page): Promise<void> {
+  await page.goto('/');
+  test.skip(await filesMode(page) !== 'server' || project() === 'cloud', 'режим «файлы с сервера» (проекты server и dev)');
+}
 
 /** Сохранение для «Продолжить»: лаборатория (стартовое состояние) → «сохранить .tsg». */
 async function labSave(page: Page): Promise<Buffer> {
@@ -23,20 +55,35 @@ async function labSave(page: Page): Promise<Buffer> {
   const { readFileSync } = await import('node:fs');
   return readFileSync((await dl.path())!);
 }
+async function putTsg(page: Page, tsg: Buffer, name = 'mine.tsg') {
+  await page.locator('#ln-sec-saves > summary').click();
+  await page.locator('#ln-open-tsg').setInputFiles({ name, mimeType: 'application/octet-stream', buffer: tsg });
+  await expect(page.locator('#ln-open-status')).toContainText(/(слот|slot) \d/, { timeout: 30_000 });
+}
+
+/** Кадр классики 800×600: точка картинки → точка страницы. */
+async function clickAt(page: Page, x: number, y: number) {
+  const b = (await page.locator('#screen').boundingBox())!;
+  await page.mouse.move(b.x + (x + 0.5) * b.width / 800, b.y + (y + 0.5) * b.height / 600); // число: кадр 800×600
+  await page.waitForTimeout(150); // число: мс
+  await page.mouse.down(); await page.waitForTimeout(100); // число: мс
+  await page.mouse.up(); await page.waitForTimeout(250); // число: мс
+}
+
+// ---------------------------------------------------------------- файлы с сервера
 
 for (const [name, vp] of [['широкий экран', null], ['телефон', PHONE]] as const) {
   test(`файлы с сервера (${name}): лаунчер «готово» → Играть → страница игры, меню`, async ({ page }) => {
+    await serverOnly(page);
     if (vp) await page.setViewportSize(vp);
     const errors = watchErrors(page);
     await page.goto('/');
-    test.skip(await filesMode(page) !== 'server', 'режим «файлы с сервера»');
-    await expect(page.locator('#ln-stage')).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+    await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
     await expect(page.locator('.ln-title')).toHaveText('THEOCRACY');
     const play = page.locator('#ln-play');
     await expect(play).toBeVisible();
     await expect(play).toHaveAttribute('href', /^play\.html/);
-    const sc = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
-    expect(sc.sw, 'горизонтальная прокрутка').toBeLessThanOrEqual(sc.cw);
+    await noHScroll(page);
     await play.click();
     await expect(page).toHaveURL(/\/play\.html/);
     await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
@@ -44,18 +91,35 @@ for (const [name, vp] of [['широкий экран', null], ['телефон'
   });
 }
 
-test('клавиатура: Tab доходит до «Играть», фокус виден; язык переключается и запоминается', async ({ page }) => {
-  await page.goto('/');
-  test.skip(await filesMode(page) !== 'server', 'режим «файлы с сервера»');
-  await expect(page.locator('#ln-stage')).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+test('клавиатура: Tab доходит до «Играть», фокус виден на кнопках, разделах, выборах; язык переключается и запоминается', async ({ page }) => {
+  await serverOnly(page);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
   let found = false;
   for (let i = 0; i < 12 && !found; i++) { // число: шагов Tab — шапка (знак, RU, EN), затем «Играть»
     await page.keyboard.press('Tab');
     found = await page.evaluate(() => document.activeElement?.id === 'ln-play');
   }
   expect(found, 'Tab не дошёл до «Играть»').toBe(true);
-  const outline = await page.locator('#ln-play').evaluate(e => getComputedStyle(e).outlineStyle + ' ' + getComputedStyle(e).outlineWidth);
-  expect(outline).toMatch(/^solid [1-9]/);
+  const outline = (sel: string) => page.locator(sel).first().evaluate(e => getComputedStyle(e).outlineStyle + ' ' + getComputedStyle(e).outlineWidth);
+  expect(await outline('#ln-play')).toMatch(/^solid [1-9]/);
+  // дальше по Tab — разделы (summary), внутри — select, кнопки облака: у каждого видимая рамка фокуса
+  for (const s of ['files', 'saves', 'screen', 'about']) await page.locator(`#ln-sec-${s} > summary`).click();
+  const seen = new Set<string>();
+  for (let i = 0; i < 60; i++) { // число: шагов Tab — вся страница
+    await page.keyboard.press('Tab');
+    const f = await page.evaluate(() => {
+      const e = document.activeElement as HTMLElement | null;
+      if (!e || e === document.body) return null;
+      const cs = getComputedStyle(e);
+      const label = e.closest('label.ln-file, .ln-choice'); // скрытые поля — рамка у подписи / плашки
+      const box = label ? getComputedStyle(label.matches('.ln-choice') ? label.querySelector('.ln-choice-box')! : label) : cs;
+      return { tag: e.tagName.toLowerCase(), ok: box.outlineStyle !== 'none' && parseFloat(box.outlineWidth) >= 1 };
+    });
+    if (!f) continue;
+    seen.add(f.tag);
+    expect(f.ok, `фокус не виден: ${f.tag}`).toBe(true);
+  }
+  expect([...seen]).toEqual(expect.arrayContaining(['a', 'button', 'summary', 'select', 'input']));
   await page.locator('[data-act="lang"][data-lang="en"]').click();
   await expect(page.locator('#ln-play')).toContainText('Play');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -65,39 +129,73 @@ test('клавиатура: Tab доходит до «Играть», фокус
   await expect(page.locator('#ln-play')).toContainText('Играть');
 });
 
-test('свой .tsg в слот → «Продолжить» → play.html?load=1 → сразу Realm; режим «Классика» — в адресе', async ({ page }) => {
-  await page.goto('/');
-  test.skip(await filesMode(page) !== 'server', 'режим «файлы с сервера»');
+for (const [name, vp] of [['широкий экран', null], ['телефон', PHONE]] as const) {
+  test(`свой .tsg в слот → «Продолжить» → play.html?load=1 → сразу Realm (${name}); режим «Классика» — в адресе`, async ({ page }) => {
+    await serverOnly(page);
+    const tsg = await labSave(page);
+    if (vp) await page.setViewportSize(vp);
+    const errors = watchErrors(page);
+    await page.goto('/');
+    await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+    await putTsg(page, tsg);
+    await expect(page.locator('.ln-slot[data-slot="0"]')).toBeVisible();
+    // режим — «Классика» (сервер e2e по умолчанию тоже classic: в адресе ничего; «Веб» — ?web)
+    await page.locator('#ln-sec-screen > summary').click();
+    await page.locator('input[name="ln-mode"][value="web"]').check({ force: true });
+    await expect(page.locator('#ln-continue')).toHaveAttribute('href', /web/);
+    await page.locator('input[name="ln-mode"][value="classic"]').check({ force: true });
+    const cont = page.locator('#ln-continue');
+    await expect(cont).toHaveAttribute('href', 'play.html?load=1');
+    await noHScroll(page);
+    await cont.scrollIntoViewIfNeeded();
+    await cont.click();
+    await expect(page).toHaveURL(/\/play\.html\?load=1$/);
+    await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 60_000 });
+    // чужой файл — не сохранение
+    await page.goto('/');
+    await page.locator('#ln-sec-saves > summary').click();
+    await page.locator('#ln-open-tsg').setInputFiles({ name: 'junk.tsg', mimeType: 'application/octet-stream', buffer: Buffer.from('not a save') });
+    await expect(page.locator('#ln-open-status')).toContainText('junk.tsg');
+    await expect(page.locator('#ln-open-status')).toHaveClass(/ln-bad/);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('сохранение в игре с именем (Realm → Save → слот 5 → имя → Ok) → лаунчер: «Продолжить» с этим именем, слот 5', async ({ page }) => {
+  await serverOnly(page);
+  test.setTimeout(300_000);
   const tsg = await labSave(page);
   const errors = watchErrors(page);
   await page.goto('/');
-  await expect(page.locator('#ln-stage')).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
-  await page.locator('#ln-sec-saves > summary').click();
-  await page.locator('#ln-open-tsg').setInputFiles({ name: 'mine.tsg', mimeType: 'application/octet-stream', buffer: tsg });
-  await expect(page.locator('#ln-open-status')).toContainText(/(слот|slot) 1/, { timeout: 30_000 });
-  await expect(page.locator('.ln-slot[data-slot="0"]')).toBeVisible();
-  // режим — «Классика» (сервер e2e по умолчанию тоже classic: в адресе ничего; «Веб» — ?web)
-  await page.locator('#ln-sec-screen > summary').click();
-  await page.locator('input[name="ln-mode"][value="web"]').check({ force: true });
-  await expect(page.locator('#ln-continue')).toHaveAttribute('href', /web/);
-  await page.locator('input[name="ln-mode"][value="classic"]').check({ force: true });
-  const cont = page.locator('#ln-continue');
-  await expect(cont).toHaveAttribute('href', 'play.html?load=1');
-  await cont.click();
-  await expect(page).toHaveURL(/\/play\.html\?load=1$/);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+  await putTsg(page, tsg);
+  await page.locator('#ln-continue').click();
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 60_000 });
-  // чужой файл — не сохранение
+  await settled(page);
+  await page.keyboard.press('F5'); // Save
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', 'save', { timeout: 30_000 });
+  await settled(page);
+  await clickAt(page, 400, 156 + 31 * 4); // число: слот 5 → окно имени (дата, курсор в начале)
+  await expect.poll(() => page.evaluate(() => (window as never as { theo: { shell: { saveName: string | null } } }).theo.shell.saveName)).not.toBeNull();
+  await page.keyboard.type('launcher '); // клавиши — по месту, как в оригинале (регистр — как у игры)
+  const name = await page.evaluate(() => (window as never as { theo: { shell: { saveName: string } } }).theo.shell.saveName);
+  expect(name).toMatch(/^launcher \d{4}\/\d{2}\/\d{2}$/);
+  await clickAt(page, 364, 330); // число: Ok окна имени
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
+  await settled(page);
   await page.goto('/');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+  const cont = page.locator('#ln-continue');
+  await expect(cont).toHaveAttribute('href', 'play.html?load=5');
+  await expect(cont.locator('small')).toHaveText(new RegExp(`^[«“]${name.replace(/[/.]/g, '\\$&')}[»”] · (слот|slot) 5$`)); // язык — браузера
   await page.locator('#ln-sec-saves > summary').click();
-  await page.locator('#ln-open-tsg').setInputFiles({ name: 'junk.tsg', mimeType: 'application/octet-stream', buffer: Buffer.from('not a save') });
-  await expect(page.locator('#ln-open-status')).toContainText('junk.tsg');
-  await expect(page.locator('#ln-open-status')).toHaveClass(/ln-bad/);
+  await expect(page.locator('.ln-slot[data-slot="4"] .ln-slot-t')).toHaveText(name);
+  await expect(page.locator('.ln-slot[data-slot="4"]')).toHaveClass(/is-last/);
   expect(errors).toEqual([]);
 });
 
 test('прямые адреса: ?lab и параметры лаборатории — лаборатория; ?classic — пересылка на play.html?classic', async ({ page }) => {
-  await page.goto('/');
-  test.skip(await filesMode(page) !== 'server', 'режим «файлы с сервера»');
+  await serverOnly(page);
   await page.goto('/?lab');
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 60_000 });
   await expect(page).toHaveTitle('Theocracy — лаборатория');
@@ -110,25 +208,254 @@ test('прямые адреса: ?lab и параметры лаборатори
   await expect(page.locator('#launcher-link')).toHaveAttribute('href', './');
 });
 
-test('принеси свои: нет файлов → «Принести файлы игры»; чужой zip → «не те файлы» → ещё раз; показ импорта', async ({ page }) => {
-  const errors = watchErrors(page);
+// ---------------------------------------------------------------- принеси свои
+
+async function userOnly(page: Page): Promise<void> {
   await page.goto('/');
   test.skip(await filesMode(page) !== 'user', 'режим «принеси свои»');
-  await expect(page.locator('#ln-stage')).toHaveAttribute('data-phase', 'need-files', { timeout: 30_000 });
-  await expect(page.locator('#ln-bring')).toBeVisible();
+}
+/** Запомнить, какие фазы и доли хода прошёл главный блок (импорт может идти быстро — ловим наблюдателем в странице). */
+const recordPhases = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { __phases: string[]; __progress: number[] };
+  w.__phases = []; w.__progress = [];
+  const el = document.getElementById('ln-stage')!;
+  const note = () => {
+    const ph = el.dataset.phase ?? '';
+    if (w.__phases[w.__phases.length - 1] !== ph) w.__phases.push(ph);
+    const v = el.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow');
+    if (v) w.__progress.push(Number(v));
+  };
+  new MutationObserver(note).observe(el, { attributes: true, childList: true, subtree: true });
+  note();
+});
+const phases = (page: Page) => page.evaluate(() => { const w = window as unknown as { __phases: string[]; __progress: number[] }; return { __phases: w.__phases, __progress: w.__progress }; });
+
+async function importFolder(page: Page): Promise<void> {
+  expect(existsSync(join(FOLDER, 'data')), `нет папки игры ${FOLDER}/data (LAUNCHER102_FOLDER)`).toBe(true);
+  await recordPhases(page);
+  await page.locator('#ln-pick-dir').setInputFiles(FOLDER);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 240_000 });
+  const p = await phases(page);
+  expect(p.__phases).toContain('importing');
+  expect(p.__progress.some(v => v > 0 && v < 100), `ход: ${p.__progress.slice(0, 20).join(',')}`).toBe(true);
+}
+
+test('принеси свои: нет файлов → импорт папки игры (ход виден) → «готово» → Играть → меню; перезагрузка → сразу «готово»; «Удалить файлы игры» → «нет файлов»', async ({ page }) => {
+  await userOnly(page);
+  test.skip(!['user', 'user-phone'].includes(project()), 'проекты user и user-phone (свой конфиг)');
+  const errors = watchErrors(page);
+  page.on('dialog', d => void d.accept());
+  await expect(stage(page)).toHaveAttribute('data-phase', 'need-files', { timeout: 30_000 });
   await expect(page.locator('#ln-play')).toHaveCount(0);
+  await noHScroll(page);
+  await importFolder(page);
+  await expect(page.locator('#ln-play')).toBeVisible();
+  await noHScroll(page);
+  await page.locator('#ln-sec-files > summary').click();
+  await expect(page.locator('#ln-files-line')).toHaveAttribute('data-ok', /^[1-9]\d*$/);
+  const ok = await page.locator('#ln-files-line').getAttribute('data-ok');
+  await expect(page.locator('#ln-files-line')).toHaveAttribute('data-total', ok!);
+  await page.locator('#ln-play').click();
+  await expect(page).toHaveURL(/\/play\.html$/);
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 90_000 });
+  await page.goto('/');
+  await recordPhases(page);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+  expect((await phases(page)).__phases).not.toContain('need-files');
+  await page.locator('#ln-sec-files > summary').click();
+  await page.locator('#ln-files [data-act="forget"]').click();
+  await expect(stage(page)).toHaveAttribute('data-phase', 'need-files', { timeout: 60_000 });
+  await page.reload();
+  await expect(stage(page)).toHaveAttribute('data-phase', 'need-files', { timeout: 30_000 });
+  expect(errors).toEqual([]);
+});
+
+test('принеси свои: чужой файл → «не те файлы» → «Принести ещё раз» (выбор файлов) → импорт папки → Играть → игра', async ({ page }) => {
+  await userOnly(page);
+  test.skip(!['user', 'user-phone'].includes(project()), 'проекты user и user-phone (свой конфиг)');
+  const errors = watchErrors(page);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'need-files', { timeout: 30_000 });
   await page.locator('#ln-pick-any').setInputFiles({ name: 'readme.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
-  await expect(page.locator('#ln-stage')).toHaveAttribute('data-phase', 'error', { timeout: 60_000 });
-  await expect(page.locator('#ln-stage')).toHaveAttribute('data-error', 'not-game');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'error', { timeout: 60_000 });
+  await expect(stage(page)).toHaveAttribute('data-error', 'not-game');
   await expect(page.locator('#ln-stage [role="alert"]')).toBeVisible();
-  await expect(page.locator('#ln-bring')).toBeVisible(); // «Принести файлы ещё раз»
+  await noHScroll(page);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#ln-bring').click()]);
+  expect(chooser.isMultiple()).toBe(true);
+  await importFolder(page); // папку — через поле папки (окно выбора папки браузера Playwright не водит)
+  await page.locator('#ln-play').click();
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 90_000 });
+  expect(errors).toEqual([]);
+});
+
+test('принеси свои: показ импорта (?demo); телефон — без горизонтальной прокрутки', async ({ page }) => {
+  await userOnly(page);
+  const errors = watchErrors(page);
   await page.goto('/?demo=importing');
-  await expect(page.locator('#ln-stage')).toHaveAttribute('data-phase', 'importing', { timeout: 30_000 });
+  await expect(stage(page)).toHaveAttribute('data-phase', 'importing', { timeout: 30_000 });
   await expect(page.locator('.ln-frieze[role="progressbar"]')).toHaveAttribute('aria-valuenow', '42');
   await page.setViewportSize(PHONE);
   await page.goto('/');
-  await expect(page.locator('#ln-stage')).toHaveAttribute('data-phase', 'need-files', { timeout: 30_000 });
-  const sc = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
-  expect(sc.sw, 'горизонтальная прокрутка').toBeLessThanOrEqual(sc.cw);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'need-files', { timeout: 30_000 });
+  await noHScroll(page);
   expect(errors).toEqual([]);
+});
+
+test('образ диска (долгий, LAUNCHER102_IMAGE=1): импорт .mdf+.mds → ход раскрытия и роликов → «готово»; музыка и ролики — есть; Играть', async ({ page }) => {
+  await userOnly(page);
+  test.skip(project() !== 'user', 'проект user (свой конфиг)');
+  test.skip(!process.env.LAUNCHER102_IMAGE, 'долгий тест: LAUNCHER102_IMAGE=1');
+  test.skip(!existsSync(IMG.mdf) || !existsSync(IMG.mds), `нет образа ${IMG.mdf} / .mds`);
+  test.setTimeout(1_800_000);
+  const errors = watchErrors(page);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'need-files', { timeout: 30_000 });
+  await recordPhases(page);
+  await page.evaluate(() => { // шаги импорта, которые показал главный блок
+    const w = window as unknown as { __steps: string[] };
+    w.__steps = [];
+    new MutationObserver(() => { const s = document.querySelector('.ln-step b')?.textContent; if (s && w.__steps[w.__steps.length - 1] !== s) w.__steps.push(s); })
+      .observe(document.getElementById('ln-stage')!, { childList: true, subtree: true });
+  });
+  await page.locator('#ln-pick-any').setInputFiles([IMG.mdf, IMG.mds]);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'importing', { timeout: 30_000 });
+  await shot(page, 'image-importing-wide-ru');
+  await expect(stage(page)).toHaveAttribute('data-phase', /ready|error/, { timeout: 1_200_000 });
+  expect(await stage(page).getAttribute('data-phase')).toBe('ready');
+  const steps = await page.evaluate(() => (window as unknown as { __steps: string[] }).__steps);
+  expect(steps).toEqual(expect.arrayContaining(['Раскрываю образ и установщик', 'Сверяю файлы игры', 'Копирую ролики']));
+  await page.locator('#ln-sec-files > summary').click();
+  await expect(page.locator('#music-summary')).toHaveAttribute('data-have', '7', { timeout: 60_000 }); // число: дорожки CD 2–8
+  const vline = page.locator('#ln-video-line');
+  await expect(vline).toHaveAttribute('data-total', /^[1-9]\d*$/);
+  await expect(vline).toContainText(/перекодирую|готово/);
+  await shot(page, 'image-ready-files-wide-ru', true);
+  await page.locator('#ln-play').click();
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', /.+/, { timeout: 120_000 });
+  expect(errors).toEqual([]);
+});
+
+// ---------------------------------------------------------------- облако (проект cloud)
+
+const API = () => process.env.LAUNCHER102_API!, IDP = () => process.env.LAUNCHER102_IDP!;
+const GIS = 'https://accounts.google.com/gsi/client';
+const gisStub = (idp: string) => `window.google = { accounts: { id: {
+  initialize(o) { window.__gisInit = o; },
+  renderButton(el) { const b = document.createElement('button'); b.id = 'gis-stub'; b.type = 'button'; b.textContent = 'Google';
+    b.onclick = async () => { const r = await fetch('${idp}/token?sub=' + encodeURIComponent(window.__gisSub)); window.__gisInit.callback({ credential: (await r.json()).credential }); };
+    el.append(b); },
+  disableAutoSelect() {},
+} } };`;
+type Ln = { __ln: { cloud(): { signedIn: boolean; error: string | null; issues: unknown[] } | null; cloudIdle(): Promise<void>; putSlot(i: number, b: Uint8Array): Promise<void> } };
+
+async function device(browser: Browser, sub: string, vp = { width: 1440, height: 900 }) {
+  const ctx: BrowserContext = await browser.newContext({ viewport: vp, baseURL: test.info().project.use.baseURL, locale: 'ru-RU', reducedMotion: 'reduce' });
+  const urls: string[] = [], errors: string[] = [];
+  await ctx.route(GIS, r => r.fulfill({ contentType: 'text/javascript', body: gisStub(IDP()) }));
+  await ctx.addInitScript(s => { (window as never as { __gisSub: string }).__gisSub = s; }, sub);
+  const page = await ctx.newPage();
+  page.on('request', r => urls.push(r.url()));
+  page.on('pageerror', e => errors.push(String(e)));
+  return { ctx, page, urls, errors };
+}
+const idle = (page: Page) => page.evaluate(() => (window as never as Ln).__ln.cloudIdle());
+const putSlot = (page: Page, n: number, text: string) => page.evaluate(([n, text]) => (window as never as Ln).__ln.putSlot(n as number, new TextEncoder().encode(text as string)), [n, text] as const);
+const cyrillic = (page: Page, sel: string) => page.locator(sel).evaluate(e => /[А-Яа-яЁё]/.test(e.textContent ?? ''));
+async function openCloud(page: Page) {
+  await page.goto('/');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+  await page.locator('#ln-sec-saves > summary').click();
+  await page.locator('#cloud').scrollIntoViewIfNeeded();
+}
+async function signIn(page: Page) {
+  await page.locator('#cloud button[data-act="signin"]').click();
+  await page.locator('#gis-stub').click();
+  await expect(page.locator('#cloud')).toHaveAttribute('data-signed-in', 'true');
+  await idle(page);
+  await expect(page.locator('#cloud-state')).toHaveText('вход выполнен');
+  await expect(page.locator('#cloud-sync')).toContainText('синхронизировано: 20');
+}
+const token = async (page: Page) => (JSON.parse((await page.evaluate(() => localStorage.getItem('theocracy.cloud.session')))!) as { token: string }).token;
+async function otherDevice(tok: string, n: number, text: string) {
+  const list = await (await fetch(`${API()}/v1/slots`, { headers: { Authorization: `Bearer ${tok}` } })).json() as { slots: { slot: number; version: string }[] };
+  const v = list.slots.find(s => s.slot === n)!.version;
+  const r = await fetch(`${API()}/v1/slots/${n}`, { method: 'PUT', headers: { Authorization: `Bearer ${tok}`, 'If-Match': `"${v}"` }, body: text });
+  expect(r.status).toBe(200);
+}
+
+test('облако на лаунчере: без входа — ни одного запроса; ru/en; вход; синхронизация; ошибка сервера; конфликт → «Взять из облака» → резерв', async ({ browser }) => {
+  test.skip(project() !== 'cloud', 'проект cloud (свой конфиг: сервер облака и подставной Google)');
+  test.setTimeout(300_000);
+  const d = await device(browser, `ln102-${Date.now()}`);
+  const { page } = d;
+  await openCloud(page);
+  // не вошёл
+  const signin = page.locator('#cloud button[data-act="signin"]');
+  await expect(signin).toHaveText('Войти через Google');
+  await expect(page.locator('#ln-sec-saves')).not.toContainText('Облачные сохранения'); // прежний заголовок блока страницы игры
+  expect(await page.locator('#ln-sec-saves').evaluate(e => (e.textContent!.match(/необязательно/g) ?? []).length)).toBe(1);
+  await page.waitForTimeout(1000); // число: мс — поздние запросы, если бы они были
+  expect(d.urls.filter(u => u.startsWith(API()) || u.startsWith(IDP()) || u.includes('accounts.google.com') || u.includes('tihonove.dev'))).toEqual([]);
+  await shot(page, 'cloud-signed-out-wide-ru');
+  await page.locator('[data-act="lang"][data-lang="en"]').click();
+  await expect(page.locator('#cloud button[data-act="signin"]')).toHaveText('Sign in with Google');
+  expect(await cyrillic(page, '#cloud')).toBe(false);
+  expect(await cyrillic(page, '#music')).toBe(false);
+  expect(await cyrillic(page, '#ln-sec-saves')).toBe(false);
+  await page.locator('#ln-sec-files > summary').click();
+  expect(await cyrillic(page, '#ln-sec-files')).toBe(false);
+  await shot(page, 'cloud-signed-out-wide-en');
+  await page.locator('[data-act="lang"][data-lang="ru"]').click();
+  // вход
+  await signIn(page);
+  await putSlot(page, 1, 'v1 local'); await idle(page);
+  await shot(page, 'cloud-signed-in-wide-ru');
+  // синхронизация (сервер отвечает медленно)
+  await d.ctx.route(`${API()}/v1/slots`, async r => { await new Promise(res => setTimeout(res, 2500)); await r.continue(); }); // число: мс
+  await page.locator('#cloud button[data-act="sync"]').click();
+  await expect(page.locator('#cloud-sync')).toHaveText('синхронизация…');
+  await expect(page.locator('#cloud button[data-act="sync"]')).toBeFocused(); // перерисовка не теряет фокус
+  await shot(page, 'cloud-syncing-wide-ru');
+  await idle(page);
+  await d.ctx.unroute(`${API()}/v1/slots`);
+  // ошибка сервера
+  await d.ctx.route(`${API()}/**`, r => r.abort('connectionrefused'));
+  await page.locator('#cloud button[data-act="sync"]').click();
+  await idle(page);
+  await expect(page.locator('#cloud-error')).toContainText('недоступен');
+  await shot(page, 'cloud-error-wide-ru');
+  await page.locator('[data-act="lang"][data-lang="en"]').click();
+  await expect(page.locator('#cloud-error')).toContainText('unreachable');
+  await page.locator('[data-act="lang"][data-lang="ru"]').click();
+  await d.ctx.unroute(`${API()}/**`);
+  await page.locator('#cloud button[data-act="sync"]').click(); await idle(page);
+  await expect(page.locator('#cloud-error')).toHaveCount(0);
+  // конфликт
+  const t = await token(page);
+  await otherDevice(t, 1, 'v2 cloud');
+  await putSlot(page, 1, 'v3 mine'); await idle(page);
+  const li = page.locator('#cloud-issues li.cloud-conflict[data-slot="1"]');
+  await expect(li).toContainText('конфликт');
+  await expect(li.locator('button[data-act="keep"]')).toHaveText('Оставить мою');
+  await expect(li.locator('button[data-act="take"]')).toHaveText('Взять из облака');
+  await shot(page, 'cloud-conflict-wide-ru');
+  await page.locator('[data-act="lang"][data-lang="en"]').click();
+  await expect(li.locator('button[data-act="take"]')).toHaveText('Take the cloud one');
+  expect(await cyrillic(page, '#cloud-issues')).toBe(false);
+  await shot(page, 'cloud-conflict-wide-en');
+  await page.setViewportSize(PHONE);
+  await li.scrollIntoViewIfNeeded();
+  await noHScroll(page);
+  await shot(page, 'cloud-conflict-phone-en');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('[data-act="lang"][data-lang="ru"]').click();
+  await li.locator('button[data-act="take"]').click(); await idle(page);
+  await expect(li).toHaveCount(0);
+  await expect(page.locator('#cloud-backups button[data-act="backup"][data-slot="1"]')).toBeVisible();
+  const dl = page.waitForEvent('download');
+  await page.locator('#cloud-backups button[data-act="backup"][data-slot="1"]').click();
+  expect((await dl).suggestedFilename()).toBe('save01-backup.tsg');
+  await shot(page, 'cloud-backup-wide-ru');
+  expect(await page.evaluate(() => (window as never as Ln).__ln.cloud())).toMatchObject({ signedIn: true, error: null, issues: [] });
+  expect(d.errors).toEqual([]);
+  await d.ctx.close();
 });
