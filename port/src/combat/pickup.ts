@@ -84,6 +84,10 @@ declare module '../core/command.ts' {
     /** Этап 85: снять / надеть предмет слота `slot` (0, 1) человека `man` племени `tribe` — щелчок по слоту окна Character Info
      *  (cVOCharPanel::Notify 0x80cb0d0, сообщение 3; toggleItem). Не трубой: Notify зовёт сразу. */
     itemToggle: { tribe: number; province: number; man: number; slot: number };
+    /** Этап 101 (замечание 61): бросить предмет слота `slot` (0, 1) человека `man` — кнопка предмета панели одного
+     *  (cVOMagicItemPanel::Notify 0x80d3030, сообщения 0xeb / 0xec → FUN_080a83b0; drop.ts dropItem). Не трубой: Notify зовёт сразу.
+     *  Кнопка — view/panels/province/man-extra.ts itemElements. */
+    dropItem: { tribe: number; province: number; man: number; slot: number };
   }
   interface EventMap {
     /** Предмет поднят: `obj` (cMitemObj) убран с карты. */
