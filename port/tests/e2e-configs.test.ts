@@ -67,7 +67,8 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.fb85.config.ts', // этапа 85 (замечание 56: окно Character Info — классика и веб)
   'playwright.fb89.config.ts', // этапа 89 (замечание 58: Escape закрывает окна каравана — классика, веб, полный экран)
   'playwright.fb90.config.ts', // этапа 90 (письмо державы о войне — классика, веб, полный экран)
-  'playwright.av94.config.ts']; // этапа 94 (союзник объявил войну: обзор провинций — классика, веб)
+  'playwright.av94.config.ts', // этапа 94 (союзник объявил войну: обзор провинций — классика, веб)
+  'playwright.fb101.config.ts']; // этапа 101 (замечание 61: бросить подобранный предмет кнопкой панели — классика, веб)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -140,6 +141,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.mb98.config.ts', ['menu-buttons-98-game.spec.ts', 'menu-buttons-98-intro-perf.spec.ts']], // этап 98 (нижние кнопки меню; intro-perf — настоящий intro.mpg)
       ['playwright.t97.config.ts', ['tutorial-97-game.spec.ts']], // этап 97 (туториал)
       ['playwright.t97p.config.ts', ['tutorial97-movies-perf.spec.ts']], // этап 97 (замер: настоящие ролики уроков)
+      ['playwright.fb101.config.ts', ['drop-101-game.spec.ts']], // этап 101 (замечание 61)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк
