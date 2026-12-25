@@ -9,8 +9,8 @@
 //     → cScenarioCampaign::vslot1 0x82297b0 → заставка MissionInfo_Show 0x820e7f0;
 //   заставка: Ok → FUN_081fa470(realm, провинция №25) — сразу в провинцию; Back → флаг «игра идёт» = 0 → в меню;
 //     Pause/Replay — свиток (cVOMissionInfo::Notify 0x8211ca0).
-//   Остальные пункты меню в порте не работают (туториал, Chronicles, мультиплеер, Credits, Intro); Help — справка (этап 98,
-//   app/menu-buttons.ts); Load — экран загрузки;
+//   Остальные пункты меню в порте не работают (туториал, Chronicles, мультиплеер); нижние кнопки (этап 98, app/menu-buttons.ts):
+//   Help — справка, Credits — титры, Intro — ролик intro; Load — экран загрузки;
 //   Exit — окно cConfirmVO «Are you sure…» (этап 14; Yes в оригинале — выход из программы, в браузере — закрыть окно:
 //   stages/14-panels/out/assumptions.md, «Окна»).
 
@@ -533,7 +533,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       else if (id === MENU_EXIT) st.windows = { menuExit: true }; // cConfirmVO «Are you sure…» (cApplication.c:4213)
       else if (id === 'tutorial') actions.push({ type: 'openTutorial' }); // этап 97: view/menu.ts, пункт tutorial
       else if (id === MENU_LOAD) { st = goto(st, 'load', cursorFrames); st.slotsFrom = 'menu'; st.saveName = null; actions.push({ type: 'listSlots' }); }
-      else { const a = menuButtonAction(id); if (a) actions.push(a); } // этап 98: Help (app/menu-buttons.ts)
+      else { const a = menuButtonAction(id); if (a) actions.push(a); } // этап 98: Help, Credits, Intro (app/menu-buttons.ts)
     } else if (st.screen === 'intro') {
       if (id === 'ok') { st = goto(st, 'game', cursorFrames); st.province = PROPHECY_START_PROVINCE; actions.push({ type: 'enterProvince', province: PROPHECY_START_PROVINCE }); }
       else if (id === 'back') { st = goto(st, 'menu', cursorFrames); actions.push({ type: 'quitGame' }); }
