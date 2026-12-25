@@ -20,7 +20,7 @@ const vinfo = (page: Page): Promise<VInfo | null> => page.evaluate(() => (window
 
 async function withClip(page: Page, name: keyof typeof CLIPS): Promise<void> {
   await page.route('**/__v63/*.webm', route => {
-    const n = /__v63\/([a-z_]+)\.webm/.exec(route.request().url())![1];
+    const n = /__v63\/([a-z0-9_]+)\.webm/.exec(route.request().url())![1];
     return n === name ? route.fulfill({ status: 200, contentType: 'video/webm', body: readFileSync(join(FIX, CLIPS[name])) }) : route.fulfill({ status: 404, body: '' });
   });
   await page.addInitScript(() => {

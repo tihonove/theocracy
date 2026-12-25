@@ -24,10 +24,13 @@ const screen = (page: Page) => page.locator('#state');
 
 /** Библиотека роликов страницы: `clips` — какие есть (имя → 'ok' | 'broken'); остальных нет. */
 async function withVideos(page: Page, clips: Record<string, 'ok' | 'broken'>, slowMs = 0): Promise<void> {
-  let served = 0; // первый опрос библиотеки страницей (10 роликов Prophecy: какие готовы) — без задержки
+  // первый опрос библиотеки страницей (какие ролики готовы: 10 Prophecy и, с этапа 97, 7 уроков tutorial1…7) — без задержки:
+  // задерживается только повторный запрос ролика (тот, что пошёл играть)
+  const polled = new Set<string>();
   await page.route('**/__v61/*.webm', async route => {
-    if (slowMs && served++ >= 10) await new Promise(r => setTimeout(r, slowMs)); // ролик «ищется» долго (IndexedDB, большой файл)
-    const name = /__v61\/([a-z_]+)\.webm/.exec(route.request().url())![1];
+    const name = /__v61\/([a-z0-9_]+)\.webm/.exec(route.request().url())![1];
+    if (slowMs && polled.has(name)) await new Promise(r => setTimeout(r, slowMs)); // ролик «ищется» долго (IndexedDB, большой файл)
+    polled.add(name);
     const kind = clips[name];
     if (!kind) return route.fulfill({ status: 404, body: '' });
     if (kind === 'broken') return route.fulfill({ status: 200, contentType: 'video/webm', body: Buffer.from('это не webm, а мусор '.repeat(100)) });
