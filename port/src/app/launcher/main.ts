@@ -32,7 +32,7 @@ import { continueOf, initialState, primaryOf, progressFraction, reduce, type Fil
 
 const env = import.meta.env as unknown as Record<string, string | undefined>;
 const BASE = env.BASE_URL ?? '/';
-const PAGES = env.VITE_PAGES === '1';
+const PAGES = import.meta.env.VITE_PAGES === '1'; // прямо import.meta.env — сборка подставляет и вырезает ветку
 const kv = safeKv();
 const MODE_KEY = LAUNCHER_KEYS.mode, MUTE_KEY = LAUNCHER_KEYS.mute;
 const DEFAULT_MODE: PlayMode = modeOf('', env.VITE_PLAY_MODE);
@@ -175,8 +175,14 @@ function renderMain(): void {
   else if (st.phase === 'importing') html = importHtml();
   else if (st.phase === 'ready') html = readyHtml();
   else if (st.phase === 'error') html = errorHtml(p === 'bring');
-  el.innerHTML = `<div class="ln-card ln-card-${st.phase}">${html}</div>`;
+  const next = `<div class="ln-card ln-card-${st.phase}">${html}</div>`;
+  if (next === shownMain && el.firstElementChild) return; // то же — не трогать (фокус, переходы)
+  shownMain = next;
+  const focused = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : '';
+  el.innerHTML = next;
+  if (focused) document.getElementById(focused)?.focus(); // фокус клавиатуры не теряется при смене содержимого
 }
+let shownMain = '';
 
 function needHtml(): string {
   const tile = (k: 'image' | 'folder' | 'zip') => `<button type="button" class="ln-tile" data-act="pick-${k}"><span class="ln-tile-ico">${ICONS[k]}</span>` +
@@ -454,6 +460,7 @@ let started = false;
 function boot(first: boolean, open: string[] = []): void {
   const keep = first ? [] : ['cloud', 'music', 'music-note'].map(id => document.getElementById(id)).filter((x): x is HTMLElement => !!x);
   shell();
+  shownMain = '';
   for (const el of keep) document.getElementById(el.id)?.replaceWith(el);
   for (const id of open) (document.getElementById(id) as HTMLDetailsElement | null)?.setAttribute('open', '');
   if (!wired) { wire(); wired = true; window.addEventListener('resize', placeSun); }

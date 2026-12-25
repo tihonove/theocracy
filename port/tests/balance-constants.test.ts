@@ -27,6 +27,8 @@ export const FORMAT_DIRS = ['src/core/save/'];
 export const NOT_CHECKED: Readonly<Record<string, string>> = {
   'src/platform/': 'слой «платформа» не знает игры и не может импортировать модуль параметров (tests/boundaries.test.ts); числа — ' +
     'форматы файлов (WAV/FLAC/CD-образ 2352, zip), коды HTTP, размеры буферов WebAudio — не величины selap.txt',
+  'src/app/launcher/': 'этап 102: лаунчер — страница DOM до игры, правил игры не знает (симуляцию и параметры не импортирует); числа — ' +
+    'геометрия своих рисунков SVG (art.ts), номера слотов, байты/КБ для подписи — не величины selap.txt',
 };
 /** Новые файлы .ts спринта 4 (этапы 21–32: `git diff --diff-filter=A s3-20-fixes..s4-32-teamhandler -- port/src port/states`). */
 export const SPRINT4_FILES = [
@@ -91,7 +93,7 @@ describe('нет констант баланса в модулях симуля�
   const sim = MODULES.filter(m => m.layer === 'sim' || m.stage === '6-shell' || m.name === 'sound' || m.name === 'lab');
   const rootFiles = tsFiles(resolve(port, 'src'), port).filter(f => /^src\/[^/]+\.ts$/.test(f));
   const files = [...sim.flatMap(m => tsFiles(resolve(port, m.dir), port)), ...rootFiles]
-    .filter(f => !f.endsWith('.gen.ts') && !FORMAT_DIRS.some(d => f.startsWith(d)));
+    .filter(f => !f.endsWith('.gen.ts') && !FORMAT_DIRS.some(d => f.startsWith(d)) && !Object.keys(NOT_CHECKED).some(d => f.startsWith(d))); // этап 102: и NOT_CHECKED внутри проверяемых модулей (лаунчер)
   /** Почему файл не проверяется: сгенерирован, кодек формата, каталог вне сторожа; '' — проверяется. */
   const whyNot = (f: string): string => f.endsWith('.gen.ts') ? 'сгенерированная таблица' : FORMAT_DIRS.some(d => f.startsWith(d)) ? 'кодек формата'
     : Object.entries(NOT_CHECKED).find(([d]) => f.startsWith(d))?.[1] ?? '';
@@ -110,7 +112,7 @@ describe('нет констант баланса в модулях симуля�
       expect(files, f).toContain(f);
     // не смотрит только сгенерированные таблицы: params (сам модуль параметров), castes и footprints (.data бинарника —
     // свойства каст и маски следов зданий, в selap.txt их нет; генераторы stages/7-economy/src/gen_*.py)
-    expect(sim.flatMap(m => tsFiles(resolve(port, m.dir), port)).filter(f => !files.includes(f) && !FORMAT_DIRS.some(d => f.startsWith(d))).sort())
+    expect(sim.flatMap(m => tsFiles(resolve(port, m.dir), port)).filter(f => !files.includes(f) && !FORMAT_DIRS.some(d => f.startsWith(d)) && !f.startsWith('src/app/launcher/')).sort()) // этап 102: лаунчер — NOT_CHECKED
       .toEqual(['src/combat/anims.gen.ts', 'src/combat/castes.gen.ts', 'src/combat/dragon.gen.ts', 'src/combat/formation.gen.ts', 'src/combat/itemclass.gen.ts', 'src/combat/lightning.gen.ts', 'src/core/castes.gen.ts', 'src/core/params/table.gen.ts', 'src/economy/footprints.gen.ts', 'src/magic/sprites.gen.ts', 'src/sound/music.gen.ts', 'src/sound/table.gen.ts', 'src/view/panels/province/charpanel.gen.ts', 'src/view/panels/province/tables.gen.ts',
         'src/view/province/anim-tables.gen.ts', 'src/view/province/tables.gen.ts']); // charpanel.gen — этап 85 (gen_charpanel_ts.py: окно Character Info по касте и героям cHero); tables.gen — этап 6 (province_tables.py) и этап 14 (panels/province: panel_tables.py); anim-tables.gen — этап 25 (gen_anim_tables.py: .data и список .anim)
   });

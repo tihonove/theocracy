@@ -1,6 +1,8 @@
 // Этап 58: сайт на GitHub Pages (playwright.pages58.config.ts) — локальное превью под /theocracy/ или живой адрес (PAGES_URL).
-// Критерии 3, 4, 6 (и 5 — против живого адреса): корень /theocracy/ — страница игры: вводный блок для чужого человека и выбор
-// файлов; ошибок консоли нет, ответов ≥ 400 нет; все запросы — под подпутём, манифесты — из-под него. Во всех трёх браузерах.
+// Критерии 3, 4, 6 (и 5 — против живого адреса): страница игры (с этапа 102 — /theocracy/play.html): вводный блок для чужого
+// человека и выбор файлов; ошибок консоли нет, ответов ≥ 400 нет; все запросы — под подпутём, манифесты — из-под него. Во всех трёх браузерах.
+// Этап 102: корень /theocracy/ — лаунчер (нет файлов → «Принести файлы игры»), лаборатории нет; старые адреса корня с параметрами
+// страницы игры (?classic …) пересылаются на play.html.
 // Этап 67: блок облака и кнопка входа (полный путь); без входа — ни одного запроса к облаку и к Google.
 // Этап 64: privacy.html под подпутём и ссылки игра ↔ privacy (веб и ?classic) — во всех трёх браузерах.
 // Полный путь (только Chromium, критерий 6): папка установленной игры целиком (PAGES_GAME_FOLDER; по умолчанию
@@ -37,11 +39,38 @@ async function clickAt(page: Page, x: number, y: number) {
   await page.mouse.up(); await page.waitForTimeout(250);
 }
 
-test('корень сайта — страница игры: вводный блок, выбор файлов; без ошибок и 404; манифесты из-под подпути', async ({ page, baseURL }) => {
+test('корень сайта — лаунчер: «нужны файлы игры», ссылки на репозиторий и privacy, лаборатории нет; без ошибок и 404; манифесты из-под подпути', async ({ page, baseURL }) => {
   const w = watch(page);
   const base = new URL(baseURL!);
   const manifests = ['game-manifest.json', 'music-manifest.json'].map(f => page.waitForResponse(r => r.url().split('?')[0] === new URL(f, base).href));
   await page.goto('./');
+  for (const r of await Promise.all(manifests)) expect(r.status(), r.url()).toBe(200);
+  await expect(page.locator('#ln-stage')).toHaveAttribute('data-phase', 'need-files', { timeout: 30_000 });
+  await expect(page.locator('#ln-bring')).toBeVisible();
+  await expect(page.locator('.ln-tile')).toHaveCount(3); // образ, папка, zip
+  await expect(page.locator(`a[href="${REPO_URL}"]`).first()).toBeAttached();
+  await expect(page.locator('a[href="privacy.html"]').first()).toBeAttached();
+  await expect(page.locator('#ln-lab-link')).toHaveCount(0); // лаборатория на сайт не публикуется
+  await page.waitForTimeout(500); // число: дать дойти поздним запросам (музыка, IndexedDB)
+  expect(w.errors).toEqual([]);
+  expect(w.bad).toEqual([]);
+  const own = w.urls.filter(u => new URL(u).origin === base.origin);
+  expect(own.length).toBeGreaterThan(2);
+  expect(own.filter(u => !new URL(u).pathname.startsWith(base.pathname))).toEqual([]);
+  expect(w.urls.filter(u => /tihonove\.dev|accounts\.google\.com/.test(u))).toEqual([]); // этап 67: без входа облака нет
+});
+
+test('этап 102: старый адрес корня с параметром страницы игры (?classic) — пересылка на play.html с тем же параметром', async ({ page, baseURL }) => {
+  await page.goto('./?classic&mute');
+  await expect(page).toHaveURL(new URL('play.html?classic&mute', baseURL).href);
+  await expect(page.locator('#intro')).toBeVisible({ timeout: 30_000 });
+});
+
+test('страница игры: вводный блок, выбор файлов; без ошибок и 404; манифесты из-под подпути', async ({ page, baseURL }) => {
+  const w = watch(page);
+  const base = new URL(baseURL!);
+  const manifests = ['game-manifest.json', 'music-manifest.json'].map(f => page.waitForResponse(r => r.url().split('?')[0] === new URL(f, base).href));
+  await page.goto('play.html');
   for (const r of await Promise.all(manifests)) expect(r.status(), r.url()).toBe(200);
   // вводный блок: что это, какие файлы, что файлы остаются у человека, ссылка на репозиторий
   const intro = page.locator('#intro');
@@ -70,14 +99,14 @@ test('корень сайта — страница игры: вводный бл
 });
 
 // Этап 64: политика конфиденциальности под подпутём — /theocracy/privacy.html: самодостаточна (запрос — только сама страница, без
-// скриптов), 360 px — без горизонтальной прокрутки; со страницы игры (веб и ?classic) — ссылка на неё, с неё «в игру» — корень сайта.
+// скриптов), 360 px — без горизонтальной прокрутки; со страницы игры (веб и ?classic) — ссылка на неё, с неё «в игру» — play.html (этап 102).
 test('privacy.html под подпутём: только сама страница, без скриптов; 360 px — без горизонтальной прокрутки', async ({ page, baseURL }) => {
   const w = watch(page);
   await page.setViewportSize({ width: 360, height: 740 }); // число: ширина телефона
   await page.goto('privacy.html');
   await expect(page.locator('#en h1')).toHaveText('Privacy Policy — Theocracy web port');
   await expect(page.locator('#ru h1')).toHaveText('Политика конфиденциальности — веб-порт Theocracy');
-  await expect(page.locator('#game-link')).toHaveAttribute('href', './');
+  await expect(page.locator('#game-link')).toHaveAttribute('href', 'play.html'); // этап 102: корень — лаунчер, игра — play.html
   await page.waitForTimeout(300); // число: дать дойти поздним запросам, если бы они были
   const sc = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
   expect(sc.sw, 'горизонтальная прокрутка на 360 px').toBeLessThanOrEqual(sc.cw);
@@ -88,10 +117,10 @@ test('privacy.html под подпутём: только сама страниц
 });
 
 for (const q of ['', '?classic']) {
-  test(`страница игры (${q || 'веб'}): ссылка «privacy» → privacy.html под подпутём → «в игру» → корень сайта`, async ({ page, baseURL }) => {
+  test(`страница игры (${q || 'веб'}): ссылка «privacy» → privacy.html под подпутём → «в игру» → play.html`, async ({ page, baseURL }) => {
     const w = watch(page);
     const base = new URL(baseURL!);
-    await page.goto('./' + q);
+    await page.goto('play.html' + q); // этап 102: игра — play.html
     const link = page.locator('#privacy-link');
     await link.scrollIntoViewIfNeeded();
     await expect(link).toBeVisible();
@@ -99,9 +128,9 @@ for (const q of ['', '?classic']) {
     await expect(page).toHaveURL(new URL('privacy.html', base).href);
     await expect(page.locator('#en h1')).toBeVisible();
     await page.locator('#game-link').click();
-    await expect(page).toHaveURL(base.href);
+    await expect(page).toHaveURL(new URL('play.html', base).href);
     await expect(page.locator('#screen')).toBeAttached();
-    await expect(page.locator('#intro')).toBeVisible({ timeout: 30_000 }); // корень сайта — страница игры (без файлов — вводный блок)
+    await expect(page.locator('#intro')).toBeVisible({ timeout: 30_000 }); // страница игры (без файлов — вводный блок)
     expect(w.bad).toEqual([]);
     expect(w.urls.filter(u => !u.startsWith('blob:') && !u.startsWith('data:') && !(new URL(u).origin === base.origin && new URL(u).pathname.startsWith(base.pathname)))).toEqual([]);
   });
@@ -120,7 +149,7 @@ test.describe('с папкой установленной игры', () => {
     test.setTimeout(300_000);
     expect(existsSync(join(FOLDER, 'data')), `нет папки игры ${FOLDER}/data (PAGES_GAME_FOLDER)`).toBe(true);
     const w = watch(page);
-    await page.goto('./?classic'); // классический кадр 800×600 — щелчки по меню в координатах оригинала
+    await page.goto('play.html?classic'); // классический кадр 800×600 — щелчки по меню в координатах оригинала (этап 102: игра — play.html)
     await expect(page.locator('#uploader')).toBeVisible({ timeout: 30_000 });
     await page.locator('#pick-dir').setInputFiles(FOLDER);
     await expect(page.locator('#progress')).toContainText('готово', { timeout: 120_000 });
@@ -139,6 +168,13 @@ test.describe('с папкой установленной игры', () => {
     await expect(page.locator('#uploader')).toHaveCount(0);
     await expect(page.locator('#files-bar')).toContainText('загруженные пользователем (IndexedDB');
     await expect(page.locator('#cloud')).toBeVisible(); // этап 67
+    // этап 102: файлы есть — лаунчер (корень) в «готово»; «Играть» → страница игры → меню
+    await page.goto('./');
+    await expect(page.locator('#ln-stage')).toHaveAttribute('data-phase', 'ready', { timeout: 60_000 });
+    await expect(page.locator('#ln-files-line')).toHaveAttribute('data-ok', String(N));
+    await page.locator('#ln-play').click();
+    await expect(page).toHaveURL(/\/play\.html$/);
+    await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
     expect(w.urls.filter(u => /tihonove\.dev|accounts\.google\.com/.test(u))).toEqual([]); // этап 67: без входа — ни одного запроса
     expect(w.errors).toEqual([]);
     expect(w.bad).toEqual([]);
