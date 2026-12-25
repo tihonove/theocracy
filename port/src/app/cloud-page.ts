@@ -18,9 +18,22 @@ export interface CloudPage {
   attach(refreshSlots: () => void): void;
   /** Экран игры сменился (окно Load — сверка, не чаще loadSyncMinMs). */
   screen(name: string): void;
+  /** Перерисовать блок (этап 102: лаунчер сменил язык — новый вид). */
+  redraw(view?: CloudView): void;
 }
 
-export function bootCloud(raw: FileStore, el: HTMLElement, env: Record<string, string | undefined>): CloudPage {
+/** Вид блока (этап 102: лаунчер — свои подписи ru/en и кнопки). По умолчанию — блок страницы игры (cloudPanelHtml, по-русски).
+ *  Разметка обязана нести те же data-act кнопок (signin, sync, signout, delete, keep, take, backup) и data-slot. */
+export interface CloudView {
+  html(s: CloudStatus, gis: { loading: boolean; error: string | null; shown: boolean }): string;
+  /** Текст подтверждения удаления аккаунта. */
+  confirm: string;
+  /** Не снимать фокус с нажатой кнопки (на странице игры снимается: клавиши — игре). */
+  keepFocus?: boolean;
+}
+
+export function bootCloud(raw: FileStore, el: HTMLElement, env: Record<string, string | undefined>, view0?: CloudView): CloudPage {
+  let view = view0;
   const cfg = cloudConfig(env);
   let refresh = () => {};
   const gis = { loading: false, error: null as string | null, shown: false };
@@ -33,7 +46,10 @@ export function bootCloud(raw: FileStore, el: HTMLElement, env: Record<string, s
   el.hidden = false;
   const render = (s: CloudStatus) => {
     if (s.signedIn) { gis.shown = false; gisBox.replaceChildren(); }
-    text.innerHTML = cloudPanelHtml(s, gis);
+    const f = view?.keepFocus && document.activeElement instanceof HTMLElement && text.contains(document.activeElement) ? document.activeElement : null;
+    text.innerHTML = view ? view.html(s, gis) : cloudPanelHtml(s, gis);
+    if (f?.dataset.act) // перерисовка не теряет фокус клавиатуры (та же кнопка, если она осталась)
+      text.querySelector<HTMLElement>(`[data-act="${f.dataset.act}"]${f.dataset.slot ? `[data-slot="${f.dataset.slot}"]` : ''}`)?.focus();
     el.dataset.signedIn = String(s.signedIn); el.dataset.busy = String(s.busy);
   };
   const sync = new CloudSync({ config: cfg, fetch: (u, i) => fetch(u, i), kv: webKv(), slots: storeSlots(raw), onChange: render, onDownloaded: () => refresh() });
@@ -70,13 +86,13 @@ export function bootCloud(raw: FileStore, el: HTMLElement, env: Record<string, s
   text.addEventListener('click', e => {
     const b = (e.target as HTMLElement).closest('button');
     if (!b) return;
-    b.blur(); // клавиши — игре, не кнопке
+    if (!view?.keepFocus) b.blur(); // клавиши — игре, не кнопке
     const n = Number(b.dataset.slot);
     switch (b.dataset.act) {
       case 'signin': void signIn(); break;
       case 'sync': void sync.sync(); break;
       case 'signout': gisId?.disableAutoSelect?.(); void sync.signOut(); break;
-      case 'delete': if (window.confirm(DELETE_CONFIRM)) void sync.deleteAccount(); break;
+      case 'delete': if (window.confirm(view ? view.confirm : DELETE_CONFIRM)) void sync.deleteAccount(); break;
       case 'keep': void sync.keepMine(n); break;
       case 'take': void sync.takeCloud(n); break;
       case 'backup': void download(n); break;
@@ -90,6 +106,7 @@ export function bootCloud(raw: FileStore, el: HTMLElement, env: Record<string, s
     saves: notifyingStore(raw, n => { void sync.slotSaved(n); }),
     sync,
     attach(r) { refresh = r; void sync.start(); },
+    redraw(v) { if (v) view = v; draw(); },
     screen(name) {
       if (name === lastScreen) return;
       lastScreen = name;

@@ -67,7 +67,7 @@ export function createVideoLibrary(d: VideoLibraryDeps): VideoLibraryHandle {
       if (r) await reg.record(r);
     } catch { /* реестр не обязателен */ }
   };
-  const queue = new VideoQueue(store, d.transcoder, { seconds: n => clipSpec(n)?.seconds, onSettled: () => record() });
+  const queue = new VideoQueue(store, d.transcoder, { seconds: n => clipSpec(n)?.seconds, onSettled: () => record(), storage: d.storage }); // замечание 64: запас под сохранения
 
   // импорт — по одному (второй ждёт первый)
   const importSources = (files: readonly VideoSource[], opts: { storage?: StorageProbe } = {}): Promise<VideoCopyReport> => {
