@@ -5,7 +5,7 @@
 import { MISSION_HANDLERS } from '@loaders/formats/savestate/game.ts';
 import { CASTES } from '@loaders/formats/savestate/man.ts';
 import { BUILDING_TYPES } from '@loaders/formats/savestate/building.ts';
-import { list, nums, u8, u16, u32, type Io } from './io.ts';
+import { i16, list, nums, u8, u16, u32, type Io } from './io.ts';
 import type {
   AIProvince, AsRay, BarMsg, Building, Coll, Cross, EmpireAI, EnterPosition, GameInfo, Job, MagicItem, Man, ManGrids,
   ManList, Mission, MissionHandler, MissionTimer, Province, Realm, RealmUnit, Road, SaveData, Tribe, UnitCmd,
@@ -152,7 +152,7 @@ export function man(io: Io, v?: Man): Man {
     food: io.u16(v?.food),
     visionBase: io.u8(v?.visionBase),
     unk87: io.u8(v?.unk87, X),
-    magicRes: fixed(io, 5, v?.magicRes, u16()),
+    magicRes: fixed(io, 5, v?.magicRes, i16()), // short[5] cMan +0x88: −100 / −80 после медальона антимагии, Soul2, Nature2 (замечание 65) 📖
     meleeRes: io.u8(v?.meleeRes),
     missileRes: io.u8(v?.missileRes),
     tribe: io.u8(v?.tribe),

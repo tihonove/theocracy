@@ -27,6 +27,8 @@ export interface Io {
   u16(v: number | undefined, k?: ByteKind): number;
   u32(v: number | undefined, k?: ByteKind): number;
   i32(v: number | undefined, k?: ByteKind): number;
+  /** short оригинала (2 байта дополнительным кодом): читается со знаком; пишется −0x8000…0xffff как есть (замечание 65). */
+  i16(v: number | undefined, k?: ByteKind): number;
   /** n байт как массив чисел 0..255. */
   bytes(n: number, v: readonly number[] | undefined, k?: ByteKind): number[];
   /** Строка latin1 ровно из n байт (без обрезки по \0 — без потерь). */
@@ -57,6 +59,7 @@ export class ReadIo implements Io {
   u16(_v: number | undefined, k: ByteKind = 'named'): number { return this.dv.getUint16(this.adv(2, k), true); }
   u32(_v: number | undefined, k: ByteKind = 'named'): number { return this.dv.getUint32(this.adv(4, k), true); }
   i32(_v: number | undefined, k: ByteKind = 'named'): number { return this.dv.getInt32(this.adv(4, k), true); }
+  i16(_v: number | undefined, k: ByteKind = 'named'): number { return this.dv.getInt16(this.adv(2, k), true); }
   bytes(n: number, _v: readonly number[] | undefined, k: ByteKind = 'named'): number[] {
     const at = this.adv(n, k);
     const a = u8s(n);
@@ -106,6 +109,8 @@ export class WriteIo implements Io {
   u16(v: number | undefined): number { const x = this.int(v, 0, 0xffff); const at = this.room(2); this.dv.setUint16(at, x, true); return x; }
   u32(v: number | undefined): number { const x = this.int(v, 0, 0xffffffff); const at = this.room(4); this.dv.setUint32(at, x, true); return x; }
   i32(v: number | undefined): number { const x = this.int(v, -0x80000000, 0x7fffffff); const at = this.room(4); this.dv.setInt32(at, x, true); return x; }
+  // число: short — и знаковое −0x8000…−1, и то же беззнаковым 0x8000…0xffff (байты одни); в ответ — знаковое, как прочтётся
+  i16(v: number | undefined): number { const x = this.int(v, -0x8000, 0xffff); const at = this.room(2); this.dv.setUint16(at, x & 0xffff, true); return (x << 16) >> 16; }
   bytes(n: number, v: readonly number[] | undefined): number[] {
     const a = this.need(v);
     if (a.length !== n) throw new SaveFormatError(`запись: ожидалось ${n} байт, есть ${a.length}`, this.p);
@@ -148,3 +153,4 @@ export function nums(io: Io, n: number, v: readonly number[] | undefined, f: (io
 export const u8 = (k: ByteKind = 'named') => (io: Io, x: number | undefined) => io.u8(x, k);
 export const u16 = (k: ByteKind = 'named') => (io: Io, x: number | undefined) => io.u16(x, k);
 export const u32 = (k: ByteKind = 'named') => (io: Io, x: number | undefined) => io.u32(x, k);
+export const i16 = (k: ByteKind = 'named') => (io: Io, x: number | undefined) => io.i16(x, k);
