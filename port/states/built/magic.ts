@@ -30,7 +30,6 @@ const TROOP_CASTE_COMM1 = 0x1a; // число: cMan_Comm1 troopCaste по умо
 const GRID = 11, MID = 5; // число: сетка строя 11×11, командир в (5, 5) (cFormationLeader 0x80ae850)
 const NEW_TEMPLATES = [-1, 0, 1, 4]; // число: шаблоны сеток нового командира 0…3 (как states/built/combat.ts)
 const TELEPORT_MEN = 3; // число: своих мечников у жреца Soul (своё, для показа)
-const U16 = 0xffff; // число: magicRes в .tsg — 5 × u16 (+0x88)
 const SLAVES_SACRIFICE = 10; // число: рабов в пирамиде — как сценарий эталона «жертва 10 рабов» (scenarios.md этапа 9: 350 маны)
 
 /** Клетки (клетки людей провинции 25; y — полустроки). Из трасс эталона этапа 8 (B2/B4: свои 118…121, враги 123…127). */
@@ -251,7 +250,7 @@ export const MAGIC_STATES: readonly BuiltState[] = [
     build(st, env) {
       const { s, P, p } = begin(st, env);
       const m = priest(s, P, p, NATURE, MAGIC_AT.priest);
-      m.magicRes = m.magicRes.map(() => -P.Nature2_MagicResPercent & U16); // как в .tsg: u16 (−70 → 65466) — значение после Ring of Love
+      m.magicRes = m.magicRes.map(() => (-P.Nature2_MagicResPercent << 16) >> 16); // число: short −70 (в .tsg 0xffba) — значение после Ring of Love (замечание 65)
       priest(s, P, p, MOON, { x: MAGIC_AT.foes[0][0], y: MAGIC_AT.foes[0][1] }, false, FOE);
       onlyOwn(p, [m]);
       mana(s, MANA_PLENTY);
