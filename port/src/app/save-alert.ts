@@ -1,5 +1,5 @@
 // Замечание 64 (этап 102, критерий 6): ошибки, которые игрок обязан увидеть, — полоса поверх кадра (DOM в обёртке #game: видна
-// и в полном экране), красная, сама не исчезает. Запись сохранения не удалась (квота, хранилище) → «сохранение НЕ записано», что
+// и в полном экране; захват курсора при показе снимается — кнопки достижимы мышью), красная, сама не исчезает. Запись сохранения не удалась (квота, хранилище) → «сохранение НЕ записано», что
 // делать, «скачать партию файлом» (байты из памяти, мимо IndexedDB) и «скачать все сохранения» (zip из хранилища); база сохранений
 // не открылась → «сохранения НЕ сохраняются в этом браузере»; необработанная ошибка страницы → тоже сюда. Только браузер (DOM);
 // тексты — saveAlertText (node-тест tests/save-alert.test.ts). Кадр и симуляцию не трогает.
@@ -30,7 +30,7 @@ export interface SaveAlert {
 }
 
 /** Полоса в `parent` (обёртка кадра). currentSave — байты текущей партии (нет партии — null); allSaves — скачать все слоты. */
-export function bootSaveAlert(parent: HTMLElement, o: { currentSave: () => Uint8Array | null; allSaves: () => Promise<number> }): SaveAlert {
+export function bootSaveAlert(parent: HTMLElement, o: { currentSave: () => Uint8Array | null; allSaves: () => Promise<number>; releasePointer?: () => void }): SaveAlert {
   const box = document.createElement('div');
   box.id = 'save-alert';
   box.setAttribute('role', 'alert');
@@ -79,6 +79,9 @@ export function bootSaveAlert(parent: HTMLElement, o: { currentSave: () => Uint8
       }
       box.append(bar);
       box.hidden = false;
+      // захват курсора (полный экран веб-режима включает его сам) — снять: иначе мышь не дойдёт до кнопок полосы; полный экран
+      // остаётся, вернуть захват — щелчок по кадру. Снимает страница (своя просьба: без синтеза Escape игре — pointer-lock.ts)
+      o.releasePointer?.();
     },
     count: () => n,
   };

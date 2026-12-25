@@ -21,7 +21,7 @@ import { centerShift, frameFit, isRealmFill, maxStepPx, modeOf, REALM_FILL, REAL
 import { isScaleMethod, scaleMethodOf } from './scale.ts';
 import { createPresenter, type Presenter } from './present.ts';
 import { createPageKeys, pageKeyDown, pageKeysBlur, pageKeyUp } from './page-keys.ts';
-import { createPointerLock, lockAcquired, lockArea, lockBlur, lockDown, lockEscape, lockFsEntered, lockFsExitRequested, lockLost,
+import { createPointerLock, lockRelease, lockAcquired, lockArea, lockBlur, lockDown, lockEscape, lockFsEntered, lockFsExitRequested, lockLost,
   lockMove, lockPoint, lockPoll, lockResize, lockToggle, lockUp } from './pointer-lock.ts';
 import { bootVideoPage, playVideoLibrary } from './video-page.ts';
 import { movieVolume } from './video-cues.ts';
@@ -96,7 +96,11 @@ async function main(): Promise<void> {
   document.body.classList.add(app.modeId);
   const game = document.getElementById('game')!;
   // замечание 64: ошибки записи сохранения и настроек, отказ хранилища, необработанные ошибки страницы — полоса поверх кадра
-  const alert = bootSaveAlert(game, { currentSave: () => app.currentSave(), allSaves: () => downloadAllSaves(rawSaves) });
+  // этап 53, кусок 4: захват курсора (pointer-lock.ts — логика; здесь только события браузера)
+  const lk = createPointerLock();
+  // захват курсора при показе снимается своей просьбой: мышь — к кнопкам полосы, Escape игре не синтезируется
+  const alert = bootSaveAlert(game, { currentSave: () => app.currentSave(), allSaves: () => downloadAllSaves(rawSaves),
+    releasePointer: () => { if (lockRelease(lk) === 'exit') document.exitPointerLock(); } });
   app.onStepError = e => alert.show({ kind: e.kind === 'save' || e.kind === 'settings' ? e.kind : 'page', message: e.message, quota: e.quota, slot: e.slot });
   if (savesError !== null) alert.show({ kind: 'storage', message: savesError });
   // отказы, которые не ошибка игры: звук/видео без жеста (NotAllowedError), прерванное воспроизведение и загрузка (AbortError)
@@ -107,8 +111,6 @@ async function main(): Promise<void> {
   let relayout = false; // пересчёт — в ближайшем кадре rAF (resize, fullscreenchange сыплют события)
   // рисовать заново: размер canvas и ImageData сменились (буфер canvas при смене width очищается)
   let shown: Uint32Array | null = null, shownVersion = -1;
-  // этап 53, кусок 4: захват курсора (pointer-lock.ts — логика; здесь только события браузера)
-  const lk = createPointerLock();
   // этап 61: ролики — слой <video> в обёртке кадра (она уходит в полный экран); нет роликов — null, страница как раньше
   const vid = await bootVideoPage(app, videoLib, { parent: game, mode: app.modeId, frameEl: canvas, volume: () => movieVolume(snd.mixer.stats().gain) });
   // этап 102: ?load=N (1…10) — «Продолжить» лаунчера: слот загружается сразу, как Load меню → слот; заставки старта не идут

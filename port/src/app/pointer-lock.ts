@@ -99,6 +99,10 @@ export function lockToggle(s: PointerLock): 'request' | 'exit' | null {
   return exitLock(s);
 }
 
+/** Снять захват по своей просьбе страницы (замечание 64: полоса ошибки сохранения — мышь нужна для её кнопок). Режим захвата
+ *  не меняется: вернуть — щелчок по кадру; потеря — своя, Escape игре не синтезируется. 'exit' — вызвать document.exitPointerLock. */
+export function lockRelease(s: PointerLock): 'exit' | null { return exitLock(s); }
+
 /** Вошли в полный экран: режим захвата включается им (если не включён кнопкой). true — просить захват. */
 export function lockFsEntered(s: PointerLock): boolean {
   if (!s.wanted) { s.wanted = true; s.byFs = true; }

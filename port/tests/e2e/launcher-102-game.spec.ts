@@ -194,6 +194,85 @@ test('сохранение в игре с именем (Realm → Save → сл�
   expect(errors).toEqual([]);
 });
 
+// замечание 64: полоса «Сохранение НЕ записано» в полном экране (веб-режим, Alt+Enter — полный экран обёртки #game и захват курсора)
+type Lock = { fullscreen: string | null; locked: boolean; wanted: boolean };
+const lockOf = (page: Page) => page.evaluate(() => (window as never as { __theo: { lock(): Lock } }).__theo.lock());
+/** Запись слотов в IndexedDB отказывает QuotaExceededError (в странице, как при заполненной квоте). */
+const failSaves = (page: Page, on: boolean) => page.evaluate(on => {
+  const w = window as never as { __full?: boolean; __putPatched?: boolean };
+  w.__full = on;
+  if (w.__putPatched) return;
+  w.__putPatched = true;
+  const put = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function (this: IDBObjectStore, v: unknown, k?: IDBValidKey) {
+    if (w.__full && typeof k === 'string' && k.startsWith('save/')) throw new DOMException('квота исчерпана (e2e)', 'QuotaExceededError');
+    return put.call(this, v, k);
+  };
+}, on);
+/** Сохранение в слот — то же действие, что Ok окна Save (shell.ts saveSlot → AppSession.act); окно Save в полном экране не водим. */
+const saveSlot = (page: Page, slot: number, name: string) => page.evaluate(([slot, name]) =>
+  (window as never as { theo: { act(a: unknown): void } }).theo.act({ type: 'saveSlot', slot, name }), [slot, name] as const);
+
+test('полный экран (веб, Alt+Enter): запись слота отказала → полоса видна внутри полноэкранного элемента, не перекрыта, захват курсора снят, кнопки нажимаются, партия скачивается; место вернули → записано', async ({ page }) => {
+  await serverOnly(page);
+  test.skip(project() !== 'server', 'проект server (свой конфиг)');
+  const tsg = await labSave(page);
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+  await putTsg(page, tsg);
+  await page.goto('/play.html?web&mute&load=1');
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 60_000 });
+  await settled(page);
+  await page.keyboard.press('Alt+Enter');
+  await expect.poll(async () => (await lockOf(page)).fullscreen).toBe('game');
+  await expect.poll(async () => (await lockOf(page)).locked).toBe(true); // вход в полный экран включает захват
+  await failSaves(page, true);
+  await saveSlot(page, 2, 'fs full');
+  const alert = page.locator('#save-alert');
+  await expect(alert).toBeVisible({ timeout: 30_000 });
+  await expect(alert).toContainText('Сохранение в слот 3 НЕ записано');
+  await expect(alert).toContainText('места');
+  expect(await page.evaluate(() => !!document.fullscreenElement?.contains(document.getElementById('save-alert')))).toBe(true);
+  await expect.poll(async () => (await lockOf(page)).locked, { message: 'захват курсора снят — к кнопкам можно подвести мышь' }).toBe(false);
+  expect((await lockOf(page)).fullscreen).toBe('game'); // полный экран остаётся
+  expect((await lockOf(page)).wanted).toBe(true); // режим захвата тот же: вернуть — щелчок по кадру
+  await page.waitForTimeout(800); // число: мс — дольше окна синтеза Escape (LOCK.escWindowMs): своя потеря — Escape игре нет
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm');
+  // не перекрыта: в середине каждой кнопки сверху — она сама; полоса — в пределах экрана
+  const vp = page.viewportSize()!;
+  for (const act of ['game', 'all', 'close']) {
+    const top = await alert.locator(`button[data-act="${act}"]`).evaluate(b => {
+      const r = b.getBoundingClientRect();
+      const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return { hit: e === b, r: [r.left, r.top, r.right, r.bottom] };
+    });
+    expect(top.hit, `кнопка ${act} перекрыта`).toBe(true);
+    expect(top.r[0] >= 0 && top.r[1] >= 0 && top.r[2] <= vp.width && top.r[3] <= vp.height, `кнопка ${act} за краем: ${top.r}`).toBe(true);
+  }
+  await shot(page, 'play-save-failed-fullscreen-wide-ru');
+  const dl = page.waitForEvent('download');
+  await alert.locator('button[data-act="game"]').click();
+  const file = await dl;
+  expect(file.suggestedFilename()).toMatch(/^theocracy-\d{8}-\d{4}\.tsg$/);
+  const { readFileSync } = await import('node:fs');
+  const bytes = readFileSync((await file.path())!);
+  expect(bytes.length).toBeGreaterThan(10_000); // число: байт — партия, не пустышка
+  const dz = page.waitForEvent('download');
+  await alert.locator('button[data-act="all"]').click();
+  expect((await dz).suggestedFilename()).toMatch(/\.zip$/);
+  await alert.locator('button[data-act="close"]').click();
+  await expect(alert).toBeHidden();
+  expect((await lockOf(page)).fullscreen).toBe('game');
+  // место вернули — запись проходит, полоса не появляется
+  await failSaves(page, false);
+  await saveSlot(page, 2, 'fs room');
+  await settled(page);
+  await expect.poll(() => page.evaluate(() => (window as never as { __theo: { slot(i: number): Promise<string | null> } }).__theo.slot(2))).not.toBeNull();
+  await expect(alert).toBeHidden();
+  expect(errors.filter(e => !e.includes('квота исчерпана (e2e)'))).toEqual([]);
+});
+
 test('прямые адреса: ?lab и параметры лаборатории — лаборатория; ?classic — пересылка на play.html?classic', async ({ page }) => {
   await serverOnly(page);
   await page.goto('/?lab');
