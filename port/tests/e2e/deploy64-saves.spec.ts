@@ -100,8 +100,9 @@ test('квота исчерпана → сохранение: полоса «Н�
   deploy('new');
   const page = await context.newPage();
   await importAndPlay(page, 'play.html?classic');
-  // «места нет»: запись слота в IndexedDB отказывает QuotaExceededError, как при заполненной квоте (CDP Storage.overrideQuotaForOrigin
-  // в этой сборке Chromium отвечает Internal error — отказ подставляется в саму запись put хранилища, в странице)
+  // «места нет»: запись слота в IndexedDB отказывает QuotaExceededError, как при заполненной квоте (здесь — подставлено в put:
+  // контекст Playwright — профиль «инкогнито», где CDP Storage.overrideQuotaForOrigin запись не ограничивает; настоящая квота —
+  // постоянный профиль, launcher-102-game.spec.ts «настоящая квота»)
   const full = (on: boolean) => page.evaluate(on => {
     const w = window as never as { __full?: boolean; __putPatched?: boolean };
     w.__full = on;

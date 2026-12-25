@@ -58,4 +58,27 @@ describe('замечание 64: очередь страницы игры не �
     expect(await m.get(slotPath(4))).toBeDefined();
     expect(app.saveErrors).toEqual([]);
   });
+
+  it('saveGame бросил (поле состояния вне формата) → ошибка «encode» со слотом и именем, слот не тронут, байтов нет; следующее сохранение тоже честно отказывает, а после починки — пишется', async () => {
+    const store = memoryStore();
+    await store.putMany([[slotPath(0), gameFile('data/campaign/init.dat')], [slotPath(3), Uint8Array.of(1, 2, 3)]]);
+    const app = await AppSession.open(diskFiles(), {}, {}, store);
+    await app.loadAtStart(0); await app.settled();
+    const realm = app.game!.state.save.game.realm as unknown as { day: number };
+    const day = realm.day;
+    realm.day = -100; // число: как у человека — значение вне диапазона поля (SaveFormatError ядра)
+    act(app, { type: 'saveSlot', slot: 3, name: 'dragon' });
+    act(app, { type: 'saveSlot', slot: 5, name: 'again' });
+    await app.settled();
+    expect(app.saveErrors.map(e => [e.slot, e.name, e.encode, e.quota, e.bytes])).toEqual([[3, 'dragon', true, false, undefined], [5, 'again', true, false, undefined]]);
+    expect(app.saveErrors[0].message).toMatch(/^SaveFormatError: .*-100/);
+    expect(await store.get(slotPath(3))).toEqual(Uint8Array.of(1, 2, 3)); // прежнее сохранение цело
+    expect(await store.get(slotPath(5))).toBeUndefined();
+    expect(() => app.currentSave()).toThrow(/-100/); // «скачать текущую партию» — тоже нельзя (save-alert.ts ловит и говорит)
+    realm.day = day;
+    act(app, { type: 'saveSlot', slot: 5, name: 'fixed' });
+    await app.settled();
+    expect(await store.get(slotPath(5))).toBeDefined();
+    expect(app.saveErrors.length).toBe(2);
+  });
 });

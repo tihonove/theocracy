@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createPointerLock, lockAcquired, lockArea, lockBlur, lockDown, lockEscape, lockFsEntered, lockFsExitRequested, lockLost, lockMove,
-  lockPoint, lockPoll, lockResize, lockToggle, lockUp, type PointerLock,
+  lockPoint, lockPoll, lockRelease, lockResize, lockToggle, lockUp, type PointerLock,
 } from '../src/app/pointer-lock.ts';
 import { AppSession } from '../src/app/session.ts';
 import { centerShift, LOCK } from '../src/app/web-mode.ts';
@@ -309,4 +309,20 @@ describe('lockLost: таблица ветвей (что × кто включил
       expect(lockUp(s, 0)).toBe(dropsMode ? 'plain' : 'swallow');
     });
   }
+});
+
+describe('замечание 64 (этап 102): полоса ошибки сохранения снимает захват своей просьбой (lockRelease)', () => {
+  it('под захватом → exit; потеря своя — Escape игре не идёт; режим остался — щелчок по кадру возвращает захват', () => {
+    const s = locked();
+    s.byFs = true; // захват от полного экрана
+    expect(lockRelease(s)).toBe('exit');
+    lockLost(s, 'lock', T, true);
+    expect(escapes(s, T, T + 1000)).toBe(0); // число: секунда
+    expect([s.wanted, s.byFs, s.locked]).toEqual([true, true, false]);
+    expect(lockDown(s, 0)).toBe('relock');
+    expect(lockUp(s, 0)).toBe('swallow');
+  });
+  it('без захвата — ничего', () => {
+    expect(lockRelease(createPointerLock())).toBeNull();
+  });
 });

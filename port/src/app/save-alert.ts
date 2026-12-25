@@ -1,5 +1,5 @@
 // Замечание 64 (этап 102, критерий 6): ошибки, которые игрок обязан увидеть, — полоса поверх кадра (DOM в обёртке #game: видна
-// и в полном экране), красная, сама не исчезает. Запись сохранения не удалась (квота, хранилище) → «сохранение НЕ записано», что
+// и в полном экране; захват курсора при показе снимается — кнопки достижимы мышью), красная, сама не исчезает. Запись сохранения не удалась (квота, хранилище) → «сохранение НЕ записано», что
 // делать, «скачать партию файлом» (байты из памяти, мимо IndexedDB) и «скачать все сохранения» (zip из хранилища); база сохранений
 // не открылась → «сохранения НЕ сохраняются в этом браузере»; необработанная ошибка страницы → тоже сюда. Только браузер (DOM);
 // тексты — saveAlertText (node-тест tests/save-alert.test.ts). Кадр и симуляцию не трогает.
@@ -9,6 +9,10 @@ export interface AlertInfo {
   message: string;
   quota?: boolean;
   slot?: number;
+  /** Имя позиции (окно имени сохранения). */
+  name?: string;
+  /** Партию не удалось записать в байты (saveGame ядра бросил): ошибка игры, не браузера. */
+  encode?: boolean;
 }
 
 /** Заголовок и совет по ошибке (по-русски, как остальная страница игры). */
@@ -16,6 +20,11 @@ export function saveAlertText(a: AlertInfo): { title: string; advice: string } {
   const where = a.slot !== undefined ? ` в слот ${a.slot + 1}` : '';
   if (a.kind === 'storage') return { title: 'Сохранения НЕ сохраняются в этом браузере', advice: 'Хранилище браузера (IndexedDB) не открылось — так бывает в приватном окне или при запрете хранения данных сайта. Партию можно скачать файлом и потом положить в слот («свой .tsg в слот»).' };
   if (a.kind === 'page') return { title: 'Ошибка страницы', advice: 'Если игра дальше не отвечает — скачайте партию файлом, затем перезагрузите страницу.' };
+  if (a.kind === 'save' && a.encode) {
+    const named = a.name ? ` («${a.name}»)` : '';
+    return { title: `Сохранение${where}${named} НЕ записано: партию не удалось записать (ошибка формата: ${a.message})`,
+      advice: 'Это ошибка игры, а не браузера и не места: сообщите о ней (приложите текст причины). Прежние сохранения целы — их копия: «Скачать все сохранения (.zip)». Игра идёт; сохранить можно ещё раз — если ошибка повторится, полоса скажет снова.' };
+  }
   const what = a.kind === 'save' ? `Сохранение${where} НЕ записано` : 'Настройки НЕ записаны';
   const advice = a.quota
     ? 'Не хватает места в хранилище браузера. Освободите место: «забыть ролики» под кадром или раздел «Файлы игры» лаунчера (ролики, музыка), — и сохраните ещё раз. Партию можно сразу скачать файлом.'
@@ -29,8 +38,9 @@ export interface SaveAlert {
   count(): number;
 }
 
-/** Полоса в `parent` (обёртка кадра). currentSave — байты текущей партии (нет партии — null); allSaves — скачать все слоты. */
-export function bootSaveAlert(parent: HTMLElement, o: { currentSave: () => Uint8Array | null; allSaves: () => Promise<number> }): SaveAlert {
+/** Полоса в `parent` (обёртка кадра). currentSave — байты текущей партии (нет партии — null; бросает — партию записать нельзя,
+ *  кнопка так и говорит); allSaves — скачать все слоты. */
+export function bootSaveAlert(parent: HTMLElement, o: { currentSave: () => Uint8Array | null; allSaves: () => Promise<number>; releasePointer?: () => void }): SaveAlert {
   const box = document.createElement('div');
   box.id = 'save-alert';
   box.setAttribute('role', 'alert');
@@ -47,7 +57,14 @@ export function bootSaveAlert(parent: HTMLElement, o: { currentSave: () => Uint8
     b.blur(); // клавиши — игре
     if (b.dataset.act === 'close') { box.hidden = true; box.replaceChildren(); return; }
     if (b.dataset.act === 'game') {
-      const bytes = o.currentSave();
+      let bytes: Uint8Array | null;
+      try { bytes = o.currentSave(); } catch (err) { // saveGame бросил (поле состояния вне формата) — честно: файлом партию не отдать
+        b.textContent = `текущую партию записать нельзя: ${err instanceof Error ? err.message : String(err)}`;
+        b.setAttribute('aria-disabled', 'true'); b.dataset.failed = '1';
+        const all = box.querySelector<HTMLElement>('button[data-act="all"]');
+        if (all) { all.textContent = 'Скачать все сохранения (.zip) — прежние слоты целы'; all.style.outline = '2px solid #fc8'; }
+        return;
+      }
       if (!bytes) { b.textContent = 'партии нет'; return; }
       const a = document.createElement('a'), url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' }));
       const d = new Date(), two = (x: number) => String(x).padStart(2, '0'); // число: две цифры
@@ -79,6 +96,9 @@ export function bootSaveAlert(parent: HTMLElement, o: { currentSave: () => Uint8
       }
       box.append(bar);
       box.hidden = false;
+      // захват курсора (полный экран веб-режима включает его сам) — снять: иначе мышь не дойдёт до кнопок полосы; полный экран
+      // остаётся, вернуть захват — щелчок по кадру. Снимает страница (своя просьба: без синтеза Escape игре — pointer-lock.ts)
+      o.releasePointer?.();
     },
     count: () => n,
   };
