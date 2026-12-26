@@ -131,7 +131,6 @@
 - `port/src/missions/body.ts` — `*  поиском FUN_08151160 (его расстановка при входе людей с местом не двигает) ❓. Нет карты — сама точка. */`
 - `port/src/missions/body.ts` — `*  bonus HP/ATT = HERO10_MOD + AN_HP/AN_ATT ✅ (этап 41, b-m2). Без модуля боя (провинция закрыта/заглушка) — ненадетым ❓. */`
 - `port/src/missions/body.ts` — `/** prov vslot +0xd8: предмет на землю у точки карты — cMitemObj (каста 5, племя 9) с предметом ❓ (как выпадение`
-- `port/src/missions/daily.ts` — `if (!isOpen(s, PROV.dragon)) { // закрытая провинция: призраки без ссылок исчезают (Man_Vaporize) ❓ когда`
 - `port/src/missions/descr/m02.ts` — `const JAGUAR_LAIR = 8; // число: байт 0x865a768 = таблица[8] (Jaguar Lair ❓)`
 - `port/src/missions/descr/m02.ts` — `// Man_Die + Man_Vaporize: живые одиночки касты 2 (ягуары ❓) племён 0…10, кроме 9 (списки одиночек +0x40bb0)`
 - `port/src/missions/descr/m07.ts` — `const ARMOURY = 6; // число: байт 0x865a766 = таблица[6] (Armoury ❓)`

@@ -274,8 +274,8 @@ describe('обучение (education.md)', () => {
     const idx = mem.index;
     const clone = cloneAsCaste(s, p, mem, C.Slave, ctx)!;
     expect(g.members.includes(mem)).toBe(false); // Man_Die: из отряда
-    expect(p.men[0].singles.at(-1)).toBe(clone); // FUN_081d7c50: в конец одиночек
-    expect([clone.index, mem.doing]).toEqual([idx, 10]);
+    expect(p.men[0].singles.slice(-2)).toEqual([clone, mem]); // FUN_081d7c50: в конец одиночек; за ним призрак (Man_Die → 0x80a7870), этап 104
+    expect([clone.index, mem.doing, mem.cur[0]]).toEqual([idx, 10, 0]);
   });
   it('логово лам: погонщик и кукуруза — лама через 100 суток к погонщику внутри; без хозяина таймер полный', () => {
     const s = start(), p = hall(s), lair = built(s, 'Lamal'), ctx = ctxOf(s);

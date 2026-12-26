@@ -7,7 +7,7 @@ import { SECONDS_PER_DAY, type Building, type Man, type Params, type Province } 
 import type { EmuCtx } from './emulate.ts';
 import { learnTimeOf, specOf, roomOf } from './buildings.ts';
 import { C } from './ids.ts';
-import { alive, assign, assignedTo, cloneAsCaste, createMan, leaveBuildingClosed, putInBuilding, VOID_REASON } from './men.ts';
+import { alive, assign, assignedTo, cloneAsCaste, createMan, leaveBuildingClosed, putInBuilding, recalcMan, VOID_REASON } from './men.ts';
 import { schoolDaysLeft, educationLevel } from './formulas.ts';
 
 /** «Учить без конца» (+0x22c) в сохранении нет — его ставит конструктор класса: школы, казармы, дворец, логова — 1,
@@ -141,7 +141,11 @@ function byIndex(p: Province, tribe: number): Map<number, Man> {
  *     погонщик и хозяин ягуаров — касты-командиры (список +0x40b98), поэтому снаружи хозяина не бывает;
  *  нет хозяина — таймер = период − остаток mod период. Животное — внутри, если мест хватает (menInside < room) и хозяин в
  *  каком-то здании (+0xe9 ≠ 0), иначе снаружи (+0xfc = 2, +0x100 = логово); Man_AddInferior; таймер = период.
- *  Хозяина ищут заново в первый раз за вызов и когда у прежнего подчинённых стало ровно предел. */
+ *  Хозяина ищут заново в первый раз за вызов и когда у прежнего подчинённых стало ровно предел. Прежний при этом НЕ сбрасывается
+ *  (local_20 = [ebp−0x1c] пишется только в 0x81b953d, 0x81b9720, 0x81b98e6): не нашлось другого среди людей логова — остаётся он,
+ *  vslot64 не зовётся (0x81b97b3), и животное рождается, хотя отдать его некому: Man_AddInferior сверх предела не берёт — оно
+ *  остаётся одиночкой. Так до конца вызова: полный мастер даёт приплод, если хоть одно животное за вызов в отряд попало
+ *  ✅ save09, human (этап 104: 20 лам на логово за вызов, из них в отряд — до 10). */
 export function animalEmulation(e: EmuCtx, b: Building, sec: number): void {
   const spec = specOf(b.type).animal;
   if (!spec || b.birthTimer === undefined) return;
@@ -155,7 +159,7 @@ export function animalEmulation(e: EmuCtx, b: Building, sec: number): void {
     b.birthTimer -= k; sec -= k;
     if (b.birthTimer !== 0) continue;
     if (!master || inferiors(e.p, b, master) === inferiorLimit(master.caste, e.params)) {
-      master = findMaster(e, b, masterCaste);
+      master = findMaster(e, b, masterCaste, master);
       if (!master) { b.birthTimer = period - sec % period; return; }
     }
     const inside = b.menInside < roomOf(b.type, e.params) && master.building !== 0;
@@ -163,13 +167,17 @@ export function animalEmulation(e: EmuCtx, b: Building, sec: number): void {
     // снаружи — vslot55: +0xfc = 2, +0x100 = логово 📖
     const animal = createMan(e.st, e.p, spec.animal, b.tribe, inside ? VOID_REASON.none : VOID_REASON.fromBuilding, e.ctx);
     if (inside) putInBuilding(b, animal); else animal.unk100 = b.index;
-    addInferior(e.p, b.tribe, master, animal);
+    if (inferiors(e.p, b, master) < inferiorLimit(master.caste, e.params)) { // полный отряд — Man_AddInferior ничего не делает ✅ human
+      addInferior(e.p, b.tribe, master, animal);
+      recalcMan(e.st, animal, master, e.params); // Man_AddInferior +0x34e: Man_RecalcStats с процентами командира 📖
+    }
     b.birthTimer = period;
   }
 }
 
-/** Поиск хозяина животного (часть cAnimalBuilding::vslot15 и cProvince::vslot64 0x81d43d0) 📖 — см. animalEmulation. */
-function findMaster(e: EmuCtx, b: Building, caste: number): Man | null {
+/** Поиск хозяина животного (часть cAnimalBuilding::vslot15 и cProvince::vslot64 0x81d43d0) 📖 — см. animalEmulation;
+ *  `prev` — прежний хозяин: остаётся, если в логове другого нет. */
+function findMaster(e: EmuCtx, b: Building, caste: number, prev: Man | null): Man | null {
   const men = byIndex(e.p, b.tribe);
   for (const idx of b.workers) {
     const m = idx ? men.get(idx) : undefined;
@@ -177,6 +185,7 @@ function findMaster(e: EmuCtx, b: Building, caste: number): Man | null {
     if (inferiors(e.p, b, m) < inferiorLimit(m.caste, e.params)) return m;
     e.ctx.leaveOrder?.(m); // FUN_080a8b60(хозяин): userCmd 5 «выйти» в памяти — исполнит кадр провинции (в закрытой — при входе) ✅ b1
   }
+  if (prev) return prev;
   for (const m of e.p.men[b.tribe]?.singles ?? []) { // vslot64: только не-командиры (IS_LEADER_CASTE = 0)
     if (m.caste !== caste || m.workBuilding !== b.index || m.building === b.index || !alive(m)) continue;
     if (inferiors(e.p, b, m) < inferiorLimit(m.caste, e.params)) return m;

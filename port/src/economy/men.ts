@@ -28,16 +28,16 @@ export function* menInOrder(l: ManList): Generator<{ man: Man; single: boolean }
 }
 
 /** То же, что menInOrder, без объекта на человека (этап 72: горячие обходы суток Realm): тот же порядок и та же «живость»
- *  обхода — массивы читаются по номеру с длиной на каждом шаге, как итератор массива в for-of. */
-export function forMenInOrder(l: ManList, fn: (man: Man, single: boolean) => void): void {
+ *  обхода — массивы читаются по номеру с длиной на каждом шаге, как итератор массива в for-of. `leader` — командир члена отряда. */
+export function forMenInOrder(l: ManList, fn: (man: Man, single: boolean, leader: Man | null) => void): void {
   const groups = l.groups;
   for (let i = 0; i < groups.length; i++) {
     const g = groups[i], ms = g.members;
-    for (let k = 0; k < ms.length; k++) fn(ms[k], false);
-    fn(g.leader, false);
+    for (let k = 0; k < ms.length; k++) fn(ms[k], false, g.leader);
+    fn(g.leader, false, null);
   }
   const singles = l.singles;
-  for (let i = 0; i < singles.length; i++) fn(singles[i], true);
+  for (let i = 0; i < singles.length; i++) fn(singles[i], true, null);
 }
 
 export const buildingByIndex = (p: Province, index: number): Building | undefined => {
@@ -227,6 +227,14 @@ export function createMan(st: GameState, p: Province, caste: number, tribe: numb
   if (IS_LEADER_CASTE[caste]) l.groups.push({ leader: m, members: [] }); else l.singles.push(m);
   return m;
 }
+
+/** Man_RecalcStats 0x80937f0 целиком вне боя (этап 104): максимумы по качеству НЫНЕШНЕГО племени и процентам командира (Man_GetLeaderPct:
+ *  каста не лидер и командир есть), доли HP и ST прежние; бит «жив» +0x1a0 (0x8093c30) 📖. Смерть при HP 0 — у вызывающего. */
+export function recalcMan(st: GameState, m: Man, leader: Man | null, params: Params): void {
+  recalcStats(m, st.save.game.tribes[m.tribe]?.unkRect ?? FULL_PCT, params, leader && !IS_LEADER_CASTE[m.caste] ? leader.leadPct : FULL_PCT);
+  m.unk1a0 = (m.cur[HP] > 0 ? m.unk1a0 | HP_ALIVE_FLAG : m.unk1a0 & ~HP_ALIVE_FLAG) >>> 0;
+}
+const FULL_PCT: readonly number[] = [PCT, PCT, PCT, PCT];
 const DIRS = 8; // число: направлений (cMan+0xf7), «8.0·Rnd» в cMan::cMan
 const NO_POS = 0xffff; // число: «нет места» x = y = 0xffff (Man_SetPos(-1,-1), stage 6 «Входящие»)
 const UNK1FE_BYTES = 8; // число: размер поля +0x1fe в сейве (8 байт)
@@ -250,8 +258,8 @@ export { FOOD_MAX };
  *  переносит cur/max, сытость, опыт (только если новая каста — боец), предметы (у старого — нет), направление, яд; затем
  *  Man_RecalcStats (HP и ST — та же доля). Не переносятся: bonus, leadPct, обзор, сопротивления, командир. Старый умирает
  *  (Man_Die, Man_Vaporize: призрак doing = 10) и снят с работы; номера меняются местами — новый получает номер старого.
- *  Новый — в конце одиночек (FUN_081d7c50). Призрак оригинал убирает из списка в Province_EatHealBirth, когда на него нет
- *  ссылок; порт убирает сразу ❓ (ссылки manRefs не ведутся). Rnd звука кадра в Man_GoToWork (FUN_0809fec0) — не берётся ❓. */
+ *  Новый — в конце одиночек (FUN_081d7c50). Призрак остаётся на своём месте в списке и держит номер до Province_EatHealBirth
+ *  своей провинции (food.ts: нет ссылок — удалён): следующие новые люди этого прохода берут номера дальше ✅ human (этап 104). Rnd звука кадра в Man_GoToWork (FUN_0809fec0) — не берётся ❓. */
 export function cloneAsCaste(st: GameState, p: Province, old: Man, caste: number, ctx: SimContext): Man | null {
   if (!alive(old)) return null;
   const m = createMan(st, p, caste, old.tribe, VOID_REASON.born, ctx);
@@ -262,11 +270,14 @@ export function cloneAsCaste(st: GameState, p: Province, old: Man, caste: number
   m.dir = old.dir; m.poisoned = old.poisoned;
   recalcStats(m, st.save.game.tribes[old.tribe]?.unkRect ?? [PCT, PCT, PCT, PCT], ctx.params);
   unassign(p, old);
+  // Man_Die → FUN_080974d0: член отряда выходит из него, люди умершего командира — тоже: в конец одиночек с пересчётом (0x80a7870)
+  const l = p.men[old.tribe], g = l.groups.find(x => x.leader === old || x.members.includes(old));
+  const freed = g ? (g.leader === old ? g.members : [old]) : [];
+  if (g) g.members = g.members.filter(x => !freed.includes(x));
+  for (const x of freed) { l.singles.push(x); recalcMan(st, x, null, ctx.params); }
+  old.cur[HP] = 0;
   old.doing = DOING.ghost;
   const newIndex = m.index;
   m.index = old.index; old.index = newIndex;
-  const l = p.men[old.tribe];
-  l.singles = l.singles.filter(x => x !== old);
-  for (const g of l.groups) g.members = g.members.filter(x => x !== old);
   return m;
 }

@@ -338,7 +338,8 @@ describe('М6 — 43, кольцо в пещеру; таймеры дракон�
     expect(hit.length).toBeGreaterThan(0);
     expect(hit.every(b => b.stage === 3 && b.underConstruction === 1)).toBe(true); // число: vslot59
     expect(flagged(s, 43)[0].stage).not.toBe(3); // число: пещера
-    expect(p.men.every(l => menOf(l).length === 0)).toBe(true);
+    // погибшие остаются призраками в списке нейтралов ✅ human (этап 104); этап 93, research.md: «ещё 8 суток числятся призраками»
+    expect(p.men.flatMap(l => menOf(l)).every(m => m.tribe === 7 && m.doing === 10 && m.cur[0] === 0)).toBe(true); // число: нейтралы, призрак
     expect(p.owner).toBe(7); // число: нейтралы
   });
   it('Dragon0: срок — только окно mission06_info', () => {

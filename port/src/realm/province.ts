@@ -81,15 +81,12 @@ export function leaveBuildingClosed(p: Province, m: Man): void {
   m.building = 0;
 }
 
-/** Man_Die человеку внутри разрушаемой постройки закрытой провинции (cBuilding::vslot59, этап 93) 📖: призрак — сразу вон из списка
- *  (как cloneClosed); подчинённые погибшего командира — в одиночки. */
+/** Man_Die человеку внутри разрушаемой постройки закрытой провинции (cBuilding::vslot59, этап 93) 📖: призрак остаётся в списке и держит
+ *  номер (как у Dragon1 ✅ human, этап 104); подчинённые погибшего командира — в одиночки. */
 function dieClosed(p: Province, m: Man): void {
   dieOffMap(p, m);
   const l = p.men[m.tribe], g = l.groups.find(x => x.leader === m);
-  if (g) l.singles.push(...g.members);
-  l.groups = l.groups.filter(x => x !== g);
-  for (const x of l.groups) x.members = x.members.filter(y => y !== m);
-  l.singles = l.singles.filter(x => x !== m);
+  if (g) { l.singles.push(...g.members); g.members = []; }
 }
 
 /** cProvince::vslot61 (снять с работы): место работы — 0, у постройки работы −1 назначенный этой касты 📖 (как
@@ -102,12 +99,14 @@ function unassignWorkClosed(p: Province, m: Man): void {
   if (m.caste === SLAVE) m.unkB1 = NO_LOAD_SHAPE;
 }
 
+const TRIBE_HIGH = 0xffff0000; // число: «tribeMask & 0xffff0000 | 1 << to» (cProvince::vslot45)
 /** cProvince::vslot45 0x81d3be0 (человек в племя `to`, отряд сохраняется — флаг TransferTribe 0) в закрытой провинции 📖:
- *  снять с работы, сменить племя — ему и подчинённым. Из постройки выводит только TransferTribe (prov vslot 0x98 —
- *  командиру после, одиночке до перевода) — у подчинённых постройка остаётся. */
+ *  снять с работы, сменить племя — ему и подчинённым. Из постройки: одиночку — TransferTribe до перевода (prov vslot 0x98),
+ *  командира — он же после; подчинённых — FUN_081d7c50 в конце vslot45 (обход +0x10: +0xe9 ≠ 0 → vslot 0x98; этап 104) 📖. */
 function retribe(p: Province, m: Man, to: number): void {
   unassignWorkClosed(p, m);
   m.tribe = to;
+  m.unk1a0 = ((m.unk1a0 & TRIBE_HIGH) | (1 << to)) >>> 0; // маска племён +0x1a0: старшая половина прежняя ✅ save09 (этап 104)
 }
 
 /** Province_TransferTribe(prov, from, to, 0) 0x81d6340 в закрытой провинции: люди племени `from` (командиры с подчинёнными,
@@ -119,6 +118,7 @@ export function transferTribe(p: Province, from: number, to: number): void {
   if (!src || !dst) return;
   for (const g of src.groups) {
     retribe(p, g.leader, to); for (const m of g.members) retribe(p, m, to);
+    for (const m of g.members) if (m.building) leaveBuildingClosed(p, m);
     if (g.leader.building) leaveBuildingClosed(p, g.leader);
     dst.groups.push(g);
   }
@@ -150,8 +150,8 @@ const qualityOf = (s: GameState, tribe: number): readonly number[] => s.save.gam
 
 /** Man_CloneAsCaste 0x81bed40 в закрытой провинции 📖 (как cloneAsCaste экономики): новый человек касты `caste` (конструктор —
  *  2 Rnd), переносятся cur/max (Man_RecalcStats — та же доля), сытость, опыт (только бойцу), предметы, направление, яд, место;
- *  старый — призрак (Man_Die → Vaporize), номера меняются местами; новый — в конец своего списка (FUN_081d7c50). Призрак порт
- *  из списка убирает сразу (как экономика ❓). Падение предметов у не-бойца (лама/ягуар/раб) — не делается ❓. */
+ *  старый — призрак (Man_Die → Vaporize), номера меняются местами; новый — в конец своего списка (FUN_081d7c50). Призрак остаётся
+ *  в списке нового владельца и держит номер (тот же Man_CloneAsCaste, что у школ ✅ human, этап 104). Падение предметов у не-бойца (лама/ягуар/раб) — не делается ❓. */
 function cloneClosed(s: GameState, p: Province, old: Man, caste: number, ctx: SimContext): Man {
   const m = createManObject(caste, old.tribe, manIndexAllocator(s.save)(), qualityOf(s, old.tribe), ctx.params, ctx.rng);
   m.cur = old.cur.slice(); m.max = old.max.slice(); m.food = old.food;
@@ -159,11 +159,9 @@ function cloneClosed(s: GameState, p: Province, old: Man, caste: number, ctx: Si
   m.items = old.items; old.items = [];
   m.dir = old.dir; m.poisoned = old.poisoned; m.x = old.x; m.y = old.y; m.voidPosReason = old.voidPosReason;
   recalcStats(m, qualityOf(s, old.tribe), ctx.params);
-  old.doing = DOING_GHOST;
+  old.cur[0] = 0; old.doing = DOING_GHOST; // Man_Die: hp 0
   const idx = m.index; m.index = old.index; old.index = idx;
   const l = p.men[old.tribe];
-  l.singles = l.singles.filter(x => x !== old);
-  l.groups = l.groups.filter(g => g.leader !== old);
   if (IS_LEADER_CASTE[m.caste]) l.groups.push({ leader: m, members: [] }); else l.singles.push(m);
   return m;
 }

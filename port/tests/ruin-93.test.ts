@@ -92,7 +92,8 @@ describe('случаи: кто и когда зовёт vslot59', () => {
       stepInPlace(s, { dtUs: 0, commands: [{ type: 'provinceChangeOwner', province: HOME, tribe: to }] }, mods, P);
       expect(p.owner).toBe(to);
       expect(p.buildings.map(x => x.needLeft)).toEqual(p.buildings.map((x, i) => (to === SPAIN && !ruinsNothing(x.type) ? left[i].map((v, r) => Math.min(v, cap(x.type)[r])) : left[i])));
-      expect(p.men.flatMap(l => menOf(l)).some(x => x.index === m.index)).toBe(to !== SPAIN);
+      const same = p.men.flatMap(l => menOf(l)).find(x => x.index === m.index)!; // погибший — призрак в списке, номер занят (этап 104)
+      expect([same.doing === 10, same.cur[0] > 0]).toEqual(to === SPAIN ? [true, false] : [false, true]); // число: призрак
     }
   });
 });

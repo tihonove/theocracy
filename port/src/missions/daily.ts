@@ -20,7 +20,6 @@ const JOSDA_PRE_DAYS = 15; // число: литерал 15 суток, DailyTic
 const THE_WALL_DAYS = 15; // число: литерал 15 суток, DailyTick 0x821740f
 const DRAGON0_AFTER_SCROLL_YEARS = 10; // число: литерал 10 лет, DailyTick 0x8216c0e
 const DRAGON0_P42_YEARS = 1; // число: литерал 1 год, DailyTick 0x8216ca8
-const DOING_GHOST = 10; // число: cMan +0x11c — призрак
 const DRAGON_EXTRA_MONTHS = 1, DRAGON_EXTRA_DAYS = 10; // число: cTomyTime(MISSION_006_YEARLEFT, 1, 10) в DailyTick
 const JOSDA_PRE_MIN_PROVINCES = 5; // число: «5 < iVar12» — провинций игрока больше 5 (М9)
 const THE_WALL_MIN_PROVINCES = 4; // число: «4 < iVar12» — провинций игрока больше 4 (М11)
@@ -181,7 +180,8 @@ function fire(s: GameState, ctx: SimContext, k: number, today: number): void {
 /** cMissionTimer_Dragon1::Fire 0x82134e0 📖 §2.T: провинция 43 — каждое здание без флага 2 → bld vslot +0xf4 (ruinBuilding ядра,
  *  core/ruin.ts: база cBuilding::vslot59 0x81b8600 — стройка заново, стадия 3, запасы 0, needLeft ≤ 70 % цены, люди внутри
  *  погибают ✅ сцены m6 (этап 28), dragon (этап 93); у 13 классов с пустым vslot59 — шахты, хижины миссий, палатка, дорожные камни… — ничего, этап 92); пещера (флаг 2)
- *  остаётся; Man_Die всем живым племён 0…10 (и игрока, и 9); владелец — нейтралы 7 («Province Destructed.»), без текста. */
+ *  остаётся; Man_Die всем живым племён 0…10 (и игрока, и 9) — призраки остаются в списках (убирает их только Province_EatHealBirth
+ *  провинции игрока) и переходят к нейтралам, номера заняты ✅ human (этап 104: 28 призраков племени 7); владелец — нейтралы 7 («Province Destructed.»), без текста. */
 function dragon1(s: GameState, ctx: SimContext): void {
   const p = s.save.game.realm.provinces.items[PROV.dragon];
   if (!p) return;
@@ -190,14 +190,10 @@ function dragon1(s: GameState, ctx: SimContext): void {
   for (const b of p.buildings) if (!(b.unkC & TARGET_FLAG)) ruinBuilding(p, b, ctx.params, { die: m => killMan(bc, PROV.dragon, m, true) });
   for (let t = 0; t < Math.min(TRIBES, p.men.length); t++) {
     for (const m of menIn(p.men[t])) {
+      killMan(bc, PROV.dragon, m, true);
       const b = m.building ? p.buildings.find(x => x.index === m.building) : undefined; // Man_Vaporize: и из постройки, что не разрушена (шахта ✅)
       if (b?.workers.includes(m.index)) { b.workers = b.workers.filter(i => i !== m.index); b.menInside = b.workers.length; }
       m.building = 0;
-      killMan(bc, PROV.dragon, m, true);
-    }
-    if (!isOpen(s, PROV.dragon)) { // закрытая провинция: призраки без ссылок исчезают (Man_Vaporize) ❓ когда
-      p.men[t].groups = p.men[t].groups.filter(g => g.leader.doing !== DOING_GHOST);
-      p.men[t].singles = p.men[t].singles.filter(m => m.doing !== DOING_GHOST);
     }
   }
   ctx.dispatch({ type: 'provinceChangeOwner', province: PROV.dragon, tribe: NEUTRAL, chain: true }); // Province_ChangeOwner(43, 7, 1) 📖

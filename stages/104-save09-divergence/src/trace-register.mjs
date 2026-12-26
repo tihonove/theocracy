@@ -1,0 +1,3 @@
+// node --import ./trace-register.mjs trace-port.ts …
+import { register } from 'node:module';
+register('./trace-hook.mjs', import.meta.url);
