@@ -6,7 +6,7 @@ import { C, DOING, R } from './ids.ts';
 import { T, isDemolished, isStoreType, produces, consumes, producedOf } from './buildings.ts';
 import { addFood, birthPeriod, birthStep, chooseFood, foodValue, healAmount, isHungry, starvationDelta, wantsToEat, type Diet } from './formulas.ts';
 import { addResource, applyCache, recount, storeFreeSpace, takeStock, type Ledger } from './stock.ts';
-import { alive, createMan, forMenInOrder, isWorker, leaveBuildingClosed, unassign, workBuildingOf, VOID_REASON } from './men.ts';
+import { alive, createMan, forMenInOrder, isWorker, leaveBuildingClosed, recalcMan, unassign, workBuildingOf, VOID_REASON } from './men.ts';
 import { msg, MSG } from './events.ts';
 import { playerOnly, quietFor, type EconomyRuns } from './runs.ts';
 
@@ -86,7 +86,7 @@ export function eatHealBirth(e: FoodCtx, day: number): void {
   let adults = 0, people = 0, processed = 0, hungry = 0, slaves = 0, slavesInside = 0;
   const gone = new Set<Man>();
   for (const l of p.men)
-    forMenInOrder(l, (man, single) => { // этап 72: без объекта на человека — тот же порядок (menInOrder)
+    forMenInOrder(l, (man, single, leader) => { // этап 72: без объекта на человека — тот же порядок (menInOrder)
       if (!alive(man) || man.casteField === C.MitemObj) {
         // призрак без ссылок (manRefs[номер] == 0) — vslot 8 (удалить) 📖 ✅ e7/s6-year W: умершие исчезают на следующие
         // сутки. Ссылки — шов ядра manReferenced (живое состояние боя в памяти; после Load его нет) ✅ c2 won → won2:
@@ -112,7 +112,7 @@ export function eatHealBirth(e: FoodCtx, day: number): void {
         const res = wb ? producedOf(wb) : R.none;
         if (res === R.corn || res === R.meat) delta = 0; // работник фермы/ранчо/рыбацкой хижины от голода не умирает 📖
       }
-      addHp(e, man, delta);
+      addHp(e, man, delta, leader);
     });
 
   if (gone.size) removeMen(p, gone);
@@ -149,13 +149,16 @@ function removeMen(p: Province, gone: Set<Man>): void {
   }
 }
 
-/** Man_AddHP 0x80988c0: HP += d в [0, max]. HP 0 — смерть: в порте сразу призрак (doing = 10) и снятие с работы ❓
+/** Man_AddHP 0x80988c0: HP += d в [0, max], затем всегда Man_RecalcStats — и при d = 0: каждые сутки характеристики каждого
+ *  живого пересчитаны по качеству его нынешнего племени и командиру; так люди присоединённой или захваченной провинции за одни
+ *  сутки становятся «нашими» ✅ save09 (этап 104: 196 человек провинции 30, HP 132 → 142). HP 0 — смерть: в порте сразу призрак (doing = 10) и снятие с работы ❓
  *  (Man_RecalcStats/смерть — модуль боя, этап 8). Умерший в постройке выходит из неё: FUN_080974d0 → Man_Vaporize 0x80989c0 →
  *  cProvince::vslot36 LeaveBuilding 0x81d2ca0 → FUN_081b4220 (слот, menInside − 1) 📖 ✅ c6/j1422-20 этапов 13, 30, 49: после
  *  голода хижина 714 и склад 468 пусты (этап 95; до него умершие навсегда занимали места постройки). */
-function addHp(e: FoodCtx, m: Man, d: number): void {
+function addHp(e: FoodCtx, m: Man, d: number, leader: Man | null): void {
   if (!alive(m)) return;
   m.cur[0] = Math.max(0, Math.min(m.max[0], m.cur[0] + d));
+  recalcMan(e.st, m, leader, e.params);
   if (m.cur[0] === 0) {
     dropItemsClosed(e, m);
     if (m.building) leaveBuildingClosed(e.p, m);

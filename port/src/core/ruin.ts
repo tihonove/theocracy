@@ -31,6 +31,7 @@ export const ruinsNothing = (type: number): boolean => NO_RUIN.has(type);
 const LEFT_PCT = 70; // число: 0x46 — needLeft не больше 70 % цены (cBuilding::vslot59)
 const PCT = 100; // число: проценты
 const SPAIN = 6; // число: испанцы (cProvince::vslot1: владелец +0x40aae = 6)
+const LEFT_BUILDING = 2, VOID_POS = 0xffff, POS_HIGH = 0xf0; // число: voidPosReason 2 «вышел из постройки», место (−1, −1), +0xf8 без подклетки
 const DYING = 2, GHOST = 10; // число: cMan.doing — умирает, призрак
 const SLAVE = 25, NO_LOAD_SHAPE = 0xff; // число: каста раба; +0xb1 «чем нагружен» — ничем (cMan_Slave::vslot61)
 const alive = (m: Man): boolean => m.cur[0] > 0 && m.doing !== DYING && m.doing !== GHOST;
@@ -77,10 +78,13 @@ function dieInside(p: Province, b: Building, men: RuinMen): void {
   }
 }
 
-/** Man_Die 0x8098980 человеку без карты провинции 📖: hp 0, призрак, с работы снят (FUN_080974d0); предметы не падают ❓. Остаётся в
+/** Man_Die 0x8098980 человеку без карты провинции 📖: hp 0, призрак, с работы снят (FUN_080974d0); сидевший в постройке — «вышел из
+ *  неё» (Man_Vaporize → prov vslot36 0x81d2ca0 вне реального режима: +0xfc 2, +0x100 постройка, места нет) ✅ human (этап 104);
+ *  слот постройки освобождает вызывающий; предметы не падают ❓. Остаётся в
  *  списке — убирает вызывающий (закрытая провинция) или кадры боя (открытая). */
 export function dieOffMap(p: Province, m: Man): void {
   m.cur[0] = 0; m.doing = GHOST;
+  if (m.building) { m.voidPosReason = LEFT_BUILDING; m.unk100 = m.building; m.x = VOID_POS; m.y = VOID_POS; m.unkF8 &= POS_HIGH; }
   const w = p.buildings.find(x => x.index === m.workBuilding);
   if (w && w.assignedMen[m.caste] > 0) w.assignedMen[m.caste]--;
   if (m.workBuilding) m.workBuilding = 0;
