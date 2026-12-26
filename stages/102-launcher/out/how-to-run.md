@@ -19,6 +19,18 @@
 на любом снимке и при ошибке в консоли / необработанной ошибке страницы; проверяет `prefers-reduced-motion` (печать в консоль).
 Все снимки — с `prefers-reduced-motion: reduce` (анимации стоят: снимки повторяемы).
 
+**До / после (замечания 66–68).** «До» — `before/` (те же имена, снято до переделки); «после» — в самой папке. Снимки с родными картинками
+игры — только здесь, в git и на сайт не идут.
+
+| Что смотреть | До | После |
+|---|---|---|
+| Лаунчер с копией игры | `before/ready-continue-wide-ru.png`, `…-phone-ru.png` | `ready-continue-wide-ru.png`, `ready-continue-phone-ru.png` |
+| Лаунчер без копии (свой рисунок) | `before/need-files-wide-ru.png`, `…-phone-ru.png` | `need-files-wide-ru.png`, `need-files-phone-ru.png` |
+| Одно состояние двумя видами | — | `ready-wide-ru.png` (родной) и `own-ready-wide-ru.png` (свой); `sections-open-…` и `own-sections-open-…` |
+| Страница игры, веб | `before/play-web-wide-ru.png`, `…-phone-ru.png` | `play-web-wide-ru.png`, `play-web-phone-ru.png`; подсказки раскрыты — `play-web-open-…` |
+| Страница игры, классика | `before/play-classic-wide-ru.png`, `…-phone-ru.png` | `play-classic-wide-ru.png`, `play-classic-phone-ru.png` |
+| Страница игры без файлов | `before/play-user-nofiles-wide-ru.png`, `…-phone-ru.png` | `play-user-nofiles-wide-ru.png`, `…-phone-ru.png` |
+
 Имена `<состояние>-<размер>-<язык>.png`; размеры: `wide` 1440×900, `phone` 390×844, `768x1024`, `1024x768`, `1920x1080`, `2560x1440`, `1440x600`.
 
 | Состояние | Что видно | Снимки |
@@ -47,8 +59,8 @@
 ## Проверки (что запускать и что ждать)
 - Типы: `cd port && npx tsc` — без ошибок.
 - Юнит этапа (без файлов игры, входят в `check:ci`): `cd port && npx vitest run tests/launcher-state.test.ts
-  tests/launcher-blocks.test.ts tests/launcher-art.test.ts tests/launcher-assets.test.ts tests/save-alert.test.ts tests/wide-pointer-lock.test.ts` — зелёные.
-  С файлами игры: `npx vitest run tests/launcher-save-name.test.ts tests/save-chain-64.test.ts` — зелёные.
+  tests/launcher-blocks.test.ts tests/launcher-art.test.ts tests/launcher-assets.test.ts tests/launcher-native.test.ts tests/save-alert.test.ts tests/wide-pointer-lock.test.ts` — зелёные.
+  С файлами игры: `npx vitest run tests/launcher-save-name.test.ts tests/save-chain-64.test.ts tests/menu-exit-102.test.ts` — зелёные.
 - CI-набор: `cd port && npm run check:ci -- --maxWorkers=2` — зелёный.
 - e2e лаунчера: `cd port && E2E_PORT=5552 npx playwright test -c playwright.launcher102.config.ts` (порты 5552–5556; проекты server,
   user, user-phone, cloud; нужна папка игры `~/workspace/theocracy/raw/installed`) — все зелёные, «образ диска» пропущен.
