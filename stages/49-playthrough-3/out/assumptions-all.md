@@ -88,14 +88,14 @@
 
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
-| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 163 | 49 | 31 |
+| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 163 | 48 | 31 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 104 | 10 | 16 |
-| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 127 | 53 | 42 |
+| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 126 | 53 | 44 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 148 | 44 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
-| [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 49 | 9 | 6 |
+| [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 48 | 9 | 7 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
-| [12-missions](#этап-12-missions) | [`stages/12-missions/out/assumptions.md`](../../../stages/12-missions/out/assumptions.md) | 65 | 13 | 25 |
+| [12-missions](#этап-12-missions) | [`stages/12-missions/out/assumptions.md`](../../../stages/12-missions/out/assumptions.md) | 64 | 13 | 25 |
 | [13-playthrough](#этап-13-playthrough) | [`stages/13-playthrough/out/assumptions.md`](../../../stages/13-playthrough/out/assumptions.md) | 20 | 4 | 2 |
 | [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 136 | 37 | 38 |
 | [15-economy-panels](#этап-15-economy-panels) | [`stages/15-economy-panels/out/assumptions.md`](../../../stages/15-economy-panels/out/assumptions.md) | 11 | 5 | 8 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1637 | 653 | 681 |
+| **всего** | 46 документов | 1634 | 652 | 684 |
 
 <a id="этап-5-core"></a>
 
@@ -320,7 +320,7 @@
 - `port/src/core/fog.ts` — `*  (её держит экономика); совпадает с маской +0x5c, если в прямоугольник не заходит след соседней постройки ❓ (как`
 - `port/src/core/man.ts` — `*  каст vslot3 пустой (cMan::vslot3 0x80adce0) 📖, этап 48 (замечание 25). Длину анимации (FUN_0809bef0) не трогает ❓. */`
 - `port/src/core/query.ts` — `/** Ресурсы по индексу (structs.md, cBuilding+0x1a) 📖; 4, 5 = золото, нефрит ❓ (assumptions.md). */`
-- `port/src/core/ruin.ts` — `/** Man_Die 0x8098980 человеку без карты провинции 📖: hp 0, призрак, с работы снят (FUN_080974d0); предметы не падают ❓. Остаётся в`
+- `port/src/core/ruin.ts` — `*  слот постройки освобождает вызывающий; предметы не падают ❓. Остаётся в`
 - `port/src/core/save/codec.ts` — `/** cCollection<T>::Load мира (0x82db440 и др.): u32 count, u32 ❓, count × зарегистрированный объект. */`
 - `port/src/core/save/gamesettings.ts` — `mouse: number;        // u8 ❓ настройка мыши`
 - `port/src/core/save/gamesettings.ts` — `slots: number[];      // 17 × u32 ❓ (DAT_0859b984) — в эталоне все 0xffffffff, кроме первого`
@@ -901,7 +901,7 @@
 - `port/src/economy/events.ts` — `noSlaves: 8,         // число: стройке нечего взять, рабов нет ❓`
 - `port/src/economy/food.ts` — `// эталон держит призраков со ссылками (этап 20, Р-4); держатели ссылок, которых порт не ведёт (ИИ боя), — ❓`
 - `port/src/economy/food.ts` — `*  если отряд пуст ❓ (смерть лидера с живыми членами — модуль людей, этап 8). */`
-- `port/src/economy/food.ts` — `/** Man_AddHP 0x80988c0: HP += d в [0, max]. HP 0 — смерть: в порте сразу призрак (doing = 10) и снятие с работы ❓`
+- `port/src/economy/food.ts` — `*  сутки становятся «нашими» ✅ save09 (этап 104: 196 человек провинции 30, HP 132 → 142). HP 0 — смерть: в порте сразу призрак (doing = 10) и снятие с работы ❓`
 - `port/src/economy/food.ts` — `*  ❓ (поиск клетки vslot52 без карты не делается; трасса суток мест не сверяет). Этап 28, решено без человека. */`
 - `port/src/economy/formulas.ts` — `// псевдокод work/4-balance/readable/theocracy.real). Пометки: ✅ эталон (verified.md), 📖 код, ❓ предположение.`
 - `port/src/economy/formulas.ts` — `*  3 — HOSPITAL3_Heals (Province_EatHealBirth) 📖 food.md. Лечение не умножается на сутки ❓ (так в коде: один раз за вызов) 📖. */`
@@ -915,7 +915,7 @@
 - `port/src/economy/men.ts` — `*  «есть готовый склад провинции» ❓ (на число вытесненных не влияет — только на то, какой раб уйдёт). */`
 - `port/src/economy/men.ts` — `*  Поля, которых конструктор не пишет (patrolIdx +0x18a; x, y у созданного в здании), — 0 / 0xffff ❓. У наследников`
 - `port/src/economy/men.ts` — `*  cFormationLeader: leadPct = (100, STAMINA/ATTACK/DEFENSE_MUL_IN_FORMATION), сетки (+0x1e0, unk1be = 5) — не строятся ❓. */`
-- `port/src/economy/men.ts` — `*  ссылок; порт убирает сразу ❓ (ссылки manRefs не ведутся). Rnd звука кадра в Man_GoToWork (FUN_0809fec0) — не берётся ❓. */`
+- `port/src/economy/men.ts` — `*  своей провинции (food.ts: нет ссылок — удалён): следующие новые люди этого прохода берут номера дальше ✅ human (этап 104). Rnd звука кадра в Man_GoToWork (FUN_0809fec0) — не берётся ❓. */`
 - `port/src/economy/pass.ts` — `// бюджета не имеет: каждый цикл проходит все провинции, курсор делает полный круг и остаётся на месте ❓ (assumptions.md).`
 - `port/src/economy/place.ts` — `// _other/081a0000…, _other/081b0000…) 📖. Пометки: 📖 код, ✅ эталон, ❓ предположение.`
 - `port/src/economy/place.ts` — `*  построек из сохранения считается выполненным ❓ (этап 26). Затем палатки — FUN_0813c010 (placeTents, этап 35). */`
@@ -1828,7 +1828,7 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/realm/leave.ts` — `l.singles.push(...stay); // FUN_080a7870 — член не в постройке выходит из отряда ❓`
 - `port/src/realm/model.ts` — `// с ❓ там разобраны здесь по Load/Save оригинала и названы аксессорами (входящие этапу 5, 2026-11-14) 📖:`
 - `port/src/realm/model.ts` — `/** Номера 'RealmUnit.tail': +0x34 провинция A + 1, +0x38 провинция B + 1, +0x3c кормить в A, +0x3d кормить в B, +0x3e ❓. */`
-- `port/src/realm/province.ts` — `*  из списка убирает сразу (как экономика ❓). Падение предметов у не-бойца (лама/ягуар/раб) — не делается ❓. */`
+- `port/src/realm/province.ts` — `*  в списке нового владельца и держит номер (тот же Man_CloneAsCaste, что у школ ✅ human, этап 104). Падение предметов у не-бойца (лама/ягуар/раб) — не делается ❓. */`
 - `port/src/realm/province.ts` — `*  побеждённого — рабы, лама — лама; закрытая без флага и открытая без шва (бой — заглушка) — перенос в список без понижения ❓. */`
 - `port/src/realm/province.ts` — `if (m.caste === before) break; // защита от зацикливания (Comm1 без troopCaste) ❓`
 - `port/src/realm/province.ts` — `// Man_CloneAsCaste); нет шва (бой — заглушка или нет карты) — только перенос в список без понижения ❓ (как до этапа 35).`
@@ -2073,7 +2073,6 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/missions/body.ts` — `*  поиском FUN_08151160 (его расстановка при входе людей с местом не двигает) ❓. Нет карты — сама точка. */`
 - `port/src/missions/body.ts` — `*  bonus HP/ATT = HERO10_MOD + AN_HP/AN_ATT ✅ (этап 41, b-m2). Без модуля боя (провинция закрыта/заглушка) — ненадетым ❓. */`
 - `port/src/missions/body.ts` — `/** prov vslot +0xd8: предмет на землю у точки карты — cMitemObj (каста 5, племя 9) с предметом ❓ (как выпадение`
-- `port/src/missions/daily.ts` — `if (!isOpen(s, PROV.dragon)) { // закрытая провинция: призраки без ссылок исчезают (Man_Vaporize) ❓ когда`
 - `port/src/missions/descr/m02.ts` — `const JAGUAR_LAIR = 8; // число: байт 0x865a768 = таблица[8] (Jaguar Lair ❓)`
 - `port/src/missions/descr/m02.ts` — `// Man_Die + Man_Vaporize: живые одиночки касты 2 (ягуары ❓) племён 0…10, кроме 9 (списки одиночек +0x40bb0)`
 - `port/src/missions/descr/m07.ts` — `const ARMOURY = 6; // число: байт 0x865a766 = таблица[6] (Armoury ❓)`

@@ -191,7 +191,7 @@
 - `port/src/economy/events.ts` — `noSlaves: 8,         // число: стройке нечего взять, рабов нет ❓`
 - `port/src/economy/food.ts` — `// эталон держит призраков со ссылками (этап 20, Р-4); держатели ссылок, которых порт не ведёт (ИИ боя), — ❓`
 - `port/src/economy/food.ts` — `*  если отряд пуст ❓ (смерть лидера с живыми членами — модуль людей, этап 8). */`
-- `port/src/economy/food.ts` — `/** Man_AddHP 0x80988c0: HP += d в [0, max]. HP 0 — смерть: в порте сразу призрак (doing = 10) и снятие с работы ❓`
+- `port/src/economy/food.ts` — `*  сутки становятся «нашими» ✅ save09 (этап 104: 196 человек провинции 30, HP 132 → 142). HP 0 — смерть: в порте сразу призрак (doing = 10) и снятие с работы ❓`
 - `port/src/economy/food.ts` — `*  ❓ (поиск клетки vslot52 без карты не делается; трасса суток мест не сверяет). Этап 28, решено без человека. */`
 - `port/src/economy/formulas.ts` — `// псевдокод work/4-balance/readable/theocracy.real). Пометки: ✅ эталон (verified.md), 📖 код, ❓ предположение.`
 - `port/src/economy/formulas.ts` — `*  3 — HOSPITAL3_Heals (Province_EatHealBirth) 📖 food.md. Лечение не умножается на сутки ❓ (так в коде: один раз за вызов) 📖. */`
@@ -205,7 +205,7 @@
 - `port/src/economy/men.ts` — `*  «есть готовый склад провинции» ❓ (на число вытесненных не влияет — только на то, какой раб уйдёт). */`
 - `port/src/economy/men.ts` — `*  Поля, которых конструктор не пишет (patrolIdx +0x18a; x, y у созданного в здании), — 0 / 0xffff ❓. У наследников`
 - `port/src/economy/men.ts` — `*  cFormationLeader: leadPct = (100, STAMINA/ATTACK/DEFENSE_MUL_IN_FORMATION), сетки (+0x1e0, unk1be = 5) — не строятся ❓. */`
-- `port/src/economy/men.ts` — `*  ссылок; порт убирает сразу ❓ (ссылки manRefs не ведутся). Rnd звука кадра в Man_GoToWork (FUN_0809fec0) — не берётся ❓. */`
+- `port/src/economy/men.ts` — `*  своей провинции (food.ts: нет ссылок — удалён): следующие новые люди этого прохода берут номера дальше ✅ human (этап 104). Rnd звука кадра в Man_GoToWork (FUN_0809fec0) — не берётся ❓. */`
 - `port/src/economy/pass.ts` — `// бюджета не имеет: каждый цикл проходит все провинции, курсор делает полный круг и остаётся на месте ❓ (assumptions.md).`
 - `port/src/economy/place.ts` — `// _other/081a0000…, _other/081b0000…) 📖. Пометки: 📖 код, ✅ эталон, ❓ предположение.`
 - `port/src/economy/place.ts` — `*  построек из сохранения считается выполненным ❓ (этап 26). Затем палатки — FUN_0813c010 (placeTents, этап 35). */`

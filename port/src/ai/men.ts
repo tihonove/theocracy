@@ -146,6 +146,7 @@ const PYRAMID_SPHERE: ReadonlyMap<number, number> = new Map([
   ['Pyramc2', 0], ['Pyramd2', 1], ['Pyrame2', 2], ['Pyramb2', 3], ['Pyrama2', 4], // число: сфера (vslot49)
 ].map(([n, sp]) => [BUILDING_TYPES.indexOf(n as string), sp as number]));
 const ODDS = 101; // число: «101.0·Rnd» — процент 0…100 (ArmyToMen)
+const POS_HIGH = 0xf0; // число: «posFlags & 0xf0» (Man_SetPos)
 const XP_DIV = 3; // число: «MAX_XP / 3» — опыт новых солдат ИИ (ArmyToMen)
 
 /** Значение x87 extended → double (fstpl: к ближайшему чётному). */
@@ -212,6 +213,7 @@ export function armyToMen(s: GameState, ai: EmpireAI, d: AiDescr, list: ManList,
       ai.men.groups.splice(ai.men.groups.indexOf(g), 1);
       list.groups.push(g);
       g.leader.voidPosReason = 0; g.leader.unk100 = 0; g.leader.x = NO_POS; g.leader.y = NO_POS;
+      g.leader.unkF8 &= POS_HIGH; // Man_SetPos(−1, −1) 0x80ad410: подклетка сброшена ✅ save09 (этап 104)
       out.push(g.leader);
     }
     ctx.emit({ type: 'aiHero', tribe: ai.tribe, man: g.leader.index, arrived: go });
