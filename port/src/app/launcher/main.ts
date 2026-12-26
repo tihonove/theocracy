@@ -3,7 +3,8 @@
 // автомату state.ts (проверка → нет файлов → импорт → готово / ошибка); под ним разделы: файлы игры (музыка, ролики, место),
 // сохранения (слоты, свой .tsg, облако), экран и управление, о проекте. «Играть» — переход на play.html (route.ts playHref).
 // Логика импорта — та же, что у экрана загрузки (lab/boot.ts prepareUser → platform/import-any.ts); музыка — блок страницы
-// игры (music-page.ts), облако — cloud-page.ts. Тексты — i18n.ts (ru/en), рисунки — art.ts, вид — launcher.css.
+// игры (music-page.ts), облако — cloud-page.ts. Тексты — i18n.ts (ru/en), вид — launcher.css и theme.css, рисунки — свои (art.ts) или
+// из копии игры, если она есть (native.ts, decor.ts; замечание 66).
 import './launcher.css';
 import { forgetGame, GAME_FILES_MODE, prepareUser, type UserDeps } from '../../lab/boot.ts';
 import { serverFiles } from '../../platform/files.ts';
@@ -26,7 +27,8 @@ import { downloadAllSaves, downloadFile, slotFile } from '../save-download.ts';
 import { REALM_FILL, REALM_FILLS, SCALE, SCALE_METHODS, modeOf, realmFillOf } from '../web-mode.ts';
 import { scaleMethodOf } from '../scale.ts';
 import { DEMO_MUSIC, DEMO_VIDEOS, launcherCloudView, launcherMusicView, musicReportView, videosHtml } from './blocks.ts';
-import { pyramidSvg, STEP_ICON, stoneNoiseUri, sunStoneSvg } from './art.ts';
+import { nativeDecor, ownDecor } from './decor.ts';
+import { readNative } from './native.ts';
 import { bytesText, LANG_KEY, LANGS, langOf, t, type Lang, type MsgKey } from './i18n.ts';
 import { cleanTitle, continueSlot, LAUNCHER_KEYS, playHref, readLastSlot, safeKv, writeLastSlot, type PlayMode } from './route.ts';
 import { continueOf, initialState, primaryOf, progressFraction, reduce, type FilesSummary, type ImportStep, type LauncherEvent, type LauncherState } from './state.ts';
@@ -70,10 +72,6 @@ function summary(r: UploadReport | null): FilesSummary | null {
 // ---------------------------------------------------------------- разметка
 
 const ICONS: Record<string, string> = {
-  files: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3a9 9 0 0 1 9 9" class="hl"/></svg>',
-  saves: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg>',
-  screen: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg>',
-  about: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
   image: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>',
   folder: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg>',
   zip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M11 3v2h2v2h-2v2h2v2h-2"/></svg>',
@@ -82,83 +80,72 @@ const ICONS: Record<string, string> = {
 function shell(): void {
   document.documentElement.lang = lang;
   document.title = L('doc.title');
-  document.body.className = 'ln';
-  document.body.style.setProperty('--ln-noise', stoneNoiseUri());
+  document.body.className = 'ln ln-ui';
   document.body.innerHTML = `
-<div class="ln-bg" aria-hidden="true"><div class="ln-pyr">${pyramidSvg()}</div></div>
-<div class="ln-sun" aria-hidden="true">${sunStoneSvg()}</div>
+<div class="ln-scene" aria-hidden="true"><i class="own"></i><i class="native"></i></div>
 <header class="ln-top">
-  <a class="ln-mark" href="./">${STEP_ICON}<span>Theocracy</span></a>
+  <a class="ln-mark" href="./">${esc(L('sub'))}</a>
   <div class="ln-lang" role="group" aria-label="${esc(L('lang.label'))}">${LANGS.map(l =>
     `<button type="button" data-act="lang" data-lang="${l}" aria-pressed="${l === lang}">${l.toUpperCase()}</button>`).join('')}</div>
 </header>
 <main class="ln-main">
   <section class="ln-hero" aria-labelledby="ln-title">
-    <h1 id="ln-title" class="ln-title"><span>THEOCRACY</span></h1>
-    <p class="ln-sub">${esc(L('sub'))}</p>
+    <h1 id="ln-title" class="ln-title">THEOCRACY</h1>
     <p class="ln-tagline">${esc(L('tagline'))}</p>
     <div id="ln-stage" class="ln-stage" aria-live="polite" data-phase=""></div>
   </section>
   <section class="ln-sections" aria-label="${esc(L('sec.files'))}, ${esc(L('sec.saves'))}, ${esc(L('sec.screen'))}, ${esc(L('sec.about'))}">
-    ${panel('files', L('sec.files'), L('sec.files.note'), '<div id="ln-files"></div><div class="ln-sub-block"><h3>' + esc(L('files.music')) +
+    ${panel('files', L('sec.files'), L('sec.files.note'), '<div id="ln-files"></div><div class="ln-sub-block"><h3 class="ln-h3">' + esc(L('files.music')) +
       '</h3><p class="ln-muted">' + esc(L('files.music.note')) + '</p><p id="music-note" class="ln-note" hidden></p><div id="music" class="ln-block"></div></div>' +
-      '<div class="ln-sub-block"><h3>' + esc(L('files.videos')) + '</h3><div id="ln-videos"></div></div>' +
-      '<div class="ln-sub-block"><h3>' + esc(L('files.storage')) + '</h3><p id="ln-storage" class="ln-muted"></p></div>')}
-    ${panel('saves', L('sec.saves'), L('sec.saves.note'), `<div id="ln-slots"></div>${uploadHtml()}<div class="ln-sub-block"><h3>${esc(L('saves.cloud'))}</h3>` +
+      '<div class="ln-sub-block"><h3 class="ln-h3">' + esc(L('files.videos')) + '</h3><div id="ln-videos"></div></div>' +
+      '<div class="ln-sub-block"><h3 class="ln-h3">' + esc(L('files.storage')) + '</h3><p id="ln-storage" class="ln-muted"></p></div>')}
+    ${panel('saves', L('sec.saves'), L('sec.saves.note'), `<div id="ln-slots"></div>${uploadHtml()}<div class="ln-sub-block"><h3 class="ln-h3">${esc(L('saves.cloud'))}</h3>` +
       `<p class="ln-muted">${esc(L('saves.cloud.note'))}</p><div id="cloud" class="ln-block ln-cloud" hidden></div></div>`)}
     ${panel('screen', L('sec.screen'), L('sec.screen.note'), screenHtml())}
     ${panel('about', L('sec.about'), L('sec.about.note'), aboutHtml())}
   </section>
 </main>
-<footer class="ln-foot"><span>${esc(L('footer'))}</span> · <a href="privacy.html">${esc(L('about.privacy'))}</a> · <a href="${REPO_URL}">GitHub</a></footer>
-<div class="ln-dropzone" id="ln-dropzone" hidden><div>${esc(L('drop.here'))}</div></div>
+<footer class="ln-foot ln-text"><span>${esc(L('footer'))}</span> · <a href="privacy.html">${esc(L('about.privacy'))}</a> · <a href="${REPO_URL}">GitHub</a></footer>
+<div class="ln-dropzone" id="ln-dropzone" hidden><div class="ln-slab">${esc(L('drop.here'))}</div></div>
 <input type="file" id="ln-pick-any" multiple hidden>
 <input type="file" id="ln-pick-dir" webkitdirectory multiple hidden>
 <input type="file" id="ln-pick-zip" accept=".zip,application/zip" hidden>`;
 }
 
-/** Солнечный камень — за заголовком: его середина на середине заголовка (место заголовка зависит от ширины окна). */
-function placeSun(): void {
-  const h = document.getElementById('ln-title'), sun = document.querySelector<HTMLElement>('.ln-sun');
-  if (!h || !sun) return;
-  const r = h.getBoundingClientRect();
-  sun.style.setProperty('--sun-y', `${Math.round(r.top + r.height / 2 + window.scrollY)}px`);
-}
-
 function panel(id: string, title: string, note: string, body: string): string {
   return `<details class="ln-panel" id="ln-sec-${id}" data-sec="${id}">
-<summary><span class="ln-ico">${ICONS[id]}</span><span class="ln-ptitle">${esc(title)}</span><span class="ln-pnote">${esc(note)}</span><span class="ln-chev" aria-hidden="true"></span></summary>
-<div class="ln-pbody">${body}</div></details>`;
+<summary><span class="ln-ptitle">${esc(title)}</span><span class="ln-pnote">${esc(note)}</span><span class="ln-chev" aria-hidden="true"></span></summary>
+<div class="ln-pbody"><div class="ln-slab ln-pin">${body}</div></div></details>`;
 }
 
 function uploadHtml(): string {
   const opts = Array.from({ length: SAVE_SLOTS }, (_, i) => `<option value="${i}">${i + 1}</option>`).join('');
   return `<p id="ln-saves-broken" class="ln-cloud-err" role="alert" hidden>${esc(L('saves.broken'))}</p>
-<p class="ln-row"><button type="button" class="ln-btn ln-btn-stone ln-btn-sm" data-act="download-all" id="ln-dl-all">${esc(L('saves.all'))}</button><span id="ln-dl-all-status" class="ln-status" role="status"></span></p>
-<div class="ln-upload"><label class="ln-btn ln-btn-stone ln-file">${esc(L('saves.upload'))}<input type="file" id="ln-open-tsg" accept=".tsg"></label>
-<label class="ln-inline">${esc(L('saves.upload.into'))} <select id="ln-open-slot"><option value="">${esc(L('saves.upload.first'))}</option>${opts}</select></label>
+<p class="ln-row"><button type="button" class="ln-btn ln-btn-sm" data-act="download-all" id="ln-dl-all">${esc(L('saves.all'))}</button><span id="ln-dl-all-status" class="ln-status" role="status"></span></p>
+<div class="ln-upload"><label class="ln-btn ln-file">${esc(L('saves.upload'))}<input type="file" id="ln-open-tsg" accept=".tsg"></label>
+<label>${esc(L('saves.upload.into'))} <select id="ln-open-slot"><option value="">${esc(L('saves.upload.first'))}</option>${opts}</select></label>
 <span id="ln-open-status" class="ln-status" role="status"></span></div>`;
 }
 
 function screenHtml(): string {
   const mode = playMode();
-  const radio = (m: PlayMode, title: MsgKey, d: MsgKey) => `<label class="ln-choice"><input type="radio" name="ln-mode" value="${m}"${m === mode ? ' checked' : ''}>` +
+  const radio = (m: PlayMode, title: MsgKey, d: MsgKey) => `<label class="ln-choice"><input type="radio" class="ln-gem" name="ln-mode" value="${m}"${m === mode ? ' checked' : ''}>` +
     `<span class="ln-choice-box"><b>${esc(L(title))}</b><small>${esc(L(d))}</small></span></label>`;
   const scale = scaleMethodOf('', kv.get(SCALE.storageKey));
   const fill = realmFillOf('', kv.get(REALM_FILL.storageKey));
-  return `<fieldset class="ln-field"><legend>${esc(L('screen.mode'))}</legend><div class="ln-choices">${radio('web', 'screen.web', 'screen.web.d')}${radio('classic', 'screen.classic', 'screen.classic.d')}</div></fieldset>
+  return `<fieldset class="ln-field"><legend class="ln-h3">${esc(L('screen.mode'))}</legend><div class="ln-choices">${radio('web', 'screen.web', 'screen.web.d')}${radio('classic', 'screen.classic', 'screen.classic.d')}</div></fieldset>
 <div class="ln-grid2">
 <label class="ln-select">${esc(L('screen.scale'))}<select id="ln-scale">${SCALE_METHODS.map(m => `<option value="${m}"${m === scale ? ' selected' : ''}>${esc(L(`scale.${m}` as MsgKey))}</option>`).join('')}</select></label>
 <label class="ln-select">${esc(L('screen.realmfill'))}<select id="ln-fill">${REALM_FILLS.map(m => `<option value="${m}"${m === fill ? ' selected' : ''}>${esc(L(`fill.${m}` as MsgKey))}</option>`).join('')}</select></label>
 </div>
-<label class="ln-check"><input type="checkbox" id="ln-mute"${muted() ? ' checked' : ''}><span>${esc(L('screen.mute'))}</span></label>
-<div class="ln-tips"><div class="ln-tip"><h3><kbd>Alt</kbd>+<kbd>Enter</kbd> ${esc(L('screen.fs.t'))}</h3><p>${esc(L('screen.fs.d'))}</p></div>
-<div class="ln-tip"><h3>${esc(L('screen.keys.t'))}</h3><p>${esc(L('screen.keys.d'))}</p></div></div>
-<p class="ln-muted">${esc(L('screen.more'))} <a href="play.html">play.html</a></p>`;
+<label class="ln-check"><input type="checkbox" class="ln-gem" id="ln-mute"${muted() ? ' checked' : ''}><span>${esc(L('screen.mute'))}</span></label>
+<div class="ln-tips"><div class="ln-tip"><h3 class="ln-h3"><kbd>Alt</kbd>+<kbd>Enter</kbd> ${esc(L('screen.fs.t'))}</h3><p>${esc(L('screen.fs.d'))}</p></div>
+<div class="ln-tip"><h3 class="ln-h3">${esc(L('screen.keys.t'))}</h3><p>${esc(L('screen.keys.d'))}</p></div></div>
+<p class="ln-muted ln-text">${esc(L('screen.more'))} <a href="play.html">play.html</a></p>`;
 }
 
 function aboutHtml(): string {
-  return `<p>${esc(L('about.text'))}</p><ul class="ln-links">
+  return `<p>${esc(L('about.text'))}</p><ul class="ln-links ln-text">
 <li><a href="${REPO_URL}">${esc(L('about.repo'))} — ${esc(REPO_URL.replace(/^https:\/\//, ''))}</a></li>
 <li><a href="privacy.html">${esc(L('about.privacy'))}</a></li>
 <li><a href="play.html">${esc(L('about.direct'))}</a></li>
@@ -181,7 +168,7 @@ function renderMain(): void {
   else if (st.phase === 'importing') html = importHtml();
   else if (st.phase === 'ready') html = readyHtml();
   else if (st.phase === 'error') html = errorHtml(p === 'bring');
-  const next = `<div class="ln-card ln-card-${st.phase}">${html}</div>`;
+  const next = `<div class="ln-slab ln-card ln-card-${st.phase}">${html}</div>`;
   if (next === shownMain && el.firstElementChild) return; // то же — не трогать (фокус, переходы)
   shownMain = next;
   const focused = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : '';
@@ -193,8 +180,8 @@ let shownMain = '';
 function needHtml(): string {
   const tile = (k: 'image' | 'folder' | 'zip') => `<button type="button" class="ln-tile" data-act="pick-${k}"><span class="ln-tile-ico">${ICONS[k]}</span>` +
     `<b>${esc(L(`need.${k}.t` as MsgKey))}</b><small>${esc(L(`need.${k}.d` as MsgKey))}</small></button>`;
-  return `<h2 class="ln-h2">${esc(L('need.title'))}</h2><p class="ln-lead">${esc(L('need.text'))}</p>
-<button type="button" class="ln-btn ln-btn-gold ln-btn-big" data-act="bring" id="ln-bring">${esc(L('need.bring'))}</button>
+  return `<h2 class="ln-h2 ln-plate">${esc(L('need.title'))}</h2><p class="ln-lead">${esc(L('need.text'))}</p>
+<button type="button" class="ln-btn ln-btn-red ln-btn-big" data-act="bring" id="ln-bring">${esc(L('need.bring'))}</button>
 <div class="ln-tiles">${tile('image')}${tile('folder')}${tile('zip')}</div>
 <p class="ln-drop-hint">${esc(L('need.drop'))}</p>
 <p class="ln-private"><span aria-hidden="true">◈</span> ${esc(L('need.private'))}</p>`;
@@ -207,7 +194,7 @@ function importHtml(): string {
   const blocks = 24; // число: ступеней фриза полосы хода
   const lit = frac === null ? 0 : Math.round(frac * blocks);
   const frieze = Array.from({ length: blocks }, (_, i) => `<i${i < lit ? ' class="on"' : ''}></i>`).join('');
-  return `<h2 class="ln-h2">${esc(L('imp.title'))}</h2>
+  return `<h2 class="ln-h2 ln-plate">${esc(L('imp.title'))}</h2>
 <div class="ln-frieze${frac === null ? ' ln-frieze-busy' : ''}" role="progressbar" aria-label="${esc(step)}" aria-valuemin="0" aria-valuemax="100"${frac === null ? '' : ` aria-valuenow="${Math.round(frac * 100)}"`}>${frieze}</div>
 <p class="ln-step"><b>${esc(step)}</b>${count ? ` <span class="ln-count">${esc(count)}</span>` : ''}</p>
 ${pr?.detail && lang === 'ru' ? `<p class="ln-detail">${esc(pr.detail)}</p>` : ''}
@@ -218,9 +205,9 @@ function readyHtml(): string {
   const c = continueOf(st);
   const mode = playMode();
   const caption = [L(mode === 'web' ? 'ready.mode.web' : 'ready.mode.classic'), ...(muted() ? [L('ready.muted')] : [])].join(' · ');
-  return `<a class="ln-btn ln-btn-gold ln-btn-play" id="ln-play" href="${esc(href())}"><span class="ln-play-glyph" aria-hidden="true"></span><span>${esc(L('ready.play'))}</span></a>
+  return `<a class="ln-btn ln-btn-red ln-btn-play" id="ln-play" href="${esc(href())}"><span>${esc(L('ready.play'))}</span></a>
 <p class="ln-caption">${esc(caption)}</p>
-${c ? `<a class="ln-btn ln-btn-stone ln-btn-continue" id="ln-continue" data-slot="${c.slot}" href="${esc(href(c.slot))}"><span>${esc(L('ready.continue'))}</span><small>${esc((c.title ? L('ready.slot', { title: c.title, n: c.slot + 1 }) : L('saves.slot', { n: c.slot + 1 })))}</small></a>` : ''}`;
+${c ? `<a class="ln-btn ln-btn-continue" id="ln-continue" data-slot="${c.slot}" href="${esc(href(c.slot))}"><span>${esc(L('ready.continue'))}</span><small>${esc((c.title ? L('ready.slot', { title: c.title, n: c.slot + 1 }) : L('saves.slot', { n: c.slot + 1 })))}</small></a>` : ''}`;
 }
 
 function errorHtml(bring: boolean): string {
@@ -228,11 +215,23 @@ function errorHtml(bring: boolean): string {
   const f = st.files;
   const d = e.kind === 'incomplete' && f ? L('err.incomplete.d', { ok: f.ok, total: f.total, missing: f.missing }) : L(`err.${e.kind}.d` as MsgKey);
   const canPlay = !!f && f.total > 0 && f.missing === 0;
-  return `<div class="ln-err" role="alert"><h2 class="ln-h2">${esc(L(`err.${e.kind}.t` as MsgKey))}</h2><p>${esc(d)}</p></div>
-${bring ? `<button type="button" class="ln-btn ln-btn-gold ln-btn-big" data-act="bring" id="ln-bring">${esc(L('err.retry'))}</button>` : ''}
-${canPlay ? `<a class="ln-btn ln-btn-stone" id="ln-play" href="${esc(href())}">${esc(L('ready.play'))}</a>` : ''}
+  return `<div class="ln-err" role="alert"><h2 class="ln-h2 ln-plate">${esc(L(`err.${e.kind}.t` as MsgKey))}</h2><p>${esc(d)}</p></div>
+${bring ? `<button type="button" class="ln-btn ln-btn-red ln-btn-big" data-act="bring" id="ln-bring">${esc(L('err.retry'))}</button>` : ''}
+${canPlay ? `<a class="ln-btn" id="ln-play" href="${esc(href())}">${esc(L('ready.play'))}</a>` : ''}
 ${e.detail ? `<details class="ln-details"><summary>${esc(L('err.details'))}</summary><p lang="ru">${esc(e.detail).replace(/\n/g, '<br>')}</p></details>` : ''}`;
 }
+
+// ---------------------------------------------------------------- родные картинки (замечание 66)
+
+let decorKey = 0;
+/** Есть копия игры (импортирована, отдаёт дев-сервер) — оформление её картинками, на лету; нет — свои рисунки. */
+async function refreshDecor(files: { read(p: string): Promise<Uint8Array> } | null): Promise<void> {
+  const key = ++decorKey;
+  if (document.documentElement.dataset.native) ownDecor(true);
+  if (files) await nativeDecor(await readNative(p => files.read(p)), () => key === decorKey);
+}
+/** Файлы, принесённые игроком: набор полон — открыть, иначе свои рисунки. */
+const userDecor = (complete: boolean): void => { void (complete && user ? user.open(false).then(refreshDecor, () => refreshDecor(null)) : refreshDecor(null)); };
 
 // ---------------------------------------------------------------- импорт
 
@@ -248,6 +247,7 @@ async function take(get: () => Promise<SourceEntry[]> | SourceEntry[]): Promise<
     const rep = res.game ?? await user.report();
     const detail = [res.gameError, res.musicNote, res.videoNote].filter(Boolean).join('\n');
     dispatch({ type: 'import-done', files: summary(rep), complete: !!res.game && rep.complete, found: !!res.game, quota: !!res.gameQuota, detail, videosCopying: !!res.videos && rep.complete });
+    userDecor(rep.complete);
     if (res.videos) void res.videos.then(() => { dispatch({ type: 'videos-copied' }); void refreshFiles(); });
     if (res.music) void music?.then(m => m.reload());
   } catch (e) {
@@ -276,7 +276,7 @@ async function refreshFiles(): Promise<void> {
     if (local) {
       const s = local.stats();
       rows.push(`<span id="ln-cache-line" data-bytes="${s.bytes}">${esc(L('files.local', { size: bytesText(lang, s.bytes), n: s.files }))}</span>`);
-      btns.push(`<button type="button" class="ln-btn ln-btn-stone ln-btn-sm" data-act="cache-reset">${esc(L('files.local.reset'))}</button>`);
+      btns.push(`<button type="button" class="ln-btn ln-btn-sm" data-act="cache-reset">${esc(L('files.local.reset'))}</button>`);
     }
   } else {
     const recs: SetRecord[] = deps?.sets ? await deps.sets.list().catch(() => []) : [];
@@ -290,7 +290,7 @@ async function refreshFiles(): Promise<void> {
       rows.push(`<b>${esc(L('files.game'))}</b>: <span id="ln-files-line" data-ok="${f.ok}" data-total="${f.total}">${esc(parts.join(' · '))}</span>`);
     }
     if (st.phase !== 'importing') {
-      btns.push(`<button type="button" class="ln-btn ln-btn-stone ln-btn-sm" data-act="bring">${esc(L('files.replace'))}</button>`);
+      btns.push(`<button type="button" class="ln-btn ln-btn-sm" data-act="bring">${esc(L('files.replace'))}</button>`);
       if (f && f.ok + (g ? 1 : 0) > 0) btns.push(`<button type="button" class="ln-btn ln-btn-danger ln-btn-sm" data-act="forget">${esc(L('files.forget'))}</button>`);
     }
     if (deps?.sets) {
@@ -342,8 +342,8 @@ async function refreshSlots(): Promise<void> {
   const can = st.phase === 'ready' || (st.phase === 'error' && !!st.files && st.files.missing === 0 && st.files.total > 0);
   el.innerHTML = `<ol class="ln-slots">${titles.map((x, i) => x === null ? '' :
     `<li class="ln-slot${i === last ? ' is-last' : ''}" data-slot="${i}"><span class="ln-slot-n">${i + 1}</span><span class="ln-slot-t">${esc(x || L('saves.untitled'))}</span>` +
-    `<span class="ln-slot-a">${can ? `<a class="ln-btn ln-btn-stone ln-btn-sm" data-act="continue" data-slot="${i}" href="${esc(href(i))}">${esc(L('saves.continue'))}</a>` : ''}` +
-    `<button type="button" class="ln-btn ln-btn-ghost ln-btn-sm" data-act="download" data-slot="${i}">${esc(L('saves.download'))}</button></span></li>`).join('')}</ol>`;
+    `<span class="ln-slot-a">${can ? `<a class="ln-btn ln-btn-sm" data-act="continue" data-slot="${i}" href="${esc(href(i))}">${esc(L('saves.continue'))}</a>` : ''}` +
+    `<button type="button" class="ln-btn ln-btn-sm" data-act="download" data-slot="${i}">${esc(L('saves.download'))}</button></span></li>`).join('')}</ol>`;
 }
 
 async function uploadTsg(f: File): Promise<void> {
@@ -389,7 +389,7 @@ function wire(): void {
       case 'pick-zip': document.getElementById('ln-pick-zip')!.click(); return;
       case 'forget':
         if (!user || !window.confirm(L('files.forget.confirm'))) return;
-        void forgetGame(user, deps?.sets ?? null).then(async () => { dispatch({ type: 'forgot', files: summary(await user!.report()) }); await refreshFiles(); });
+        void forgetGame(user, deps?.sets ?? null).then(async () => { dispatch({ type: 'forgot', files: summary(await user!.report()) }); userDecor(false); await refreshFiles(); });
         return;
       case 'forget-video':
         void (async () => { try { if (deps?.sets) await deps.sets.remove(VIDEO_SET_ID); else await deps?.videos?.forget(); } catch { /* что осталось — покажет строка */ } await deps?.videos?.queue.refresh(); await refreshFiles(); })();
@@ -463,9 +463,8 @@ function boot(first: boolean, open: string[] = []): void {
     void music?.then(m => m.redraw(launcherMusicView(lang, GAME_FILES_MODE)));
   }
   for (const id of open) (document.getElementById(id) as HTMLDetailsElement | null)?.setAttribute('open', '');
-  if (!wired) { wire(); wired = true; window.addEventListener('resize', placeSun); }
+  if (!wired) { wire(); wired = true; }
   renderMain();
-  placeSun();
   if (first) return;
   void refreshFiles();
   void refreshSlots();
@@ -493,6 +492,7 @@ function showSavesBroken(): void {
 async function start(): Promise<void> {
   if (started) return;
   started = true;
+  ownDecor(true);
   boot(true);
   rawSaves = await idbStore('theocracy-saves').catch(() => { savesBroken = true; return memoryStore(); });
   showSavesBroken();
@@ -503,6 +503,7 @@ async function start(): Promise<void> {
     if (GAME_FILES_MODE === 'server') {
       const files = await serverFiles({ base: BASE + 'game/' }).catch(() => null);
       dispatch({ type: 'opened', ready: true, files: files ? { ok: files.list().length, total: files.list().length, missing: 0, differs: 0 } : null });
+      if (files) void refreshDecor(files);
     } else {
       const u = await prepareUser();
       user = u.opened.user ?? null; deps = u.deps;
@@ -511,6 +512,7 @@ async function start(): Promise<void> {
       void deps.videos?.queue.refresh();
       const report = u.opened.kind === 'ready' ? await u.opened.user!.report() : u.opened.report;
       dispatch({ type: 'opened', ready: u.opened.kind === 'ready', files: summary(report) });
+      userDecor(u.opened.kind === 'ready');
     }
   } catch (e) {
     dispatch({ type: 'storage-failed', detail: msg(e) });

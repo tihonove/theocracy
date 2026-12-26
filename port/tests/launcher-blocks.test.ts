@@ -1,12 +1,13 @@
 // Этап 102: вид блоков «Облако» и «Музыка» на лаунчере (src/app/launcher/blocks.ts) — по каждому состоянию облака (не вошёл,
 // грузится вход, ошибка входа, вошёл, синхронизация, ошибка сервера, конфликт / удалён / повреждён / велик, резерв) и отчёту
 // музыки: подписи на языке страницы (en — без кириллицы), нет дублей «необязательно…», кнопки — с теми же data-act, что у страницы
-// игры (логика cloud-page.ts); все тексты ошибок sync.ts узнаются. Плюс контраст мелкого серого текста лаунчера (launcher.css).
+// игры (логика cloud-page.ts); все тексты ошибок sync.ts узнаются. Плюс контраст мелкого текста лаунчера и страницы игры (theme.css).
 // Идёт без файлов игры (CI-набор).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cloudErrorText, cloudHtml, DEMO_MUSIC, DEMO_VIDEOS, launcherMusicView, musicReportView, videosHtml, whenText } from '../src/app/launcher/blocks.ts';
 import { t } from '../src/app/launcher/i18n.ts';
+import { STONE_LUMA } from '../src/app/launcher/native.ts';
 import { MUSIC_VIEW_RU } from '../src/app/music-page.ts';
 import { musicReportHtml } from '../src/app/music.ts';
 import { CloudError } from '../src/platform/cloud/api.ts';
@@ -125,19 +126,28 @@ describe('строка «Ролики» раздела «Файлы игры» (
   });
 });
 
-describe('контраст текста лаунчера (launcher.css)', () => {
-  const css = readFileSync(new URL('../src/app/launcher/launcher.css', import.meta.url), 'utf8');
+describe('контраст текста лаунчера и страницы игры (theme.css)', () => {
+  const css = readFileSync(new URL('../src/app/launcher/theme.css', import.meta.url), 'utf8');
   const v = (name: string) => css.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, 'i'))![1];
   const lum = (hex: string) => {
     const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(x => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   };
   const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  // самые светлые подложки, на которых лежит мелкий текст: верх главной плиты, плита раздела, плитка, кнопка-камень
-  const BACKS = ['#3a2f25', '#30271f', '#2f2820', '#3d3228'];
-  for (const name of ['muted', 'sand-dim', 'jade', 'sand']) {
-    it(`--${name} на плитах — не ниже 4.5:1`, () => {
-      for (const b of BACKS) expect(ratio(v(name), b), `${name} на ${b}`).toBeGreaterThanOrEqual(4.5);
+  // чернила — на плите: средний цвет камня и утопленное поле (select)
+  for (const name of ['ink', 'ink-2', 'ink-ok', 'ink-bad', 'ink-link']) {
+    it(`--${name} на камне — не ниже 4.5:1`, () => {
+      for (const b of [v('stone'), '#a9a287']) expect(ratio(v(name), b), `${name} на ${b}`).toBeGreaterThanOrEqual(4.5);
     });
   }
+  // надписи меню и пояснения — на чёрном и на самых светлых местах туманности под ними
+  for (const name of ['menu', 'menu-hi', 'pale', 'pale-2']) {
+    it(`--${name} на фоне главного экрана — не ниже 4.5:1`, () => {
+      for (const b of [v('night'), v('blood-lo')]) expect(ratio(v(name), b), `${name} на ${b}`).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+  it('средняя яркость --stone — та, к которой приводится родной камень (native.ts STONE_LUMA)', () => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(v('stone').slice(i, i + 2), 16));
+    expect(Math.abs(0.299 * r + 0.587 * g + 0.114 * b - STONE_LUMA)).toBeLessThan(4);
+  });
 });

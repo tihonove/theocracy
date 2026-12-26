@@ -28,6 +28,8 @@ import { movieVolume } from './video-cues.ts';
 import { bootCloud } from './cloud-page.ts';
 import { downloadAllSaves, downloadFile, slotFile, slotOptionLabels } from './save-download.ts';
 import { bootSaveAlert } from './save-alert.ts';
+import { nativeDecor, ownDecor } from './launcher/decor.ts';
+import { nativeSet, NATIVE_WINDOW } from './launcher/native.ts';
 import { exitToLauncher, loadSlotOf, safeKv, trackLastSlot } from './launcher/route.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
@@ -42,6 +44,7 @@ function samePixels(a: Uint32Array, b: Uint32Array): boolean {
 }
 
 async function main(): Promise<void> {
+  ownDecor(false); // этап 102: камень и рамки управления под кадром — как у лаунчера
   // этап 22: музыка — источник по настройке сборки (server: /music/; user: IndexedDB + блок «Музыка» — и рядом с экраном загрузки
   // файлов игры); нет — игра идёт, строка #music-note говорит об этом один раз; ?mute — без звука (журнал CD идёт)
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
@@ -138,12 +141,14 @@ async function main(): Promise<void> {
     }
     state.dataset.frameW = String(app.frameWidth());
   };
-  if (app.modeId === 'web') game.after(document.getElementById('boot')!); // полоса файлов игры — под кадром
+  if (app.modeId === 'web') document.getElementById('files-slot')!.append(document.getElementById('boot')!); // полоса файлов игры — под кадром, в плите «Файлы игры» (этап 102)
+  // замечание 66: камень и рамка — родные, из уже загруженных игрой картинок (без нового чтения файлов)
+  if (app.res.has(NATIVE_WINDOW)) void nativeDecor(nativeSet(null, app.res.image(NATIVE_WINDOW).img));
   // этап 53, куски 3–4: кнопки «полный экран» и «захват курсора» — первой строкой под кадром (только веб; в полном экране их не
   // видно: выход — Alt+Enter или Esc браузера)
   const buttons = document.getElementById('page-buttons')!, fsBtn = document.getElementById('btn-fs')!, lockBtn = document.getElementById('btn-lock')!;
   const web = app.modeId === 'web';
-  if (web) { game.after(buttons); buttons.hidden = false; }
+  if (web) buttons.hidden = false;
   // этап 55: способ — ?scale= (не сохраняется), иначе выбранный раньше (localStorage), иначе SCALE.method; список — в строке кнопок
   if (web) {
     const store = { get: () => { try { return localStorage.getItem(SCALE.storageKey); } catch { return null; } },

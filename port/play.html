@@ -1,37 +1,27 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Theocracy</title>
-<style>
-  html, body { background: #000; color: #888; margin: 0; font: 12px/1.4 monospace; }
-  #wrap { display: flex; flex-direction: column; align-items: center; padding: 8px; }
-  canvas { width: 800px; height: 600px; max-width: 100vw; image-rendering: pixelated; cursor: none; display: block; }
-  /* этап 53, веб-режим (класс ставит main.ts): кадр на всю высоту окна по центру, размер — frameFit (app/web-mode.ts) */
-  body.web #wrap { padding: 0 0 8px; }
-  /* этап 55: #game — во всю ширину (кадр по центру им же): холст вывода #out (WebGL, app/present.ts) лежит на нём целиком,
-     левый верхний угол — на границе пикселей; #out мышь не ловит — события идут #screen под ним */
-  body.web #game { height: 100vh; display: flex; align-items: center; justify-content: center; width: 100%; position: relative; }
-  #out { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
-  #out[hidden] { display: none; }
-  #page-buttons select { font: inherit; background: #222; color: #aaa; border: 1px solid #444; }
-  #page-buttons { margin: 4px 0 0; } #page-buttons button { font: inherit; background: #222; color: #aaa; border: 1px solid #444; }
-  #intro { max-width: 800px; color: #aaa; } #intro h1 { font-size: 14px; color: #e8b04a; margin: 4px 0; } /* этап 58: app/intro.ts */
-  #cloud { max-width: 800px; margin: 4px 0; } #cloud button { font: inherit; background: #222; color: #aaa; border: 1px solid #444; } /* этап 67 */
-  #dl select, #dl button { font: inherit; background: #222; color: #aaa; border: 1px solid #444; } /* этап 77 */
-  #cloud ul { margin: 4px 0; padding-left: 1.5em; } #cloud-gis { display: inline-block; vertical-align: middle; }
-  .err { color: #f66; } a { color: #8cf; } #music-note { color: #cb8; } #music table { border-collapse: collapse; } #music td, #music th { padding: 0 6px; }
-</style></head>
-<body><div id="wrap"><div id="intro" lang="en" hidden></div><div id="boot"></div><div id="game"><canvas id="screen" width="800" height="600"></canvas></div>
-<p id="page-buttons" hidden><button type="button" id="btn-fs">Полный экран (Alt+Enter)</button> <button type="button" id="btn-lock">Захват курсора: выкл</button></p>
-<p><a id="launcher-link" href="./">← лаунчер</a> · <span id="state" data-screen="">загрузка…</span> · <a id="lab-link" href="./?lab">лаборатория</a> · <a id="privacy-link" href="privacy.html">privacy</a></p>
-<p id="open"><label>свой .tsg в слот <select id="open-slot"><option value="">первый пустой</option></select> <input type="file" id="open-tsg" accept=".tsg"></label> <span id="open-status"></span> (дальше — Load в главном меню)</p>
-<p id="dl"><label>скачать сохранение из слота <select id="dl-slot"></select></label> <button type="button" id="dl-btn">скачать .tsg</button> <span id="dl-status"></span> (приложить к замечанию) · <button type="button" id="dl-all-btn" title="все слоты и резервы облака из хранилища браузера; работает и без файлов игры">все сохранения (.zip)</button> <span id="dl-all-status"></span></p>
-<div id="cloud" hidden></div>
-<details id="keys-note"><summary>Клавиши</summary><p>Раскладка не важна: клавиши берутся по месту, как на английской (i, l, t, Alt+f …).<br>
+<link rel="stylesheet" href="/src/app/play.css"><!-- кадр и управление под ним; общий стиль с лаунчером — launcher/theme.css (этап 102) -->
+</head>
+<body><div id="wrap" class="ln-ui"><div id="intro" lang="en" hidden></div><div id="boot"></div><div id="game"><canvas id="screen" width="800" height="600"></canvas></div>
+<!-- этап 102, замечание 68: управление по смыслу — полоса главного, затем плиты «Сохранения», «Файлы игры и музыка», «Клавиши» -->
+<nav id="bar" aria-label="Управление"><a id="launcher-link" class="ln-btn" href="./">← Лаунчер</a>
+<span id="page-buttons" hidden><button type="button" class="ln-btn" id="btn-fs">Полный экран (Alt+Enter)</button> <button type="button" class="ln-btn" id="btn-lock">Захват курсора: выкл</button></span></nav>
+<main id="panels">
+<section id="p-saves" class="ln-slab"><h2 class="ln-plate">Сохранения</h2>
+<p id="dl"><label for="dl-slot">Скачать слот</label> <select id="dl-slot"></select> <button type="button" class="ln-btn ln-btn-sm" id="dl-btn">скачать .tsg</button> <button type="button" class="ln-btn ln-btn-sm" id="dl-all-btn" title="все слоты и резервы облака из хранилища браузера; работает и без файлов игры">все сохранения (.zip)</button> <span id="dl-status"></span> <span id="dl-all-status"></span></p>
+<p id="open"><label for="open-slot">Свой .tsg в слот</label> <select id="open-slot"><option value="">первый пустой</option></select> <input type="file" id="open-tsg" accept=".tsg" aria-label="файл сохранения .tsg"> <span id="open-status"></span> <small>дальше — Load в главном меню игры</small></p>
+<div id="cloud" hidden></div></section>
+<section id="p-files" class="ln-slab"><h2 class="ln-plate">Файлы игры и музыка</h2><div id="files-slot"></div><p id="music-note" hidden></p><div id="music"></div></section>
+<section id="p-keys" class="ln-slab"><h2 class="ln-plate">Клавиши</h2>
+<p id="keys-short"><kbd>Alt</kbd>+<kbd>Enter</kbd> — полный экран (веб-режим), <kbd>Esc</kbd> — отпустить мышь. Раскладка не важна: клавиши берутся по месту, как на английской.</p>
+<details id="keys-note"><summary>Группы, захват курсора, полный экран</summary><p>Клавиши — по месту, как на английской (i, l, t, Alt+f …).<br>
 Группы: Ctrl+цифра — запомнить, цифра — выделить группу, Alt+цифра — добавить к выделению. Если браузер забирает Ctrl/Alt+цифру себе
 (вкладки), жмите с Shift: Ctrl+Shift+цифра, Alt+Shift+цифра — то же действие (обработчик игры Shift при Ctrl/Alt + цифре не проверяет).<br>
 Alt+Enter — полный экран (вход и выход; игре это нажатие не идёт). В полном экране включается захват курсора (и кнопкой «Захват курсора»
 под экраном): мышь ходит только в окне игры, прокрутка у края работает. Esc при захвате: в Chrome/Edge в полном экране — обычный
 Escape игры (выйти — Alt+Enter или удержать Esc); иначе Esc браузера отпускает мышь и одновременно доходит до игры как Escape.
-Вернуть захват — щелчок по экрану (этот щелчок игре не идёт).</p></details>
-<p id="music-note" hidden></p><div id="music"></div></div>
+Вернуть захват — щелчок по экрану (этот щелчок игре не идёт).</p></details></section>
+</main>
+<footer id="foot" class="ln-text"><span id="state" data-screen="">загрузка…</span> · <a id="lab-link" href="./?lab">лаборатория</a> · <a id="privacy-link" href="privacy.html">privacy</a></footer></div>
 <script type="module" src="/src/app/main.ts"></script></body></html>

@@ -70,6 +70,15 @@ async function clickAt(page: Page, x: number, y: number) {
   await page.mouse.up(); await page.waitForTimeout(250); // число: мс
 }
 
+/** Картинка оформления: переменная CSS (decor.ts) — свой SVG или blob из копии игры. */
+const tx = (page: Page, name: string) => page.evaluate(n => document.documentElement.style.getPropertyValue(n), name);
+const ownDecor = async (page: Page) => {
+  await expect(page.locator('html')).not.toHaveAttribute('data-native', /./);
+  for (const n of ['--tx-scene', '--tx-frame', '--tx-stone']) expect(await tx(page, n), n).toMatch(/^url\("data:image\/svg/);
+};
+/** Места главного блока, «Играть» и разделов — для «подмена картинок не двигает раскладку». */
+const boxes = (page: Page) => page.evaluate(() => ['#ln-stage', '.ln-sections', '.ln-scene', '.ln-foot'].map(s => { const r = document.querySelector(s)!.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); }));
+
 /** То же в любом режиме: меню 800×600 — по центру кадра W×600. */
 async function clickMenu(page: Page, x: number, y: number) {
   const w = await page.locator('#screen').evaluate(c => (c as HTMLCanvasElement).width), b = (await page.locator('#screen').boundingBox())!;
@@ -89,6 +98,8 @@ for (const [name, vp] of [['широкий экран', null], ['телефон'
     await page.goto('/');
     await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
     await expect(page.locator('.ln-title')).toHaveText('THEOCRACY');
+    await expect(page.locator('html')).toHaveAttribute('data-native', 'scene frame stone', { timeout: 30_000 }); // замечание 66: картинки — из копии игры, на лету
+    expect(await tx(page, '--tx-scene-native')).toMatch(/^url\("blob:/);
     const play = page.locator('#ln-play');
     await expect(play).toBeVisible();
     await expect(play).toHaveAttribute('href', /^play\.html/);
@@ -137,6 +148,49 @@ test('клавиатура: Tab доходит до «Играть», фокус
   await page.locator('[data-act="lang"][data-lang="ru"]').click();
   await expect(page.locator('#ln-play')).toContainText('Играть');
 });
+
+test('родные картинки подменяют свои без сдвига раскладки (замечание 66)', async ({ page }) => {
+  await serverOnly(page);
+  let open = () => {};
+  const gate = new Promise<void>(r => { open = r; });
+  await page.route(/\/game\/.*\.raw$/, async r => { await gate; await r.continue(); });
+  await page.goto('/');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+  await page.waitForTimeout(600); // число: мс — вход карточки
+  await ownDecor(page);
+  const before = await boxes(page);
+  open();
+  await expect(page.locator('html')).toHaveAttribute('data-native', 'scene frame stone', { timeout: 30_000 });
+  expect(await boxes(page)).toEqual(before);
+});
+
+for (const [name, vp] of [['широкий экран', null], ['телефон', PHONE]] as const) {
+  test(`страница игры: управление прибрано и доступно (${name}, замечание 68)`, async ({ page }) => {
+    await serverOnly(page);
+    if (vp) await page.setViewportSize(vp);
+    const errors = watchErrors(page);
+    await page.goto('/play.html?web&mute');
+    await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
+    for (const [box, items] of [['#bar', ['#launcher-link', '#btn-fs', '#btn-lock', '#sel-scale', '#sel-realmfill']],
+      ['#p-saves', ['#dl-slot', '#dl-btn', '#dl-all-btn', '#open-slot', '#open-tsg', '#cloud [data-act="signin"]']],
+      ['#p-files', ['#files-bar', '#cache-reset', '#music-block']], ['#p-keys', ['#keys-note']], ['#foot', ['#state', '#lab-link', '#privacy-link']]] as const)
+      for (const i of items) await expect(page.locator(`${box} ${i}`), `${box} ${i}`).toBeVisible();
+    await noHScroll(page);
+    // кадр — первым и во всю высоту окна, управление — под ним
+    const game = (await page.locator('#game').boundingBox())!, bar = (await page.locator('#bar').boundingBox())!;
+    expect([game.y, game.height]).toEqual([0, page.viewportSize()!.height]);
+    expect(bar.y).toBeGreaterThanOrEqual(game.height);
+    // ничего не вылезает за свою плиту
+    const out = await page.evaluate(() => [...document.querySelectorAll('#panels > section')].flatMap(s => { const b = s.getBoundingClientRect();
+      return [...s.querySelectorAll('select, button, input')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < b.left || r.right > b.right); }).map(e => e.id); }));
+    expect(out).toEqual([]);
+    await page.locator('#dl-all-btn').click();
+    await expect(page.locator('#dl-all-status')).toHaveText('сохранений нет');
+    await page.locator('#launcher-link').click();
+    await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+    expect(errors).toEqual([]);
+  });
+}
 
 // замечание 67: Exit стартового экрана игры → «Are you sure…» → Yes — лаунчер (оба режима); No — остаёмся
 for (const mode of ['classic', 'web'] as const) {
@@ -459,7 +513,9 @@ test('принеси свои: нет файлов → импорт папки �
   await expect(stage(page)).toHaveAttribute('data-phase', 'need-files', { timeout: 30_000 });
   await expect(page.locator('#ln-play')).toHaveCount(0);
   await noHScroll(page);
+  await ownDecor(page); // замечание 66: без копии игры — свой вид того же стиля
   await importFolder(page);
+  await expect(page.locator('html')).toHaveAttribute('data-native', 'scene frame stone', { timeout: 30_000 }); // копия есть — картинки из неё
   await expect(page.locator('#ln-play')).toBeVisible();
   await noHScroll(page);
   await page.locator('#ln-sec-files > summary').click();
@@ -476,8 +532,10 @@ test('принеси свои: нет файлов → импорт папки �
   await page.locator('#ln-sec-files > summary').click();
   await page.locator('#ln-files [data-act="forget"]').click();
   await expect(stage(page)).toHaveAttribute('data-phase', 'need-files', { timeout: 60_000 });
+  await ownDecor(page); // файлы удалены — и картинки из них тоже
   await page.reload();
   await expect(stage(page)).toHaveAttribute('data-phase', 'need-files', { timeout: 30_000 });
+  await ownDecor(page);
   expect(errors).toEqual([]);
 });
 
