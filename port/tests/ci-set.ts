@@ -49,6 +49,7 @@ export const CI_SET: readonly string[] = [
   'tests/late-end.test.ts',
   'tests/late-missions.test.ts',
   'tests/late-spain.test.ts',
+  'tests/launcher-art.test.ts', // этап 102
   'tests/launcher-assets.test.ts', // этап 102, критерий 3
   'tests/launcher-blocks.test.ts', // этап 102
   'tests/launcher-state.test.ts', // этап 102

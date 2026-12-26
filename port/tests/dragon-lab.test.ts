@@ -75,16 +75,16 @@ describe('вид dragon', () => {
     expect(dragonTablesHtml(st, 999)).toContain('dr-error'); // число: нет такой провинции
     expect(dragonCamera(prov(st))).toBeNull();
   });
-  it('спрайты: дракон «нет» невидим; шар — кадр по модулю; файлы дракона — только когда он есть', async () => {
+  it('спрайты (наложение — сложение, этап 103): дракон «нет» невидим; шар — кадр по модулю; файлы дракона — только когда он есть', async () => {
     const s = await real('dragon-m6-crowd', 120);
     const p = prov(s);
     expect(hasDragon(p)).toBe(true);
     expect(combatFiles(p)).toEqual(expect.arrayContaining(dragonFiles()));
     const d = dragonOf(p)!;
     expect(dragonSprite({ ...d, state: DSTATE.none })).toBeNull();
-    expect(dragonSprite({ ...d, state: DSTATE.fly, dir: 2, frame: 3 })).toEqual({ file: 'data/8/dragon/fly_up.spn', frame: 3, x: d.x, y: d.y }); // число: направление up, кадр
-    expect(dragonSprite({ kind: 'ball', sx: 0, sy: 0, tx: 0, ty: 0, x: 5, y: 6, frame: 23, wait: 0, steps: 0 })).toEqual({ file: 'data/8/dragon/ball.spn', frame: 3, x: 5, y: 6 }); // число: 23 % 20
-    expect(dragonSprite({ kind: 'splash', x: 1, y: 2, frame: 7, wait: 0 })).toEqual({ file: 'data/8/dragon/splash.spn', frame: 7, x: 1, y: 2 }); // число: кадр
+    expect(dragonSprite({ ...d, state: DSTATE.fly, dir: 2, frame: 3 })).toEqual({ file: 'data/8/dragon/fly_up.spn', frame: 3, x: d.x, y: d.y, mode: 'add' }); // число: направление up, кадр
+    expect(dragonSprite({ kind: 'ball', sx: 0, sy: 0, tx: 0, ty: 0, x: 5, y: 6, frame: 23, wait: 0, steps: 0 })).toEqual({ file: 'data/8/dragon/ball.spn', frame: 3, x: 5, y: 6, mode: 'add' }); // число: 23 % 20
+    expect(dragonSprite({ kind: 'splash', x: 1, y: 2, frame: 7, wait: 0 })).toEqual({ file: 'data/8/dragon/splash.spn', frame: 7, x: 1, y: 2, mode: 'add' }); // число: кадр
     expect(ufoSprites(p).length).toBeGreaterThan(0);
   });
   it('кадр с драконом и рендер вида в DOM-заглушку', async () => {
@@ -103,7 +103,7 @@ describe('вид dragon', () => {
 describe('снимки (регрессия)', () => {
   it('кадры вида dragon (sha256 пикселей): появился, летит, атака, взрыв, смерть', async () => {
     const out: Record<string, string> = {};
-    for (const [id, t] of [['dragon-m6', 1], ['dragon-m6', 40], ['dragon-m6-crowd', 100], ['dragon-m6-crowd', 125], ['dragon-m6-ring', 28]] as const) { // число: такты
+    for (const [id, t] of [['dragon-m6', 1], ['dragon-m6', 40], ['dragon-m6-crowd', 100], ['dragon-m6-crowd', 125], ['dragon-m6-over', 158], ['dragon-m6-ring', 28]] as const) { // число: такты
       const s = id === 'dragon-m6-ring' ? await open(`view=dragon&state=built/${id}&modules=combat=original,missions=original&cmd=enterProvince:province=43&cmd=1@manToBuilding:tribe=0,province=43,building=777,men=1653.&t=${t}`) : await real(id, t); // число: адрес описания состояния
       const f = await dragonLabFrame(s.files, s.state, PROV);
       out[`${id}@${t}`] = createHash('sha256').update(f.px).digest('hex');
