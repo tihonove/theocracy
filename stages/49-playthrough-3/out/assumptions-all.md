@@ -106,7 +106,7 @@
 | [20-fixes](#этап-20-fixes) | [`stages/20-fixes/out/assumptions.md`](../../../stages/20-fixes/out/assumptions.md) | 8 | 0 | 1 |
 | [21-sound](#этап-21-sound) | [`stages/21-sound/out/assumptions.md`](../../../stages/21-sound/out/assumptions.md) | 59 | 25 | 25 |
 | [22-music](#этап-22-music) | [`stages/22-music/out/assumptions.md`](../../../stages/22-music/out/assumptions.md) | 21 | 8 | 10 |
-| [23-mechanics](#этап-23-mechanics) | [`stages/23-mechanics/out/assumptions.md`](../../../stages/23-mechanics/out/assumptions.md) | 26 | 11 | 15 |
+| [23-mechanics](#этап-23-mechanics) | [`stages/23-mechanics/out/assumptions.md`](../../../stages/23-mechanics/out/assumptions.md) | 25 | 10 | 15 |
 | [24-ui-tails](#этап-24-ui-tails) | [`stages/24-ui-tails/out/assumptions.md`](../../../stages/24-ui-tails/out/assumptions.md) | 41 | 33 | 43 |
 | [25-animations](#этап-25-animations) | [`stages/25-animations/out/assumptions.md`](../../../stages/25-animations/out/assumptions.md) | 31 | 15 | 11 |
 | [26-battle-exact](#этап-26-battle-exact) | [`stages/26-battle-exact/out/assumptions.md`](../../../stages/26-battle-exact/out/assumptions.md) | 15 | 4 | 5 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1638 | 654 | 681 |
+| **всего** | 46 документов | 1637 | 653 | 681 |
 
 <a id="этап-5-core"></a>
 
@@ -3476,7 +3476,6 @@ I18 этапа 8 («`cLightningUFO` — не сделано») и «Молния
    появились консолью через 124 кадра после входа) — молнии в лаборатории в другие кадры и клетки, чем в записях.
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
-- `port/src/app/dragon-view.ts` — `//   cDragonSplash::vslot3 0x8178e60: кадр +0x10 splash.spn в точке +0x14/+0x18 📖 (палитра — своя у .spn ❓ как у снарядов).`
 - `port/src/app/lightning-view.ts` — `//     paintMissiles берёт палитру спрайта сама. Режим вывода — сложение ❓ (кадр эталона: вспышка без тёмного фона; с ключом`
 - `port/src/combat/dragon.ts` — `// кадра (как снаряды, missiles.ts). Разбор — stages/23-mechanics/out/dragon.md; пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/lightning.ts` — `// stages/23-mechanics/out/lightning.md; пометки: ✅ эталон / 📖 код / ❓ предположение.`

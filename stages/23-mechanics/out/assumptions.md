@@ -129,7 +129,6 @@ I18 этапа 8 («`cLightningUFO` — не сделано») и «Молния
    появились консолью через 124 кадра после входа) — молнии в лаборатории в другие кадры и клетки, чем в записях.
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
-- `port/src/app/dragon-view.ts` — `//   cDragonSplash::vslot3 0x8178e60: кадр +0x10 splash.spn в точке +0x14/+0x18 📖 (палитра — своя у .spn ❓ как у снарядов).`
 - `port/src/app/lightning-view.ts` — `//     paintMissiles берёт палитру спрайта сама. Режим вывода — сложение ❓ (кадр эталона: вспышка без тёмного фона; с ключом`
 - `port/src/combat/dragon.ts` — `// кадра (как снаряды, missiles.ts). Разбор — stages/23-mechanics/out/dragon.md; пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/lightning.ts` — `// stages/23-mechanics/out/lightning.md; пометки: ✅ эталон / 📖 код / ❓ предположение.`

@@ -103,7 +103,7 @@ describe('вид dragon', () => {
 describe('снимки (регрессия)', () => {
   it('кадры вида dragon (sha256 пикселей): появился, летит, атака, взрыв, смерть', async () => {
     const out: Record<string, string> = {};
-    for (const [id, t] of [['dragon-m6', 1], ['dragon-m6', 40], ['dragon-m6-crowd', 100], ['dragon-m6-crowd', 125], ['dragon-m6-ring', 28]] as const) { // число: такты
+    for (const [id, t] of [['dragon-m6', 1], ['dragon-m6', 40], ['dragon-m6-crowd', 100], ['dragon-m6-crowd', 125], ['dragon-m6-over', 158], ['dragon-m6-ring', 28]] as const) { // число: такты
       const s = id === 'dragon-m6-ring' ? await open(`view=dragon&state=built/${id}&modules=combat=original,missions=original&cmd=enterProvince:province=43&cmd=1@manToBuilding:tribe=0,province=43,building=777,men=1653.&t=${t}`) : await real(id, t); // число: адрес описания состояния
       const f = await dragonLabFrame(s.files, s.state, PROV);
       out[`${id}@${t}`] = createHash('sha256').update(f.px).digest('hex');
