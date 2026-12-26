@@ -2,7 +2,7 @@
 // Здесь — состав отряда (вступление Man_AddInferior, выход RemoveFromTeam), сетки строя и места, смерть. Пометки:
 // ✅ эталон / 📖 код / ❓ предположение.
 
-import { IS_LEADER_CASTE, type Man } from '../core/index.ts';
+import { clearPlaces, IS_LEADER_CASTE, type Man } from '../core/index.ts';
 import { isAlive, recalc } from './fighter.ts';
 import { liveOf, MODE } from './live.ts';
 import { fighterFor, goToWork, type MoveCtx } from './move.ts';
@@ -59,15 +59,6 @@ export function removeFromTeam(c: MoveCtx, m: Man): void {
 }
 
 const GRIDS = 4; // число: 4 сетки строя cFormationLeader
-/** Обнулить клетки человека в сетках строя командира (FUN_0818fda0(сетка i, место +0x1be + 8i) := 0) 📖. */
-export function clearPlaces(leader: Man, m: Man): void {
-  const g = leader.grids;
-  if (!g || !leader.formationLeading) return;
-  for (let i = 0; i < GRIDS; i++) {
-    const x = m.unk1be[2 * i], y = m.unk1be[2 * i + 1]; // число: место — пара (x, y) на сетку
-    if (x >= 0 && y >= 0 && x < g.w && y < g.h) g.cells[i][x + y * g.w] = 0;
-  }
-}
 
 // ------------------------------------------------------------------ сетки строя (§5.3)
 

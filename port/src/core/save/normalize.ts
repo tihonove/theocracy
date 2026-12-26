@@ -44,6 +44,24 @@ export function loadNormalize(s: SaveData): SaveData {
   };
 }
 
+/** Сохранения порта до этапа 105 (замечание 71): у повышенного бойца отряда номер оставался в клетках сеток прежнего командира
+ *  (combat/capture.ts cloneAsCaste). У оригинала живой человек командирской касты в чужой сетке не бывает (подчинённый —
+ *  только не командир, Man_AddInferior; выход из отряда обнуляет клетки, FUN_080a7870 📖), поэтому такие клетки — пустые.
+ *  Сетки призраков-командиров не трогаются. Меняет `s` на месте. */
+export function freePromotedCells(s: SaveData): SaveData {
+  const r = s.game.realm;
+  const lists = [...r.provinces.items.flatMap(p => [...p.men, ...p.enterPositions.map(e => e.men)]), ...r.realmUnits.items.map(u => u.men),
+    ...s.game.empireAI.flatMap(a => (a ? [a.men] : []))];
+  const leaders = new Set<number>();
+  for (const l of lists) for (const g of l.groups) if (g.leader.doing !== GHOST) leaders.add(g.leader.index);
+  for (const l of lists) for (const { leader } of l.groups) {
+    if (!leader.grids || leader.doing === GHOST) continue;
+    for (const c of leader.grids.cells) for (let k = 0; k < c.length; k++) if (c[k] !== leader.index && leaders.has(c[k]!)) c[k] = 0;
+  }
+  return s;
+}
+const GHOST = 10; // число: doing 10 — призрак
+
 /** Имя позиции в заголовке, как его пишет окно сохранения: текст (latin1) + \0, остаток — нули (у оригинала — мусор памяти ✅,
  *  его не повторяем). По умолчанию оригинал предлагает дату «ГГГГ/ММ/ДД» ✅ (кадр save-name). */
 export function withTitle(s: SaveData, text: string): SaveData {

@@ -102,6 +102,19 @@ export function addManToList(l: ManList, m: Man): void {
   if (IS_LEADER_CASTE[m.casteField]) l.groups.push({ leader: m, members: [] }); else l.singles.push(m);
 }
 
+const GRIDS = 4; // число: 4 сетки строя cFormationLeader
+/** Обнулить клетки человека в сетках строя командира (FUN_0818fda0(сетка i, место +0x1be + 8i) := 0) — часть выхода из отряда
+ *  FUN_080a7870 📖. Общее для боя, экономики, Realm и магии: человек, ушедший из отряда мимо него, оставался бы в окне строя
+ *  (этап 105, замечание 71). */
+export function clearPlaces(leader: Man, m: Man): void {
+  const g = leader.grids;
+  if (!g || !leader.formationLeading) return;
+  for (let i = 0; i < GRIDS; i++) {
+    const x = m.unk1be[2 * i], y = m.unk1be[2 * i + 1]; // число: место — пара (x, y) на сетку
+    if (x >= 0 && y >= 0 && x < g.w && y < g.h) g.cells[i][x + y * g.w] = 0;
+  }
+}
+
 const CASTE_LAMA = 28; // число: каста cMan_Lama (0x1c)
 /** cMan_Lama::vslot3 0x82404c0 — его зовут Man_AddResource / Man_SubResource / Man_DropResource / Man_TakeResource после
  *  смены груза: картинка (+0xb1, shape — unkB1 сохранения) = 1, если у ламы есть груз (+0xb4, 7 ресурсов), иначе 0; у прочих
