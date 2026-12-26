@@ -70,7 +70,9 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.av94.config.ts', // этапа 94 (союзник объявил войну: обзор провинций — классика, веб)
   'playwright.launcher102.config.ts', // этапа 102 (лаунчер — первая страница: файлы с сервера и «принеси свои»)
   'playwright.deploy64.config.ts', // этапа 102, замечание 64 (сохранения переживают выкладку)
-  'playwright.fb101.config.ts']; // этапа 101 (замечание 61: бросить подобранный предмет кнопкой панели — классика, веб)
+  'playwright.fb101.config.ts', // этапа 101 (замечание 61: бросить подобранный предмет кнопкой панели — классика, веб)
+  'playwright.dr103.config.ts', // этапа 103 (замечание 62: миссия дракона — порядок потери провинции, ролика и окна)
+  'playwright.dr103b.config.ts']; // этапа 103 (замечание 63: наложение дракона — классика, веб)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -147,6 +149,8 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.deploy64.config.ts', ['deploy64-saves.spec.ts']], // этап 102, замечание 64
       ['playwright.br100.config.ts', ['battle-reenter-100-game.spec.ts']], // этап 100 (замечание 60)
       ['playwright.fb101.config.ts', ['drop-101-game.spec.ts']], // этап 101 (замечание 61)
+      ['playwright.dr103.config.ts', ['dragon-order-62-game.spec.ts']], // этап 103 (замечание 62)
+      ['playwright.dr103b.config.ts', ['dragon-blend-63-game.spec.ts']], // этап 103 (замечание 63)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк
