@@ -575,7 +575,7 @@ M3_EDIT_28 = ('const p = r.provinces.items[28]; p.owner = 0; '
 WALL_EDIT = ('for (const h of [g.missions, r.missions2]) { const m = h.missions[11]; m.flags[0] = 1; m.flags[1] = 0; m.extra = [1]; }')
 
 SCENES = {
-    'human': dict(desc='Партия человека (оригинал, save09, 1461/16/13; 43 у игрока): `date` за 2 суток до Dragon1 → сутки подряд до брифинга М6',
+    'human': dict(desc='Партия человека (save09, 1461/16/13; 43 у игрока): `date` за 2 суток до Dragon1 → сутки подряд до брифинга М6',
                   base=HUMAN / 'save09.tsg', prep=[('date_timer', 1, -2)],
                   run=[('until_timer', 1, 'fired', 1), ('days', 1), ('until_mission', 6, 'initialized', 1), ('days', 2)]),
 }
@@ -706,7 +706,9 @@ def slice_scene(sid):
     rec = dict(id=sid, desc=sc['desc'], base=sc['base'], edited=sc['edited'], prepSteps=prep and prep['steps'],
                prepEvents=prep and [ev(e) for e in prep['events'] if e['kind'] != 'console' or 'date' in e.get('cmd', '')],
                loaded=run['loaded'], steps=run['steps'], events=[ev(e) for e in run['events']], missed=run.get('missed'),
-               err=run.get('err'), gameEnd=run.get('gameEnd'), saves=run.get('saves'), daily=daily)
+               err=run.get('err'), gameEnd=run.get('gameEnd'), saves=run.get('saves'), daily=daily,
+               journal=[l for l in TS.sub('', (Dd / 'run-game.tlog').read_text(errors='replace')).splitlines()  # порядок строк журнала игры
+                        if re.search(r'You have lost|timer activated|Province Destructed|Initializing \[|dragon\.mpg\]|^LINES =', l)])
     OUT.joinpath('records').mkdir(parents=True, exist_ok=True)
     p = OUT / 'records' / f'{sid}.json'
     p.write_text(json.dumps(rec, ensure_ascii=False, separators=(',', ':')) + '\n')

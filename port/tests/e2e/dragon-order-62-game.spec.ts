@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { ready, settled } from './helpers/wait.ts';
-import { framePoint } from './helpers/realm.ts';
+import { framePoint, realmPoint, type Pt } from './helpers/realm.ts';
 
 const SCENE = `${process.env.HOME}/workspace/theocracy/work/103-dragon/scenes/human/before.tsg`;
 const CLIP = join(dirname(fileURLToPath(import.meta.url)), 'fixtures/video61/clip608.webm');
@@ -23,7 +23,11 @@ const look = (page: Page) => page.evaluate(() => {
 });
 async function pic(page: Page, x: number, y: number) {
   const w = await page.locator('#screen').evaluate(c => (c as HTMLCanvasElement).width);
-  const p = await framePoint(page, { x: x + (w - 800) / 2, y }); // число: картинка 800
+  await click(page, await framePoint(page, { x: x + (w - 800) / 2, y })); // число: картинка 800
+}
+/** Кнопка Pause: в широком Realm верхняя полоса разрезана (helpers/realm.ts). */
+const pause = async (page: Page) => click(page, await framePoint(page, await realmPoint(page, 279, 13))); // число: кнопка Pause
+async function click(page: Page, p: Pt) {
   await page.mouse.move(p.x, p.y); await page.waitForTimeout(150); // число: мс
   await page.mouse.down(); await page.waitForTimeout(100); // число: мс
   await page.mouse.up(); await page.waitForTimeout(400); // число: мс
@@ -57,7 +61,7 @@ async function humanPath(page: Page, info: TestInfo, web: boolean) {
     if (v.video !== null) await note(`video-${v.video}`, v.day);
     if (v.window) await note('window', v.day);
     if (v.letter) { await page.keyboard.press('Enter'); await page.waitForTimeout(300); } // число: мс; письмо державы
-    else if (v.locked && !v.window && v.video === null) await pic(page, 277, 13); // число: кнопка Pause — пустить время
+    else if (v.locked && !v.window && v.video === null) await pause(page); // пустить время
     return v.window;
   }, { timeout: 240_000, intervals: [50] }).toBe('mission06_text_s0');
   expect([...order].sort()).toEqual(['lost', 'message', 'video-dragon', 'window']);
