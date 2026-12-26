@@ -274,7 +274,8 @@ export function realmFillOf(search: string, stored: string | null = null): Realm
  *  cVOAButton без картинки: CreateDPal/Disable красят только картинку, PaintText флаг не читает — research.md, «28»), поэтому
  *  серый — программно: цвет шрифта → серый той же яркости × gray. */
 export const MENU_WEB = {
-  /** Пункты, которые работают (имена menu.cfg). Exit тоже серый: выйти из вкладки браузера игра не может (Yes и так ничего не делал). */
+  /** Пункты, которые работают (имена menu.cfg). Exit — если есть куда выйти (этап 102: страница игры — на лаунчер, AppSession.open
+   *  exit); без этого (лаборатория, тесты) он серый, как раньше: Yes ничего не делал. */
   enabled: ['single', 'tutorial', 'load', 'help', 'credits', 'intro'] as readonly string[], // этап 97: Tutorials; этап 98: + Help, Credits, Intro
   /** Яркость серого относительно яркости красного шрифта меню. */
   gray: 0.75, // число: подбор по снимку — серый той же яркости, что красный, кажется ярче рабочих пунктов; ×0,75 — тусклее их, но читается

@@ -64,6 +64,7 @@ async function signIn(page: Page) {
 }
 
 async function at(page: Page, x: number, y: number) {
+  await page.evaluate(() => window.scrollTo(0, 0)); // этап 102: «Войти» — в плите под кадром, щелчок по ней прокручивает страницу; к кадру возвращаемся, как игрок
   const b = (await page.locator('#screen').boundingBox())!;
   return { px: b.x + (x + 0.5) * b.width / 800, py: b.y + (y + 0.5) * b.height / 600 }; // число: кадр 800×600 (классика)
 }

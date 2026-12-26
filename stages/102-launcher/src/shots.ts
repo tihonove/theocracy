@@ -10,6 +10,8 @@
 //   4. «база сохранений не открылась» — лаунчер (строка в «Сохранениях») и страница игры (полоса);
 //   5. полоса «Сохранение НЕ записано» на странице игры (запись слота отказала QuotaExceededError) — классика, веб, телефон;
 //   6. prefers-reduced-motion: бесконечных анимаций нет (без него — есть);
+//   8. замечания 66 и 68: свой вид (родные картинки не отдаются) рядом с родным — own-ready, own-sections-open; страница игры —
+//      play-{classic,web}-{wide,phone}, play-web-open (подсказка и музыка раскрыты), play-user-nofiles (принеси свои, файлов нет);
 //   7. облако (не вошёл / вошёл / синхронизация / ошибка / конфликт / резерв) — проект cloud e2e этапа с LAUNCHER102_SHOTS
 //      (свой сервер облака и подставной Google, порты 5552–5556) и полоса «НЕ записано» в полном экране (проект server,
 //      play-save-failed-fullscreen-wide-ru), настоящая квота (play-save-failed-real-quota-wide-ru); --no-cloud — пропустить.
@@ -98,7 +100,9 @@ async function snap(page: Page, errors: string[], name: string, o: { full?: bool
   console.log(`${file}${over ? `  ГОРИЗОНТАЛЬНАЯ ПРОКРУТКА ${sc.sw} > ${sc.cw}` : ''}${errors.length ? `  ОШИБКИ: ${errors.join('; ')}` : ''}`);
 }
 
-interface Shot { name: string; base: 'srv' | 'usr'; q: string; open?: string[]; save?: boolean; full?: boolean; lang?: 'ru' | 'en'; el?: string; sizes?: Record<string, Size>; init?: () => void }
+/** Родные картинки из копии игры (замечание 66) не приходят — остаётся свой вид. */
+const noNative = (page: Page) => page.route(/\/data\/(menu\/menubg|realm\/panel\/options)\.raw/, r => r.fulfill({ status: 200, contentType: 'application/octet-stream', body: '' })); // пустой файл — «не та картинка»
+interface Shot { own?: boolean; name: string; base: 'srv' | 'usr'; q: string; open?: string[]; save?: boolean; full?: boolean; lang?: 'ru' | 'en'; el?: string; sizes?: Record<string, Size>; init?: () => void }
 const MAIN_SHOTS: Shot[] = [
   { name: 'checking', base: 'usr', q: 'demo=checking' },
   { name: 'need-files', base: 'usr', q: '' },
@@ -123,6 +127,9 @@ const MAIN_SHOTS: Shot[] = [
   ...['videos-none', 'videos-noenc', 'videos-copying', 'videos-transcoding', 'videos-ready', 'videos-errors', 'music-have'].map((d): Shot =>
     ({ name: `files-${d}`, base: 'usr', q: `demo=${d}`, open: ['files'], el: '#ln-sec-files' })),
   { name: 'files-music-have', base: 'usr', q: 'demo=music-have', open: ['files'], el: '#ln-sec-files', lang: 'en' },
+  // замечание 66: тот же экран своим рисунком
+  { name: 'own-ready', base: 'srv', q: '', own: true },
+  { name: 'own-sections-open', base: 'srv', q: '', own: true, save: true, open: SECTIONS, full: true },
   // база сохранений не открылась
   { name: 'saves-broken', base: 'srv', q: '', el: '#ln-sec-saves', init: BLOCK_SAVES_DB },
   { name: 'saves-broken', base: 'srv', q: '', el: '#ln-sec-saves', init: BLOCK_SAVES_DB, lang: 'en' },
@@ -132,7 +139,9 @@ async function launcherShots(browser: Browser): Promise<void> {
   for (const s of MAIN_SHOTS) for (const [vp, size] of Object.entries(s.sizes ?? MAIN)) {
     const lang = s.lang ?? 'ru';
     const { ctx, page, errors } = await open(browser, size, lang, {}, s.init);
+    if (s.own) await noNative(page);
     await launcher(page, s.base, s.q, lang);
+    if (s.base === 'srv' && !s.own) await page.waitForSelector('html[data-native="scene frame stone"]', { timeout: 30_000 });
     if (s.save) await putSave(page, !!s.open?.includes('saves'));
     await openSections(page, s.open ?? []);
     if (s.init === BLOCK_SAVES_DB) await page.waitForSelector('#ln-saves-broken:not([hidden])', { timeout: 30_000 });
@@ -141,7 +150,7 @@ async function launcherShots(browser: Browser): Promise<void> {
   }
 }
 
-/** prefers-reduced-motion: с ним бесконечных анимаций нет (солнечный камень, «Играть», фриз стоят); без него — идут. */
+/** prefers-reduced-motion: с ним бесконечных анимаций нет («Играть», фриз стоят); без него — идут. */
 async function motionCheck(browser: Browser): Promise<void> {
   for (const motion of ['reduce', 'no-preference'] as const) {
     const { ctx, page, errors } = await open(browser, WIDE, 'ru', { reducedMotion: motion });
@@ -157,6 +166,21 @@ async function motionCheck(browser: Browser): Promise<void> {
 
 /** Страница игры: «Продолжить» со своим .tsg → Realm; запись слота отказывает QuotaExceededError → полоса. И база не открылась. */
 async function playShots(browser: Browser): Promise<void> {
+  for (const [vp, size] of Object.entries(MAIN)) {
+    for (const mode of ['classic', 'web']) {
+      const { ctx, page, errors } = await open(browser, size, 'ru');
+      await page.goto(`${urls.srv}play.html?${mode}&mute`);
+      await page.waitForSelector('#state[data-screen="menu"]', { timeout: 90_000 });
+      await snap(page, errors, `play-${mode}-${vp}-ru`, { full: true });
+      if (mode === 'web') { await page.locator('#keys-note > summary').click(); await page.locator('#music summary').first().click(); await snap(page, errors, `play-web-open-${vp}-ru`, { full: true }); }
+      await ctx.close();
+    }
+    const { ctx, page, errors } = await open(browser, size, 'ru');
+    await page.goto(`${urls.usr}play.html`);
+    await page.waitForSelector('#uploader', { timeout: 60_000 });
+    await snap(page, errors, `play-user-nofiles-${vp}-ru`, { full: true });
+    await ctx.close();
+  }
   const tsg = readFileSync(SAVE);
   const cases: [string, Size, string][] = [['classic-wide', WIDE, 'classic'], ['web-wide', WIDE, 'web'], ['web-phone', PHONE, 'web'], ['web-1024x768', SIZES['1024x768'], 'web']];
   for (const [name, size, mode] of cases) {

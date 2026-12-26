@@ -27,6 +27,20 @@ export function routeOf(search: string, lab: boolean): Route {
   return { kind: 'launcher' };
 }
 
+/** Замечание 67: куда ведёт Exit стартового экрана игры — корень сайта, лаунчер. Относительный: на Pages сайт живёт под /theocracy/. */
+export const LAUNCHER_HREF = './';
+
+/** Выход со страницы игры на лаунчер: один раз и после начатых записей (settled — очередь сохранений и настроек); очередь
+ *  отказала — всё равно уходим. */
+export function exitToLauncher(settled: () => Promise<unknown>, go: (href: string) => void): () => void {
+  let leaving = false;
+  return () => {
+    if (leaving) return;
+    leaving = true;
+    void settled().catch(() => undefined).then(() => { leaving = false; go(LAUNCHER_HREF); }); // «Назад» браузера может вернуть страницу живой — Exit снова работает
+  };
+}
+
 export type PlayMode = 'web' | 'classic';
 
 export interface PlayOptions {

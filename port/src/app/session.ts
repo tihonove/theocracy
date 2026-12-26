@@ -13,7 +13,7 @@ import {
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
-import { createShell, ghostCell, manSelectOf, provinceLayer, shellBoxFrame, shellCameraFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
+import { createShell, ghostCell, MENU_EXIT, manSelectOf, provinceLayer, shellBoxFrame, shellCameraFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { battleBlinkOn, battleButtonStep, battleShown } from './battle-button.ts';
 import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, provKeyUp, type ProvinceCtx } from './province-input.ts';
@@ -230,6 +230,8 @@ export class AppSession {
   /** Замер сборки камня: от начала до конца (мс), из них работа кусками (мс), кусков, самый долгий кусок (мс) — страница,
    *  out/perf.md. */
   quiltStats = { wallMs: 0, busyMs: 0, slices: 0, maxSliceMs: 0 };
+  /** Этап 102 (замечание 67): что значит «выйти из программы» (Exit стартового меню → Yes) — страница игры уводит на лаунчер. */
+  private exitProgram: (() => void) | null = null;
   /** Кадр 800 рисуется без курсора (широкий Realm: курсор — в широкий кадр). */
   private skipPointer = false;
 
@@ -257,15 +259,16 @@ export class AppSession {
   }
 
   static async open(files: FileSource, modules: ModuleSpec | string = {}, registry: ModuleRegistry = {},
-    saves: FileStore = memoryStore(), music: MusicPlayer = muteMusicPlayer(), opts: { mode?: ModeId; paceClock?: () => number } = {}): Promise<AppSession> {
+    saves: FileStore = memoryStore(), music: MusicPlayer = muteMusicPlayer(), opts: { mode?: ModeId; paceClock?: () => number; exit?: () => void } = {}): Promise<AppSession> {
     const res = new CountedResources(files);
     await loadShellResources(res);
     const params = paramsFromSelap(await files.read(SELAP_PATH));
     await res.load([...realmPanelFiles(), ...pointerFiles()]); // окна Realm, указатели провинции (этап 14)
     const app = new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves, music, readMusicVolume(null));
     app.modeId = opts.mode ?? 'classic'; app.mode = MODES[app.modeId]; // этап 52: веб-режим — только по явной просьбе (main.ts)
+    app.exitProgram = opts.exit ?? null; // этап 102: «выход из программы» — только у страницы игры (main.ts)
     app.paceClock = opts.paceClock ?? null; // этап 75: шаг Realm по границам суток — только по явной просьбе (main.ts)
-    if (app.modeId === 'web') app.lay.menu = { ...app.lay.menu, disabled: { ids: new Set(app.lay.menu.buttons.map(b => b.id).filter(id => !MENU_WEB.enabled.includes(id))), font: grayFont(res.font(MENU_FONT), MENU_WEB.gray) } }; // этап 60: серые пункты меню
+    if (app.modeId === 'web') app.lay.menu = { ...app.lay.menu, disabled: { ids: new Set(app.lay.menu.buttons.map(b => b.id).filter(id => !MENU_WEB.enabled.includes(id) && !(opts.exit && id === MENU_EXIT))), font: grayFont(res.font(MENU_FONT), MENU_WEB.gray) } }; // этап 60: серые пункты меню
     // этап 22: громкость музыки порта из хранилища — в очереди (settled), не задерживая открытие (хранилище может ждать)
     app.enqueue(async () => app.setMusicVolume(readMusicVolume(await saves.get(MUSIC_VOLUME_PATH).catch(() => undefined))));
     if (app.sound) { // этап 21: громкость меню — из .gamesettings (как при старте игры); без звука хранилище не трогаем
@@ -846,6 +849,9 @@ export class AppSession {
         this.tutor = tutorOff(); // этап 24: конец «Single Player» — DAT_0865a664 = −1
         this.resetWindows();
         this.enqueue(() => { this.game = null; });
+        break;
+      case 'leaveProgram': // этап 102 (замечание 67): Exit стартового меню → Yes; нет страницы (лаборатория, тесты) — ничего, как раньше
+        this.exitProgram?.();
         break;
       case 'leaveProvince': { // этап 50 (п. 12): трубу не чистить — остаток исполнит первый кадр следующего входа (pipeOnEnter)
         this.transits++;

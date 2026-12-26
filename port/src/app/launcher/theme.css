@@ -1,0 +1,81 @@
+/* Этап 102, замечания 66 и 68: общий стиль лаунчера (launcher.css) и страницы игры (../play.css) — по экранам самой игры
+   (stages/102-launcher/out/design.md, «Образец»): чёрно-красный главный экран, красные надписи меню, окна — серо-зелёные каменные
+   плиты со скошенными углами и резной рамкой, кнопки — каменные бруски с фаской, поля — утопленные. Рисунки — переменные --tx-*
+   (decor.ts): свои SVG или родные картинки из копии игрока. Шрифты — системные с засечками. Числа — вид страницы, не правила игры. */
+
+:root {
+  /* тёмный фон главного экрана */
+  --night: #020202; --blood-lo: #220202; --blood: #760a03; --blood-hi: #b3200f;
+  --menu: #f0452c; --menu-hi: #ff8a62; --pale: #ecdcc4; --pale-2: #c9ab93; /* контраст на --blood-lo ≥ 4.5:1 (tests/launcher-blocks.test.ts) */
+  /* плита и чернила на ней; --stone — средний цвет плиты (native.ts STONE_LUMA) */
+  --stone: #9e977c; --stone-hi: #d9d3a8; --stone-lo: #645e4b; --groove: #14120c;
+  --ink: #14110b; --ink-2: #2b2519; --ink-ok: #12300c; --ink-bad: #570804; --ink-link: #4b1206;
+  --gem: #c81a10;
+  --serif: "Adobe Caslon Pro", "Big Caslon", "Libre Caslon Text", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, Georgia, "Times New Roman", serif;
+  color-scheme: dark;
+  /* роли: на тёмном фоне; на плите переопределены ниже */
+  --fg: var(--pale); --fg-2: var(--pale-2); --title: var(--menu); --link: var(--menu-hi); --ok: #9fc887; --bad: #ff9a80; --line: rgba(240, 69, 44, .3); --focus: #ffd27a;
+}
+
+.ln-slab {
+  --fg: var(--ink); --fg-2: var(--ink-2); --title: var(--ink); --link: var(--ink-link); --ok: var(--ink-ok); --bad: var(--ink-bad);
+  --line: rgba(20, 18, 12, .38); --focus: #7c0d05;
+  --fs: .72; /* масштаб резной рамки; лист 240×200, срезы 60 и 80 (art.ts FRAME_SHEET) */
+  position: relative; isolation: isolate; color: var(--fg); text-shadow: 0 1px 0 rgba(255, 250, 220, .28);
+}
+.ln-slab::before, .ln-slab::after { content: ""; position: absolute; pointer-events: none; }
+.ln-slab::before { /* камень: скошенные углы под рамкой */
+  --cut: calc(26px * var(--fs)); inset: 1px; z-index: -2; background: var(--stone) var(--tx-stone, none); box-shadow: inset 0 0 60px rgba(40, 34, 20, .3);
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
+.ln-slab::after { /* резьба */
+  inset: 0; z-index: -1; border: 0 solid transparent;
+  border-image: var(--tx-frame, none) 60 80 / calc(60px * var(--fs)) calc(80px * var(--fs)) round; }
+
+.ln-link, .ln-text a, #intro a { color: var(--link); text-underline-offset: 3px; }
+.ln-link:hover, .ln-text a:hover { text-decoration-thickness: 2px; }
+
+/* ---------------------------------------------------------------- кнопки: каменный брусок с фаской; главная — красная эмаль */
+.ln-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; min-height: 34px; padding: 6px 16px; cursor: pointer;
+  font: 400 16px/1.2 var(--serif); letter-spacing: .04em; text-decoration: none; text-align: center; color: var(--ink);
+  text-shadow: 0 1px 0 rgba(255, 250, 220, .4); border: 1px solid var(--groove); border-radius: 1px;
+  background: linear-gradient(180deg, rgba(225, 219, 180, .2), rgba(40, 36, 24, .14)), var(--stone) var(--tx-stone, none);
+  box-shadow: inset 1px 2px 0 rgba(233, 227, 190, .8), inset -2px -2px 0 rgba(20, 18, 12, .55), 0 1px 2px rgba(0, 0, 0, .5); transition: filter .15s; }
+.ln-btn:hover { filter: brightness(1.12); color: var(--ink-bad); }
+.ln-btn:active { box-shadow: inset 2px 2px 0 rgba(20, 18, 12, .6), inset -1px -1px 0 rgba(233, 227, 190, .5); padding: 7px 15px 5px 17px; } /* нажатая — как в игре: надпись ниже и правее */
+.ln-btn:disabled, .ln-btn[aria-disabled="true"] { filter: grayscale(.6) brightness(.8); cursor: default; }
+.ln-btn-sm { font-size: 15px; min-height: 30px; padding: 4px 12px; }
+.ln-btn-sm:active { padding: 5px 11px 3px 13px; }
+.ln-btn-danger { color: var(--ink-bad); }
+.ln-btn-red { color: #ffe3d2; text-shadow: 0 2px 2px #1c0201, 0 0 14px rgba(255, 120, 80, .5); border: 6px solid; border-radius: 0;
+  border-image: linear-gradient(135deg, #dcd6ac, #8d8669 35%, #57523f 70%, #2c291f) 1;
+  background: radial-gradient(120% 150% at 50% 0, #b3200f, #7a0d04 48%, #420502); background-origin: border-box;
+  box-shadow: 0 0 0 1px var(--groove), inset 0 2px 5px rgba(0, 0, 0, .75), inset 0 -10px 18px rgba(0, 0, 0, .35); }
+.ln-btn-red:hover { color: #fff; filter: brightness(1.18); }
+.ln-btn-red:active { filter: brightness(.88); box-shadow: 0 0 0 1px var(--groove), inset 0 4px 10px rgba(0, 0, 0, .9); }
+
+/* ---------------------------------------------------------------- поля: утоплены в камень */
+.ln-field-in, .ln-ui select, .ln-ui input[type="file"] { box-sizing: border-box; max-width: 100%; min-height: 34px; font: 400 15px/1.2 var(--serif); color: var(--ink); color-scheme: light;
+  background-color: #a9a287; border: 1px solid var(--groove); border-radius: 1px; box-shadow: inset 2px 2px 3px rgba(20, 18, 12, .45), 0 1px 0 rgba(233, 227, 190, .5); padding: 5px 8px; text-overflow: ellipsis; }
+.ln-ui select option { background: #b5ae90; color: var(--ink); }
+.ln-ui select:hover { background-color: #b5ae90; }
+.ln-ui input[type="file"] { padding: 3px 6px 3px 3px; }
+.ln-ui input[type="file"]::file-selector-button { font: 400 14px/1.2 var(--serif); color: var(--ink); min-height: 26px; margin-right: 8px; padding: 2px 10px; cursor: pointer; border: 1px solid var(--groove);
+  background: linear-gradient(180deg, #b5ae90, #857e63); box-shadow: inset 1px 1px 0 rgba(233, 227, 190, .8), inset -1px -1px 0 rgba(20, 18, 12, .5); }
+.ln-gem { appearance: none; flex: none; width: 20px; height: 20px; margin: 0; border-radius: 50%; cursor: pointer; border: 1px solid var(--groove); /* лунка настроек игры: выбрано — красный камень */
+  background: #6f694f; box-shadow: inset 2px 2px 4px rgba(20, 18, 12, .8), 0 1px 0 rgba(233, 227, 190, .7); }
+.ln-gem:checked { background: radial-gradient(circle at 35% 30%, #ffc4a8 0 9%, var(--gem) 30%, #5a0503 85%); }
+.ln-ui kbd { font: 400 14px/1 var(--serif); padding: 2px 6px; border: 1px solid var(--groove); color: var(--ink); background: #b0a98c; box-shadow: inset 1px 1px 0 rgba(233, 227, 190, .8); text-shadow: none; }
+
+.ln-ui :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* плашка заголовка окна («Load Game») и подзаголовок */
+.ln-plate { box-sizing: border-box; font: 400 20px/1.2 var(--serif); letter-spacing: .06em; text-align: center; color: var(--title); border: 1px solid var(--groove); padding: 6px 14px;
+  background: rgba(225, 219, 180, .16); box-shadow: inset 1px 1px 0 rgba(20, 18, 12, .35), 0 1px 0 rgba(233, 227, 190, .55), 1px 0 0 rgba(233, 227, 190, .35); }
+.ln-h3 { margin: 0 0 6px; font: 400 17px/1.3 var(--serif); letter-spacing: .05em; color: var(--title); }
+.ln-h3::after { content: ""; display: block; height: 2px; margin-top: 3px; border-top: 1px solid rgba(20, 18, 12, .55); border-bottom: 1px solid rgba(233, 227, 190, .55); }
+
+.ln-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
+.ln-status { font-size: 15px; }
+.ln-good { color: var(--ok); } .ln-bad { color: var(--bad); }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .ln-btn { transition: none; } }

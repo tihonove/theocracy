@@ -1,0 +1,67 @@
+/* Страница игры (play.html): кадр (этапы 6, 53, 55 — числа прежние) и управление под ним (этап 102, замечание 68): полоса главных
+   кнопок и плиты по смыслу — в стиле лаунчера (launcher/theme.css). Кадр и классический режим стиль не трогает. */
+@import './launcher/theme.css';
+
+html, body { background: #000; color: var(--pale-2); margin: 0; font: 16px/1.4 var(--serif); }
+#wrap { display: flex; flex-direction: column; align-items: center; padding: 8px; }
+canvas { width: 800px; height: 600px; max-width: 100vw; image-rendering: pixelated; cursor: none; display: block; }
+/* этап 53, веб-режим (класс ставит main.ts): кадр на всю высоту окна по центру, размер — frameFit (app/web-mode.ts) */
+body.web #wrap { padding: 0 0 8px; }
+/* этап 55: #game — во всю ширину (кадр по центру им же): холст вывода #out (WebGL, app/present.ts) лежит на нём целиком,
+   левый верхний угол — на границе пикселей; #out мышь не ловит — события идут #screen под ним */
+body.web #game { height: 100vh; display: flex; align-items: center; justify-content: center; width: 100%; position: relative; }
+#out { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+
+/* ---------------------------------------------------------------- полоса под кадром */
+#bar, #page-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+#bar { margin: 10px 8px 0; }
+
+/* ---------------------------------------------------------------- плиты */
+#panels { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; width: 100%; max-width: 1080px; padding: 12px 8px 0; }
+#panels > section { --fs: .55; padding: 25px 27px 24px; min-width: 0; }
+#p-saves { grid-row: span 2; }
+#panels h2 { margin: 0 0 10px; font-size: 18px; padding: 3px 12px; }
+#panels p, #boot p { margin: 0 0 8px; overflow-wrap: anywhere; }
+#panels small { font-size: 15px; color: var(--fg-2); }
+#dl, #open { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+#dl label, #open label { min-width: 122px; }
+#dl select, #open select { flex: 1 1 130px; min-width: 0; }
+#open input[type="file"] { flex: 1 1 200px; min-width: 0; }
+#dl-status:empty, #dl-all-status:empty, #open-status:empty { display: none; }
+#cloud { border-top: 1px solid rgba(20, 18, 12, .55); box-shadow: inset 0 1px 0 rgba(233, 227, 190, .5); padding-top: 9px; }
+#cloud ul { margin: 4px 0; padding-left: 1.5em; } #cloud li { margin: 6px 0; }
+#cloud-gis { display: inline-block; vertical-align: middle; }
+#panels summary { cursor: pointer; } #panels details p { margin-top: 6px; }
+#music table { border-collapse: collapse; } #music td, #music th { padding: 0 6px; text-align: left; font-weight: 400; }
+#music-note { color: var(--bad); }
+.err { color: var(--bad); } .warn { color: var(--bad); } .ok { color: var(--ok); }
+
+/* кнопки, которые рисуют общие с лабораторией блоки (загрузка файлов, музыка, облако), — тот же каменный брусок */
+#boot button, #panels button:not(.ln-btn) { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 12px; cursor: pointer; font: 400 15px/1.2 var(--serif); letter-spacing: .04em; color: var(--ink);
+  text-shadow: 0 1px 0 rgba(255, 250, 220, .4); border: 1px solid var(--groove); border-radius: 1px; background: linear-gradient(180deg, rgba(225, 219, 180, .2), rgba(40, 36, 24, .14)), var(--stone) var(--tx-stone, none);
+  box-shadow: inset 1px 2px 0 rgba(233, 227, 190, .8), inset -2px -2px 0 rgba(20, 18, 12, .55); }
+#boot button:hover, #panels button:not(.ln-btn):hover { filter: brightness(1.12); color: var(--ink-bad); }
+#boot button:disabled, #panels button:disabled { filter: grayscale(.6) brightness(.75); cursor: default; }
+
+/* ---------------------------------------------------------------- экран загрузки «принеси свои файлы» и вводный блок */
+#intro { max-width: 800px; padding: 6px 8px; box-sizing: border-box; } #intro h1 { font: 400 24px/1.2 var(--serif); letter-spacing: .04em; color: var(--menu); margin: 6px 0; }
+#boot:has(#uploader) { max-width: 800px; box-sizing: border-box; width: 100%; }
+#boot:has(#uploader) ~ #game { display: none; } /* файлов нет — пустого кадра не показываем */
+#uploader { padding: 4px 8px; } #uploader h2 { font: 400 21px/1.2 var(--serif); color: var(--menu); margin: 8px 0; }
+#uploader label { display: inline-block; margin: 0 10px 6px 0; }
+#drop { border: 1px dashed var(--menu); padding: 14px; text-align: center; margin: 8px 0; } #drop.over { background: var(--blood-lo); } #drop.busy { opacity: .5; }
+
+#foot { margin: 12px 8px 4px; font-size: 15px; text-align: center; }
+
+/* ---------------------------------------------------------------- полоса ошибок поверх кадра (save-alert.ts) */
+#save-alert { position: fixed; left: 8px; right: 8px; top: 8px; z-index: 50; max-width: 760px; box-sizing: border-box; margin: 0 auto; padding: 12px 16px; text-align: left; font-size: 16px; color: #ffe3d2;
+  background: radial-gradient(120% 200% at 50% 0, #7a0d04, #3a0402); border: 5px solid; border-image: linear-gradient(135deg, #dcd6ac, #8d8669 35%, #57523f 70%, #2c291f) 1; box-shadow: 0 4px 18px #000;
+  pointer-events: none; } /* щелчки по кадру проходят сквозь текст — ловят только кнопки */
+.save-alert-item b { font-weight: 400; font-size: 18px; color: #fff; } .save-alert-item + .save-alert-item { margin-top: 8px; }
+.save-alert-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.save-alert-buttons .ln-btn { pointer-events: auto; } .save-alert-buttons [data-act="close"] { margin-left: auto; }
+
+@media (max-width: 760px) {
+  #panels { grid-template-columns: minmax(0, 1fr); }
+  #dl .ln-btn { flex: 1 1 auto; }
+}

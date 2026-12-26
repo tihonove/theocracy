@@ -41,7 +41,7 @@ export function cloudErrorText(lang: Lang, ru: string): string {
 }
 
 const btn = (cls: string, act: string, text: string, slot?: number) =>
-  `<button type="button" class="ln-btn ${cls} ln-btn-sm" data-act="${act}"${slot === undefined ? '' : ` data-slot="${slot}"`}>${esc(text)}</button>`;
+  `<button type="button" class="ln-btn${cls ? ` ${cls}` : ''} ln-btn-sm" data-act="${act}"${slot === undefined ? '' : ` data-slot="${slot}"`}>${esc(text)}</button>`;
 
 /** Разметка блока «Облако» лаунчера по состоянию синхронизации (те же data-act, что у страницы игры). */
 export function cloudHtml(lang: Lang, s: CloudStatus, gis: { loading: boolean; error: string | null; shown: boolean }): string {
@@ -50,7 +50,7 @@ export function cloudHtml(lang: Lang, s: CloudStatus, gis: { loading: boolean; e
   if (!s.signedIn) {
     const why = s.error ? err('cloud-error', cloudErrorText(lang, s.error), lang === 'ru' ? undefined : s.error) : s.needLogin ? err('cloud-error', L('cloud.err.expired')) : '';
     const g = gis.error ? err('cloud-gis-error', L('cloud.gis.error'), gis.error) : gis.loading ? `<p class="ln-muted">${esc(L('cloud.loading'))}</p>` : gis.shown ? `<p class="ln-muted">${esc(L('cloud.press'))}</p>` : '';
-    return `${why}${gis.shown || gis.loading ? '' : `<p class="ln-row">${btn('ln-btn-stone ln-btn-google', 'signin', L('cloud.signin'))}</p>`}${g}`;
+    return `${why}${gis.shown || gis.loading ? '' : `<p class="ln-row">${btn('ln-btn-google', 'signin', L('cloud.signin'))}</p>`}${g}`;
   }
   const when = whenText(s.lastSync);
   const sync = s.busy ? L('cloud.busy') : L('cloud.synced', { when: when ?? L('cloud.never') });
@@ -59,8 +59,8 @@ export function cloudHtml(lang: Lang, s: CloudStatus, gis: { loading: boolean; e
   const e = s.error ? err('cloud-error', cloudErrorText(lang, s.error), lang === 'ru' ? undefined : s.error) : '';
   const issues = s.issues.length ? `<ul id="cloud-issues" class="ln-issues">${s.issues.map(i => issueHtml(lang, i)).join('')}</ul>` : '';
   const backups = s.backups.length ? `<div id="cloud-backups" class="ln-backups"><p class="ln-muted">${esc(L('cloud.backups'))}</p><p class="ln-row">${s.backups.map(b =>
-    btn('ln-btn-ghost', 'backup', L('cloud.backup', { n: b.slot + 1, when: whenText(b.savedAt) ?? '?' }), b.slot)).join('')}</p></div>` : '';
-  return `${head}${e}<p class="ln-row">${btn('ln-btn-stone', 'sync', L('cloud.sync'))}${btn('ln-btn-ghost', 'signout', L('cloud.signout'))}` +
+    btn('', 'backup', L('cloud.backup', { n: b.slot + 1, when: whenText(b.savedAt) ?? '?' }), b.slot)).join('')}</p></div>` : '';
+  return `${head}${e}<p class="ln-row">${btn('', 'sync', L('cloud.sync'))}${btn('', 'signout', L('cloud.signout'))}` +
     `${btn('ln-btn-danger', 'delete', L('cloud.delete'))}</p>${issues}${backups}`;
 }
 
@@ -74,9 +74,9 @@ function issueHtml(lang: Lang, i: SlotIssue): string {
   const li = (cls: string, title: string, body: string, btns: string) =>
     `<li data-slot="${i.slot}" class="${cls}"><b>${esc(title)}</b>${body}${btns ? `<span class="ln-row">${btns}</span>` : ''}</li>`;
   if (i.kind === 'conflict') return li('cloud-conflict', L('cloud.conflict', { n }), `${here}${there}<small class="ln-muted">${esc(L('cloud.backup.note'))}</small>`,
-    btn('ln-btn-stone', 'keep', L('cloud.keep'), i.slot) + btn('ln-btn-stone', 'take', L('cloud.take'), i.slot));
-  if (i.kind === 'deleted') return li('cloud-deleted', L('cloud.deleted', { n }), here, btn('ln-btn-stone', 'keep', L('cloud.resend'), i.slot));
-  if (i.kind === 'broken') return li('cloud-broken', L('cloud.broken', { n }), here, btn('ln-btn-stone', 'keep', L('cloud.replace'), i.slot));
+    btn('', 'keep', L('cloud.keep'), i.slot) + btn('', 'take', L('cloud.take'), i.slot));
+  if (i.kind === 'deleted') return li('cloud-deleted', L('cloud.deleted', { n }), here, btn('', 'keep', L('cloud.resend'), i.slot));
+  if (i.kind === 'broken') return li('cloud-broken', L('cloud.broken', { n }), here, btn('', 'keep', L('cloud.replace'), i.slot));
   return li('cloud-big', L('cloud.big', { n }), here, '');
 }
 
@@ -142,7 +142,7 @@ export function launcherMusicView(lang: Lang, mode: 'server' | 'user'): MusicVie
     html: (user, origin) => user
       ? `<p id="music-origin" class="ln-music-origin"></p><div id="music-report"></div>
 <p class="ln-muted">${esc(L('music.user.d'))}</p>
-<p class="ln-row"><label class="ln-btn ln-btn-stone ln-btn-sm ln-file">${esc(L('music.pick'))}<input type="file" id="music-pick" multiple accept="${MUSIC_ACCEPT}"></label>` +
+<p class="ln-row"><label class="ln-btn ln-btn-sm ln-file">${esc(L('music.pick'))}<input type="file" id="music-pick" multiple accept="${MUSIC_ACCEPT}"></label>` +
         `<button type="button" class="ln-btn ln-btn-danger ln-btn-sm" id="music-forget">${esc(L('music.forget'))}</button></p><p id="music-progress" class="ln-status" role="status"></p>`
       : `<p id="music-origin" class="ln-music-origin">${mode === 'server' ? `${esc(L('music.server'))} · ` : ''}${esc(origin)}</p>`,
     origin: (_origin, tracks) => tracks.length ? L('music.tracks', { list: tracks.join(', ') }) : L('music.tracks.none'),
