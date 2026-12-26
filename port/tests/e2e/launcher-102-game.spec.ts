@@ -9,11 +9,13 @@
 //     «Удалить файлы игры» → снова «нет файлов»; показ импорта (?demo); образ диска (LAUNCHER102_IMAGE=1, долгий; нет образа —
 //     пропуск): ход раскрытия и роликов, музыка и ролики в «Файлы игры» — есть, «Играть»;
 //   • облако (cloud): блок на языке страницы во всех состояниях — не вошёл (ни одного запроса к облаку и Google), вошёл,
-//     синхронизация, ошибка сервера, конфликт → «Взять из облака» → резерв; снимки — LAUNCHER102_SHOTS=<каталог>.
+//     синхронизация, ошибка сервера, конфликт → «Взять из облака» → резерв; вход на виду (замечания 72, 73): строка в шапке и на
+//     странице игры — один щелчок → окно Google → кто вошёл, ошибка, выход; снимки — LAUNCHER102_SHOTS=<каталог>.
 import { chromium, expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { E2E_WHO, fakeGoogle, googleSignIn } from './helpers/gis.ts';
 import { settled } from './helpers/wait.ts';
 
 function watchErrors(page: Page): string[] {
@@ -184,7 +186,7 @@ for (const [name, vp] of [['широкий экран', null], ['телефон'
     const errors = watchErrors(page);
     await page.goto('/play.html?web&mute');
     await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
-    for (const [box, items] of [['#bar', ['#launcher-link', '#btn-fs', '#btn-lock', '#sel-scale', '#sel-realmfill']],
+    for (const [box, items] of [['#bar', ['#launcher-link', '#account [data-act="signin"]', '#btn-fs', '#btn-lock', '#sel-scale', '#sel-realmfill']],
       ['#p-saves', ['#dl-slot', '#dl-btn', '#dl-all-btn', '#open-slot', '#open-tsg', '#cloud [data-act="signin"]']],
       ['#p-files', ['#files-bar', '#cache-reset', '#music-block']], ['#p-keys', ['#keys-note']], ['#foot', ['#state', '#lab-link', '#privacy-link']]] as const)
       for (const i of items) await expect(page.locator(`${box} ${i}`), `${box} ${i}`).toBeVisible();
@@ -620,21 +622,12 @@ test('образ диска (долгий, LAUNCHER102_IMAGE=1): импорт .m
 // ---------------------------------------------------------------- облако (проект cloud)
 
 const API = () => process.env.LAUNCHER102_API!, IDP = () => process.env.LAUNCHER102_IDP!;
-const GIS = 'https://accounts.google.com/gsi/client';
-const gisStub = (idp: string) => `window.google = { accounts: { id: {
-  initialize(o) { window.__gisInit = o; },
-  renderButton(el) { const b = document.createElement('button'); b.id = 'gis-stub'; b.type = 'button'; b.textContent = 'Google';
-    b.onclick = async () => { const r = await fetch('${idp}/token?sub=' + encodeURIComponent(window.__gisSub)); window.__gisInit.callback({ credential: (await r.json()).credential }); };
-    el.append(b); },
-  disableAutoSelect() {},
-} } };`;
 type Ln = { __ln: { cloud(): { signedIn: boolean; error: string | null; issues: unknown[] } | null; cloudIdle(): Promise<void>; putSlot(i: number, b: Uint8Array): Promise<void> } };
 
 async function device(browser: Browser, sub: string, vp = { width: 1440, height: 900 }) {
   const ctx: BrowserContext = await browser.newContext({ viewport: vp, baseURL: test.info().project.use.baseURL, locale: 'ru-RU', reducedMotion: 'reduce' });
   const urls: string[] = [], errors: string[] = [];
-  await ctx.route(GIS, r => r.fulfill({ contentType: 'text/javascript', body: gisStub(IDP()) }));
-  await ctx.addInitScript(s => { (window as never as { __gisSub: string }).__gisSub = s; }, sub);
+  await fakeGoogle(ctx, IDP(), sub);
   const page = await ctx.newPage();
   page.on('request', r => urls.push(r.url()));
   page.on('pageerror', e => errors.push(String(e)));
@@ -650,8 +643,7 @@ async function openCloud(page: Page) {
   await page.locator('#cloud').scrollIntoViewIfNeeded();
 }
 async function signIn(page: Page) {
-  await page.locator('#cloud button[data-act="signin"]').click();
-  await page.locator('#gis-stub').click();
+  await googleSignIn(page, '#cloud button[data-act="signin"]');
   await expect(page.locator('#cloud')).toHaveAttribute('data-signed-in', 'true');
   await idle(page);
   await expect(page.locator('#cloud-state')).toHaveText('вход выполнен');
@@ -742,3 +734,90 @@ test('облако на лаунчере: без входа — ни одног�
   expect(d.errors).toEqual([]);
   await d.ctx.close();
 });
+
+// замечания 72, 73: вход на виду — в шапке, без раскрытия разделов; один щелчок → окно Google; то же состояние — на странице игры
+for (const [name, vp, tag] of [['широкий экран', { width: 1440, height: 900 }, 'wide'], ['телефон', PHONE, 'phone']] as const) {
+  test(`вход на виду: облако на лаунчере и странице игры (${name})`, async ({ browser }) => {
+    test.skip(project() !== 'cloud', 'проект cloud (свой конфиг: сервер облака и подставной Google)');
+    test.setTimeout(300_000);
+    const d = await device(browser, `ln102-line-${tag}-${Date.now()}`, vp);
+    const { page } = d;
+    const line = page.locator('#account'), kind = line.locator('.acc-text'), signin = line.locator('button[data-act="signin"]');
+    const external = () => d.urls.filter(u => u.startsWith(API()) || u.startsWith(IDP()) || u.includes('accounts.google.com'));
+    /** Всё на первом экране, ничего не вылезает; место главной плиты. */
+    const layout = async () => {
+      await noHScroll(page);
+      const b = (await line.boundingBox())!;
+      expect(b.y >= 0 && b.y + b.height <= vp.height && b.x >= 0 && b.x + b.width <= vp.width, JSON.stringify(b)).toBe(true);
+      const inside = await line.evaluate(e => [...e.querySelectorAll('button')].every(x => x.getBoundingClientRect().right <= e.getBoundingClientRect().right + 1));
+      expect(inside).toBe(true);
+      return [b.y, b.height, (await page.locator('.ln-main, #panels').boundingBox())!.y];
+    };
+    await page.goto('/');
+    await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+    await expect(kind).toHaveAttribute('data-kind', 'out');
+    await expect(line).toContainText('Вы не вошли');
+    await expect(signin).toHaveText('Войти через Google');
+    await expect(page.locator('#ln-play')).toBeInViewport({ ratio: 1 });
+    const at = await layout();
+    // наведение и фокус — ещё не вход: к Google — ни одного запроса
+    await signin.hover(); await signin.focus();
+    await page.waitForTimeout(700); // число: мс — поздние запросы, если бы они были
+    expect(external()).toEqual([]);
+    await shot(page, `account-out-${tag}-ru`);
+    await page.locator('[data-act="lang"][data-lang="en"]').click();
+    await expect(signin).toHaveText('Sign in with Google');
+    expect(await cyrillic(page, '#account')).toBe(false);
+    expect(await layout()).toEqual(at);
+    await shot(page, `account-out-${tag}-en`);
+    await page.locator('[data-act="lang"][data-lang="ru"]').click();
+    // с клавиатуры: Enter на кнопке → сразу окно Google
+    const popup = page.waitForEvent('popup');
+    await signin.focus(); await page.keyboard.press('Enter');
+    await (await popup).locator('#pick').click();
+    await expect(line).toHaveAttribute('data-signed-in', 'true');
+    await idle(page);
+    await expect(line.locator('.acc-who')).toHaveText(E2E_WHO);
+    await expect(kind).toHaveAttribute('data-kind', 'synced');
+    await expect(line.locator('button[data-act="signout"]')).toBeFocused(); // фокус не потерян
+    expect(await layout()).toEqual(at);
+    await shot(page, `account-in-${tag}-ru`);
+    // страница игры — то же в полосе под кадром
+    const play = async (n: string) => {
+      await page.goto('/play.html?web&mute');
+      await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
+      await idle2(page);
+      await noHScroll(page);
+      await page.locator('#bar').scrollIntoViewIfNeeded();
+      if (process.env.LAUNCHER102_SHOTS) await page.evaluate(() => document.getElementById('bar')!.scrollIntoView({ block: 'center' }));
+      await shot(page, `play-account-${n}-${tag}-ru`);
+    };
+    await play('in');
+    await expect(page.locator('#bar .acc-who')).toHaveText(E2E_WHO);
+    await expect(page.locator('#bar .acc-state')).toContainText('сохранения в облаке · 20');
+    // сервер лежит — видно и там и там; «подробнее» открывает раздел
+    await d.ctx.route(`${API()}/**`, r => r.abort('connectionrefused'));
+    await play('error');
+    await expect(kind).toHaveAttribute('data-kind', 'error');
+    await line.locator('[data-act="details"]').click();
+    await expect(page.locator('#cloud-error')).toBeInViewport();
+    await page.goto('/');
+    await expect(kind).toHaveAttribute('data-kind', 'error', { timeout: 30_000 });
+    await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+    expect(await layout()).toEqual(at);
+    await shot(page, `account-error-${tag}-ru`);
+    await line.locator('[data-act="details"]').click();
+    await expect(page.locator('#ln-sec-saves')).toHaveAttribute('open', '');
+    await expect(page.locator('#cloud-error')).toBeInViewport();
+    await d.ctx.unroute(`${API()}/**`);
+    // выход — из шапки; фокус — на кнопке входа
+    await line.locator('button[data-act="signout"]').click();
+    await expect(line).toHaveAttribute('data-signed-in', 'false');
+    await expect(signin).toBeFocused();
+    await play('out');
+    await expect(kind).toHaveAttribute('data-kind', 'out');
+    expect(d.errors).toEqual([]);
+    await d.ctx.close();
+  });
+}
+const idle2 = (page: Page) => page.evaluate(() => (window as never as { __theo: { cloudIdle(): Promise<void> } }).__theo.cloudIdle());

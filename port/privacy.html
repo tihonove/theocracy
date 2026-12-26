@@ -20,7 +20,7 @@
 
 <article id="en">
 <h1>Privacy Policy — Theocracy web port</h1>
-<p class="meta">Last updated: 2026-12-25</p>
+<p class="meta">Last updated: 2026-12-26</p>
 <p>This site, <b>https://tihonove.github.io/theocracy/</b>, is an unofficial fan web port of the Prophecy mode of the game
 Theocracy (2000). It is not affiliated with the original authors or publishers. The source code is public:
 <a href="https://github.com/tihonove/theocracy">github.com/tihonove/theocracy</a>. This page explains what data the site
@@ -49,7 +49,8 @@ browser's storage. They are never uploaded.</li>
   <code>theocracy.lastSlot</code> — the start page's language, mode and sound choice, and the number of the save slot used last
   (for “Continue”);</li>
   <li>localStorage <code>theocracy.cloud.session</code> and <code>theocracy.cloud.sync</code> — only if you sign in for cloud
-  saves: the sign-in token of our server with our own user number, and which version of each save was last synced.</li>
+  saves: the sign-in token of our server with our own user number and the e-mail address (or, without one, the name) of your
+  Google account, to show you who is signed in; and which version of each save was last synced.</li>
   </ul>
   The site may ask the browser to keep this storage persistent (so the browser does not evict the large game files on its own).</li>
 <li><b>How to delete it.</b> The buttons “забыть файлы” (forget files), “забыть музыку” (forget music) and “забыть ролики”
@@ -70,11 +71,13 @@ The maintainers of this port have no access to these logs.</p>
 <p class="note"><b>Cloud saves are optional.</b> Without signing in, the game works as before, with saves only in your
 browser. With signing in, your 10 save slots are copied to our server and appear on any device where you sign in.</p>
 <ul>
-<li><b>Signing in.</b> Pressing “Войти через Google” on the game page loads Google's sign-in script from
-<code>accounts.google.com</code> (only then, not before); from that moment Google receives your IP address and request data,
-and handles the sign-in under the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. Google gives the page a
-short-lived sign-in token; the page does not read it and sends it only to our server, which exchanges it for its own sign-in
-token. That token is kept in your browser (localStorage, see above) so that you stay signed in.</li>
+<li><b>Signing in.</b> Pressing “Sign in with Google” (“Войти через Google”) on the start page or the game page loads Google's
+sign-in script from <code>accounts.google.com</code> (only then, not before) and opens Google's sign-in window; from that moment
+Google receives your IP address and request data, and handles the sign-in under the
+<a href="https://policies.google.com/privacy">Google Privacy Policy</a>. Google gives the page a short-lived sign-in token. The page
+sends it only to our server, which exchanges it for its own sign-in token, and takes from it one thing: your e-mail address (or,
+without one, your name), to show on the page who is signed in. Both our server's token and that address are kept in your browser
+(localStorage, see above) until you sign out; the page sends the address nowhere else.</li>
 <li><b>What our server stores</b> (at <code>theocracy.tihonove.dev</code>): your Google account identifier (a number, not
 your e-mail address, name or picture — the server does not read or store them); the saves you upload, with the save names
 shown in the game; and minimal technical records: a hash of each sign-in token (not the token itself), when the account
@@ -83,7 +86,7 @@ duration — without IP addresses or tokens). To limit the request rate, the ser
 address in memory; they are not written to disk.</li>
 <li>This data is used <b>only to give your saves back to you</b> on any device where you sign in. It is not sold,
 shared with third parties or used for advertising. The server keeps no backups: the copy in your browser stays the main one.</li>
-<li><b>Signing out and deleting data:</b> “Выйти” (sign out) on the game page signs out this browser (the sign-in token is
+<li><b>Signing out and deleting data:</b> “Sign out” (“Выйти”) on the start page or the game page signs out this browser (the sign-in token is
 revoked on the server). “Удалить аккаунт и сохранения на сервере” (delete account and saves on the server) deletes your
 account, all its sign-ins and all your cloud saves from the server at once; the saves in your browser stay. You can also
 revoke the site's access in your Google account settings
@@ -103,7 +106,7 @@ by opening an issue (see Contact below).</li>
 
 <article id="ru" lang="ru">
 <h1>Политика конфиденциальности — веб-порт Theocracy</h1>
-<p class="meta">Редакция от 2026-12-25</p>
+<p class="meta">Редакция от 2026-12-26</p>
 <p>Сайт <b>https://tihonove.github.io/theocracy/</b> — неофициальный фанатский веб-порт режима Prophecy игры Theocracy (2000).
 С авторами и издателями оригинала не связан. Исходный код открыт:
 <a href="https://github.com/tihonove/theocracy">github.com/tihonove/theocracy</a>. Коротко: <b>без входа сайт ничего не
@@ -132,7 +135,8 @@ cookie. Пока вы не нажали «Войти через Google», игр
   <code>theocracy.lastSlot</code> — язык, режим и звук, выбранные на стартовой странице, и номер слота последнего сохранения
   (для «Продолжить»);</li>
   <li>localStorage <code>theocracy.cloud.session</code> и <code>theocracy.cloud.sync</code> — только если вы вошли ради облачных
-  сохранений: токен входа нашего сервера с нашим номером пользователя и какая версия каждого сохранения сверена последней.</li>
+  сохранений: токен входа нашего сервера с нашим номером пользователя и почта (нет её — имя) вашего аккаунта Google, чтобы показать,
+  кто вошёл; и какая версия каждого сохранения сверена последней.</li>
   </ul>
   Сайт может попросить браузер сделать хранилище постоянным (чтобы браузер сам не стёр большие файлы игры).</li>
 <li><b>Как удалить.</b> Кнопки «забыть файлы», «забыть музыку» и «забыть ролики» на странице игры, «Удалить файлы игры» и «Удалить
@@ -150,11 +154,12 @@ cookie. Пока вы не нажали «Войти через Google», игр
 <p class="note"><b>Облачные сохранения необязательны.</b> Без входа игра работает как раньше, сохранения — только в браузере.
 После входа 10 слотов сохранений копируются на наш сервер и появляются на любом устройстве, где вы вошли.</p>
 <ul>
-<li><b>Вход.</b> Кнопка «Войти через Google» на странице игры загружает скрипт входа Google с <code>accounts.google.com</code>
-(только тогда, не раньше); с этого момента Google получает ваш IP-адрес и данные запроса и проводит вход по
-<a href="https://policies.google.com/privacy">политике конфиденциальности Google</a>. Google отдаёт странице короткоживущий
-токен входа; страница его не читает и отправляет только нашему серверу, который меняет его на свой токен входа. Этот токен
-хранится в браузере (localStorage, см. выше), чтобы вход не слетал.</li>
+<li><b>Вход.</b> Кнопка «Войти через Google» на стартовой странице и на странице игры загружает скрипт входа Google с
+<code>accounts.google.com</code> (только тогда, не раньше) и открывает окно входа Google; с этого момента Google получает ваш
+IP-адрес и данные запроса и проводит вход по <a href="https://policies.google.com/privacy">политике конфиденциальности Google</a>.
+Google отдаёт странице короткоживущий токен входа. Страница отправляет его только нашему серверу, который меняет его на свой токен
+входа, и берёт из него одно: вашу почту (нет её — имя), чтобы показать на странице, кто вошёл. Токен нашего сервера и почта хранятся
+в браузере (localStorage, см. выше) до выхода; больше почту страница никуда не отправляет.</li>
 <li><b>Что хранит наш сервер</b> (<code>theocracy.tihonove.dev</code>): идентификатор аккаунта Google (номер, а не почта, имя
 или картинка — их сервер не читает и не хранит); загруженные вами сохранения с их названиями, как в игре; и минимальные
 технические записи: хэш каждого токена входа (не сам токен), когда созданы и когда последний раз использованы аккаунт и каждый
@@ -163,7 +168,7 @@ cookie. Пока вы не нажали «Войти через Google», игр
 пишутся.</li>
 <li>Эти данные нужны <b>только чтобы вернуть вам ваши сохранения</b> на любом устройстве, где вы вошли. Они не продаются,
 не передаются третьим лицам и не используются для рекламы. Резервных копий на сервере нет: главная копия — в вашем браузере.</li>
-<li><b>Выход и удаление данных:</b> «Выйти» на странице игры выходит в этом браузере (токен входа отзывается на сервере).
+<li><b>Выход и удаление данных:</b> «Выйти» на стартовой странице или на странице игры выходит в этом браузере (токен входа отзывается на сервере).
 «Удалить аккаунт и сохранения на сервере» сразу удаляет с сервера ваш аккаунт, все его входы и все облачные сохранения;
 сохранения в браузере остаются. Также можно отозвать доступ сайта в настройках аккаунта Google
 (<a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>) или попросить удалить данные через

@@ -6,7 +6,7 @@
 //                 импорт; «Удалить файлы игры»; образ диска (LAUNCHER102_IMAGE=1 — долгий, гонять отдельно; нет образа — пропуск);
 //   user-phone  — тот же сервер, телефон 390×844;
 //   cloud       — дев-сервер «файлы с сервера» с VITE_CLOUD_API (E2E_PORT+2) + сервер облака этапа 65 в памяти (E2E_PORT+3) +
-//                 подставной «Google» dev-idp (E2E_PORT+4); скрипт Google — заглушка в спеке (как cloud67-sync.spec.ts).
+//                 подставной «Google» tests/lib/test-idp.ts (E2E_PORT+4); скрипт Google — заглушка в спеке (как cloud67-sync.spec.ts).
 // VITE_PLAY_MODE=classic — как проект dev общего конфига (там этот же спек идёт на дев-сервере «файлы с сервера»; тесты других
 // режимов в нём пропускаются). Снимки состояний облака — LAUNCHER102_SHOTS=<каталог> (stages/102-launcher/src/shots.ts).
 //   E2E_PORT=5552 npx playwright test -c playwright.launcher102.config.ts
@@ -34,7 +34,7 @@ export default defineConfig({
     { command: `npx vite --port ${port + 1} --strictPort`, url: url(port + 1), reuseExistingServer: !!process.env.E2E_REUSE, timeout: 120_000, env: { VITE_PLAY_MODE: 'classic', VITE_GAME_FILES: 'user' } },
     { command: `npx vite --port ${port + 2} --strictPort`, url: url(port + 2), reuseExistingServer: !!process.env.E2E_REUSE, timeout: 120_000,
       env: { VITE_PLAY_MODE: 'classic', VITE_CLOUD_API: `http://localhost:${API}` } },
-    { command: 'node scripts/dev-idp.ts', cwd: '../server', env: { DEV_IDP_PORT: String(IDP), DEV_IDP_HOST: '127.0.0.1' },
+    { command: 'node tests/lib/test-idp.ts', env: { DEV_IDP_PORT: String(IDP) },
       url: `http://127.0.0.1:${IDP}/certs`, reuseExistingServer: false, timeout: 30_000 },
     { command: 'node src/main.ts', cwd: '../server', url: `http://127.0.0.1:${API}/healthz`, reuseExistingServer: false, timeout: 30_000,
       env: { PORT: String(API), HOST: '127.0.0.1', DB_PATH: ':memory:', GOOGLE_JWKS_URL: `http://127.0.0.1:${IDP}/certs` } },
