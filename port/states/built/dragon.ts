@@ -17,6 +17,7 @@ const M6 = 6; // число: номер миссии Rise of the Beast
 const F = { active: 1, initialized: 2, timeIsActive: 3 } as const; // число: байты Mission.flags (formulas.md §3.2)
 const RING = 0x15; // число: cMI_Dragon_Ring — тип предмета 0x15 (cBld_Monsta::vslot51 0x8294120)
 const CAVE_FLAG = 2; // число: bld+0xc & 2 — пещера Monsta, здание миссии (init.dat ✅ этап 12)
+const OVER = { x: 2624, y: 1610 }; // число: камера ближнего вида — цель первой атаки (3024, 1910) в середине кадра 800×600 (своё, показ)
 const SQUAD = 10, CROWD = 30; // число: людей игрока в 43 (своё, показ)
 const BEARER_AT = { x: 166, y: 198 }; // число: клетка людей у пещеры — центр клетки карты (55,66) (своё; дошёл за 12 кадров в порте)
 const PLACED = 3; // число: cMan +0xfc = 3 «стоит на карте» (structs.md)
@@ -69,6 +70,18 @@ export const DRAGON_STATES: readonly BuiltState[] = [
       'клетка людей; на кадре 20 атаки — огненный шар, на 10-м кадре взрыва гибнут все в радиусе 11 клеток. t≈60 — летит, ' +
       't≈90…120 — атака и взрыв (зависит от места людей).',
     build: s0 => m6(s0, SQUAD).s,
+  },
+  {
+    id: 'dragon-m6-over',
+    title: 'дракон М6: камера у цели атаки — наложение дракона, шара и взрыва (замечание 63)',
+    description: 'Как dragon-m6, но камера провинции стоит над целью первой атаки (3024, 1910): дракон прилетает в кадр сам. Дракон, ' +
+      'огненный шар и взрыв рисуются сложением цветов (PutAnimBitmapAdd, cGD +0x40 ✅ кадр эталона, этап 103) — полупрозрачное ' +
+      'сияние, фон под ними виден; чёрного силуэта быть не должно. t≈60…125 — полёт и атака, ≈126…145 — шар, ≈147…168 — взрыв.',
+    build(s0) {
+      const { s } = m6(s0, SQUAD), p = s.save.game.realm.provinces.items[DRAGON_PROV];
+      p.viewX = OVER.x; p.viewY = OVER.y; p.enterView = 0; // число: 0 — ближний вид
+      return s;
+    },
   },
   {
     id: 'dragon-m6-crowd',
