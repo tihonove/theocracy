@@ -18,6 +18,7 @@ import { MUSIC_MANIFEST_FILE, parseMusicManifest } from '../src/platform/music.t
 import { musicManifestPath } from '../src/platform/node/music-manifest.ts';
 import { ALL_VIDEO_CLIPS as VIDEO_CLIPS } from '../src/platform/video/manifest.ts'; // этап 97: и уроки туториала
 import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
+import { allowedCover, COVER_BUILT } from './lib/cover.ts';
 import { privacyProblems } from './lib/privacy.ts';
 import { helpLeaks } from './lib/help96-leak.ts';
 import { creditsLeaks } from './lib/credits98-leak.ts';
@@ -41,7 +42,9 @@ describe.each(['server', 'user'] as const)('сборка VITE_GAME_FILES=%s', mo
     }
     const files = walk(out);
     const rel = files.map(f => relative(out, f)).sort();
-    expect(rel.filter(f => !/^assets\/[\w-]+\.(js|css)$/.test(f))).toEqual([GAME_MANIFEST_FILE, 'index.html', MUSIC_MANIFEST_FILE, 'play.html', 'privacy.html']); // play.html — страница игры (этап 6); privacy.html — этап 64
+    const covers = rel.filter(f => COVER_BUILT.test(f)); // замечание 69: обложка лаунчера — единственная разрешённая картинка игры
+    expect(covers.map(f => allowedCover(f, join(out, f)))).toEqual([true]);
+    expect(rel.filter(f => f !== covers[0] && !/^assets\/[\w-]+\.(js|css)$/.test(f))).toEqual([GAME_MANIFEST_FILE, 'index.html', MUSIC_MANIFEST_FILE, 'play.html', 'privacy.html']); // play.html — страница игры (этап 6); privacy.html — этап 64
     // этап 64: политика конфиденциальности — статическая (ни скриптов, ни внешних ресурсов), «в игру» — play.html; ссылка с игры
     expect(privacyProblems(readFileSync(join(out, 'privacy.html'), 'utf8'), 'play.html')).toEqual([]);
     expect(readFileSync(join(out, 'play.html'), 'utf8')).toContain('<a id="privacy-link" href="privacy.html">');

@@ -101,7 +101,7 @@ async function snap(page: Page, errors: string[], name: string, o: { full?: bool
 }
 
 /** Родные картинки из копии игры (замечание 66) не приходят — остаётся свой вид. */
-const noNative = (page: Page) => page.route(/\/data\/(menu\/menubg|realm\/panel\/options)\.raw/, r => r.fulfill({ status: 200, contentType: 'application/octet-stream', body: '' })); // пустой файл — «не та картинка»
+const noNative = (page: Page) => page.route(/\/data\/realm\/panel\/options\.raw/, r => r.fulfill({ status: 200, contentType: 'application/octet-stream', body: '' })); // пустой файл — «не та картинка»
 interface Shot { own?: boolean; name: string; base: 'srv' | 'usr'; q: string; open?: string[]; save?: boolean; full?: boolean; lang?: 'ru' | 'en'; el?: string; sizes?: Record<string, Size>; init?: () => void }
 const MAIN_SHOTS: Shot[] = [
   { name: 'checking', base: 'usr', q: 'demo=checking' },
@@ -127,7 +127,7 @@ const MAIN_SHOTS: Shot[] = [
   ...['videos-none', 'videos-noenc', 'videos-copying', 'videos-transcoding', 'videos-ready', 'videos-errors', 'music-have'].map((d): Shot =>
     ({ name: `files-${d}`, base: 'usr', q: `demo=${d}`, open: ['files'], el: '#ln-sec-files' })),
   { name: 'files-music-have', base: 'usr', q: 'demo=music-have', open: ['files'], el: '#ln-sec-files', lang: 'en' },
-  // замечание 66: тот же экран своим рисунком
+  // замечания 66, 69: тот же экран со своими камнем и рамкой
   { name: 'own-ready', base: 'srv', q: '', own: true },
   { name: 'own-sections-open', base: 'srv', q: '', own: true, save: true, open: SECTIONS, full: true },
   // база сохранений не открылась
@@ -141,7 +141,7 @@ async function launcherShots(browser: Browser): Promise<void> {
     const { ctx, page, errors } = await open(browser, size, lang, {}, s.init);
     if (s.own) await noNative(page);
     await launcher(page, s.base, s.q, lang);
-    if (s.base === 'srv' && !s.own) await page.waitForSelector('html[data-native="scene frame stone"]', { timeout: 30_000 });
+    if (s.base === 'srv' && !s.own) await page.waitForSelector('html[data-native="frame stone"]', { timeout: 30_000 });
     if (s.save) await putSave(page, !!s.open?.includes('saves'));
     await openSections(page, s.open ?? []);
     if (s.init === BLOCK_SAVES_DB) await page.waitForSelector('#ln-saves-broken:not([hidden])', { timeout: 30_000 });

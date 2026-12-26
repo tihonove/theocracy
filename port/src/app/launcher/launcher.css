@@ -1,4 +1,4 @@
-/* Этап 102: вид лаунчера — главный экран игры: посередине знак и жрец, слева плита с «Играть», справа красные пункты меню —
+/* Этап 102: вид лаунчера — главный экран игры: посередине обложка (знак и жрец), слева плита с «Играть», справа красные пункты меню —
    разделы (раскрытый — каменное окно). Общее со страницей игры (плиты, кнопки, поля, цвета) — theme.css. Числа — вид страницы. */
 @import './theme.css';
 
@@ -7,19 +7,17 @@ html { background: var(--night); }
 body.ln { margin: 0; min-height: 100vh; position: relative; display: flex; flex-direction: column; overflow-x: hidden; background: var(--night); color: var(--fg); font: 17px/1.45 var(--serif); }
 .ln h1, .ln h2, .ln h3, .ln p { font-weight: 400; }
 
-/* ---------------------------------------------------------------- сцена 800×600: свой рисунок, поверх — родной (те же места) */
+/* ---------------------------------------------------------------- сцена: обложка игры 800×600 (cover.webp — единственная картинка
+   игры в репозитории, разрешена человеком: замечание 69). Размеры заданы здесь — загрузка картинки раскладку не двигает */
 .ln-scene { position: absolute; z-index: 0; left: 0; right: 0; top: var(--sy); height: calc(var(--sw) * .75); overflow: hidden; pointer-events: none; }
 body.ln { --sw: clamp(640px, 108vw, 1000px); --sy: 24px; }
 .ln-scene i, .ln-scene::after { content: ""; position: absolute; top: 0; left: 50%; width: var(--sw); height: 100%; margin-left: calc(var(--sw) / -2); }
-.ln-scene i { background: center / 100% 100% no-repeat; }
-.ln-scene .own { background-image: var(--tx-scene, none); }
-.ln-scene .native { background-image: var(--tx-scene-native, none); opacity: 0; }
-:root[data-native~="scene"] .ln-scene .native { opacity: 1; transition: opacity .5s; }
-:root[data-native~="scene"] .ln-scene .own { opacity: 0; transition: opacity .2s .5s; }
-.ln-scene::after { /* края и низ уходят в черноту */
+.ln-scene i { background: url("./cover.webp") center / 100% 100% no-repeat; }
+.ln-scene::after { /* края и низ уходят в черноту; верх — только кромка (шип знака — с 3 %) */
   background: linear-gradient(90deg, #020202, rgba(2, 2, 2, .8) 3%, rgba(2, 2, 2, .3) 9%, rgba(2, 2, 2, 0) 18% 82%, rgba(2, 2, 2, .3) 91%, rgba(2, 2, 2, .8) 97%, #020202),
-    linear-gradient(180deg, rgba(2, 2, 2, 0) var(--fade, 44%), rgba(2, 2, 2, .7) var(--low, 70%), #020202 98%); }
-.ln-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* слово нарисовано на сцене; здесь — для чтения вслух */
+    linear-gradient(180deg, rgba(2, 2, 2, 0) var(--fade, 44%), rgba(2, 2, 2, .7) var(--low, 70%), #020202 98%),
+    linear-gradient(180deg, #020202, rgba(2, 2, 2, 0) 4%); }
+.ln-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* слово — на обложке; здесь — для чтения вслух */
 
 /* ---------------------------------------------------------------- шапка */
 .ln-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 28px 0; }
@@ -191,5 +189,5 @@ body.ln { --sw: clamp(640px, 108vw, 1000px); --sy: 24px; }
 
 @media (prefers-reduced-motion: reduce) {
   .ln-btn-play, .ln-frieze-busy i, .ln-card, .ln-spin, .ln-dot { animation: none !important; }
-  .ln-scene i, .ln-chev, .ln-frieze i { transition: none !important; }
+  .ln-chev, .ln-frieze i { transition: none !important; }
 }

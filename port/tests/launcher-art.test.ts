@@ -1,9 +1,9 @@
 // Этап 102: рисунки лаунчера и страницы игры (src/app/launcher/art.ts) — свои, кодом: строки SVG разбираются, ничего не тянут
-// извне (ни ссылок на файлы, ни адресов сети), рисунок повторяем (тот же вызов — та же строка). Замечание 66: размеры листа рамки и
-// сцены — те же, что у родных картинок (native.ts), подмена не двигает раскладку. Идёт без файлов игры (CI-набор).
+// извне (ни ссылок на файлы, ни адресов сети), рисунок повторяем (тот же вызов — та же строка). Замечание 66: размеры листа рамки — те же,
+// что у родного (native.ts), подмена не двигает раскладку. Замечание 69: сцена — обложка cover.webp, нарисованных жреца и надписи нет. Идёт без файлов игры (CI-набор).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FRAME_SHEET, frameSvg, sceneSvg, stoneSvg, svgUri, wallSvg } from '../src/app/launcher/art.ts';
+import { FRAME_SHEET, frameSvg, stoneSvg, svgUri, wallSvg } from '../src/app/launcher/art.ts';
 
 /** Теги закрыты и вложены правильно. */
 function balanced(svg: string): boolean {
@@ -16,7 +16,7 @@ function balanced(svg: string): boolean {
 }
 
 describe('рисунки лаунчера', () => {
-  const all = { scene: sceneSvg, frame: frameSvg, stone: stoneSvg, wall: wallSvg };
+  const all = { frame: frameSvg, stone: stoneSvg, wall: wallSvg };
   for (const [name, draw] of Object.entries(all)) {
     const svg = draw();
     it(`${name}: один корневой <svg>, теги закрыты, чисел NaN нет, рисунок повторяем`, () => {
@@ -31,9 +31,14 @@ describe('рисунки лаунчера', () => {
       for (const m of svg.matchAll(/url\(#([\w-]+)\)/g)) expect(svg, m[1]).toContain(`id="${m[1]}"`);
     });
   }
-  it('сцена 800×600 и лист рамки — размеры экрана игры и border-image (theme.css — те же срезы)', () => {
-    expect(sceneSvg()).toMatch(/^<svg [^>]*width="800" height="600"/);
-    expect(sceneSvg()).toContain('>THEOCRACY</text>');
+  it('сцена — обложка: своё место 4:3 задано в виде до загрузки картинки (раскладка не дёргается)', () => {
+    const css = readFileSync(new URL('../src/app/launcher/launcher.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.ln-scene \{[^}]*height: calc\(var\(--sw\) \* \.75\)/);
+    expect(css.match(/url\(([^)]*)\)/g)).toEqual(['url("./cover.webp")']);
+    const b = readFileSync(new URL('../src/app/launcher/cover.webp', import.meta.url)), bits = b.readUInt32LE(21); // число: заголовок VP8L после подписи 0x2f
+    expect([b.toString('latin1', 8, 16), (bits & 0x3fff) + 1, (bits >> 14 & 0x3fff) + 1]).toEqual(['WEBPVP8L', 800, 600]); // без потерь, 800×600
+  });
+  it('лист рамки — размеры border-image (theme.css — те же срезы)', () => {
     expect(frameSvg()).toContain(`width="${FRAME_SHEET.w}" height="${FRAME_SHEET.h}"`);
     const css = readFileSync(new URL('../src/app/launcher/theme.css', import.meta.url), 'utf8');
     expect(css).toContain(`var(--tx-frame, none) ${FRAME_SHEET.y} ${FRAME_SHEET.x} / calc(${FRAME_SHEET.y}px * var(--fs)) calc(${FRAME_SHEET.x}px * var(--fs)) round`);

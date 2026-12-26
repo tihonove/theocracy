@@ -3,8 +3,8 @@
 // автомату state.ts (проверка → нет файлов → импорт → готово / ошибка); под ним разделы: файлы игры (музыка, ролики, место),
 // сохранения (слоты, свой .tsg, облако), экран и управление, о проекте. «Играть» — переход на play.html (route.ts playHref).
 // Логика импорта — та же, что у экрана загрузки (lab/boot.ts prepareUser → platform/import-any.ts); музыка — блок страницы
-// игры (music-page.ts), облако — cloud-page.ts. Тексты — i18n.ts (ru/en), вид — launcher.css и theme.css, рисунки — свои (art.ts) или
-// из копии игры, если она есть (native.ts, decor.ts; замечание 66).
+// игры (music-page.ts), облако — cloud-page.ts. Тексты — i18n.ts (ru/en), вид — launcher.css и theme.css, обложка — cover.webp
+// (замечание 69), камень и рамки — свои (art.ts) или из копии игры, если она есть (native.ts, decor.ts; замечание 66).
 import './launcher.css';
 import { forgetGame, GAME_FILES_MODE, prepareUser, type UserDeps } from '../../lab/boot.ts';
 import { serverFiles } from '../../platform/files.ts';
@@ -82,7 +82,7 @@ function shell(): void {
   document.title = L('doc.title');
   document.body.className = 'ln ln-ui';
   document.body.innerHTML = `
-<div class="ln-scene" aria-hidden="true"><i class="own"></i><i class="native"></i></div>
+<div class="ln-scene" aria-hidden="true"><i></i></div>
 <header class="ln-top">
   <a class="ln-mark" href="./">${esc(L('sub'))}</a>
   <div class="ln-lang" role="group" aria-label="${esc(L('lang.label'))}">${LANGS.map(l =>
@@ -227,7 +227,7 @@ let decorKey = 0;
 /** Есть копия игры (импортирована, отдаёт дев-сервер) — оформление её картинками, на лету; нет — свои рисунки. */
 async function refreshDecor(files: { read(p: string): Promise<Uint8Array> } | null): Promise<void> {
   const key = ++decorKey;
-  if (document.documentElement.dataset.native) ownDecor(true);
+  if (document.documentElement.dataset.native) ownDecor();
   if (files) await nativeDecor(await readNative(p => files.read(p)), () => key === decorKey);
 }
 /** Файлы, принесённые игроком: набор полон — открыть, иначе свои рисунки. */
@@ -492,7 +492,7 @@ function showSavesBroken(): void {
 async function start(): Promise<void> {
   if (started) return;
   started = true;
-  ownDecor(true);
+  ownDecor();
   boot(true);
   rawSaves = await idbStore('theocracy-saves').catch(() => { savesBroken = true; return memoryStore(); });
   showSavesBroken();

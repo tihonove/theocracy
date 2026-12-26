@@ -44,7 +44,9 @@ test('корень сайта — лаунчер: «нужны файлы игр
   const w = watch(page);
   const base = new URL(baseURL!);
   const manifests = ['game-manifest.json', 'music-manifest.json'].map(f => page.waitForResponse(r => r.url().split('?')[0] === new URL(f, base).href));
+  const cover = page.waitForResponse(r => /\/assets\/cover-[\w-]+\.webp$/.test(r.url())); // замечание 69: обложка — из-под подпути, без файлов игры
   await page.goto('./');
+  expect((await cover).status()).toBe(200);
   for (const r of await Promise.all(manifests)) expect(r.status(), r.url()).toBe(200);
   await expect(page.locator('#ln-stage')).toHaveAttribute('data-phase', 'need-files', { timeout: 30_000 });
   await expect(page.locator('#ln-bring')).toBeVisible();
