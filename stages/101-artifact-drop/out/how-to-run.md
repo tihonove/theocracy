@@ -56,3 +56,10 @@ npx vitest run tests/feedback-65-save-short.test.ts      # ~1,5 мин: меда
 В игре: дайте человеку Medalion of Antimagic, бросьте его кнопкой предмета (сопротивление становится −100), сохраните
 партию в слот. Сохранение проходит, загруженная партия ведёт себя так же. До правки сохранение падало с
 `SaveFormatError … -100`.
+
+## Строка спасения партии (замечание 65, до выкладки починки)
+Вставить в консоль вкладки с игрой (`/play.html`): отрицательная магическая защита людей → 0 (в бою это то же, что −100),
+скачивается `rescue.tsg`; после неё работает и обычное сохранение. Чинит только `magicRes`. С починкой кодека (81fb03e7) не нужна.
+```js
+(()=>{let n=0;const s=new Set(),w=o=>{if(!o||typeof o!=='object'||s.has(o))return;s.add(o);if(Array.isArray(o.magicRes))o.magicRes.forEach((v,i)=>{if(v<0){o.magicRes[i]=0;n++}});for(const k in o)w(o[k])};w(theo.game.state.save);const u=Uint8Array.from(atob(__theo.save()),c=>c.charCodeAt(0)),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u]));a.download='rescue.tsg';a.click();return 'исправлено полей: '+n+', байт: '+u.length})()
+```
