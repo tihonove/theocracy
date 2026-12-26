@@ -28,7 +28,9 @@ import { movieVolume } from './video-cues.ts';
 import { bootCloud } from './cloud-page.ts';
 import { downloadAllSaves, downloadFile, slotFile, slotOptionLabels } from './save-download.ts';
 import { bootSaveAlert } from './save-alert.ts';
-import { loadSlotOf, safeKv, trackLastSlot } from './launcher/route.ts';
+import { nativeDecor, ownDecor } from './launcher/decor.ts';
+import { nativeSet, NATIVE_WINDOW } from './launcher/native.ts';
+import { exitToLauncher, loadSlotOf, safeKv, trackLastSlot } from './launcher/route.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -42,6 +44,7 @@ function samePixels(a: Uint32Array, b: Uint32Array): boolean {
 }
 
 async function main(): Promise<void> {
+  ownDecor(false); // этап 102: камень и рамки управления под кадром — как у лаунчера
   // этап 22: музыка — источник по настройке сборки (server: /music/; user: IndexedDB + блок «Музыка» — и рядом с экраном загрузки
   // файлов игры); нет — игра идёт, строка #music-note говорит об этом один раз; ?mute — без звука (журнал CD идёт)
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
@@ -59,6 +62,7 @@ async function main(): Promise<void> {
   });
   // этап 59: образ диска на экране загрузки приносит и музыку — тогда блок «Музыка» и проигрыватель берут её сразу
   const files = await bootGameFiles(document.getElementById('boot')!, { onMusic: () => void musicP.then(m => m.reload()) });
+  window.scrollTo(0, 0); // этап 102: после длинного экрана загрузки («продолжить» внизу) — к кадру, он первый на странице
   if (intro) intro.hidden = true;
   // сохранения порта — IndexedDB «theocracy-saves» (save/saveNN.tsg — байты saveGame ядра); нет IndexedDB — в памяти вкладки
   // (замечание 64: не открылась — сохранения в памяти вкладки, и игрок это видит — полоса поверх кадра ниже)
@@ -77,7 +81,9 @@ async function main(): Promise<void> {
   const mus = await musicP;
   const videoLib = await playVideoLibrary(location.search); // этап 61: ролики (video-page.ts — точка подключения библиотеки)
   // этап 52: режим — ?classic / ?web, иначе VITE_PLAY_MODE сборки (e2e прежних этапов — classic), иначе веб (web-mode.ts)
-  const app = await AppSession.open(files, modules, snd.registry, saves, mus.player, { mode: modeOf(location.search, env.VITE_PLAY_MODE), paceClock: () => performance.now() }); // этап 75: сутки Realm по границам (realm-pace.ts)
+  // замечание 67 (этап 102): Exit стартового меню → Yes — на лаунчер (после начатых записей)
+  const exit = exitToLauncher(() => app.settled(), href => location.assign(href));
+  const app: AppSession = await AppSession.open(files, modules, snd.registry, saves, mus.player, { mode: modeOf(location.search, env.VITE_PLAY_MODE), paceClock: () => performance.now(), exit }); // этап 75: сутки Realm по границам (realm-pace.ts)
   cloud.attach(() => app.refreshSlots()); // этап 67: первая сверка — при открытии страницы; скачанный слот — в окно Load
   const canvas = document.getElementById('screen') as HTMLCanvasElement;
   // этап 69: F8 в провинции — снимок кадра (у оригинала ScreenShot() пишет scr%04d.bmp рядом с игрой; в браузере — PNG холста
@@ -136,12 +142,14 @@ async function main(): Promise<void> {
     }
     state.dataset.frameW = String(app.frameWidth());
   };
-  if (app.modeId === 'web') game.after(document.getElementById('boot')!); // полоса файлов игры — под кадром
+  if (app.modeId === 'web') document.getElementById('files-slot')!.append(document.getElementById('boot')!); // полоса файлов игры — под кадром, в плите «Файлы игры» (этап 102)
+  // замечание 66: камень и рамка — родные, из уже загруженных игрой картинок (без нового чтения файлов)
+  if (app.res.has(NATIVE_WINDOW)) void nativeDecor(nativeSet(null, app.res.image(NATIVE_WINDOW).img));
   // этап 53, куски 3–4: кнопки «полный экран» и «захват курсора» — первой строкой под кадром (только веб; в полном экране их не
   // видно: выход — Alt+Enter или Esc браузера)
   const buttons = document.getElementById('page-buttons')!, fsBtn = document.getElementById('btn-fs')!, lockBtn = document.getElementById('btn-lock')!;
   const web = app.modeId === 'web';
-  if (web) { game.after(buttons); buttons.hidden = false; }
+  if (web) buttons.hidden = false;
   // этап 55: способ — ?scale= (не сохраняется), иначе выбранный раньше (localStorage), иначе SCALE.method; список — в строке кнопок
   if (web) {
     const store = { get: () => { try { return localStorage.getItem(SCALE.storageKey); } catch { return null; } },

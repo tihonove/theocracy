@@ -11,8 +11,8 @@
 //     Pause/Replay — свиток (cVOMissionInfo::Notify 0x8211ca0).
 //   Остальные пункты меню в порте не работают (туториал, Chronicles, мультиплеер); нижние кнопки (этап 98, app/menu-buttons.ts):
 //   Help — справка, Credits — титры, Intro — ролик intro; Load — экран загрузки;
-//   Exit — окно cConfirmVO «Are you sure…» (этап 14; Yes в оригинале — выход из программы, в браузере — закрыть окно:
-//   stages/14-panels/out/assumptions.md, «Окна»).
+//   Exit — окно cConfirmVO «Are you sure…» (этап 14); Yes в оригинале — выход из программы: здесь — закрыть окно и действие
+//   leaveProgram (этап 102: страница игры уходит на лаунчер — AppSession.open exit; без него, в лаборатории и тестах, — ничего).
 
 import { buttonsBoxFrame, buttonsFrame, buttonsIdle, buttonsInput, buttonsRepeatFrame, pressedOf, type ButtonsState, type InputEvent, type Region } from '../input/index.ts';
 import {
@@ -122,6 +122,7 @@ export type Action =
   | { type: 'startProphecy' }   // загрузить data/campaign/init.dat (FUN_081457e0(2))
   | { type: 'enterProvince'; province: number }
   | { type: 'quitGame' }       // Back на заставке: партия выброшена, в меню
+  | { type: 'leaveProgram' }   // этап 102: Yes окна «Are you sure…» пункта Exit стартового меню — выход из программы (решает страница)
   // --- Realm, сохранение, загрузка (кусок Б) ---
   | { type: 'togglePause' }     // кнопка Pause cVOTime (BackSpace): пуск/пауза времени Realm — команды ядра pause/resume
   | { type: 'timeScale'; value: number } // ползунок шкалы времени 1..100 — команда ядра timeScale

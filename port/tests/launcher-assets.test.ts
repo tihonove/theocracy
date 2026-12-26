@@ -50,7 +50,9 @@ function problems(file: string, text: string, own: Set<string>): string[] {
   return out;
 }
 
-const STAGE_PATHS = ['port/src/app/launcher', 'port/index.html', 'stages/102-launcher'];
+const STAGE_PATHS = ['port/src/app/launcher', 'port/src/app/play.css', 'port/src/app/save-alert.ts', 'port/index.html', 'port/play.html', 'stages/102-launcher'];
+/** Картинка, вшитая данными: длинная строка base64 / hex или длинный список чисел (рисунки этапа — SVG из коротких чисел). */
+const BLOB = /[A-Za-z0-9+/]{800,}|(?:\b\d{1,3}\s*,\s*){300,}/;
 
 describe('лаунчер: чужое не в git (файлы этапа)', () => {
   const files = execFileSync('git', ['ls-files', '--', ...STAGE_PATHS], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
@@ -67,11 +69,18 @@ describe('лаунчер: чужое не в git (файлы этапа)', () =>
     expect(code.length).toBeGreaterThan(5);
     expect(code.flatMap(f => problems(f, readFileSync(join(root, f), 'utf8'), OWN))).toEqual([]);
   });
+  it('замечание 66: картинок игры нет и данными внутри кода — только имена двух файлов, которые читаются из копии игрока', () => {
+    const code = files.filter(f => /\.(ts|css|html)$/.test(f) && f.startsWith('port/'));
+    for (const f of code) expect(BLOB.test(readFileSync(join(root, f), 'utf8')), `${f}: вшитые данные`).toBe(false);
+    const raws = new Set(code.flatMap(f => readFileSync(join(root, f), 'utf8').match(/data\/[\w/]+\.raw/g) ?? []));
+    expect([...raws].filter(r => r !== 'data/realm/terkep.raw').sort()).toEqual(['data/menu/menubg.raw', 'data/realm/panel/options.raw']); // terkep.raw — имя в показе хода импорта (?demo)
+  });
   it('сторож ловит то, что должен (проверка самой проверки)', () => {
     expect(problems('x.css', '@font-face{src:url(https://fonts.gstatic.com/a.woff2)}', OWN)).toHaveLength(3);
     expect(problems('x.ts', '"data:image/png;base64,AAAA" a@b.org', OWN)).toHaveLength(2);
     expect(problems('x.ts', 'const s = "data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\'/>"', OWN)).toEqual([]);
     expect(BINARY.test('port/src/app/launcher/bg.webp')).toBe(true);
+    expect(BLOB.test('A'.repeat(900)) && BLOB.test('12, '.repeat(400))).toBe(true);
   });
 });
 

@@ -13,7 +13,7 @@ import { ready } from './helpers/wait.ts';
 const SHOTS = join(process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work'), '60-feedback-11', 'e2e');
 type Rect = { x: number; y: number; w: number; h: number };
 type Btn = { id: string; rect: Rect };
-const OFF = ['scenario', 'multi', 'exit']; // пункты, которых в порте нет (корневой CLAUDE.md, «Цель»); Help, Credits, Intro — этап 98, Tutorials — этап 97
+const OFF = ['scenario', 'multi']; // Exit — живой с этапа 102 (замечание 67: на лаунчер — launcher-102-game.spec.ts); пункты, которых в порте нет (корневой CLAUDE.md, «Цель»); Help, Credits, Intro — этап 98, Tutorials — этап 97
 
 const app = <T>(page: Page, expr: string) => page.evaluate(e => (new Function('t', `return ${e}`))((window as never as { theo: unknown }).theo), expr) as Promise<T>;
 const soundLog = (page: Page): Promise<string[]> => page.evaluate(() => (window as never as { __theo: { soundLog(): string[] } }).__theo.soundLog());
@@ -94,6 +94,10 @@ test('веб: нереализованные пункты меню серые и
   await expect.poll(async () => (await soundLog(page)).slice(snd0).join('\n')).toMatch(/ev=play/); // контроль: журнал жив — нажатие Load звучит
   await ready(page, 'load');
   await page.keyboard.press('Escape'); await ready(page, 'menu');
+  await poke(page, all.find(x => x.id === 'exit')!); // этап 102: окно «Are you sure…»; Escape — No
+  await expect.poll(async () => (await look(page)).exit).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await look(page)).exit).toBe(false);
   const pro = await poke(page, all.find(x => x.id === 'single')!);
   expect(pro.down.armed).toBe('single');
   await ready(page, 'intro');
