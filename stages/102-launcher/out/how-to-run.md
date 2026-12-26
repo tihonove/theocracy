@@ -72,6 +72,8 @@
 - Облако страницы игры: `cd port && E2E_PORT=5552 npx playwright test -c playwright.cloud67.config.ts` — 8 из 8.
 - Pages, три браузера: `cd port && E2E_PORT=5556 npx playwright test -c playwright.pages58.config.ts` — зелёный.
 - Сборки: `cd port && npm run build:user && npm run build:pages` — проходят.
+- Заход с замечаниями 66–68 (2026-12-26), точечно: `E2E_PORT=5551 npx playwright test '/(smoke|flow|windows|lab|landing-game|music-game|privacy64-game|save-download-77-game|game|feedback-60-28-game|file-cache56-game|video61-game|escape-89-game|keys-layout-game|tutorial-97-game)\.spec' --project=dev`
+  — 56 тестов; `playwright.wide53.config.ts '/wide-(layout|fullscreen|realm)'` — 13; `playwright.scale55.config.ts` — 18.
 - Старые e2e, задетые корнем-лаунчером, страницей игры и сборками (заход 3, точечно; проект dev общего конфига — свой дев-сервер
   `VITE_PLAY_MODE=classic`, один воркер): `smoke`, `game`, `flow`, `privacy64-game`, `save-download-77-game`, `file-cache56-game` (10 из 10);
   `lab` (7 из 7, вся лаборатория через `/?lab`), `landing-game`, `music-game` (5 из 5); `video61-game`, `tutorial-97-game` (15 из 15);

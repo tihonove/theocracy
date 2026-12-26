@@ -62,6 +62,7 @@ async function main(): Promise<void> {
   });
   // этап 59: образ диска на экране загрузки приносит и музыку — тогда блок «Музыка» и проигрыватель берут её сразу
   const files = await bootGameFiles(document.getElementById('boot')!, { onMusic: () => void musicP.then(m => m.reload()) });
+  window.scrollTo(0, 0); // этап 102: после длинного экрана загрузки («продолжить» внизу) — к кадру, он первый на странице
   if (intro) intro.hidden = true;
   // сохранения порта — IndexedDB «theocracy-saves» (save/saveNN.tsg — байты saveGame ядра); нет IndexedDB — в памяти вкладки
   // (замечание 64: не открылась — сохранения в памяти вкладки, и игрок это видит — полоса поверх кадра ниже)

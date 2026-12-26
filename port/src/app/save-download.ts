@@ -7,6 +7,7 @@ import type { FileStore } from '../platform/store.ts';
 import { crc32 } from '../platform/zip.ts';
 import { SAVE_SLOTS, slotTitle } from '../view/index.ts';
 import { slotPath } from './session.ts';
+import { cleanTitle } from './launcher/route.ts';
 
 /** Имя файла для слота i (0…9) — то же, под которым слот лежит в хранилище: save00.tsg … save09.tsg. */
 export const slotFileName = (i: number): string => slotPath(i).slice(slotPath(i).lastIndexOf('/') + 1);
@@ -22,7 +23,7 @@ export async function slotOptionLabels(store: Pick<FileStore, 'get'>): Promise<s
   const out: string[] = [];
   for (let i = 0; i < SAVE_SLOTS; i++) {
     const b = await store.get(slotPath(i));
-    out.push(`${i + 1} — ${b && b.length > 0 ? (slotTitle(b) || '(без имени)') : 'пусто'}`);
+    out.push(`${i + 1} — ${b && b.length > 0 ? (cleanTitle(slotTitle(b) ?? '') || '(без имени)') : 'пусто'}`);
   }
   return out;
 }
