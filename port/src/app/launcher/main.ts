@@ -25,7 +25,7 @@ import { bootMusic } from '../music-page.ts';
 import { downloadAllSaves, downloadFile, slotFile } from '../save-download.ts';
 import { REALM_FILL, REALM_FILLS, SCALE, SCALE_METHODS, modeOf, realmFillOf } from '../web-mode.ts';
 import { scaleMethodOf } from '../scale.ts';
-import { launcherCloudView, launcherMusicView } from './blocks.ts';
+import { DEMO_MUSIC, DEMO_VIDEOS, launcherCloudView, launcherMusicView, musicReportView, videosHtml } from './blocks.ts';
 import { pyramidSvg, STEP_ICON, stoneNoiseUri, sunStoneSvg } from './art.ts';
 import { bytesText, LANG_KEY, LANGS, langOf, t, type Lang, type MsgKey } from './i18n.ts';
 import { cleanTitle, continueSlot, LAUNCHER_KEYS, playHref, readLastSlot, safeKv, writeLastSlot, type PlayMode } from './route.ts';
@@ -37,6 +37,9 @@ const PAGES = import.meta.env.VITE_PAGES === '1'; // прямо import.meta.env 
 const kv = safeKv();
 const MODE_KEY = LAUNCHER_KEYS.mode, MUTE_KEY = LAUNCHER_KEYS.mute;
 const DEFAULT_MODE: PlayMode = modeOf('', env.VITE_PLAY_MODE);
+/** Только дев-сервер: `?demo=…` раздела «Файлы игры» (снимки) — ход роликов и «музыка есть» без настоящего импорта. */
+const DEMO_KEY = import.meta.env.DEV ? new URLSearchParams(location.search).get('demo') ?? '' : '';
+const DEMO = { videos: DEMO_VIDEOS[DEMO_KEY] ?? null, music: DEMO_KEY === 'music-have' };
 
 let lang: Lang = langOf(kv.get(LANG_KEY), location.search, navigator.languages?.length ? navigator.languages : [navigator.language]);
 let st: LauncherState = initialState(GAME_FILES_MODE);
@@ -304,27 +307,11 @@ async function refreshFiles(): Promise<void> {
 function refreshVideos(): void {
   const el = document.getElementById('ln-videos');
   if (!el) return;
-  if (GAME_FILES_MODE === 'server') { el.innerHTML = `<p class="ln-muted">${esc(L('files.videos.none'))}</p>`; return; }
-  const v = deps?.videos;
-  if (!v) { el.innerHTML = `<p class="ln-muted">${esc(L('files.videos.none'))}</p>`; return; }
-  const p = v.progress();
-  let line: string;
-  if (p.encoder === 'no') line = L('files.videos.noenc');
-  else if (p.copying) line = L('files.videos.copying', { done: p.copying.done + 1, total: p.copying.total, name: p.copying.name });
-  else if (!p.total) line = L('files.videos.none');
-  else {
-    const parts = [L('files.videos.ready', { ready: p.ready, total: p.total })];
-    if (p.current) parts.push(L('files.videos.current', { name: p.current.name, p: p.current.percent }));
-    else if (p.pending) parts.push(L('files.videos.pending', { n: p.pending }));
-    if (p.errors) parts.push(L('files.videos.errors', { n: p.errors }));
-    line = parts.join(' · ');
-  }
-  const frac = p.total ? p.ready / p.total : 0;
-  el.innerHTML = `<p id="ln-video-line" data-ready="${p.ready}" data-total="${p.total}">${esc(line)}</p>` +
-    (p.total ? `<div class="ln-mini"><i style="width:${Math.round(frac * 100)}%"></i></div>` : '') +
-    (p.total ? `<p class="ln-row"><button type="button" class="ln-btn ln-btn-danger ln-btn-sm" id="ln-forget-video" data-act="forget-video">${esc(L('files.videos.forget'))}</button></p>` : '');
+  const v = GAME_FILES_MODE === 'server' ? null : deps?.videos ?? null;
+  const p = DEMO.videos ?? v?.progress() ?? null;
+  el.innerHTML = videosHtml(lang, p);
   // идёт копирование роликов импорта — ход и в главном блоке
-  if (p.copying && st.phase === 'importing' && st.progress?.step === 'videos')
+  if (p?.copying && st.phase === 'importing' && st.progress?.step === 'videos')
     dispatch({ type: 'import-progress', progress: { step: 'videos', done: p.copying.done, total: p.copying.total, detail: p.copying.name } });
 }
 
@@ -491,6 +478,7 @@ function attachBlocks(): void {
   if (cloudEl && !cloud) { cloud = bootCloud(rawSaves, cloudEl, env, launcherCloudView(lang)); saves = cloud.saves; cloud.attach(() => void refreshSlots()); }
   const block = document.getElementById('music'), note = document.getElementById('music-note');
   if (block && note && !music) music = bootMusic({ mode: GAME_FILES_MODE, base: BASE, block, note, mute: true, view: launcherMusicView(lang, GAME_FILES_MODE) });
+  if (DEMO.music) void music?.then(() => showDemoMusic());
 }
 
 let rawSaves: FileStore = memoryStore();
@@ -530,6 +518,16 @@ async function start(): Promise<void> {
   demo();
   void refreshFiles();
   void refreshSlots();
+}
+
+/** `?demo=music-have` (дев-сервер): блок музыки — как после импорта всех дорожек (вид, не данные). */
+function showDemoMusic(): void {
+  const block = document.getElementById('music');
+  if (!block) return;
+  block.innerHTML = launcherMusicView(lang, 'user').html(true, '');
+  document.getElementById('music-origin')!.textContent = L('music.tracks', { list: DEMO_MUSIC.tracks.map(x => x.track).join(', ') });
+  document.getElementById('music-report')!.innerHTML = musicReportView(lang, DEMO_MUSIC);
+  document.getElementById('music-note')?.setAttribute('hidden', '');
 }
 
 /** Только дев-сервер: `?demo=<состояние>` — показать состояние главного блока без настоящего импорта (снимки, разбор вида). */

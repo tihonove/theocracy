@@ -45,7 +45,10 @@ export async function bootMusic(o: { mode: GameFilesMode; base: string; block: H
     context: () => (ctx ??= new AudioContext() as unknown as MusicCtx),
     onMissing: (_t, why) => { notice.say(why); },
   });
-  if (!opened.source.tracks().length) notice.say(view.noMusic(opened.source.origin, o.mode));
+  if (!opened.source.tracks().length) { // пусто от вида (лаунчер: «нет музыки» уже в строке блока) — не говорить: MusicNotice оборачивает
+    const why = view.noMusic(opened.source.origin, o.mode); // любой текст во «Музыки нет (…)», и пустой давал «Музыки нет ()» (этап 102)
+    if (why) notice.say(why);
+  }
   if (!o.mute) for (const ev of ['mousedown', 'keydown', 'touchstart']) window.addEventListener(ev, () => web.unlock(), { capture: true });
   let refresh = musicBlock(o.block, opened, web, view);
   const reload = async () => {

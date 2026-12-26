@@ -12,11 +12,6 @@
   --serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", "P052", Georgia, "Times New Roman", serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
   --s: 7px; /* ступень угла плиты */
-  --steps: polygon(calc(var(--s) * 2) 0, calc(100% - var(--s) * 2) 0, calc(100% - var(--s) * 2) var(--s), calc(100% - var(--s)) var(--s),
-    calc(100% - var(--s)) calc(var(--s) * 2), 100% calc(var(--s) * 2), 100% calc(100% - var(--s) * 2), calc(100% - var(--s)) calc(100% - var(--s) * 2),
-    calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--s) * 2) calc(100% - var(--s)), calc(100% - var(--s) * 2) 100%,
-    calc(var(--s) * 2) 100%, calc(var(--s) * 2) calc(100% - var(--s)), var(--s) calc(100% - var(--s)), var(--s) calc(100% - var(--s) * 2),
-    0 calc(100% - var(--s) * 2), 0 calc(var(--s) * 2), var(--s) calc(var(--s) * 2), var(--s) var(--s), calc(var(--s) * 2) var(--s));
   color-scheme: dark;
 }
 
@@ -106,7 +101,14 @@ body.ln::before { /* каменная фактура */
 .ln-sub { text-shadow: 0 0 8px #15110d, 0 0 2px #000; }
 
 /* ---------------------------------------------------------------- плита (рамка — подложка ::before, заливка — ::after) */
-.ln-slab, .ln-card, .ln-btn-gold, .ln-btn-stone, .ln-btn-danger, .ln-tile, .ln-panel { position: relative; isolation: isolate; }
+.ln-slab, .ln-card, .ln-btn-gold, .ln-btn-stone, .ln-btn-danger, .ln-tile, .ln-panel { position: relative; isolation: isolate;
+  /* ступенчатый контур — на самом элементе: var(--s) берётся его (в :root значение вычислялось один раз — у всех было 7 пикс.) */
+  --steps: polygon(calc(var(--s) * 2) 0, calc(100% - var(--s) * 2) 0, calc(100% - var(--s) * 2) var(--s), calc(100% - var(--s)) var(--s),
+    calc(100% - var(--s)) calc(var(--s) * 2), 100% calc(var(--s) * 2), 100% calc(100% - var(--s) * 2), calc(100% - var(--s)) calc(100% - var(--s) * 2),
+    calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--s) * 2) calc(100% - var(--s)), calc(100% - var(--s) * 2) 100%,
+    calc(var(--s) * 2) 100%, calc(var(--s) * 2) calc(100% - var(--s)), var(--s) calc(100% - var(--s)), var(--s) calc(100% - var(--s) * 2),
+    0 calc(100% - var(--s) * 2), 0 calc(var(--s) * 2), var(--s) calc(var(--s) * 2), var(--s) var(--s), calc(var(--s) * 2) var(--s));
+}
 .ln-card::before, .ln-btn-gold::before, .ln-btn-stone::before, .ln-btn-danger::before, .ln-tile::before, .ln-panel::before {
   content: ""; position: absolute; inset: 0; z-index: -2; clip-path: var(--steps); background: var(--edge, var(--gold-line)); transition: background .2s; }
 .ln-card::after, .ln-btn-gold::after, .ln-btn-stone::after, .ln-btn-danger::after, .ln-tile::after, .ln-panel::after {
@@ -152,6 +154,7 @@ body.ln::before { /* каменная фактура */
 .ln-btn-ghost { color: var(--sand-dim); border: 1px solid rgba(239, 226, 198, .18); border-radius: 2px; }
 .ln-btn-ghost:hover { color: var(--sand); border-color: rgba(239, 226, 198, .4); }
 .ln-btn-sm { font-size: 13px; padding: 7px 13px; letter-spacing: .04em; }
+.ln-btn-sm.ln-btn-stone, .ln-btn-sm.ln-btn-danger { --s: 3px; } /* низкая кнопка: ступень 6 пикс. торчала «ушами» по бокам */
 .ln-btn-continue { margin-top: 16px; flex-direction: column; gap: 2px; padding: 12px 30px; min-width: min(100%, 320px); }
 .ln-btn-continue small { font: italic 400 14px/1.3 var(--serif); color: var(--sand-dim); letter-spacing: 0; }
 .ln-btn-continue:hover small { color: var(--sand); }
