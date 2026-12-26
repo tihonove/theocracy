@@ -55,6 +55,7 @@ test('строка 19: список каст группы прокручивае
   await page.locator('#screen').screenshot({ path: info.outputPath('sel.png') });
   await clickAt(page, 763, 201); // щелчок по дорожке справа — ничего (у cVOSlider нет Process)
   const w = await pt(page, 720, 240); await page.mouse.move(w.x, w.y); await page.mouse.wheel(0, 300); await page.waitForTimeout(300); // колесо — ничего
+  await page.evaluate(() => window.scrollTo(0, 0)); // этап 102: плиты под кадром выше прежних строк — колесо уводит страницу на все 300 пикс., кадр возвращаем
   expect(await scroll(page)).toEqual({ value: 1, thumb: 0 });
   await dragAt(page, [GRAB, [720, 201], [790, 201]]); // бегунок вправо до упора
   expect(await scroll(page)).toEqual({ value: 4, thumb: 104 }); // как кадр right-end

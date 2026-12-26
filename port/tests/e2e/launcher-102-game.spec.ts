@@ -74,7 +74,19 @@ async function clickAt(page: Page, x: number, y: number) {
 const tx = (page: Page, name: string) => page.evaluate(n => document.documentElement.style.getPropertyValue(n), name);
 const ownDecor = async (page: Page) => {
   await expect(page.locator('html')).not.toHaveAttribute('data-native', /./);
-  for (const n of ['--tx-scene', '--tx-frame', '--tx-stone']) expect(await tx(page, n), n).toMatch(/^url\("data:image\/svg/);
+  for (const n of ['--tx-frame', '--tx-stone']) expect(await tx(page, n), n).toMatch(/^url\("data:image\/svg/);
+};
+/** Замечание 69: обложка — фоном сцены, грузится, 800×600, место на экране 4:3; других картинок-заголовков нет. */
+const cover = async (page: Page) => {
+  const c = await page.locator('.ln-scene i').evaluate(async e => {
+    const url = /url\("([^"]+)"\)/.exec(getComputedStyle(e).backgroundImage)?.[1] ?? '', img = new Image(), r = e.getBoundingClientRect();
+    img.src = url; await img.decode();
+    return { url, size: [img.naturalWidth, img.naturalHeight], ratio: r.width / r.height, images: document.querySelectorAll('.ln-scene *, .ln-hero img, .ln-hero h1 svg').length };
+  });
+  expect(c.url).toMatch(/\/cover[\w.-]*\.webp/);
+  expect(c.size).toEqual([800, 600]);
+  expect(c.ratio).toBeCloseTo(4 / 3, 2);
+  expect(c.images).toBe(1);
 };
 /** Места главного блока, «Играть» и разделов — для «подмена картинок не двигает раскладку». */
 const boxes = (page: Page) => page.evaluate(() => ['#ln-stage', '.ln-sections', '.ln-scene', '.ln-foot'].map(s => { const r = document.querySelector(s)!.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); }));
@@ -98,8 +110,9 @@ for (const [name, vp] of [['широкий экран', null], ['телефон'
     await page.goto('/');
     await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
     await expect(page.locator('.ln-title')).toHaveText('THEOCRACY');
-    await expect(page.locator('html')).toHaveAttribute('data-native', 'scene frame stone', { timeout: 30_000 }); // замечание 66: картинки — из копии игры, на лету
-    expect(await tx(page, '--tx-scene-native')).toMatch(/^url\("blob:/);
+    await expect(page.locator('html')).toHaveAttribute('data-native', 'frame stone', { timeout: 30_000 }); // замечание 66: картинки — из копии игры, на лету
+    expect(await tx(page, '--tx-frame')).toMatch(/^url\("blob:/);
+    await cover(page);
     const play = page.locator('#ln-play');
     await expect(play).toBeVisible();
     await expect(play).toHaveAttribute('href', /^play\.html/);
@@ -160,7 +173,7 @@ test('родные картинки подменяют свои без сдви�
   await ownDecor(page);
   const before = await boxes(page);
   open();
-  await expect(page.locator('html')).toHaveAttribute('data-native', 'scene frame stone', { timeout: 30_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-native', 'frame stone', { timeout: 30_000 });
   expect(await boxes(page)).toEqual(before);
 });
 
@@ -514,8 +527,9 @@ test('принеси свои: нет файлов → импорт папки �
   await expect(page.locator('#ln-play')).toHaveCount(0);
   await noHScroll(page);
   await ownDecor(page); // замечание 66: без копии игры — свой вид того же стиля
+  await cover(page); // замечание 69: обложка — и без копии
   await importFolder(page);
-  await expect(page.locator('html')).toHaveAttribute('data-native', 'scene frame stone', { timeout: 30_000 }); // копия есть — картинки из неё
+  await expect(page.locator('html')).toHaveAttribute('data-native', 'frame stone', { timeout: 30_000 }); // копия есть — картинки из неё
   await expect(page.locator('#ln-play')).toBeVisible();
   await noHScroll(page);
   await page.locator('#ln-sec-files > summary').click();

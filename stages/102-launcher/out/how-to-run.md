@@ -19,14 +19,17 @@
 на любом снимке и при ошибке в консоли / необработанной ошибке страницы; проверяет `prefers-reduced-motion` (печать в консоль).
 Все снимки — с `prefers-reduced-motion: reduce` (анимации стоят: снимки повторяемы).
 
-**До / после (замечания 66–68).** «До» — `before/` (те же имена, снято до переделки); «после» — в самой папке. Снимки с родными картинками
-игры — только здесь, в git и на сайт не идут.
+**До / после.** `before/` — до замечаний 66–68; `after-66-68/` — после них, со своим нарисованным жрецом (до замечания 69); в самой
+папке — сейчас, с обложкой. Имена везде те же. Снимки — только здесь, в git и на сайт не идут.
+
+Замечание 69 смотреть: `need-files-wide-ru.png` (без копии игры), `ready-wide-ru.png` (с копией), `need-files-phone-ru.png`,
+`ready-phone-ru.png`, `need-files-2560x1440-ru.png`; было — `after-66-68/need-files-wide-ru.png`, `after-66-68/own-ready-phone-ru.png`.
 
 | Что смотреть | До | После |
 |---|---|---|
 | Лаунчер с копией игры | `before/ready-continue-wide-ru.png`, `…-phone-ru.png` | `ready-continue-wide-ru.png`, `ready-continue-phone-ru.png` |
-| Лаунчер без копии (свой рисунок) | `before/need-files-wide-ru.png`, `…-phone-ru.png` | `need-files-wide-ru.png`, `need-files-phone-ru.png` |
-| Одно состояние двумя видами | — | `ready-wide-ru.png` (родной) и `own-ready-wide-ru.png` (свой); `sections-open-…` и `own-sections-open-…` |
+| Лаунчер без копии (камень и рамка свои) | `before/need-files-wide-ru.png`, `…-phone-ru.png` | `need-files-wide-ru.png`, `need-files-phone-ru.png` |
+| Камень и рамка двух видов | — | `ready-wide-ru.png` (родные) и `own-ready-wide-ru.png` (свои); `sections-open-…` и `own-sections-open-…` |
 | Страница игры, веб | `before/play-web-wide-ru.png`, `…-phone-ru.png` | `play-web-wide-ru.png`, `play-web-phone-ru.png`; подсказки раскрыты — `play-web-open-…` |
 | Страница игры, классика | `before/play-classic-wide-ru.png`, `…-phone-ru.png` | `play-classic-wide-ru.png`, `play-classic-phone-ru.png` |
 | Страница игры без файлов | `before/play-user-nofiles-wide-ru.png`, `…-phone-ru.png` | `play-user-nofiles-wide-ru.png`, `…-phone-ru.png` |

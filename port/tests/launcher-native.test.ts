@@ -1,9 +1,8 @@
-// Этап 102, замечание 66: родные картинки на лаунчере — на лету из копии игры (src/app/launcher/native.ts): фон главного экрана,
-// лист рамки и плитка камня тех же размеров, что свои рисунки; нет файла, файл не тот, другие размеры — часть набора null (остаётся
-// своя). Картинки здесь подставные (формат mhwanh собран в тесте) — файлов игры не нужно (CI-набор).
+// Этап 102, замечание 66: родные картинки на лаунчере — на лету из копии игры (src/app/launcher/native.ts): лист рамки
+// и плитка камня тех же размеров, что свои рисунки; нет файла, файл не тот, другие размеры — null (остаются свои). Картинки здесь подставные (формат mhwanh собран в тесте) — файлов игры не нужно (CI-набор).
 import { describe, expect, it } from 'vitest';
 import { FRAME_SHEET } from '../src/app/launcher/art.ts';
-import { frameSheet, NATIVE_MENU, NATIVE_WINDOW, nativeSet, nativeWindowOk, pictureOf, readNative, STONE_LUMA, stoneGain, stoneTile, type Pic, type Rgba } from '../src/app/launcher/native.ts';
+import { frameSheet, NATIVE_WINDOW, nativeSet, nativeWindowOk, readNative, STONE_LUMA, stoneGain, stoneTile, type Pic, type Rgba } from '../src/app/launcher/native.ts';
 
 const KEY = 0, STONE = 1, RAIL = 2;
 const PAL = [0, 255, 0, 120, 110, 90, 40, 38, 30]; // ключ прозрачности, камень, резьба
@@ -26,12 +25,6 @@ const raw = (p: Pic): Uint8Array => {
 const at = (r: Rgba, x: number, y: number) => [...r.data.subarray((y * r.width + x) * 4, (y * r.width + x) * 4 + 4)];
 
 describe('родные картинки → оформление', () => {
-  it('фон главного экрана — точка в точку', () => {
-    const p = pic(3, 2, (x, y) => (x + y) % 2 ? STONE : RAIL), r = pictureOf(p);
-    expect([r.width, r.height]).toEqual([3, 2]);
-    expect(at(r, 0, 0)).toEqual([40, 38, 30, 255]);
-    expect(at(r, 1, 0)).toEqual([120, 110, 90, 255]);
-  });
   it('плитка камня — вдвое больше куска, без швов, средней яркости своего камня', () => {
     const r = stoneTile(win), k = stoneGain(win);
     expect(k).toBeCloseTo(STONE_LUMA / (0.299 * 120 + 0.587 * 110 + 0.114 * 90), 5);
@@ -47,22 +40,21 @@ describe('родные картинки → оформление', () => {
     for (const [x, y] of [[0, 0], [239, 0], [0, 199], [239, 199], [120, 100], [120, 50], [50, 100]]) expect(at(r, x, y)[3], `${x},${y}`).toBe(0);
     for (const [x, y] of [[120, 10], [120, 190], [10, 100], [230, 100], [20, 20], [220, 180]]) expect(at(r, x, y)[3], `${x},${y}`).toBe(255);
   });
-  it('размеры не те или картинки нет — своя часть остаётся', () => {
+  it('размеры не те или картинки нет — своё оформление остаётся', () => {
     expect(nativeWindowOk(win)).toBe(true);
-    const small = pic(10, 10, () => STONE);
-    expect(nativeSet(small, small)).toEqual({ scene: null, frame: null, stone: null });
-    expect(nativeSet(null, null)).toEqual({ scene: null, frame: null, stone: null });
+    expect(nativeSet(pic(10, 10, () => STONE))).toBeNull();
+    expect(nativeSet(null)).toBeNull();
   });
-  it('читает ровно два файла; нет одного или он битый — другой работает', async () => {
+  it('читает ровно один файл — окно (обложка не подменяется, замечание 69); нет его или он битый — null', async () => {
     const asked: string[] = [];
-    const files: Record<string, Uint8Array> = { [NATIVE_MENU]: raw(pic(800, 600, () => RAIL)), [NATIVE_WINDOW]: raw(win) };
+    const files: Record<string, Uint8Array> = { [NATIVE_WINDOW]: raw(win) };
     const read = async (p: string) => { asked.push(p); if (!files[p]) throw new Error('нет'); return files[p]; };
     const all = await readNative(read);
-    expect(asked.sort()).toEqual([NATIVE_MENU, NATIVE_WINDOW].sort());
-    expect([all.scene?.width, all.frame?.width, all.stone?.width]).toEqual([800, FRAME_SHEET.w, 240]);
-    delete files[NATIVE_MENU];
-    expect((await readNative(read)).scene).toBeNull();
+    expect(asked).toEqual([NATIVE_WINDOW]);
+    expect([all?.frame.width, all?.stone.width]).toEqual([FRAME_SHEET.w, 240]);
     files[NATIVE_WINDOW] = Uint8Array.of(1, 2, 3);
-    expect(await readNative(read)).toEqual({ scene: null, frame: null, stone: null });
+    expect(await readNative(read)).toBeNull();
+    delete files[NATIVE_WINDOW];
+    expect(await readNative(read)).toBeNull();
   });
 });
