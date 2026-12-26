@@ -709,7 +709,7 @@ def slice_scene(sid):
     rec = dict(id=sid, desc=sc['desc'], base=sc['base'], edited=sc['edited'], prepSteps=prep and prep['steps'],
                prepEvents=prep and [ev(e) for e in prep['events'] if e['kind'] != 'console' or 'date' in e.get('cmd', '')],
                loaded=run['loaded'], steps=run['steps'], events=[ev(e) for e in run['events']], missed=run.get('missed'),
-               err=run.get('err'), gameEnd=run.get('gameEnd'), saves=run.get('saves'), daily=daily,
+               err=run.get('err'), gameEnd=run.get('gameEnd'), saves=run.get('saves'), daily=daily, rnd=series(Dd),
                journal=[l for l in TS.sub('', (Dd / 'run-game.tlog').read_text(errors='replace')).splitlines()  # порядок строк журнала игры
                         if re.search(r'You have lost|timer activated|Province Destructed|Initializing \[|dragon\.mpg\]|^LINES =', l)])
     OUT.joinpath('records').mkdir(parents=True, exist_ok=True)
@@ -807,6 +807,26 @@ def analyse(D):
         res['traceStates'], res['traceMissing'] = n, miss
     (D / 'rnd-check.json').write_text(json.dumps(res, indent=1))
     log(D.name, res)
+
+
+SKIP = re.compile(r'^(cMan::ctorNew|cWorker::cWorker|FUN_081beb|FUN_082[45]|FUN_08146010|FUN_081a67a0|cApplication|lib:)')
+
+
+def series(Dd):
+    """Журнал ГСЧ после Load сериями: calls — [count первого, число, номер в places]; место — три ближних содержательных уровня стека."""
+    rows = [json.loads(l) for l in open(Dd / 'rnd.jsonl')]
+    k = max(i for i, r in enumerate(rows) if r['obj'] == 'S' and r['count'] == 1)
+    out = []
+    for r in rows[k:]:
+        if r['obj'] != 'S':
+            continue
+        at = ' < '.join([re.sub(r'^(cMan_\w+)::.*', r'\1', a) for a in r['at'] if a and not SKIP.match(a)][:3])
+        if out and out[-1][2] == at:
+            out[-1][1] += 1
+        else:
+            out.append([r['count'], 1, at])
+    places = sorted({o[2] for o in out})
+    return dict(places=places, calls=[[c, n, places.index(a)] for c, n, a in out])
 
 
 def manifest():

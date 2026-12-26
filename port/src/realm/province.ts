@@ -159,7 +159,7 @@ function cloneClosed(s: GameState, p: Province, old: Man, caste: number, ctx: Si
   m.items = old.items; old.items = [];
   m.dir = old.dir; m.poisoned = old.poisoned; m.x = old.x; m.y = old.y; m.voidPosReason = old.voidPosReason;
   recalcStats(m, qualityOf(s, old.tribe), ctx.params);
-  old.doing = DOING_GHOST;
+  old.cur[0] = 0; old.doing = DOING_GHOST; // Man_Die: hp 0
   const idx = m.index; m.index = old.index; old.index = idx;
   const l = p.men[old.tribe];
   if (IS_LEADER_CASTE[m.caste]) l.groups.push({ leader: m, members: [] }); else l.singles.push(m);

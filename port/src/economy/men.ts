@@ -270,6 +270,12 @@ export function cloneAsCaste(st: GameState, p: Province, old: Man, caste: number
   m.dir = old.dir; m.poisoned = old.poisoned;
   recalcStats(m, st.save.game.tribes[old.tribe]?.unkRect ?? [PCT, PCT, PCT, PCT], ctx.params);
   unassign(p, old);
+  // Man_Die → FUN_080974d0: член отряда выходит из него, люди умершего командира — тоже: в конец одиночек с пересчётом (0x80a7870)
+  const l = p.men[old.tribe], g = l.groups.find(x => x.leader === old || x.members.includes(old));
+  const freed = g ? (g.leader === old ? g.members : [old]) : [];
+  if (g) g.members = g.members.filter(x => !freed.includes(x));
+  for (const x of freed) { l.singles.push(x); recalcMan(st, x, null, ctx.params); }
+  old.cur[HP] = 0;
   old.doing = DOING.ghost;
   const newIndex = m.index;
   m.index = old.index; old.index = newIndex;

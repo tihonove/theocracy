@@ -85,6 +85,8 @@ function dieInside(p: Province, b: Building, men: RuinMen): void {
 export function dieOffMap(p: Province, m: Man): void {
   m.cur[0] = 0; m.doing = GHOST;
   if (m.building) { m.voidPosReason = LEFT_BUILDING; m.unk100 = m.building; m.x = VOID_POS; m.y = VOID_POS; m.unkF8 &= POS_HIGH; }
+  const l = p.men[m.tribe], g = l?.groups.find(x => x.members.includes(m)); // член отряда — в конец одиночек (0x80a7870) 📖
+  if (l && g) { g.members = g.members.filter(x => x !== m); l.singles.push(m); }
   const w = p.buildings.find(x => x.index === m.workBuilding);
   if (w && w.assignedMen[m.caste] > 0) w.assignedMen[m.caste]--;
   if (m.workBuilding) m.workBuilding = 0;
