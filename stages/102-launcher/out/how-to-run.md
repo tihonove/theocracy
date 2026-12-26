@@ -47,7 +47,7 @@
 ## Проверки (что запускать и что ждать)
 - Типы: `cd port && npx tsc` — без ошибок.
 - Юнит этапа (без файлов игры, входят в `check:ci`): `cd port && npx vitest run tests/launcher-state.test.ts
-  tests/launcher-blocks.test.ts tests/launcher-assets.test.ts tests/save-alert.test.ts tests/wide-pointer-lock.test.ts` — зелёные.
+  tests/launcher-blocks.test.ts tests/launcher-art.test.ts tests/launcher-assets.test.ts tests/save-alert.test.ts tests/wide-pointer-lock.test.ts` — зелёные.
   С файлами игры: `npx vitest run tests/launcher-save-name.test.ts tests/save-chain-64.test.ts` — зелёные.
 - CI-набор: `cd port && npm run check:ci -- --maxWorkers=2` — зелёный.
 - e2e лаунчера: `cd port && E2E_PORT=5552 npx playwright test -c playwright.launcher102.config.ts` (порты 5552–5556; проекты server,
