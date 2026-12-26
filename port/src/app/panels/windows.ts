@@ -141,7 +141,7 @@ export function windowsFired(w: WindowsState, fired: readonly string[], who: Pro
     if (s.pause && !s.menuExit && !s.confirm && !s.provExit) { if (id === 'pause-resume') s = { ...s, pause: false }; continue; } // этап 69: cPausePanel::Notify
     if (s.battleStat && !s.menuExit && !s.confirm && !s.provExit) { if (id === 'bstat-ok') s = { ...s, battleStat: null }; continue; } // этап 8
     if (s.charPanel && !s.menuExit && !s.confirm && !s.provExit) { if (id === CHARPANEL_CLOSE) s = { ...s, charPanel: null }; continue; } // этап 85: Notify 99 → +0x4c = 1
-    if (s.menuExit) { if (id === 'confirm-yes' || id === 'confirm-no') s = { ...s, menuExit: false }; continue; } // Yes — выхода из программы нет
+    if (s.menuExit) { if (id === 'confirm-yes') actions.push({ type: 'leaveProgram' }); if (id === 'confirm-yes' || id === 'confirm-no') s = { ...s, menuExit: false }; continue; } // Yes — выход из программы (этап 102: решает страница)
     if (s.confirm) { // Yes (0x29a → 0xc4): FUN_080fa880 убирает подпанели, снос vtable+0xf8 — команда ядра; No — закрыть
       if (id === 'confirm-yes') actions.push({ type: 'command', command: s.confirm.command });
       if (id === 'confirm-yes' || id === 'confirm-no') s = { ...s, confirm: null };

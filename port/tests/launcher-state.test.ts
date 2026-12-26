@@ -2,7 +2,7 @@
 // (i18n.ts). Идёт без файлов игры (CI-набор).
 import { describe, expect, it } from 'vitest';
 import { continueOf, initialState, primaryOf, progressFraction, reduce, type LauncherEvent, type LauncherState } from '../src/app/launcher/state.ts';
-import { cleanTitle, continueSlot, LAB_PARAMS, loadSlotOf, playHref, readLastSlot, routeOf, trackLastSlot, writeLastSlot, type Kv } from '../src/app/launcher/route.ts';
+import { cleanTitle, continueSlot, exitToLauncher, LAB_PARAMS, LAUNCHER_HREF, loadSlotOf, playHref, readLastSlot, routeOf, trackLastSlot, writeLastSlot, type Kv } from '../src/app/launcher/route.ts';
 import { bytesText, DICT, langOf, t } from '../src/app/launcher/i18n.ts';
 import { slotPath } from '../src/app/session.ts';
 import { memoryStore } from '../src/platform/store.ts';
@@ -122,6 +122,28 @@ describe('первая страница и «Играть» (route.ts)', () => {
     expect(continueSlot(new Array(10).fill(null), 0)).toBeNull();
     expect(cleanTitle(' Mission 3 ')).toBe('Mission 3');
     expect(cleanTitle('\u0001\u0002x')).toBe('');
+  });
+});
+
+describe('Exit стартового экрана игры → лаунчер (замечание 67)', () => {
+  it('адрес относительный — корень сайта и под подпутём Pages', () => {
+    expect(new URL(LAUNCHER_HREF, 'https://x.test/theocracy/play.html?classic&mute').href).toBe('https://x.test/theocracy/');
+    expect(new URL(LAUNCHER_HREF, 'http://localhost:5180/play.html').href).toBe('http://localhost:5180/');
+    expect(routeOf('', true)).toEqual({ kind: 'launcher' });
+  });
+  it('уходит после начатых записей и один раз; после возврата «Назад» работает снова; отказ очереди не держит', async () => {
+    const went: string[] = [];
+    let done!: () => void;
+    let wait: Promise<unknown> = new Promise<void>(r => { done = r; });
+    const exit = exitToLauncher(() => wait, h => went.push(h));
+    exit(); exit();
+    await Promise.resolve();
+    expect(went).toEqual([]); // запись сохранения ещё идёт
+    done(); await new Promise(r => setTimeout(r, 0));
+    expect(went).toEqual([LAUNCHER_HREF]);
+    wait = Promise.reject(new Error('хранилище отказало'));
+    exit(); await new Promise(r => setTimeout(r, 0));
+    expect(went).toEqual([LAUNCHER_HREF, LAUNCHER_HREF]);
   });
 });
 

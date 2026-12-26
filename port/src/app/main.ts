@@ -28,7 +28,7 @@ import { movieVolume } from './video-cues.ts';
 import { bootCloud } from './cloud-page.ts';
 import { downloadAllSaves, downloadFile, slotFile, slotOptionLabels } from './save-download.ts';
 import { bootSaveAlert } from './save-alert.ts';
-import { loadSlotOf, safeKv, trackLastSlot } from './launcher/route.ts';
+import { exitToLauncher, loadSlotOf, safeKv, trackLastSlot } from './launcher/route.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -77,7 +77,9 @@ async function main(): Promise<void> {
   const mus = await musicP;
   const videoLib = await playVideoLibrary(location.search); // этап 61: ролики (video-page.ts — точка подключения библиотеки)
   // этап 52: режим — ?classic / ?web, иначе VITE_PLAY_MODE сборки (e2e прежних этапов — classic), иначе веб (web-mode.ts)
-  const app = await AppSession.open(files, modules, snd.registry, saves, mus.player, { mode: modeOf(location.search, env.VITE_PLAY_MODE), paceClock: () => performance.now() }); // этап 75: сутки Realm по границам (realm-pace.ts)
+  // замечание 67 (этап 102): Exit стартового меню → Yes — на лаунчер (после начатых записей)
+  const exit = exitToLauncher(() => app.settled(), href => location.assign(href));
+  const app: AppSession = await AppSession.open(files, modules, snd.registry, saves, mus.player, { mode: modeOf(location.search, env.VITE_PLAY_MODE), paceClock: () => performance.now(), exit }); // этап 75: сутки Realm по границам (realm-pace.ts)
   cloud.attach(() => app.refreshSlots()); // этап 67: первая сверка — при открытии страницы; скачанный слот — в окно Load
   const canvas = document.getElementById('screen') as HTMLCanvasElement;
   // этап 69: F8 в провинции — снимок кадра (у оригинала ScreenShot() пишет scr%04d.bmp рядом с игрой; в браузере — PNG холста

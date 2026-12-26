@@ -70,6 +70,15 @@ async function clickAt(page: Page, x: number, y: number) {
   await page.mouse.up(); await page.waitForTimeout(250); // число: мс
 }
 
+/** То же в любом режиме: меню 800×600 — по центру кадра W×600. */
+async function clickMenu(page: Page, x: number, y: number) {
+  const w = await page.locator('#screen').evaluate(c => (c as HTMLCanvasElement).width), b = (await page.locator('#screen').boundingBox())!;
+  await page.mouse.move(b.x + (x + (w - 800) / 2 + 0.5) * b.width / w, b.y + (y + 0.5) * b.height / 600); // число: картинка 800×600
+  await page.waitForTimeout(150); // число: мс
+  await page.mouse.down(); await page.waitForTimeout(100); // число: мс
+  await page.mouse.up(); await page.waitForTimeout(250); // число: мс
+}
+
 // ---------------------------------------------------------------- файлы с сервера
 
 for (const [name, vp] of [['широкий экран', null], ['телефон', PHONE]] as const) {
@@ -128,6 +137,29 @@ test('клавиатура: Tab доходит до «Играть», фокус
   await page.locator('[data-act="lang"][data-lang="ru"]').click();
   await expect(page.locator('#ln-play')).toContainText('Играть');
 });
+
+// замечание 67: Exit стартового экрана игры → «Are you sure…» → Yes — лаунчер (оба режима); No — остаёмся
+for (const mode of ['classic', 'web'] as const) {
+  test(`Exit стартового экрана игры выходит на лаунчер (${mode})`, async ({ page }) => {
+    await serverOnly(page);
+    const errors = watchErrors(page);
+    await page.goto(`/play.html?${mode}&mute`);
+    await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
+    await page.evaluate(() => { (window as never as { theo: { videos: { queue: unknown[] } } }).theo.videos.queue.length = 0; });
+    const exitOpen = () => page.evaluate(() => !!(window as never as { theo: { shell: { windows?: { menuExit?: boolean } } } }).theo.shell.windows?.menuExit);
+    await clickMenu(page, 40, 560); // Exit (menu.cfg: 20, 550)
+    await expect.poll(exitOpen).toBe(true);
+    await clickMenu(page, 433, 332); // No (cConfirmVO)
+    await expect.poll(exitOpen).toBe(false);
+    await expect(page).toHaveURL(/\/play\.html/);
+    await clickMenu(page, 40, 560);
+    await expect.poll(exitOpen).toBe(true);
+    await clickMenu(page, 366, 332); // Yes
+    await expect(page).toHaveURL(u => u.pathname === '/' && u.search === '');
+    await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
+    expect(errors).toEqual([]);
+  });
+}
 
 for (const [name, vp] of [['широкий экран', null], ['телефон', PHONE]] as const) {
   test(`свой .tsg в слот → «Продолжить» → play.html?load=1 → сразу Realm (${name}); режим «Классика» — в адресе`, async ({ page }) => {
