@@ -8,6 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseManifest } from '../files.ts';
+import { PORT_REQUIRED } from '../required.gen.ts';
 import type { GameManifestJson } from '../upload.ts';
 import { manifestPath, repoRoot } from './gamedir.ts';
 
@@ -19,8 +20,11 @@ const need = (p: string): string => {
   return readFileSync(p, 'utf8');
 };
 
-/** Пути data/, которые Prophecy открывает на чтение (этап 0 + Д-15 этапа 3). */
-export function requiredPaths(): Set<string> {
+/** Все обязательные файлы: флаги манифеста + то, без чего не идёт порт (этап 106, required.gen.ts) — как у parseGameManifest. */
+export const requiredPaths = (): Set<string> => new Set([...flaggedPaths(), ...PORT_REQUIRED]);
+
+/** Флаг «обязательный» манифеста: пути data/, которые Prophecy открывает на чтение (этап 0 + Д-15 этапа 3). */
+export function flaggedPaths(): Set<string> {
   const req = new Set<string>();
   for (const l of need(prophecyFilesPath()).split('\n')) if (l.startsWith('data/')) req.add(l.trim());
   const rows = need(extraFilesPath()).split('\n');
@@ -35,7 +39,7 @@ export function requiredPaths(): Set<string> {
 }
 
 export function buildGameManifest(): GameManifestJson {
-  const req = requiredPaths();
+  const req = flaggedPaths(); // не requiredPaths: текст манифеста — версия хранилища игрока (required.gen.ts)
   const files = parseManifest(need(manifestPath())).filter(e => e.path.startsWith('data/'))
     .map(e => [e.path, e.sha256, req.has(e.path) ? 1 : 0] as [string, string, 0 | 1]);
   files.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
