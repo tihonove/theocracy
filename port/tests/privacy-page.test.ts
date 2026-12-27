@@ -114,7 +114,9 @@ describe('privacy.html: текст сверен с кодом (критерий 
       expect(t).toContain('<code>accounts.google.com</code>');
       expect(t).not.toMatch(/ещё не включ|not enabled yet|planned|в планах/);
       expect(t).toContain(`href="${REPO_URL}/issues"`);
-      expect(t).toContain('2026-12-26'); // этап 102: вход одним щелчком, почта вошедшего
+      expect(t).toContain('2026-12-27'); // этап 106: Cloudflare перед сервером облака
+      expect(t).toContain('https://www.cloudflare.com/privacypolicy/');
+      expect(t).toContain('b.nel.cloudflare.com');
       expect(t).toContain('IP');
       expect(t).toContain('Google');
     }
@@ -127,8 +129,8 @@ describe('privacy.html: текст сверен с кодом (критерий 
     expect(ru).toMatch(/вашу почту[^.]*чтобы показать на странице, кто вошёл/);
     expect(en).toContain('minimal technical records');
     expect(ru).toContain('минимальные\nтехнические записи');
-    expect(en).toContain('Last updated: 2026-12-26');
-    expect(ru).toContain('Редакция от 2026-12-26');
+    expect(en).toContain('Last updated: 2026-12-27');
+    expect(ru).toContain('Редакция от 2026-12-27');
     expect(en.indexOf('lang="ru"')).toBe(-1); // английский — первым, русский — своей статьёй
     expect(html.indexOf('<article id="en">')).toBeLessThan(html.indexOf('<article id="ru"'));
   });
