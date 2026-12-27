@@ -10,11 +10,12 @@ import { t } from '../src/app/launcher/i18n.ts';
 import { STONE_LUMA } from '../src/app/launcher/native.ts';
 import { MUSIC_VIEW_RU } from '../src/app/music-page.ts';
 import { musicReportHtml } from '../src/app/music.ts';
+import type { GisState } from '../src/platform/cloud/gis.ts';
 import { CloudError } from '../src/platform/cloud/api.ts';
 import { errorText, type CloudStatus } from '../src/platform/cloud/sync.ts';
 
-const S = (o: Partial<CloudStatus> = {}): CloudStatus => ({ signedIn: false, needLogin: false, busy: false, lastSync: null, error: null, retryAt: null, issues: [], backups: [], ...o });
-const G: { loading: boolean; error: string | null; shown: boolean } = { loading: false, error: null, shown: false };
+const S = (o: Partial<CloudStatus> = {}): CloudStatus => ({ signedIn: false, who: null, needLogin: false, busy: false, lastSync: null, error: null, retryAt: null, issues: [], backups: [], ...o });
+const G: GisState = { loading: false, error: null, shown: false };
 const CYR = /[А-Яа-яЁё]/;
 const text = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
 const acts = (html: string) => [...html.matchAll(/data-act="([^"]+)"/g)].map(m => m[1]);
@@ -24,7 +25,7 @@ const CLOUD = { slot: 2, size: 130_000, version: 'v2', label: 'Other PC', update
 const STATES: [string, CloudStatus, typeof G][] = [
   ['не вошёл', S(), G],
   ['грузится вход Google', S(), { ...G, loading: true }],
-  ['кнопка Google показана', S(), { ...G, shown: true }],
+  ['окно Google не дали открыть', S(), { ...G, blocked: true }],
   ['вход Google не загрузился', S(), { ...G, error: 'net::ERR_FAILED' }],
   ['вход истёк', S({ needLogin: true, error: errorText(new CloudError(401, 'unauthorized', '')) }), G],
   ['вошёл', S({ signedIn: true, lastSync: '2026-12-25T09:00:00Z' }), G],
@@ -47,7 +48,8 @@ describe('блок «Облако» лаунчера', () => {
   }
   it('кнопки — те же data-act, что обрабатывает cloud-page.ts (signin, sync, signout, delete, keep, take, backup)', () => {
     expect(acts(cloudHtml('en', S(), G))).toEqual(['signin']);
-    expect(acts(cloudHtml('en', S(), { ...G, loading: true }))).toEqual([]); // пока грузится — второй раз не нажать
+    expect(acts(cloudHtml('en', S(), { ...G, loading: true }))).toEqual(['signin']);
+    expect(cloudHtml('en', S(), { ...G, loading: true })).toContain('data-act="signin" aria-disabled="true"'); // пока грузится — на месте, но не нажимается
     expect(acts(cloudHtml('en', S({ signedIn: true }), G))).toEqual(['sync', 'signout', 'delete']);
     const all = cloudHtml('ru', STATES[8][1], G);
     expect(acts(all)).toEqual(['sync', 'signout', 'delete', 'keep', 'take', 'keep', 'keep', 'backup']);

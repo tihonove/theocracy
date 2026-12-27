@@ -72,7 +72,7 @@
   (нужны `raw/images/THEOCRACY_DISC2.mdf` и `.mds`).
 - Сохранения переживают выкладку (замечание 64): `cd port && E2E_PORT=5554 npx playwright test -c playwright.deploy64.config.ts` —
   2 из 2 (собирает старую сборку `dd4a6d84` и новую; долгий).
-- Облако страницы игры: `cd port && E2E_PORT=5552 npx playwright test -c playwright.cloud67.config.ts` — 8 из 8.
+- Облако страницы игры: `cd port && E2E_PORT=5552 npx playwright test -c playwright.cloud67.config.ts` — 10 из 10.
 - Pages, три браузера: `cd port && E2E_PORT=5556 npx playwright test -c playwright.pages58.config.ts` — зелёный.
 - Сборки: `cd port && npm run build:user && npm run build:pages` — проходят.
 - Заход с замечаниями 66–68 (2026-12-26), точечно: `E2E_PORT=5551 npx playwright test '/(smoke|flow|windows|lab|landing-game|music-game|privacy64-game|save-download-77-game|game|feedback-60-28-game|file-cache56-game|video61-game|escape-89-game|keys-layout-game|tutorial-97-game)\.spec' --project=dev`
@@ -111,3 +111,12 @@
   ```
 - Сохранения, «сделанные» в старой сборке после первого отказа записи (до починки ошибка не показывалась, и все следующие сохранения
   вкладки молча не выполнялись), не записаны нигде — их не вернуть; записанные до отказа — на месте.
+
+## Вход через Google (замечания 72, 73)
+- Посмотреть: лаунчер — шапка справа (на телефоне — строка под шапкой); `play.html` — полоса под кадром.
+- Проверить живьём (нужен человек с аккаунтом Google), на сайте: «Войти через Google» → сразу окно Google → аккаунт → в шапке почта и
+  «сохранения в облаке»; «Играть» → под кадром то же; «Выйти».
+- Тесты: `playwright.cloud67.config.ts` (10), `playwright.launcher102.config.ts --project cloud` (3),
+  `npx vitest run tests/launcher-account.test.ts tests/platform/cloud-privacy.test.ts`.
+- Снимки (снимает `shots.ts`, в той же папке): `account-out`, `account-in`, `account-error` — лаунчер; `play-account-out`,
+  `play-account-in`, `play-account-error` — `play.html`; все — wide, phone · ru; `account-out` ещё en.

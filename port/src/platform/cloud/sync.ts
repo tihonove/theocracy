@@ -33,6 +33,7 @@ import { CloudApi, CloudError, type FetchFn, type Limits, type PutCondition, typ
 import { CLOUD_KEYS, type CloudConfig } from './config.ts';
 import type { KeyValue } from './kv.ts';
 import { isGzip, pack, PackError, unpack } from './pack.ts';
+import { whoOf } from './who.ts';
 
 /** Локальные слоты (слой app: хранилище сохранений порта). Запись — без отправки в облако. */
 export interface LocalSlots {
@@ -67,7 +68,7 @@ interface SlotRec {
   tooLarge?: string | null;
 }
 interface SyncFile { userId: string; lastSync: string | null; slots: SlotRec[] }
-interface Session { token: string; userId: string }
+interface Session { token: string; userId: string; who?: string }
 
 export type IssueKind = 'conflict' | 'deleted' | 'too_large' | 'broken';
 export interface LocalInfo { size: number; label: string | null; savedAt: string | null }
@@ -79,6 +80,8 @@ export interface SlotIssue { slot: number; kind: IssueKind; local: LocalInfo | n
 export interface CloudStatus {
   /** Есть токен сервера. */
   signedIn: boolean;
+  /** Кто вошёл — почта или имя для показа (who.ts); вошли до этапа 102 или в токене их нет — null. */
+  who: string | null;
   /** Сервер ответил 401 — токен забыт, нужен новый вход. */
   needLogin: boolean;
   busy: boolean;
@@ -174,7 +177,7 @@ export class CloudSync {
     const s = this.session();
     const f = s ? this.syncFile(s.userId) : null;
     return {
-      signedIn: s !== null, needLogin: this.needLogin, busy: this.busy > 0, lastSync: f?.lastSync ?? null, error: this.error,
+      signedIn: s !== null, who: typeof s?.who === 'string' ? s.who : null, needLogin: this.needLogin, busy: this.busy > 0, lastSync: f?.lastSync ?? null, error: this.error,
       retryAt: this.retryAt, issues: [...this.issues.values()].sort((a, b) => a.slot - b.slot),
       backups: f ? f.slots.flatMap((r, slot) => (r.backupAt ? [{ slot, savedAt: r.backupAt }] : [])) : [],
     };
@@ -229,11 +232,12 @@ export class CloudSync {
   /** Открытие страницы: есть токен — сверка; нет — ничего (ни одного запроса). */
   start(): Promise<void> { return this.session() ? this.sync() : Promise.resolve(); }
 
-  /** Вход: ID-токен Google (credential GIS) → токен сервера; сразу сверка. ID-токен не разбирается и не хранится. */
+  /** Вход: ID-токен Google (credential GIS) → токен сервера; сразу сверка. ID-токен не хранится; подпись «кто вошёл» — who.ts. */
   signIn(credential: string): Promise<void> {
     return this.run(async () => {
       const r = await this.api.login(credential);
-      this.kv.set(CLOUD_KEYS.session, JSON.stringify({ token: r.token, userId: r.userId } satisfies Session));
+      const who = whoOf(credential);
+      this.kv.set(CLOUD_KEYS.session, JSON.stringify({ token: r.token, userId: r.userId, ...(who ? { who } : {}) } satisfies Session));
       this.needLogin = false;
       this.saveSync(this.syncFile(r.userId)); // другой аккаунт — состояние слотов с нуля
       await this.doSync();

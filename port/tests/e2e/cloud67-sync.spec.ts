@@ -1,12 +1,14 @@
 // Этап 67 (критерии 1–4): облачные сохранения на /play.html — свой конфиг playwright.cloud67.config.ts (дев-сервер 5230, сервер
-// облака этапа 65 на 5192 с базой в памяти, подставной «Google» dev-idp на 5193).
-// Скрипт Google Identity Services подменяется заглушкой (page.route): она рисует кнопку и по нажатию отдаёт в callback ID-токен
-// подставного idp — так проходит настоящий путь кода (ленивая загрузка скрипта, initialize, renderButton, вход, сверка).
+// облака этапа 65 на 5192 с базой в памяти, подставной «Google» tests/lib/test-idp.ts на 5193).
+// Скрипт и окно Google Identity Services — подделка (helpers/gis.ts): проходит настоящий путь кода (ленивая загрузка скрипта,
+// initialize, renderButton, один щелчок → окно → ID-токен, вход, сверка).
 //  - без входа: ни одного запроса к облаку и к Google (открытие страницы, окно Load), кнопка «Войти через Google»;
 //  - два «устройства» (два контекста браузера — свои IndexedDB и localStorage): вошёл на первом, сохранил в игре → слот в облаке
 //    с меткой; на втором вошёл тем же аккаунтом → сохранение в окне Load и загружается; перезагрузка не разлогинивает и не грузит
 //    скрипт Google; выход — токен отозван, сохранения на месте;
 //  - веб-режим: вход, удаление аккаунта (с подтверждением) — слоты на сервере удалены, локальные на месте;
+//  - замечания 72, 73 (этап 102): вход из полосы под кадром одним щелчком, кто вошёл и состояние — там же, выход; медленный
+//    скрипт; браузер не дал окно → следующий щелчок открывает; GIS без кнопки в странице → родная кнопка Google;
 //  - сбой загрузки скрипта Google — сообщение, игра идёт;
 //  - конфликт через интерфейс: обе кнопки, «взять из облака» (резерв скачивается файлом) и «оставить мою»;
 //  - сервер облака лежит при открытии страницы с входом — игра стартует и играется, ошибка в блоке; поднялся — «Синхронизировать»;
@@ -15,28 +17,19 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { E2E_WHO, fakeGoogle, GIS, googleSignIn } from './helpers/gis.ts';
 import { settled } from './helpers/wait.ts';
 
-const API = 'http://localhost:5192', IDP = 'http://127.0.0.1:5193', GIS = 'https://accounts.google.com/gsi/client';
-
-/** Заглушка GIS: google.accounts.id — initialize запоминает callback, renderButton рисует кнопку #gis-stub; по нажатию — ID-токен idp. */
-const GIS_STUB = `window.google = { accounts: { id: {
-  initialize(o) { window.__gisInit = o; },
-  renderButton(el) { const b = document.createElement('button'); b.id = 'gis-stub'; b.type = 'button'; b.textContent = 'Google (заглушка)';
-    b.onclick = async () => { const r = await fetch('${IDP}/token?sub=' + encodeURIComponent(window.__gisSub)); window.__gisInit.callback({ credential: (await r.json()).credential }); };
-    el.append(b); },
-  disableAutoSelect() { window.__gisOff = (window.__gisOff || 0) + 1; },
-} } };`;
+const API = 'http://localhost:5192', IDP = 'http://127.0.0.1:5193';
 
 type Status = { signedIn: boolean; needLogin: boolean; busy: boolean; lastSync: string | null; error: string | null; issues: unknown[] };
 type Theo = { __theo: { cloud(): Status; cloudIdle(): Promise<void>; slot(i: number): Promise<string | null>; settled(): Promise<void> } };
 
-/** «Устройство»: свой контекст браузера; запросы страницы — в список; скрипт Google — заглушка (gis: 'fail' — сбой загрузки). */
-async function device(browser: Browser, sub: string, gis: 'stub' | 'fail' = 'stub') {
+/** «Устройство»: свой контекст браузера; запросы страницы — в список; скрипт Google — заглушка (helpers/gis.ts). */
+async function device(browser: Browser, sub: string, gis: Parameters<typeof fakeGoogle>[3] = {}) {
   const ctx: BrowserContext = await browser.newContext({ viewport: { width: 1000, height: 800 } });
   const urls: string[] = [], errors: string[] = [];
-  await ctx.route(GIS, r => (gis === 'stub' ? r.fulfill({ contentType: 'text/javascript', body: GIS_STUB }) : r.abort('failed')));
-  await ctx.addInitScript(s => { (window as never as { __gisSub: string }).__gisSub = s; }, sub);
+  await fakeGoogle(ctx, IDP, sub, gis);
   const page = await ctx.newPage();
   page.on('request', r => urls.push(r.url()));
   page.on('pageerror', e => errors.push(String(e)));
@@ -55,8 +48,7 @@ async function signIn(page: Page) {
   const btn = page.locator('#cloud button[data-act="signin"]');
   await btn.scrollIntoViewIfNeeded();
   await expect(btn).toHaveText('Войти через Google');
-  await btn.click();
-  await page.locator('#gis-stub').click();
+  await googleSignIn(page, '#cloud button[data-act="signin"]'); // замечание 72: один щелчок — окно Google
   await expect(page.locator('#cloud')).toHaveAttribute('data-signed-in', 'true');
   await expect(page.locator('#cloud-state')).toHaveText('вход выполнен');
   await idle(page);
@@ -198,15 +190,76 @@ test('веб-режим: вход; удаление аккаунта с подт
 });
 
 test('скрипт Google не загрузился: сообщение, игра идёт; кнопка входа снова доступна', async ({ browser }) => {
-  const d = await device(browser, 'e2e-fail', 'fail');
+  const d = await device(browser, 'e2e-fail', { mode: 'fail' });
   await open(d.page, '?classic');
   await d.page.locator('#cloud button[data-act="signin"]').click();
   await expect(d.page.locator('#cloud-gis-error')).toContainText('не удалось загрузить вход Google');
   await expect(d.page.locator('#cloud button[data-act="signin"]')).toBeVisible();
+  await expect(d.page.locator('#account .acc-text')).toHaveAttribute('data-kind', 'gis-error');
   await clickAt(d.page, 60, 261); // Prophecy — игра отвечает
   await expect(screen(d.page)).toHaveAttribute('data-screen', 'intro');
   expect(d.errors).toEqual([]);
   await d.ctx.close();
+});
+
+test('полоса под кадром: не вошли → один щелчок → окно Google → кто вошёл и что синхронизировано → «Выйти» → снова одним щелчком', async ({ browser }) => {
+  const d = await device(browser, `e2e-line-${Date.now()}`, { delayMs: 1500 }); // число: мс — медленный скрипт Google
+  await open(d.page, '?classic');
+  const line = d.page.locator('#bar #account'), kind = line.locator('.acc-text');
+  await expect(kind).toHaveAttribute('data-kind', 'out');
+  await expect(line).toContainText('Вы не вошли');
+  const box = await line.boundingBox();
+  const popup = d.page.waitForEvent('popup');
+  await line.locator('button[data-act="signin"]').click();
+  await expect(kind).toHaveAttribute('data-kind', 'loading');
+  await expect(line.locator('button[data-act="signin"]')).toHaveAttribute('aria-disabled', 'true');
+  await (await popup).locator('#pick').click();
+  await expect(line).toHaveAttribute('data-signed-in', 'true');
+  await expect(line.locator('.acc-who')).toHaveText(E2E_WHO);
+  await expect(kind).toHaveAttribute('data-kind', /never|synced/); // сверка прошла
+  await idle(d.page);
+  await expect(line.locator('.acc-state')).toContainText('сохранения в облаке · 20');
+  await d.page.evaluate(() => window.scrollTo(0, 0));
+  const top = await d.page.locator('#account').evaluate(e => e.getBoundingClientRect().height);
+  expect(top).toBe(box!.height); // раскладка не прыгает
+  // почта — только в этом браузере: ни в одном запросе, кроме окна Google
+  expect(d.urls.filter(u => u.includes('example.com'))).toEqual([]);
+  await d.page.reload();
+  await expect(d.page.locator('.acc-who')).toHaveText(E2E_WHO, { timeout: 90_000 });
+  // закрыл окно, не войдя, — следующий щелчок снова открывает окно (скрипт уже есть)
+  await line.locator('button[data-act="signout"]').click();
+  await expect(kind).toHaveAttribute('data-kind', 'out');
+  expect(await d.page.evaluate(() => localStorage.getItem('theocracy.cloud.session'))).toBeNull();
+  for (let i = 0; i < 2; i++) {
+    const p = d.page.waitForEvent('popup');
+    await line.locator('button[data-act="signin"]').click();
+    await (await p).close();
+  }
+  expect(await d.page.evaluate(() => (window as never as { __gisInits: number }).__gisInits)).toBe(1);
+  await googleSignIn(d.page, '#account button[data-act="signin"]');
+  await expect(line).toHaveAttribute('data-signed-in', 'true');
+  expect(d.errors).toEqual([]);
+  await d.ctx.close();
+});
+
+test('запасные пути входа: браузер не дал окно → сообщение, следующий щелчок открывает; GIS без своей кнопки в странице → родная кнопка', async ({ browser }) => {
+  const d = await device(browser, `e2e-block-${Date.now()}`);
+  await d.ctx.addInitScript(() => { const open = window.open; let n = 0; window.open = (...a) => (n++ ? open.apply(window, a) : null); });
+  await open(d.page, '?classic');
+  await d.page.locator('#account button[data-act="signin"]').click();
+  await expect(d.page.locator('#account .acc-text')).toHaveAttribute('data-kind', 'gis-blocked');
+  await googleSignIn(d.page, '#account button[data-act="signin"]');
+  await expect(d.page.locator('#account')).toHaveAttribute('data-signed-in', 'true');
+  await d.ctx.close();
+  const n = await device(browser, `e2e-native-${Date.now()}`, { mode: 'native' });
+  await open(n.page, '?classic');
+  await n.page.locator('#account button[data-act="signin"]').click();
+  await expect(n.page.locator('#account .acc-text')).toHaveAttribute('data-kind', 'gis-press');
+  await googleSignIn(n.page, '#gis-native');
+  await expect(n.page.locator('#account')).toHaveAttribute('data-signed-in', 'true');
+  await expect(n.page.locator('#cloud-gis')).toBeHidden();
+  expect([...d.errors, ...n.errors]).toEqual([]);
+  await n.ctx.close();
 });
 
 const b64 = (s: string) => Buffer.from(s).toString('base64');

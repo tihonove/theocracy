@@ -77,5 +77,28 @@
 .ln-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
 .ln-status { font-size: 15px; }
 .ln-good { color: var(--ok); } .ln-bad { color: var(--bad); }
+.ln-dot { width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--groove); background: #3c7a2c; flex: none; }
+.ln-dot.is-busy { background: #e0a32a; animation: ln-glow 1.2s ease-in-out infinite; }
+@keyframes ln-glow { 50% { opacity: .5; } }
+.ln-dot.is-bad { background: var(--gem); }
+.ln-dot.is-off { background: #6f694f; }
+
+/* ---------------------------------------------------------------- строка входа (account.ts): высота и ширина постоянны — раскладка не прыгает */
+.acc { display: flex; box-sizing: border-box; width: 420px; max-width: 100%; height: 44px; align-items: center; gap: 10px; color: var(--pale); }
+#account-line { display: contents; }
+.acc .ln-dot { border-color: var(--pale-2); }
+.acc-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; text-align: left; line-height: 1.25; text-shadow: 0 0 5px #000, 0 0 10px #000; }
+.acc-who, .acc-state { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-who { font-weight: 400; font-size: 16px; } .acc-state { font-size: 14px; color: var(--pale-2); }
+.acc-state a { color: var(--menu-hi); text-underline-offset: 2px; }
+.acc .ln-btn, .acc .g-btn { flex: none; }
+#cloud-gis { flex: none; }
+
+/* «Войти через Google» — по правилам Google, светлая тема (google-button.ts); не перекрашивать под стиль игры */
+.g-btn { display: inline-flex; align-items: center; gap: 10px; box-sizing: border-box; height: 40px; padding: 0 12px; cursor: pointer; white-space: nowrap; font: 500 14px/20px "Google Sans", Roboto, Arial, sans-serif;
+  letter-spacing: normal; text-shadow: none; color: #1f1f1f; background: #fff; border: 1px solid #747775; border-radius: 4px; }
+.g-btn:hover { background: #f7f8f8; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.g-btn[aria-disabled="true"] { cursor: progress; }
+.g-btn-g { flex: none; display: block; }
 [hidden] { display: none !important; }
-@media (prefers-reduced-motion: reduce) { .ln-btn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ln-btn { transition: none; } .ln-dot { animation: none !important; } }
