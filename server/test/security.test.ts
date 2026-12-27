@@ -111,6 +111,44 @@ describe('частота', () => {
     }
   });
 
+  it('за Cloudflare пределы — по игроку: и общий, и вход', async () => {
+    const h = await startHarness({ env: { RATE_IP_BURST: '3', RATE_LOGIN_BURST: '1', TRUSTED_PROXY_HOPS: '1' } });
+    try {
+      const from = (node: string, player: string) => ({ 'X-Forwarded-For': `${player}, ${node}`, 'CF-Connecting-IP': player });
+      const login = async (headers: Record<string, string>) =>
+        (
+          await fetch(`${h.base}/v1/auth/google`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ credential: idToken(h.key, h.clock.t) }),
+          })
+        ).status;
+      assert.equal(await login(from('172.71.0.9', '1.1.1.1')), 200);
+      assert.equal(await login(from('172.71.0.9', '2.2.2.2')), 200); // другой игрок через тот же узел
+      assert.equal(await login(from('172.71.0.200', '1.1.1.1')), 429); // тот же игрок через другой узел
+      const me = async (headers: Record<string, string>) => (await fetch(`${h.base}/v1/me`, { headers })).status;
+      assert.equal(await me(from('172.71.0.9', '1.1.1.1')), 401);
+      assert.equal(await me(from('172.71.0.9', '1.1.1.1')), 429);
+      assert.equal(await me(from('172.71.0.9', '2.2.2.2')), 401);
+    } finally {
+      await h.close();
+    }
+  });
+
+  it('напрямую поддельный CF-Connecting-IP предел не обходит', async () => {
+    const h = await startHarness({ env: { RATE_IP_BURST: '2', TRUSTED_PROXY_HOPS: '1' } });
+    try {
+      const codes: number[] = [];
+      for (const fake of ['1.1.1.1', '2.2.2.2', '3.3.3.3']) {
+        const headers = { 'X-Forwarded-For': '172.71.0.9, 8.8.8.8', 'CF-Connecting-IP': fake };
+        codes.push((await fetch(`${h.base}/v1/me`, { headers })).status);
+      }
+      assert.deepEqual(codes, [401, 401, 429]);
+    } finally {
+      await h.close();
+    }
+  });
+
   it('вход — строже общего лимита', async () => {
     const h = await startHarness({ env: { RATE_LOGIN_BURST: '3', RATE_LOGIN_PER_MIN: '5', RATE_IP_BURST: '100' } });
     try {
