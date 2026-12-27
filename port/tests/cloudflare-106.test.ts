@@ -1,18 +1,20 @@
 // Этап 106: переезд на Cloudflare подготовлен, но выключен.
 //   • настоящая сборка `npm run build:cloudflare`: корень домена, privacy.html — про новый адрес и хостинг, _headers и _redirects
 //     на месте, пределы Cloudflare (20 000 файлов, 25 МиБ на файл) с запасом;
-//   • `npm run build:pages` без новых переменных: ничего нового нет (ни плашки, ни файлов Cloudflare), privacy.html прежняя;
-//     с VITE_MOVED_TO — плашка и адрес в сборке;
+//   • пути сервера облачных сохранений не пересекаются с файлами сайта и уходят на сервер;
+//   • `npm run build:pages` без новых переменных: ничего нового нет, privacy.html прежняя; с VITE_MOVED_TO — пересылка;
 //   • workflow cloudflare.yml не выкладывает без переменной-включателя (кроме ручного запуска) и без секретов; pages.yml — прежний;
-//   • «сайт переехал»: решение, адрес, тексты; архив «все сохранения» → слоты.
+//   • архив «все сохранения» → слоты.
 // Идёт без файлов игры (CI-набор).
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { runInNewContext } from 'node:vm';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { OLD_SITE, privacyFor, sitePlugin, siteUrl } from '../src/platform/node/site-plugin.ts';
-import { movedAction, movedHref, movedText } from '../src/app/moved.ts';
+import worker from '../cloudflare/worker.ts';
+import { movedScript, OLD_SITE, privacyFor, sitePlugin, siteUrl } from '../src/platform/node/site-plugin.ts';
+import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
 import { planSlots, savesFromZip, zipStored } from '../src/app/save-download.ts';
 import { bytesSource } from '../src/platform/zip.ts';
 import { privacyProblems } from './lib/privacy.ts';
@@ -35,14 +37,15 @@ const js = (out: string) => walk(out).filter(f => f.endsWith('.js')).map(f => re
 describe('сборка для Cloudflare (build:cloudflare)', () => {
   const out = join(tmp, 'cf');
   const wrangler = JSON.parse(text('wrangler.jsonc').replace(/^\s*\/\/.*$/gm, '')) as
-    { assets: { directory: string; html_handling: string }; routes: { pattern: string; custom_domain: boolean }[]; workers_dev: boolean; main?: string };
-  const site = `https://${wrangler.routes[0].pattern}/`;
+    { assets: { directory: string; html_handling: string; run_worker_first: string[] }; routes: { pattern: string; zone_name: string }[]; workers_dev: boolean; main: string };
+  const site = 'https://theocracy.tihonove.dev/';
   beforeAll(() => { run('build:cloudflare', out); });
 
-  it('адрес сайта в wrangler.jsonc и в сборке — один; каталог — тот, что собирается; кода Worker нет', () => {
+  it('адрес сайта в wrangler.jsonc и в сборке — один, маршрутом (custom_domain отрезал бы сервер); каталог — тот, что собирается', () => {
     expect(pkg.scripts['build:cloudflare']).toContain(`VITE_SITE_URL:-${site}}`);
     expect(pkg.scripts['build:cloudflare']).toContain(`--outDir ${wrangler.assets.directory.replace('./', '')}`);
-    expect(wrangler.main).toBeUndefined();
+    expect(wrangler.routes).toEqual([{ pattern: `${new URL(site).host}/*`, zone_name: 'tihonove.dev' }]);
+    expect(wrangler.main).toBe('cloudflare/worker.ts');
     expect(wrangler.assets.html_handling).toBe('none'); // иначе play.html → /play
     expect(wrangler.workers_dev).toBe(false);
   });
@@ -53,6 +56,23 @@ describe('сборка для Cloudflare (build:cloudflare)', () => {
     for (const f of ['_headers', '_redirects']) expect(readFileSync(join(out, f), 'utf8')).toBe(text(`cloudflare/${f}`));
     expect(files.length).toBeLessThan(1000); // число: предел — 20 000 файлов
     expect(Math.max(...files.map(f => statSync(f).size))).toBeLessThan(5 << 20); // число: предел — 25 МиБ на файл
+  });
+  it('пути сервера (server/src/app.ts) уходят в Worker, а он отдаёт их серверу как есть; с файлами сайта не пересекаются', async () => {
+    const paths = [...new Set([...text('../server/src/app.ts').matchAll(/path === '(\/[^']+)'/g)].map(m => m[1]))];
+    expect(paths).toEqual(expect.arrayContaining(['/healthz', '/v1/me', '/v1/slots', '/v1/auth/google']));
+    const toServer = (p: string) => wrangler.assets.run_worker_first.some(r => r.endsWith('*') ? p.startsWith(r.slice(0, -1)) : p === r);
+    expect(paths.filter(p => !toServer(p))).toEqual([]);
+    expect(walk(out).map(f => f.slice(out.length)).filter(toServer)).toEqual([]);
+    const seen = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('от сервера'));
+    try {
+      const q = new Request(`${site}v1/me`, { headers: { Authorization: 'Bearer x' } });
+      expect(await (await worker.fetch(q)).text()).toBe('от сервера');
+      expect(seen.mock.calls).toEqual([[q]]);
+    } finally { seen.mockRestore(); }
+  });
+  it('облако нового сайта — тот же адрес, что сам сайт (для браузера свой, не чужой)', () => {
+    expect(`${CLOUD_DEFAULTS.api}/`).toBe(site);
+    expect(js(out)).toContain(CLOUD_DEFAULTS.api);
   });
   it('privacy.html — новый адрес и Cloudflare; старого адреса и GitHub Pages нет; страница по-прежнему самодостаточна', () => {
     const html = readFileSync(join(out, 'privacy.html'), 'utf8');
@@ -69,15 +89,25 @@ describe('сборка для Cloudflare (build:cloudflare)', () => {
 });
 
 describe('сборка для GitHub Pages: по умолчанию всё прежнее', () => {
-  it('без новых переменных — ни плашки, ни файлов Cloudflare; privacy.html как в исходнике; с VITE_MOVED_TO — плашка', () => {
-    const plain = run('build:pages', join(tmp, 'pages')), moved = run('build:pages', join(tmp, 'moved'), { VITE_MOVED_TO: 'https://new.example/' });
-    expect(readdirSync(plain).filter(f => f.startsWith('_'))).toEqual([]);
-    expect(readdirSync(moved).filter(f => f.startsWith('_'))).toEqual([]);
-    expect(js(plain)).not.toMatch(/moved-save|Игра переехала/);
-    expect(readFileSync(join(plain, 'privacy.html'), 'utf8')).toContain(`<b>${OLD_SITE}</b>`);
-    expect(js(moved)).toContain('moved-save');
-    expect(js(moved)).toContain('https://new.example/');
-    for (const p of ['index.html', 'play.html']) expect(readFileSync(join(moved, p), 'utf8'), p).toMatch(/assets\/[\w-]+\.js/);
+  it('без новых переменных — ни пересылки, ни файлов Cloudflare; privacy.html как в исходнике; с VITE_MOVED_TO — пересылка первым в <head>', () => {
+    const to = 'https://new.example/', plain = run('build:pages', join(tmp, 'pages')), moved = run('build:pages', join(tmp, 'moved'), { VITE_MOVED_TO: to });
+    for (const d of [plain, moved]) {
+      expect(readdirSync(d).filter(f => f.startsWith('_'))).toEqual([]);
+      expect(readFileSync(join(d, 'privacy.html'), 'utf8')).toContain(`<b>${OLD_SITE}</b>`);
+    }
+    for (const p of ['index.html', 'play.html']) {
+      expect(readFileSync(join(plain, p), 'utf8'), p).not.toContain('<head><script>location.replace');
+      expect(readFileSync(join(moved, p), 'utf8'), p).toContain(`<head>${movedScript(new URL(to))}`);
+    }
+  });
+  it('пересылка — на ту же страницу с теми же параметрами', () => {
+    const go = (pathname: string, search = '', hash = '') => {
+      const replace = vi.fn();
+      runInNewContext(movedScript(new URL('https://new.example/')).replace(/<\/?script>/g, ''), { location: { pathname, search, hash, replace } });
+      return replace.mock.calls;
+    };
+    expect(go('/theocracy/')).toEqual([['https://new.example/']]);
+    expect(go('/theocracy/play.html', '?classic', '#x')).toEqual([['https://new.example/play.html?classic#x']]);
   });
   it('плагин: без переменных его нет; негодный адрес и чужая privacy.html — ошибка сборки', () => {
     expect(sitePlugin({})).toBeNull();
@@ -98,34 +128,13 @@ describe('выкладка на Cloudflare выключена', () => {
     expect(deploy[0]).toMatch(/^if: steps\.secrets\.outputs\.ready == 'true'\n/);
     expect(cf).toContain('[ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]');
   });
-  it('Pages не задеты: та же сборка и выкладка, плашки «переехали» нет, группы concurrency разные', () => {
+  it('Pages не задеты: та же сборка и выкладка, пересылки на новый адрес нет, группы concurrency разные', () => {
     expect(pages).toMatch(/run: npm run build:pages\n[\s\S]*VITE_BASE: \/theocracy\/\n/);
     expect(pages).toContain('path: port/dist-pages');
     expect(pages).toContain('uses: actions/deploy-pages@');
     expect(pages).toContain("if: github.ref == 'refs/heads/main'");
     expect(pages).not.toMatch(/VITE_MOVED_TO|VITE_SITE_URL|cloudflare/i); // день переезда: VITE_MOVED_TO добавляют сюда и правят эту строку
     expect(cf).not.toMatch(/group: pages|dist-pages|deploy-pages/);
-  });
-});
-
-describe('«сайт переехал» (moved.ts)', () => {
-  it('уводим только того, у кого точно ничего нет', () => {
-    expect(movedAction({ saves: 0, game: false, broken: false })).toBe('redirect');
-    for (const d of [{ saves: 1, game: false, broken: false }, { saves: 0, game: true, broken: false }, { saves: 0, game: false, broken: true }]) expect(movedAction(d)).toBe('banner');
-  });
-  it('адрес — та же страница с теми же параметрами', () => {
-    const at = (pathname: string, search = '', hash = '') => movedHref('https://new.example/', { pathname, search, hash });
-    expect(at('/theocracy/')).toBe('https://new.example/');
-    expect(at('/theocracy/index.html', '?lang=en')).toBe('https://new.example/?lang=en');
-    expect(at('/theocracy/play.html', '?classic', '#x')).toBe('https://new.example/play.html?classic#x');
-  });
-  it('тексты: перенос сохранений — если они есть или хранилище не прочиталось; en — без кириллицы', () => {
-    const some = { saves: 2, game: true, broken: false }, none = { saves: 0, game: true, broken: false };
-    expect(movedText('ru', some, 'h').steps.join()).toContain('Сохранения привязаны');
-    expect(movedText('ru', { ...none, broken: true }, 'h').steps.join()).toContain('Сохранения привязаны');
-    expect(movedText('ru', none, 'h').steps.join()).not.toContain('Сохранения привязаны');
-    expect(JSON.stringify(movedText('en', some, 'h'))).not.toMatch(/[А-Яа-яЁё]/);
-    expect(movedText('en', some, 'h').steps).toHaveLength(movedText('ru', some, 'h').steps.length);
   });
 });
 

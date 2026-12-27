@@ -1,4 +1,4 @@
-# Этап 106: сайт на Cloudflare (Workers со статикой). ВЫКЛЮЧЕН. Что нужно от человека — stages/106-release-prep/out/cloudflare.md.
+# Этап 106: сайт на Cloudflare, https://theocracy.tihonove.dev (Worker со статикой). ВЫКЛЮЧЕН. Что нужно от человека — stages/106-release-prep/out/cloudflare.md.
 #   Ничего не делает, пока в репозитории нет переменной CLOUDFLARE_DEPLOY=on (Settings → Secrets and variables → Actions →
 #   Variables): push в main даёт прогон с пропущенной задачей (серый, не красный).
 #   Ручной запуск (Run workflow, ветка main) идёт и без переменной — для первой выкладки.

@@ -3,8 +3,8 @@
 //   VITE_SITE_URL=https://…/  — сборка для Cloudflare (`npm run build:cloudflare`): privacy.html называет этот адрес и хостинг
 //     Cloudflare вместо GitHub Pages (замены — точные строки; строки нет — ошибка сборки, не молча), в выход кладутся
 //     cloudflare/_headers и cloudflare/_redirects;
-//   VITE_MOVED_TO=https://…/  — «сайт переехал» (для старого адреса): в index.html и play.html добавляется src/app/moved-page.ts —
-//     плашка с переносом сохранений; у кого данных нет — сразу на новый адрес.
+//   VITE_MOVED_TO=https://…/  — «сайт переехал» (для старого адреса): index.html и play.html сразу пересылают на ту же страницу нового
+//     адреса с теми же параметрами.
 // Что и когда включать — stages/106-release-prep/out/cloudflare.md.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -12,8 +12,9 @@ import type { Plugin } from 'vite';
 
 export const OLD_SITE = 'https://tihonove.github.io/theocracy/';
 export const CLOUDFLARE_FILES = ['_headers', '_redirects'] as const;
-/** Модуль плашки (подключается только при VITE_MOVED_TO). */
-export const MOVED_SCRIPT = '<script type="module" src="/src/app/moved-page.ts"></script>';
+/** Пересылка — первым в <head>: выполняется до остальной страницы. */
+export const movedScript = (u: URL): string =>
+  `<script>location.replace(${JSON.stringify(u.href)} + location.pathname.split('/').pop() + location.search + location.hash)</script>`;
 const dir = resolve(import.meta.dirname, '../../../cloudflare');
 
 /** Адрес сайта: https (или локальный http — проверка у себя), без параметров, с «/» в конце. */
@@ -38,11 +39,13 @@ owner; clearing its data clears theirs as well.</li>`, `<code>${u.host}</code>).
   [`<p>The site is hosted on <b>GitHub Pages</b>. As with any web host, GitHub receives`, `<p>The site is hosted on <b>Cloudflare</b>. As with any web host, Cloudflare receives`],
   [`<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.
 The maintainers of this port have no access to these logs.</p>`, `<a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>.
-The maintainers of this port see only aggregate request statistics there.</p>`],
+The maintainers of this port see only aggregate request statistics there.
+Cloud saves live on our own server, and requests to it pass through Cloudflare too.</p>`],
   [`<p>Сайт размещён на <b>GitHub Pages</b>. Как любой хостинг, GitHub при открытии сайта получает`, `<p>Сайт размещён на <b>Cloudflare</b>. Как любой хостинг, Cloudflare при открытии сайта получает`],
   [`<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">политика конфиденциальности GitHub</a>.
 У авторов порта доступа к этим журналам нет.</p>`, `<a href="https://www.cloudflare.com/privacypolicy/">политика конфиденциальности Cloudflare</a>.
-Авторам порта там видна только сводная статистика запросов.</p>`],
+Авторам порта там видна только сводная статистика запросов.
+Облачные сохранения лежат на нашем сервере, запросы к нему тоже идут через Cloudflare.</p>`],
 ];
 
 export function privacyFor(html: string, u: URL): string {
@@ -61,13 +64,13 @@ export function sitePlugin(env: { VITE_SITE_URL?: string; VITE_MOVED_TO?: string
   return {
     name: 'theocracy-site',
     transformIndexHtml: {
-      order: 'pre', // до сбора модулей страницы — добавленный скрипт попадает в сборку
+      order: 'post',
       handler(html: string, ctx: { path: string }) {
         const page = ctx.path.slice(ctx.path.lastIndexOf('/') + 1);
         if (page === 'privacy.html') return site ? privacyFor(html, site) : html;
         if (!moved || !['index.html', 'play.html'].includes(page)) return html;
-        if (!html.includes('</body>')) throw new Error(`«сайт переехал»: в ${page} нет </body>`);
-        return html.replace('</body>', `${MOVED_SCRIPT}</body>`);
+        if (!html.includes('<head>')) throw new Error(`«сайт переехал»: в ${page} нет <head>`);
+        return html.replace('<head>', () => `<head>${movedScript(moved)}`);
       },
     },
     generateBundle() {

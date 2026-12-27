@@ -1,19 +1,23 @@
 {
-  // Этап 106: сайт на Cloudflare — Worker без кода, одна статика (dist-cloudflare/, `npm run build:cloudflare`).
+  // Этап 106: сайт на Cloudflare, https://theocracy.tihonove.dev. Файлы — dist-cloudflare/ (`npm run build:cloudflare`), остальные пути —
+  // серверу облачных сохранений на том же адресе (cloudflare/worker.ts).
   // Сам по себе файл ничего не выкладывает: выкладка — .github/workflows/cloudflare.yml, выключена, пока человек не положил
-  // секреты и не включил её (stages/106-release-prep/out/cloudflare.md). Локально: `npx wrangler@4.177.0 dev` (входа не просит).
+  // секреты и не включил её (stages/106-release-prep/out/cloudflare.md). Локально — out/how-to-run.md (входа не просит).
   "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
   "name": "theocracy-web",
+  "main": "cloudflare/worker.ts",
   "compatibility_date": "2026-12-25",
   "assets": {
     "directory": "./dist-cloudflare",
     // адреса как на GitHub Pages: play.html не пересылается на /play (по умолчанию Cloudflare пересылает)
     "html_handling": "none",
-    "not_found_handling": "none"
+    "not_found_handling": "none",
+    // пути сервера — сразу в Worker, даже если в сборке появится файл с таким именем
+    "run_worker_first": ["/v1/*", "/healthz"]
   },
-  // Адрес сайта — решение человека; он же — в package.json (build:cloudflare). Сохранения игроков привязаны к адресу: выбрать один
-  // раз. Второй адрес (workers.dev) выключен, чтобы игроки не завели партии в двух местах.
-  "routes": [{ "pattern": "prophecy.tihonove.dev", "custom_domain": true }],
+  // Маршрут, а не custom_domain: custom_domain забрал бы запись DNS себе, и сервер стал бы недоступен. Маршруту нужна проксируемая
+  // запись theocracy → сервер (шаг человека).
+  "routes": [{ "pattern": "theocracy.tihonove.dev/*", "zone_name": "tihonove.dev" }],
   "workers_dev": false,
   "preview_urls": false,
   "send_metrics": false

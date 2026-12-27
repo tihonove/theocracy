@@ -29,5 +29,5 @@ export default defineConfig({
   // страницы: лаунчер и лаборатория (index.html, этап 102), игра (play.html, этап 6) и политика конфиденциальности (privacy.html,
   // этап 64 — статическая, без скриптов, ссылка «в игру» — play.html; текст сверен с кодом — stages/64-privacy/out/assumptions.md)
   build: { target: 'es2022', rolldownOptions: { input: { index: page('index.html'), play: page('play.html'), privacy: page('privacy.html') } } },
-  plugins: [gameFilesPlugin(), musicPlugin(), videoPlugin(), workPlugin(), ...(pages ? [pagesPlugin()] : []), sitePlugin()], // sitePlugin — этап 106: сборка для Cloudflare (VITE_SITE_URL) и «сайт переехал» (VITE_MOVED_TO); без них — null; // musicPlugin — музыка /music/ (этап 22); videoPlugin — ролики /video/ для локального режима (этап 61, не в сборку); workPlugin — сохранения эталона из work/ для каталога лаборатории
+  plugins: [gameFilesPlugin(), musicPlugin(), videoPlugin(), workPlugin(), ...(pages ? [pagesPlugin()] : []), sitePlugin()], // sitePlugin — этап 106: сборка для Cloudflare (VITE_SITE_URL) и пересылка со старого адреса (VITE_MOVED_TO); без них — null; // musicPlugin — музыка /music/ (этап 22); videoPlugin — ролики /video/ для локального режима (этап 61, не в сборку); workPlugin — сохранения эталона из work/ для каталога лаборатории
 });
