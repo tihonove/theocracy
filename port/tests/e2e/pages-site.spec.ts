@@ -40,6 +40,9 @@ async function clickAt(page: Page, x: number, y: number) {
   await page.mouse.up(); await page.waitForTimeout(250);
 }
 
+/** Запрос к серверу облака (по пути: на theocracy.tihonove.dev сайт и сервер — один адрес, этап 106) или ко входу Google. */
+const toCloud = (u: string) => { const { host, pathname } = new URL(u); return host === 'accounts.google.com' || /^\/(v1\/|healthz)/.test(pathname); };
+
 test('корень сайта — лаунчер: «нужны файлы игры», ссылки на репозиторий и privacy, лаборатории нет; без ошибок и 404; манифесты из-под подпути', async ({ page, baseURL }) => {
   const w = watch(page);
   const base = new URL(baseURL!);
@@ -60,7 +63,7 @@ test('корень сайта — лаунчер: «нужны файлы игр
   const own = w.urls.filter(u => new URL(u).origin === base.origin);
   expect(own.length).toBeGreaterThan(2);
   expect(own.filter(u => !new URL(u).pathname.startsWith(base.pathname))).toEqual([]);
-  expect(w.urls.filter(u => /tihonove\.dev|accounts\.google\.com/.test(u))).toEqual([]); // этап 67: без входа облака нет
+  expect(w.urls.filter(toCloud)).toEqual([]); // этап 67: без входа облака нет
 });
 
 test('этап 102: старый адрес корня с параметром страницы игры (?classic) — пересылка на play.html с тем же параметром', async ({ page, baseURL }) => {
@@ -98,7 +101,7 @@ test('страница игры: вводный блок, выбор файло�
   const own = w.urls.filter(u => new URL(u).origin === base.origin);
   expect(own.length).toBeGreaterThan(2);
   expect(own.filter(u => !new URL(u).pathname.startsWith(base.pathname))).toEqual([]);
-  expect(w.urls.filter(u => /tihonove\.dev|accounts\.google\.com/.test(u))).toEqual([]); // этап 67: без входа облака нет
+  expect(w.urls.filter(toCloud)).toEqual([]); // этап 67: без входа облака нет
 });
 
 // Этап 64: политика конфиденциальности под подпутём — /theocracy/privacy.html: самодостаточна (запрос — только сама страница, без
@@ -179,7 +182,7 @@ test.describe('с папкой установленной игры', () => {
     await page.locator('#ln-play').click();
     await expect(page).toHaveURL(/\/play\.html$/);
     await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
-    expect(w.urls.filter(u => /tihonove\.dev|accounts\.google\.com/.test(u))).toEqual([]); // этап 67: без входа — ни одного запроса
+    expect(w.urls.filter(toCloud)).toEqual([]); // этап 67: без входа — ни одного запроса
     expect(w.errors).toEqual([]);
     expect(w.bad).toEqual([]);
   });
