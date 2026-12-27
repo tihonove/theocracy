@@ -114,7 +114,7 @@ describe('privacy.html: текст сверен с кодом (критерий 
       expect(t).toContain('<code>accounts.google.com</code>');
       expect(t).not.toMatch(/ещё не включ|not enabled yet|planned|в планах/);
       expect(t).toContain(`href="${REPO_URL}/issues"`);
-      expect(t).toContain('2026-12-25'); // этап 102: ключи лаунчера
+      expect(t).toContain('2026-12-26'); // этап 102: вход одним щелчком, почта вошедшего
       expect(t).toContain('IP');
       expect(t).toContain('Google');
     }
@@ -122,10 +122,13 @@ describe('privacy.html: текст сверен с кодом (критерий 
     expect(ru).toContain('<b>Облачные сохранения необязательны.</b>');
     // «only» смягчено (замечание валидатора этапа 64): сервер хранит идентификатор, сохранения и минимальные технические записи
     expect(en).not.toMatch(/store only/);
+    // замечание 73: почта вошедшего показывается и лежит в этом браузере до выхода — сказано на обоих языках
+    expect(en).toMatch(/your e-mail address[^.]*to show on the page who is signed in/);
+    expect(ru).toMatch(/вашу почту[^.]*чтобы показать на странице, кто вошёл/);
     expect(en).toContain('minimal technical records');
     expect(ru).toContain('минимальные\nтехнические записи');
-    expect(en).toContain('Last updated: 2026-12-25');
-    expect(ru).toContain('Редакция от 2026-12-25');
+    expect(en).toContain('Last updated: 2026-12-26');
+    expect(ru).toContain('Редакция от 2026-12-26');
     expect(en.indexOf('lang="ru"')).toBe(-1); // английский — первым, русский — своей статьёй
     expect(html.indexOf('<article id="en">')).toBeLessThan(html.indexOf('<article id="ru"'));
   });

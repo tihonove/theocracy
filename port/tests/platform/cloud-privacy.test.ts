@@ -2,14 +2,14 @@
 // testIdp) выдаёт ID-токены, как настоящий: с почтой, именем и картинкой в полезной нагрузке; настоящий сервер этапа 65 их
 // принимает. Клиент (вход, сохранение, сверка, второе устройство, конфликт, выход, удаление аккаунта) — все запросы записаны:
 // почта, имя, картинка, sub Google не появляются ни в одном запросе (адрес, заголовки, тело), кроме тела самого входа
-// ({"credential": …} — и больше ничего), ни в хранилище клиента (localStorage), ни в состоянии для страницы. Клиент JWT не
-// разбирает: в коде модуля нет base64-декодирования и разбора токена. Страница — tests/e2e/cloud67-sync.spec.ts.
+// ({"credential": …} — и больше ничего). Этап 102 (замечание 73, «кто вошёл»): почта — и только она — показывается игроку и лежит
+// в записи входа этого браузера до выхода; JWT разбирает одно место — who.ts. Страница — tests/e2e/cloud67-sync.spec.ts.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cloudServer, testIdp, type CloudServer, type Idp } from '../lib/cloud-server.ts';
 import { CloudSync, type LocalSlots } from '../../src/platform/cloud/sync.ts';
-import { cloudConfig } from '../../src/platform/cloud/config.ts';
+import { cloudConfig, CLOUD_KEYS } from '../../src/platform/cloud/config.ts';
 import { memoryKv } from '../../src/platform/cloud/kv.ts';
 import type { FetchFn } from '../../src/platform/cloud/api.ts';
 
@@ -44,12 +44,15 @@ describe('приватность: почта и имя из ID-токена', ()
     expect(payload).toMatchObject({ email: EMAIL, name: NAME, picture: PICTURE, sub: SUB });
   });
 
-  it('ни в одном запросе (кроме тела входа), ни в хранилище, ни в состоянии страницы', async () => {
+  it('ни в одном запросе (кроме тела входа); в браузере — только почта, в записи входа, до выхода', async () => {
     const a = device(), b = device();
     a.data.set(0, enc('save-0'));
     const credA = await idp.credential(SUB), credB = await idp.credential(SUB);
     await a.sync.signIn(credA);
-    expect(a.sync.status()).toMatchObject({ signedIn: true, error: null });
+    expect(a.sync.status()).toMatchObject({ signedIn: true, error: null, who: EMAIL });
+    expect([...a.kv.data].filter(([, v]) => v.includes(EMAIL)).map(([k]) => k)).toEqual([CLOUD_KEYS.session]);
+    const kept = [...a.kv.data.values()].join('\n') + JSON.stringify(a.sync.status());
+    for (const s of [NAME, PICTURE, SUB, 'Тайный', credA]) expect(kept.includes(s), s).toBe(false);
     a.data.set(1, enc('save-1')); await a.sync.slotSaved(1);
     await b.sync.signIn(credB);
     a.data.set(1, enc('a-2')); await a.sync.slotSaved(1);
@@ -68,15 +71,15 @@ describe('приватность: почта и имя из ID-токена', ()
       for (const s of SECRETS) expect(text.includes(s), `${s} в ${r.method} ${r.url}`).toBe(false);
       for (const c of [credA, credB]) if (!logins.includes(r)) expect(text.includes(c), `ID-токен в ${r.method} ${r.url}`).toBe(false);
     }
-    for (const d of [a, b]) {
+    for (const d of [a, b]) { // вышел / удалил аккаунт — почты в браузере больше нет
       const stored = [...d.kv.data.values()].join('\n') + JSON.stringify(d.sync.status());
       for (const s of [...SECRETS, credA, credB]) expect(stored.includes(s), s).toBe(false);
     }
   });
 
-  it('код модуля облака JWT не разбирает: нет atob/base64url/разбора частей токена; credential только уходит в POST /v1/auth/google', () => {
+  it('код модуля облака JWT не разбирает (кроме who.ts — подпись «кто вошёл»): нет atob/base64url/разбора частей токена; credential только уходит в POST /v1/auth/google', () => {
     const dir = new URL('../../src/platform/cloud/', import.meta.url).pathname;
-    const src = readdirSync(dir).filter(f => f.endsWith('.ts')).map(f => readFileSync(join(dir, f), 'utf8')).join('\n');
+    const src = readdirSync(dir).filter(f => f.endsWith('.ts') && f !== 'who.ts').map(f => readFileSync(join(dir, f), 'utf8')).join('\n');
     expect(src).not.toMatch(/\batob\b|base64|\bBuffer\b|\.split\(['"]\.['"]\)/);
     expect(src).not.toMatch(/\b(email|given_name|family_name|picture)\b/);
     expect([...src.matchAll(/credential/g)].length).toBeGreaterThan(0);

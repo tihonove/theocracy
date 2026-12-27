@@ -26,7 +26,8 @@ import { bootMusic } from '../music-page.ts';
 import { downloadAllSaves, downloadFile, slotFile } from '../save-download.ts';
 import { REALM_FILL, REALM_FILLS, SCALE, SCALE_METHODS, modeOf, realmFillOf } from '../web-mode.ts';
 import { scaleMethodOf } from '../scale.ts';
-import { DEMO_MUSIC, DEMO_VIDEOS, launcherCloudView, launcherMusicView, musicReportView, videosHtml } from './blocks.ts';
+import { launcherCloudView } from './account.ts';
+import { DEMO_MUSIC, DEMO_VIDEOS, launcherMusicView, musicReportView, videosHtml } from './blocks.ts';
 import { nativeDecor, ownDecor } from './decor.ts';
 import { readNative } from './native.ts';
 import { bytesText, LANG_KEY, LANGS, langOf, t, type Lang, type MsgKey } from './i18n.ts';
@@ -85,6 +86,7 @@ function shell(): void {
 <div class="ln-scene" aria-hidden="true"><i></i></div>
 <header class="ln-top">
   <a class="ln-mark" href="./">${esc(L('sub'))}</a>
+  <div id="account" class="acc" role="group" aria-label="${esc(L('acc.label'))}"></div>
   <div class="ln-lang" role="group" aria-label="${esc(L('lang.label'))}">${LANGS.map(l =>
     `<button type="button" data-act="lang" data-lang="${l}" aria-pressed="${l === lang}">${l.toUpperCase()}</button>`).join('')}</div>
 </header>
@@ -454,10 +456,11 @@ let started = false;
 
 /** Разметка (и заново — при смене языка: блоки облака и музыки переносятся живыми — те же объекты, без второго входа). */
 function boot(first: boolean, open: string[] = []): void {
-  const keep = first ? [] : ['cloud', 'music', 'music-note'].map(id => document.getElementById(id)).filter((x): x is HTMLElement => !!x);
+  const keep = first ? [] : ['cloud', 'account', 'music', 'music-note'].map(id => document.getElementById(id)).filter((x): x is HTMLElement => !!x);
   shell();
   shownMain = '';
   for (const el of keep) document.getElementById(el.id)?.replaceWith(el);
+  document.getElementById('account')!.setAttribute('aria-label', L('acc.label'));
   if (!first) { // живые блоки — на новом языке
     cloud?.redraw(launcherCloudView(lang));
     void music?.then(m => m.redraw(launcherMusicView(lang, GAME_FILES_MODE)));

@@ -7,10 +7,10 @@ import { describe, expect, it } from 'vitest';
 import { memoryStore, sameContent } from '../src/platform/store.ts';
 import { backupPath, cloudPanelHtml, notifyingStore, shortTime, slotOfPath, storeSlots } from '../src/app/cloud-saves.ts';
 import type { CloudStatus } from '../src/platform/cloud/sync.ts';
-import { loadGis, showGisButton, type GisId } from '../src/platform/cloud/gis.ts';
+import { initGis, loadGis, openGisWindow, type GisId } from '../src/platform/cloud/gis.ts';
 
 const enc = (s: string) => new TextEncoder().encode(s);
-const base: CloudStatus = { signedIn: false, needLogin: false, busy: false, lastSync: null, error: null, retryAt: null, issues: [], backups: [] };
+const base: CloudStatus = { signedIn: false, who: null, needLogin: false, busy: false, lastSync: null, error: null, retryAt: null, issues: [], backups: [] };
 const noGis = { loading: false, error: null, shown: false };
 
 describe('слоты порта для облака', () => {
@@ -75,11 +75,11 @@ describe('слоты порта для облака', () => {
 });
 
 describe('блок «Облачные сохранения» (разметка)', () => {
-  it('без входа: кнопка «Войти через Google»; загрузка; кнопка Google показана; сбой загрузки — ошибка, игра без облака', () => {
-    expect(cloudPanelHtml(base, noGis)).toContain('data-act="signin">Войти через Google</button>');
+  it('без входа: кнопка «Войти через Google»; загрузка (кнопка на месте, не нажимается); окно не дали открыть; сбой загрузки — ошибка, игра без облака', () => {
+    expect(cloudPanelHtml(base, noGis)).toMatch(/data-act="signin">.*<span>Войти через Google<\/span><\/button>/);
     expect(cloudPanelHtml(base, { ...noGis, loading: true })).toContain('загружается вход Google');
-    expect(cloudPanelHtml(base, { ...noGis, loading: true })).not.toContain('data-act="signin"');
-    expect(cloudPanelHtml(base, { ...noGis, shown: true })).toContain('нажмите кнопку Google');
+    expect(cloudPanelHtml(base, { ...noGis, loading: true })).toContain('data-act="signin" aria-disabled="true"');
+    expect(cloudPanelHtml(base, { ...noGis, blocked: true })).toContain('браузер не дал открыть окно Google');
     const err = cloudPanelHtml(base, { ...noGis, error: 'нет <сети>' });
     expect(err).toContain('id="cloud-gis-error"');
     expect(err).toContain('нет &#60;сети&#62;');
@@ -157,13 +157,31 @@ describe('Google Identity Services (gis.ts)', () => {
     await expect(q).rejects.toThrow(/google.accounts.id/);
     await expect(loadGis('u', 5, doc, win)).rejects.toThrow(/нет ответа/);
   });
-  it('кнопка: initialize с Client ID, без автовхода; credential — в обработчик; пустой ответ — ничего', () => {
+  it('initialize с Client ID, без автовхода; credential — в обработчик; пустой ответ — ничего', () => {
     const calls: unknown[] = [], got: string[] = [];
     let cb: ((r: { credential?: string }) => void) | null = null;
-    const id: GisId = { initialize: o => { calls.push(o.client_id, o.auto_select); cb = o.callback; }, renderButton: (_el, o) => { calls.push(o.type); } };
-    showGisButton(id, {} as HTMLElement, 'cid', c => got.push(c));
-    expect(calls).toEqual(['cid', false, 'standard']);
+    const id: GisId = { initialize: o => { calls.push(o.client_id, o.auto_select); cb = o.callback; }, renderButton: () => {} };
+    initGis(id, 'cid', c => got.push(c));
+    expect(calls).toEqual(['cid', false]);
     cb!({ credential: 'jwt' }); cb!({});
     expect(got).toEqual(['jwt']);
+  });
+  it('замечание 72: окно — тем же щелчком: родная кнопка нарисована в скрытый блок и нажата синхронно; окно не дали; кнопки нет; window.open возвращён', () => {
+    let inner: { click(): void } | null = null, cleared = 0;
+    const box = { replaceChildren: () => { cleared++; inner = null; }, querySelector: () => inner } as never as HTMLElement;
+    const opened: unknown[][] = [];
+    let give: unknown = {};
+    const win = { open: (...a: unknown[]) => { opened.push(a); return give; } } as never as { open: (...a: never[]) => unknown };
+    const orig = win.open;
+    const id: GisId = { initialize: () => {}, renderButton: (_e, o) => { expect(o.locale).toBe('ru'); inner = { click: () => { win.open('gsi' as never); } }; } };
+    expect(openGisWindow(id, box, 'ru', win)).toBe('opened');
+    give = null;
+    expect(openGisWindow(id, box, 'ru', win)).toBe('blocked');
+    expect([opened, cleared, win.open === orig]).toEqual([[['gsi'], ['gsi']], 2, true]);
+    expect(openGisWindow({ initialize: () => {}, renderButton: () => {} }, box, 'ru', win)).toBe('no-button');
+    // Google однажды перейдёт на окно браузера без window.open (FedCM) — это не «не дали»
+    expect(openGisWindow({ ...id, renderButton: () => { inner = { click: () => {} }; } }, box, 'ru', win)).toBe('opened');
+    expect(() => openGisWindow({ ...id, renderButton: () => { inner = { click: () => { throw new Error('gsi'); } }; } }, box, 'ru', win)).toThrow('gsi');
+    expect(win.open === orig).toBe(true);
   });
 });

@@ -14,7 +14,7 @@ body.web #game { height: 100vh; display: flex; align-items: center; justify-cont
 
 /* ---------------------------------------------------------------- полоса под кадром */
 #bar, #page-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
-#bar { margin: 10px 8px 0; }
+#bar { align-self: stretch; margin: 10px 8px 0; } #bar .acc { margin-left: 10px; }
 
 /* ---------------------------------------------------------------- плиты */
 #panels { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; width: 100%; max-width: 1080px; padding: 12px 8px 0; }
@@ -30,17 +30,16 @@ body.web #game { height: 100vh; display: flex; align-items: center; justify-cont
 #dl-status:empty, #dl-all-status:empty, #open-status:empty { display: none; }
 #cloud { border-top: 1px solid rgba(20, 18, 12, .55); box-shadow: inset 0 1px 0 rgba(233, 227, 190, .5); padding-top: 9px; }
 #cloud ul { margin: 4px 0; padding-left: 1.5em; } #cloud li { margin: 6px 0; }
-#cloud-gis { display: inline-block; vertical-align: middle; }
 #panels summary { cursor: pointer; } #panels details p { margin-top: 6px; }
 #music table { border-collapse: collapse; } #music td, #music th { padding: 0 6px; text-align: left; font-weight: 400; }
 #music-note { color: var(--bad); }
 .err { color: var(--bad); } .warn { color: var(--bad); } .ok { color: var(--ok); }
 
 /* кнопки, которые рисуют общие с лабораторией блоки (загрузка файлов, музыка, облако), — тот же каменный брусок */
-#boot button, #panels button:not(.ln-btn) { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 12px; cursor: pointer; font: 400 15px/1.2 var(--serif); letter-spacing: .04em; color: var(--ink);
+#boot button, #panels button:not(.ln-btn, .g-btn) { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 12px; cursor: pointer; font: 400 15px/1.2 var(--serif); letter-spacing: .04em; color: var(--ink);
   text-shadow: 0 1px 0 rgba(255, 250, 220, .4); border: 1px solid var(--groove); border-radius: 1px; background: linear-gradient(180deg, rgba(225, 219, 180, .2), rgba(40, 36, 24, .14)), var(--stone) var(--tx-stone, none);
   box-shadow: inset 1px 2px 0 rgba(233, 227, 190, .8), inset -2px -2px 0 rgba(20, 18, 12, .55); }
-#boot button:hover, #panels button:not(.ln-btn):hover { filter: brightness(1.12); color: var(--ink-bad); }
+#boot button:hover, #panels button:not(.ln-btn, .g-btn):hover { filter: brightness(1.12); color: var(--ink-bad); }
 #boot button:disabled, #panels button:disabled { filter: grayscale(.6) brightness(.75); cursor: default; }
 
 /* ---------------------------------------------------------------- экран загрузки «принеси свои файлы» и вводный блок */
@@ -64,4 +63,5 @@ body.web #game { height: 100vh; display: flex; align-items: center; justify-cont
 @media (max-width: 760px) {
   #panels { grid-template-columns: minmax(0, 1fr); }
   #dl .ln-btn { flex: 1 1 auto; }
+  #bar .acc { margin: 0; }
 }
