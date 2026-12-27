@@ -367,7 +367,9 @@ export async function inspect(input: Input, refs: Refs, log: (s: string) => void
   const inner = refs.music && loose.some(m => !m.e.blob)
     ? await userMusic(refs.music, memoryMusicStore()).add(await Promise.all(loose.filter(m => !m.e.blob).map(async m => ({ name: m.path, blob: new Blob([await m.e.read() as Uint8Array<ArrayBuffer>]) })))) : null;
   const innerBy = new Map((inner?.accepted ?? []).map(a => [a.from, a]));
+  const opened = new Set(r.expand.chain.map(c => rel(normPath(c.name)))), disc = r.expand.tracks.length > 0;
   for (const m of media) {
+    if (opened.has(m.path) || (disc && m.e.blob && IMAGE.test(m.path))) { m.port = 'порт раскрывает его сам'; continue; }
     const a = accepted.get(m.path), i = innerBy.get(m.path), no = r.music?.rejected.find(x => rel(normPath(x.name)) === m.path);
     m.port = portSays(m.path, m.type, a ? `возьмёт как дорожку ${a.track} (${a.status === 'ok' ? 'совпала с диском' : a.status === 'approx' ? 'совпала по длине' : `другая запись: ${a.why ?? ''}`})`
       : i ? `подошла бы как дорожка ${i.track}, но из архива порт музыку не берёт — принести папкой или отдельно в «Музыка»`

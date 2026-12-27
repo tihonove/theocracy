@@ -21,3 +21,19 @@ E2E_PORT=5593 npx playwright test -c playwright.pages58.config.ts               
 пока не работает) — сначала положите сохранение в слот на обычной сборке на том же порту.
 
 Что делать человеку — `cloudflare.md`; чего не хватает для раздачи — `release-checklist.md`.
+
+## Steam
+Из корня репозитория (нужно `cd port && npm ci`):
+```
+node stages/106-release-prep/src/check-steam.ts                     # копия в ~/steam-game → out/steam-report.md, с партией в браузере
+node stages/106-release-prep/src/check-steam.ts <путь> --no-e2e --out /tmp/r.md   # другая папка / zip / список, без браузера
+node stages/106-release-prep/src/selfcheck.ts                       # проверить сам скрипт: 11 копий, четыре с браузером
+```
+Браузерная часть идёт на порту 5594 (`E2E_PORT` — другой) и сама встаёт в очередь за блокировкой эталона: если рядом полный check, ждать до часа.
+Тесты, из `port/`:
+```
+npx vitest run tests/steam-check-106.test.ts      # скрипт на мини-копии, без файлов игры (есть в check:ci)
+npx vitest run tests/required-106.test.ts         # обязательные файлы Prophecy; список пересоздать — npm run gen:required
+STEAM106_COPY=<путь> npx playwright test -c playwright.steam106.config.ts      # только партия в браузере
+```
+Что делать человеку — `steam.md`.
