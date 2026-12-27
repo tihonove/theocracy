@@ -38,9 +38,8 @@ test('копия игры: импорт → главный экран → Prophe
   step(`импорт (${dir ? 'папка' : 'файл'}): обязательных ${await line.getAttribute('data-ok')} из ${await line.getAttribute('data-total')} совпали, ${Math.round((Date.now() - t0) / 1000)} с`);
 
   await expect(page.locator('#ln-play')).toBeVisible();
-  await page.goto('/play.html?classic'); // «Играть» ведёт на play.html; классика — кадр 800×600, координаты оригинала
+  await page.goto('/play.html?classic&novideo'); // «Играть» ведёт на play.html; классика — кадр 800×600; ролики — не предмет партии (их считает скрипт)
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 90_000 });
-  await page.evaluate(() => { (window as never as { theo: { videos: { queue: unknown[] } } }).theo.videos.queue.length = 0; }); // заставки — не предмет проверки
   step('главный экран открылся');
 
   await clickAt(page, 60, 261); // Prophecy
@@ -74,7 +73,6 @@ test('копия игры: импорт → главный экран → Prophe
 
   await page.reload(); // файлы игры и сохранение — уже из хранилища браузера
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 90_000 });
-  await page.evaluate(() => { (window as never as { theo: { videos: { queue: unknown[] } } }).theo.videos.queue.length = 0; });
   await clickAt(page, 43, 291); // Load
   await expect(screen(page)).toHaveAttribute('data-screen', 'load');
   await settled(page);
