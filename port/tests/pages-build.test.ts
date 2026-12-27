@@ -3,7 +3,8 @@
 // (установка, диск 2, образы) и с дорожками музыки этапа 22; по размеру — со всеми известными в git размерами файлов игры
 // (c-files.tsv этапа 3, дорожки и образ из манифеста музыки); по имени — с именами файлов игры; все файлы — текст UTF-8
 // без NUL (ни одного бинарника), сигнатур бинарников (MZ, RIFF, OggS, ISO, zip) нет. Состав — только своё: index.html,
-// game-manifest.json, music-manifest.json, assets/*.js|css (build.test.ts проверяет то же для обычных сборок).
+// game-manifest.json, music-manifest.json, assets/*.js|css и обложка лаунчера assets/cover-*.webp — единственная разрешённая
+// картинка (замечание 69, sha256 — tests/lib/cover.ts) (build.test.ts проверяет то же для обычных сборок).
 // Критерий 3 — подпуть: все адреса страниц — под /theocracy/; BASE_URL в коде — /theocracy/; ссылка «лаборатория» заменена ссылкой
 // на репозиторий. Плагин — и по отдельности (ошибки).
 // Этап 102: корень (index.html) — лаунчер, игра — play.html (как в обычных сборках); кода лаборатории в сборке нет.
@@ -25,6 +26,7 @@ import { GAME_MANIFEST_FILE } from '../src/platform/upload.ts';
 import { MUSIC_MANIFEST_FILE, type MusicManifestJson } from '../src/platform/music.ts';
 import { ALL_VIDEO_CLIPS as VIDEO_CLIPS } from '../src/platform/video/manifest.ts'; // этап 97: и уроки туториала
 import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
+import { allowedCover, COVER_BUILT } from './lib/cover.ts';
 import { privacyProblems } from './lib/privacy.ts';
 
 const BASE = '/theocracy/';
@@ -77,7 +79,11 @@ describe('сборка для GitHub Pages (build:pages)', () => {
   });
 
   it('состав: только своё; корень — лаунчер, игра — play.html; лаборатории нет (этап 102)', () => {
-    expect(rel.filter(f => !/^assets\/[\w-]+\.(js|css)$/.test(f))).toEqual([GAME_MANIFEST_FILE, 'index.html', MUSIC_MANIFEST_FILE, 'play.html', 'privacy.html']); // этап 64, 102
+    const covers = rel.filter(f => COVER_BUILT.test(f)); // замечание 69
+    expect(covers).toHaveLength(1);
+    expect(allowedCover(covers[0], join(out, covers[0]))).toBe(true);
+    expect(files.filter(f => f.endsWith('.css')).map(f => readFileSync(f, 'utf8')).join('\n')).toContain(`url(${BASE}${covers[0]})`);
+    expect(rel.filter(f => f !== covers[0] && !/^assets\/[\w-]+\.(js|css)$/.test(f))).toEqual([GAME_MANIFEST_FILE, 'index.html', MUSIC_MANIFEST_FILE, 'play.html', 'privacy.html']); // этап 64, 102
     const index = readFileSync(join(out, 'index.html'), 'utf8'), play = readFileSync(join(out, 'play.html'), 'utf8');
     expect(index).toMatch(/<script type="module"[^>]* src="\/theocracy\/assets\/index-[\w-]+\.js"/); // лаунчер (app/launcher/entry.ts)
     expect(index).not.toContain('<canvas');
@@ -102,6 +108,7 @@ describe('сборка для GitHub Pages (build:pages)', () => {
       if (sums.has(sum)) leaked.push(`${r}: sha256 как у ${sums.get(sum)}`);
       if (sizes.has(b.length)) leaked.push(`${r}: размер ${b.length} как у ${sizes.get(b.length)}`);
       if (names.has(basename(f).toLowerCase())) leaked.push(`${r}: имя как у файла игры`);
+      if (allowedCover(r, f)) continue; // замечание 69: обложка разрешена; дальше — только текст
       if (b.includes(0)) leaked.push(`${r}: байт NUL — не текст`);
       try { new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { leaked.push(`${r}: не UTF-8`); }
       const head = String.fromCharCode(...b.subarray(0, 8));
