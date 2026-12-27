@@ -1,7 +1,7 @@
 // Этап 15, кусок В: ползунок работ наместника в Province Info (/play.html, economy=original).
 //   Ввод — app/panels/input.ts jobSliderInput; геометрия — view/panels/province/info-windows.ts (cVOLittleDragBox::Process
 //   0x8082b60, cVODragBox::Bound 0x82cf590 / GetXX 0x82cf720, cVOLittleSlider::Notify 0x80832a0, cVOJobWindow::Notify 0x8084370).
-//   Нажатие на бегунке и ведение мышью → две команды jobSlider в такте → веса работ изменились (SetJobKeepSum экономики),
+//   Нажатие на бегунке — ничего ✅ (e105-sliders, этап 105), ведение мышью → команда jobSlider в такте → веса работ изменились (SetJobKeepSum экономики),
 //   сумма весов включённых работ сохранена; бегунок перерисован по состоянию.
 import { describe, expect, it } from 'vitest';
 import { BUILDING_TYPES, type Command, type GameState, type Province } from '../src/core/index.ts';
@@ -64,7 +64,7 @@ describe('ползунок работ наместника (Province Info)', () 
     }
   });
 
-  it('нажатие и ведение → две команды jobSlider в такте → веса изменились, сумма сохранена, бегунок по состоянию', async () => {
+  it('нажатие и ведение → команда jobSlider в такте → веса изменились, сумма сохранена, бегунок по состоянию', async () => {
     const app = await governed();
     const p = prov(app.game!.state);
     const ctx = app.panelCtx()!, kw = ctx.res.image(JOB_FILES.knob).width, kh = ctx.res.image(JOB_FILES.knob).height;
@@ -84,9 +84,9 @@ describe('ползунок работ наместника (Province Info)', () 
     app.input({ kind: 'up', ...to, button: 0 });
     app.tick(0);
     const sent = commands(app).slice(n0).filter(c => c.type === 'jobSlider');
-    expect(sent).toHaveLength(2);
+    expect(sent).toHaveLength(1);
     const want = jobSliderWeight(jobSliderPercent(jobKnobBound(jobKnobX(w0.find(([t]) => t === job.type)![1]!, kw) + 30, kw), kw));
-    expect(sent[1]).toEqual({ type: 'jobSlider', tribe: 0, province: PROV, job: job.type, value: want });
+    expect(sent[0]).toEqual({ type: 'jobSlider', tribe: 0, province: PROV, job: job.type, value: want });
     expect(app.log.filter(e => e.type === 'unhandled' && (e as { command: Command }).command.type === 'jobSlider')).toEqual([]);
     expect(weights(p)).not.toEqual(w0);
     expect(p.jobs.find(j => j.type === job.type)!.value).toBe(want);

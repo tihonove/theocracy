@@ -22,7 +22,7 @@ const HAS = ['steps.json', 'saves/save00.tsg', 't4.tsg'].every(f => existsSync(`
 type Step = { ev?: 'move' | 'down' | 'up'; x: number; y: number; button: number; shot?: string; ptr?: [number, number] | null; save?: number };
 type Pt = { x: number; y: number };
 const LOAD = { x: 43, y: 291 }, SLOT1 = { x: 400, y: 156 }; // число: Load, слот 1
-const AREAS: Rect[] = [{ x: JOB_WIN.x, y: JOB_WIN.y, w: JOB_WIN.w, h: JOB_WIN.h }, { x: 0x7f, y: 0x104, w: 0x1b0 - 0x7f, h: 0x118 }]; // число: окно работ; таблица работ cVOStatisticPanel (0x7f, 0x104) — столбцы Slaves…Stored
+const AREAS: Rect[] = [{ x: JOB_WIN.x, y: JOB_WIN.y, w: JOB_WIN.w, h: JOB_WIN.h }, { x: 0x7f + 0x9a, y: 0x104, w: 0x121 + 40 - 0x9a, h: 0x118 }]; // число: окно работ; таблица работ cVOStatisticPanel (0x7f, 0x104) — столбцы Capacity…Stored (Slaves / Workers — раздача людей в compareEconomy; красный цвет их чисел cJob +0x1c порт не рисует — допущение этапа 14)
 const CURSOR = 40; // число: маска курсора (как этап 78)
 const ref = (n: string) => { const b = readFileSync(`${DIR}/${n}.png`); return decodePng(new Uint8Array(b.buffer, b.byteOffset, b.byteLength)); };
 const ev = (app: AppSession, e: Parameters<AppSession['input']>[0]) => { app.input(e); app.tick(0); };

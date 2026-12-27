@@ -15,10 +15,10 @@ import { BUILDING_TYPES, type Command } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
 import { SCREEN_W } from '../../view/frame.ts';
 import {
-  BUILD_HOTKEY, infoDragTo, infoListAt, infoThumbAt, infoWheel, INFO_SCROLL_IDLE, type InfoScroll, jobKnobAt, jobKnobBound, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
+  BUILD_HOTKEY, infoDragTo, infoListAt, infoThumbAt, infoWheel, INFO_SCROLL_IDLE, type InfoScroll, jobKnobAt, jobKnobBound, jobSliderAct, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
   sidePanelOf, sideToggle, selectedBuilding, bldMenEntries, bldMenNextPage, trashCommands, trashStep, type PanelCtx, type PanelUi, type SidePanels, type SideState,
 } from '../../view/panels/index.ts';
-import { jobLockAt, jobLockIdle, type JobLockUi } from './job-lock.ts';
+import { jobLockAt, type JobLockUi } from './job-lock.ts';
 import type { MenSlider } from './men-slider.ts';
 import { MOUSE_PATROL } from './patrol.ts';
 import { BLDSEL_TYPES, CHARINFO_UI, bldselLayout, storageClick, storageCommand, storagePanel, storageUiOf, INFO_CLOSE_KEYS, STORAGE_HOTKEY, type StorageUi } from '../../view/panels/index.ts';
@@ -61,8 +61,9 @@ export interface PanelsState {
   /** Этап 31, Г2: сетка после выбора касты — кнопки сетки заново, нажатой нет (FUN_080fd5d0 → FUN_080dcf10) ✅ кадры bldsel. */
   gridReleased?: boolean;
   /** Province Info: взятый бегунок ползунка работы наместника (cVOLittleDragBox +0x89) — работа, точка взятия (+0x8a),
-   *  последнее отправленное значение ползунка в процентах (act, cVOLittleSlider +0x118). Нет — не тянут. */
-  jobDrag?: { job: number; grab: number; act: number } | null;
+   *  последнее отправленное значение ползунка в процентах (act, cVOLittleSlider +0x118) и вес работы, при котором оно
+   *  отправлено (act — null: ещё не слали). Нет — не тянут. */
+  jobDrag?: { job: number; grab: number; act: number | null; at: number } | null;
   /** Панель людей постройки cVOBldMen открыта (кнопка emp, 0xd9) — страница (+0x3b8); нет / null — закрыта (этап 16).
    *  Закрывают emv (0xea) и tkhg (0xdb); next (0xda) листает по 9 (bld-men.ts). */
   bldMenPage?: number | null;
@@ -238,9 +239,9 @@ const INFO_OK = 'info-ok'; // кнопка OK Province Info (view/panels/provinc
 const LEFT = 0, RIGHT = 2; // число: левая и правая кнопки мыши (MouseEvent.button)
 
 /** Ползунок работы окна наместника (Province Info; view/panels/province/info-windows.ts — адреса оригинала): нажатие на
- *  бегунке — взять и послать текущее положение; движение взятого — новое положение, если проценты сменились; отпускание —
- *  отпустить. Команда jobSlider (вес ×100) — у экономики (cJobHandler::SetJobKeepSum); перерисовка — по состоянию.
- *  Нажатие шлёт текущее положение: так ведёт себя оригинал при перетаскивании — ✅ эталон e7-govslide этапа 7 (Э13). */
+ *  бегунке — только взять; движение взятого — новое положение, если проценты не равны act; отпускание — отпустить. Команда jobSlider (вес ×100) — у экономики (cJobHandler::SetJobKeepSum); перерисовка — по состоянию.
+ *  Нажатие без движения веса не меняет ✅ эталон e105-sliders (p10-press; этап 105 — раньше порт слал текущее положение).
+ *  act каждый кадр ставится по весу работы (FUN_08084180): команда исполнена — act = вес / 100, ещё нет — посланное. */
 export function jobSliderInput(p: PanelsState, c: PanelCtx, e: InputEvent): { state: PanelsState; commands: Command[] } {
   const send = (job: number, pct: number): Command => ({ type: 'jobSlider', tribe: c.tribe, province: c.province, job, value: jobSliderWeight(pct) });
   if (!p.info) return { state: p.jobDrag ? { ...p, jobDrag: null } : p, commands: [] };
@@ -255,14 +256,13 @@ export function jobSliderInput(p: PanelsState, c: PanelCtx, e: InputEvent): { st
     return { state: p, commands: [] };
   }
   if (e.kind === 'down' && e.button === RIGHT) { // замок работы (этап 16, В1): sInput 4/2 — job-lock.ts
-    const r = jobLockAt(c, p.jobLock ?? jobLockIdle(), e.x, e.y);
+    const r = jobLockAt(c, p.jobLock ?? null, e.x, e.y);
     return r ? { state: { ...p, jobLock: r.ui }, commands: [r.command] } : { state: p, commands: [] };
   }
   if (e.kind === 'down' && e.button === LEFT) {
     const k = jobKnobAt(c, e.x, e.y);
     if (!k) return { state: p, commands: [] };
-    const pct = jobSliderPercent(k.knobX, c.res.image(JOB_FILES.knob).width);
-    return { state: { ...p, jobDrag: { job: k.job, grab: k.grab, act: pct } }, commands: [send(k.job, pct)] };
+    return { state: { ...p, jobDrag: { job: k.job, grab: k.grab, act: null, at: 0 } }, commands: [] };
   }
   const d = p.jobDrag;
   if (!d) return { state: p, commands: [] };
@@ -270,8 +270,9 @@ export function jobSliderInput(p: PanelsState, c: PanelCtx, e: InputEvent): { st
   if (e.kind !== 'move') return { state: p, commands: [] };
   const w = c.res.image(JOB_FILES.knob).width;
   const pct = jobSliderPercent(jobKnobBound(e.x - JOB_WIN.x - d.grab, w), w);
-  if (pct === d.act) return { state: p, commands: [] };
-  return { state: { ...p, jobDrag: { ...d, act: pct } }, commands: [send(d.job, pct)] };
+  const value = c.state.save.game.realm.provinces.items[c.province]?.jobs.find(j => j.type === d.job)?.value ?? 0;
+  if (pct === (d.act !== null && d.at === value ? d.act : jobSliderAct(value))) return { state: p, commands: [] };
+  return { state: { ...p, jobDrag: { ...d, act: pct, at: value } }, commands: [send(d.job, pct)] };
 }
 
 /** Этап 78, замечание 49: бегунки списков построек и людей Province Info (cVODragBox::Process libmvos 0x97ed0 — view info.ts):

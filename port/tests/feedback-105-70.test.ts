@@ -80,6 +80,7 @@ describe.each(['classic', 'web'] as const)('замечание 70: ползун�
       const n = sent(app).length;
       move(app, at); down(app, at);
       expect(rp(app).jobDrag?.job, `работа ${k}`).toBe(k);
+      expect(sent(app).length, 'нажатие без движения весов не меняет ✅ p10-press').toBe(n);
       move(app, to);
       const cs = sent(app, n);
       expect(cs.at(-1), `работа ${k}`).toEqual({ type: 'jobSlider', tribe: 0, province: HOME, job: k, value: weightAt(app, to.x) });
@@ -120,10 +121,16 @@ describe.each(['classic', 'web'] as const)('замечание 70: ползун�
     await button(app, 'info-ok');
     expect(rp(app).info).toBeNull();
     expect([rp(app).jobLock ?? null, rp(app).jobDrag ?? null]).toEqual([null, null]); // окно работ — локальный объект построителя
-    // снова открыть: вид замка — отперт, Job.flag живёт в провинции (как у оригинала)
+    // снова открыть: Job.flag живёт в провинции — ползунок показан запертым и не берётся (построитель 0x807c1a0…) ✅ p6-open
     await openInfo(app);
-    expect(realmPanelStack(rp(app)).at(-1)!.jobLocked).toBeUndefined();
     expect(job(app, k).flag).toBe(true);
+    expect(row(frameOf(app), k)).not.toEqual(f0);
+    const m = sent(app).length;
+    move(app, at); down(app, at); move(app, { x: at.x + 30, y: at.y }); up(app, { x: at.x + 30, y: at.y }); // число: сдвиг
+    expect(sent(app).length).toBe(m);
+    await click(app, at, RIGHT); // отпереть — как у только что запертого
+    expect([job(app, k).flag, rp(app).jobLock?.shown]).toEqual([false, []]);
+    expect(row(frameOf(app), k)).toEqual(f0);
   }, 300_000);
 
   it('Province Info поверх Transportation Panel (tradeInfo) — те же ползунки; под Storage Limit — не берутся', async () => {

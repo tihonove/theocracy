@@ -9,10 +9,11 @@
 //       - k теперь отперта (была заперта последней): отпереть ещё одну — +0x98, если она включена; иначе первую включённую
 //         запертую (+0x98 := она; нет — ничего). Если +0x98 уже не заперта — +0x94 (если включена и заперта), иначе первую
 //         включённую запертую (+0x94 := она).
-//   Окно создаётся при открытии Province Info (локальный объект FUN_0807b7e0): +0x10c = 0 у всех; +0x94 / +0x98 конструктор
+//   Окно создаётся при открытии Province Info (локальный объект FUN_0807b7e0): +0x10c = 0 у всех, затем построитель (0x807c1a0…)
+//   переключает вид каждой работы с Job.flag — запертая в сохранении показана запертой и не берётся ✅ эталон e105-sliders
+//   (p6-open; этап 105 — раньше порт показывал её отпертой); +0x94 / +0x98 конструктор
 //   не пишет ❓ (порт: 9 — «нет»). Выключение наместника (сообщение 0x802): FUN_08084130 снимает вид замков (+0x10c := 0), а
-//   cJobHandler::UnlockAll — Job.flag (экономика, governorDisable). Job.flag живёт в сохранении, вид — в окне: после повторного
-//   открытия Province Info запертая работа показана отпертой (так у оригинала).
+//   cJobHandler::UnlockAll — Job.flag (экономика, governorDisable).
 // Команда jobLock (работы, которым переключить Job.flag) исполняет экономика (economy/commands.ts).
 
 import type { Command, Job } from '../../core/index.ts';
@@ -21,7 +22,8 @@ import { jobSliderAt, type PanelCtx } from '../../view/panels/index.ts';
 /** Вид замков и память окна работ (cVOJobWindow +0x94 / +0x98; 9 — нет). */
 export interface JobLockUi { shown: number[]; last: number; auto: number }
 export const JOB_NONE = 9; // число: работ 9 (0…8); «< 9» — проверка окна
-export const jobLockIdle = (): JobLockUi => ({ shown: [], last: JOB_NONE, auto: JOB_NONE });
+/** Окно только что открыто: вид — по Job.flag работ провинции. */
+export const jobLockIdle = (jobs: readonly Job[] = []): JobLockUi => ({ shown: jobs.filter(j => j.flag).map(j => j.type), last: JOB_NONE, auto: JOB_NONE });
 
 const xor = (a: readonly number[], k: number): number[] => (a.includes(k) ? a.filter(x => x !== k) : [...a, k]);
 
@@ -50,10 +52,10 @@ export function jobLockToggle(jobs: readonly Job[], k: number, ui: JobLockUi): {
 }
 
 /** Нажатие правой кнопки в Province Info: по ползунку — команда jobLock и новый вид; иначе null. */
-export function jobLockAt(c: PanelCtx, ui: JobLockUi, x: number, y: number): { ui: JobLockUi; command: Command } | null {
+export function jobLockAt(c: PanelCtx, ui: JobLockUi | null, x: number, y: number): { ui: JobLockUi; command: Command } | null {
   const k = jobSliderAt(c, x, y);
   const p = c.state.save.game.realm.provinces.items[c.province];
   if (k === null || !p) return null;
-  const r = jobLockToggle(p.jobs, k, ui);
+  const r = jobLockToggle(p.jobs, k, ui ?? jobLockIdle(p.jobs));
   return { ui: r.ui, command: { type: 'jobLock', tribe: c.tribe, province: c.province, jobs: r.toggle } };
 }
