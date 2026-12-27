@@ -587,6 +587,7 @@ test('принеси свои: показ импорта (?demo); телефон
 });
 
 test('образ диска (долгий, LAUNCHER102_IMAGE=1): импорт .mdf+.mds → ход раскрытия и роликов → «готово»; музыка и ролики — есть; Играть', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('theocracy.lang', 'ru'); } catch { /* нет хранилища */ } }); // шаги и снимки — по-русски при любой локали браузера
   await userOnly(page);
   test.skip(project() !== 'user', 'проект user (свой конфиг)');
   test.skip(!process.env.LAUNCHER102_IMAGE, 'долгий тест: LAUNCHER102_IMAGE=1');

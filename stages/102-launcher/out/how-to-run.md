@@ -70,6 +70,8 @@
   Образ диска через лаунчер (долгий, под блокировкой эталона):
   `ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock sh -c "cd port && LAUNCHER102_IMAGE=1 E2E_PORT=5552 npx playwright test -c playwright.launcher102.config.ts --project user -g 'образ диска'"`
   (нужны `raw/images/THEOCRACY_DISC2.mdf` и `.mds`).
+  Итог 2026-12-27: 1 из 1, тест 15,5 с (весь прогон 21 с, без ожидания блокировки); музыка 7 из 7. До этого падал: дев-сервер
+  не отдавал `/music-manifest.json` (`differences.md`).
 - Сохранения переживают выкладку (замечание 64): `cd port && E2E_PORT=5554 npx playwright test -c playwright.deploy64.config.ts` —
   2 из 2 (собирает старую сборку `dd4a6d84` и новую; долгий).
 - Облако страницы игры: `cd port && E2E_PORT=5552 npx playwright test -c playwright.cloud67.config.ts` — 10 из 10.
