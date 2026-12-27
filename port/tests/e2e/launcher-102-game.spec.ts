@@ -4,6 +4,7 @@
 //     «Продолжить» → play.html?load=1 → сразу Realm (широкий и телефон); сохранение в игре с именем (Save → слот 5 → имя → Ok) →
 //     лаунчер показывает это имя в «Продолжить» и в списке слотов; Tab доходит до «Играть», фокус виден; нет горизонтальной прокрутки;
 //   • иконка полного экрана в углу кадра (замечание 74): веб и классика × широкий и телефон; провинция и Realm;
+//     пока идёт ролик — иконки нет (веб и классика);
 //   • прямые адреса живут: ?lab и параметры лаборатории — лаборатория, ?classic — пересылка на play.html?classic;
 //   • принеси свои (user, user-phone): нет файлов → настоящий импорт папки игры → виден ход (фриз) → «готово» → «Играть» → меню;
 //     перезагрузка лаунчера → сразу «готово»; чужой файл → «не те файлы» → «Принести ещё раз» открывает выбор → импорт → «Играть»;
@@ -13,9 +14,10 @@
 //     синхронизация, ошибка сервера, конфликт → «Взять из облака» → резерв; вход на виду (замечания 72, 73): строка в шапке и на
 //     странице игры — один щелчок → окно Google → кто вошёл, ошибка, выход; снимки — LAUNCHER102_SHOTS=<каталог>.
 import { chromium, expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync as readFile } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { E2E_WHO, fakeGoogle, googleSignIn } from './helpers/gis.ts';
 import { settled } from './helpers/wait.ts';
 
@@ -621,6 +623,67 @@ test('иконка полного экрана в провинции и на Rea
   await page.waitForTimeout(1000); // число: мс
   await shot(page, 'web-1920x1080-realm');
 });
+
+// Окно 16:9: кадр веб-режима доходит до угла окна (в 1000×800 общего конфига под ним поле — угол там не проверить).
+for (const mode of ['web', 'classic'] as const) {
+  test(`иконка полного экрана и ролики (${mode}): пока идёт ролик, её нет — ни сверху, ни щелчком, ни курсором под захватом; после — на месте`, async ({ page }) => {
+    await serverOnly(page);
+    test.skip(project() !== 'server', 'проект server (свой конфиг)');
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const errors = watchErrors(page);
+    // синтетика этапа 61 (не данные игры): заставка старта ubi_logo — один ролик по кругу, конец — только пропуском
+    const clip = readFile(join(dirname(fileURLToPath(import.meta.url)), 'fixtures/video61/clip480.webm')).toString('base64');
+    await page.addInitScript(b64 => {
+      const blob = new Blob([Uint8Array.from(atob(b64), ch => ch.charCodeAt(0))], { type: 'video/webm' });
+      (window as never as { __theoVideoLibrary: unknown }).__theoVideoLibrary = { get: async (n: string) => (n === 'ubi_logo' ? blob : undefined) };
+      new MutationObserver(() => { const v = document.querySelector('video'); if (v) v.loop = true; }).observe(document, { childList: true, subtree: true });
+    }, clip);
+    await page.goto(`/play.html?${mode}&mute&lang=ru`);
+    type Vid = { __theo: { video(): { phase: string; covered: boolean } | null } };
+    const phase = () => page.evaluate(() => (window as never as Partial<Vid>).__theo?.video()?.phase ?? null);
+    await expect.poll(phase, { timeout: 60_000 }).toBe('playing');
+    const icon = page.locator('#fs-icon');
+    /** Что сверху в правом нижнем углу кадра. */
+    const corner = () => page.evaluate(() => { const r = document.getElementById('screen')!.getBoundingClientRect(); return [4, 10, 20].map(d => document.elementFromPoint(r.right - d, r.bottom - d)?.id ?? '-'); }); // число: пикс. от угла
+    const covered = ['video-layer', 'video']; // веб: ролик 4:3 посередине, по бокам чёрное
+    await expect(icon).toBeHidden();
+    for (const id of await corner()) expect(covered).toContain(id);
+    await spyInput(page);
+    const c = (await page.locator('#screen').boundingBox())!;
+    await page.mouse.click(c.x + c.width - 10, c.y + c.height - 10); // число: пикс. от угла
+    await page.waitForTimeout(300); // число: мс — переход успел бы начаться
+    expect(await fsId(page)).toBeNull();
+    expect(await inputs(page)).not.toContain('down'); // отпускание без нажатия игре идёт — так с этапа 61: щелчок попал в слой, не в кадр
+    // полный экран во время ролика — кнопкой под кадром; в классике её нет: щелчок по скрытой иконке из кода (мышью не нажать)
+    await page.evaluate(id => document.getElementById(id)!.click(), mode === 'web' ? 'btn-fs' : 'fs-icon');
+    await expect.poll(() => fsId(page)).toBe('game');
+    await expect.poll(async () => (await lockOf(page)).locked).toBe(true);
+    await page.waitForTimeout(400); // число: мс — headless шлёт пару движений после захвата
+    await expect(icon).toBeHidden();
+    for (const id of await corner()) expect(covered).toContain(id);
+    // курсор игры в углу, где иконка: щелчок не выходит из полного экрана и игре не идёт
+    await relMove(page, 5000, 5000); // число: упор
+    await expect(icon).not.toHaveClass(/is-hot/);
+    await lockedClick(page);
+    await page.waitForTimeout(300); // число: мс
+    expect(await fsId(page)).toBe('game');
+    expect(await inputs(page)).toEqual([]);
+    expect(await phase()).toBe('playing');
+    // ролик пропущен — иконка на месте и работает
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#video-layer')).toHaveCount(0);
+    await expect(icon).toBeVisible();
+    expect(await corner()).not.toContain('screen');
+    expect(await fsId(page)).toBe('game');
+    await relMove(page, 0, 5000); await relMove(page, 5000, 0); // число: упор вниз, затем вправо
+    await expect(icon).toHaveClass(/is-hot/);
+    await inputs(page);
+    await lockedClick(page);
+    await expect.poll(() => fsId(page)).toBeNull();
+    expect(await inputs(page)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
 
 // ---------------------------------------------------------------- принеси свои
 

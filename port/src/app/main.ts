@@ -201,7 +201,7 @@ async function main(): Promise<void> {
     game.requestFullscreen().catch(() => {});
   };
   // этап 102, замечание 74: иконка в правом нижнем углу кадра — тот же переход; под захватом её нажимает курсор игры
-  const fsIcon = bootFsIcon(game, canvas, { lang: langOf(safeKv().get(LANG_KEY), location.search, navigator.languages), mode: app.modeId, toggle: toggleFs });
+  const fsIcon = bootFsIcon(game, canvas, { lang: langOf(safeKv().get(LANG_KEY), location.search, navigator.languages), mode: app.modeId, toggle: toggleFs, covered: () => vid?.player.covered ?? false });
   document.addEventListener('fullscreenchange', () => {
     relayout = true;
     fsIcon.sync();
