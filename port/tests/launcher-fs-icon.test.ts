@@ -2,7 +2,7 @@
 // выше и не шире свободного угла — под ней нет кнопок игры), подпись с работающими клавишами ru/en, рисунок, нажатие под захватом
 // курсора, полоса курсора у иконки (pointer-lock.ts Area.corner). Идёт без файлов игры (CI-набор). Сама кнопка — e2e launcher-102.
 import { describe, expect, it } from 'vitest';
-import { FS_ICON, fsIconCorner, fsIconLabel, fsIconPlace, fsIconRelease, fsIconSvg, onFsIcon, type FsIconBox, type FsIconPress } from '../src/app/fs-icon.ts';
+import { FS_ICON, fsIconCorner, fsIconLabel, fsIconLive, fsIconPlace, fsIconRelease, fsIconSvg, onFsIcon, type FsIconBox, type FsIconPress } from '../src/app/fs-icon.ts';
 import { createPointerLock, lockAcquired, lockArea, lockMove } from '../src/app/pointer-lock.ts';
 import { frameFit } from '../src/app/web-mode.ts';
 import { BATTLE_BUTTON, BOTTOM_AT } from '../src/view/province/panel.ts';
@@ -77,6 +77,21 @@ describe('нажатие', () => {
     const s: FsIconPress = new Map([[0, 'page'], [2, 'page']]);
     expect(fsIconRelease(s, 0, true)).toBe('swallow');
     expect(fsIconRelease(s, 2, false)).toBe('swallow');
+  });
+});
+
+describe('слой роликов закрыл кадр', () => {
+  const b = web(1920, 1080), c = fsIconCorner(b, fsIconPlace(b), b.w0)!, spot = { x: c.x1 - 1, y: 599 };
+  it('иконки под ним нет: точка угла не на ней, нажатое до ролика отпускание не переключает; слой снят — снова на месте', () => {
+    expect(onFsIcon(fsIconLive(c, false), spot)).toBe(true);
+    expect(onFsIcon(fsIconLive(c, true), spot)).toBe(false);
+    const s: FsIconPress = new Map([[0, 'lock']]);
+    expect(fsIconRelease(s, 0, onFsIcon(fsIconLive(c, true), spot))).toBe('swallow');
+  });
+  it('курсор под захватом за картинку 800×600 к невидимой иконке не ходит', () => {
+    const s = createPointerLock();
+    lockAcquired(s, { x: 500, y: 300 });
+    expect(lockMove(s, 5000, 5000, 1, lockArea(1066, false, fsIconLive(c, true)))).toEqual({ x: 932, y: 599 });
   });
 });
 

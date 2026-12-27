@@ -2,7 +2,7 @@
 // место, рисунок, подпись — fs-icon.ts, вид — play.css #fs-icon, проверка — tests/e2e/launcher-102-game.spec.ts.
 import type { Lang } from './launcher/i18n.ts';
 import type { ModeId } from './web-mode.ts';
-import { fsIconCorner, fsIconLabel, fsIconPlace, fsIconRelease, fsIconSvg, onFsIcon, type FsIconPress } from './fs-icon.ts';
+import { fsIconCorner, fsIconLabel, fsIconLive, fsIconPlace, fsIconRelease, fsIconSvg, onFsIcon, type FsIconPress } from './fs-icon.ts';
 
 export interface FsIcon {
   /** Место по кадру (после раскладки) и вид по состоянию полного экрана. */
@@ -18,10 +18,11 @@ export interface FsIcon {
   up(button: number, p: { x: number; y: number } | null): boolean;
 }
 
-export function bootFsIcon(game: HTMLElement, screen: HTMLCanvasElement, o: { lang: Lang; mode: ModeId; toggle: () => void }): FsIcon {
+export function bootFsIcon(game: HTMLElement, screen: HTMLCanvasElement, o: { lang: Lang; mode: ModeId; toggle: () => void; /** Кадр закрыт слоем роликов: иконки нет (вид — play.css). */ covered: () => boolean }): FsIcon {
   const b = document.createElement('button'), pic = document.createElement('span'), tip = document.createElement('span');
   const press: FsIconPress = new Map();
   let corner: ReturnType<FsIcon['corner']> = null;
+  const live = () => fsIconLive(corner, o.covered());
   b.type = 'button'; b.id = 'fs-icon'; b.lang = o.lang;
   b.hidden = !document.fullscreenEnabled; // полного экрана в браузере нет (iPhone) — нет и иконки
   pic.className = 'fs-icon-pic';
@@ -49,15 +50,15 @@ export function bootFsIcon(game: HTMLElement, screen: HTMLCanvasElement, o: { la
       Object.assign(b.style, { left: `${p.left}px`, top: `${p.top}px`, width: `${p.size}px`, height: `${p.size}px` });
       corner = b.hidden ? null : fsIconCorner(box, p, screen.width);
     },
-    corner: () => corner,
-    hover(p) { b.classList.toggle('is-locked', p !== null); b.classList.toggle('is-hot', p !== null && onFsIcon(corner, p)); },
+    corner: live,
+    hover(p) { b.classList.toggle('is-locked', p !== null); b.classList.toggle('is-hot', p !== null && onFsIcon(live(), p)); },
     down(button, p) {
-      if (button !== 0 || !onFsIcon(corner, p)) return false;
+      if (button !== 0 || !onFsIcon(live(), p)) return false;
       press.set(button, 'lock');
       return true;
     },
     up(button, p) {
-      const r = fsIconRelease(press, button, p !== null && onFsIcon(corner, p));
+      const r = fsIconRelease(press, button, p !== null && onFsIcon(live(), p));
       if (r === 'toggle') o.toggle();
       return r !== null;
     },

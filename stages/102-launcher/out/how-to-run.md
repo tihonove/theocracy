@@ -138,7 +138,7 @@
 
   В игре, 1920×1080: `web-1920x1080-province.png`, `web-1920x1080-realm.png`.
 - Переснять: `cd port && LAUNCHER102_SHOTS=~/workspace/theocracy/work/102-launcher/after-74 npx playwright test -c
-  playwright.launcher102.config.ts --project server -g "иконка полного"` — 5 тестов.
+  playwright.launcher102.config.ts --project server -g "иконка полного"` — 7 тестов (два из них — ролики, без снимков).
 - Юнит: `npx vitest run tests/launcher-fs-icon.test.ts` (без файлов игры, в `check:ci`).
 - Старые e2e, где есть полный экран или страница игры (2026-12-27): `scale55` 18, `fb81` 5, `c105` 3, `fb89` 9, `fb90` 7, `sl105` 4,
   `cloud67` 10, проект dev точечно 36 — все зелёные. `wide53` — 22 из 23: упал `wide-matrix` 1920×1080, шаг 9 (за 0,5 с у края камера

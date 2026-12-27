@@ -33,6 +33,9 @@ export function fsIconCorner(b: FsIconBox, p: FsIconPlace, w0: number): { x0: nu
   return { x0: w0 - p.size * w0 / b.w, y0: b.h0 - p.size * b.h0 / b.h, x1: w0 };
 }
 
+/** Угол, который иконка занимает сейчас: под чёрным слоем роликов (video-player.ts) её нет — ни курсору, ни щелчку. */
+export const fsIconLive = <C>(corner: C | null, covered: boolean): C | null => (covered ? null : corner);
+
 /** Точка кадра — на иконке. */
 export const onFsIcon = (c: { x0: number; y0: number } | null, p: { x: number; y: number }): boolean => c !== null && p.x >= c.x0 && p.y >= c.y0;
 
