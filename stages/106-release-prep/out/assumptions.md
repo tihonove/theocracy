@@ -6,8 +6,10 @@
 - ❓ Живой Cloudflare ведёт себя как `wrangler dev` (заголовки, корень, 404). Настоящей выкладки не было.
 - ❓ Workflow `cloudflare.yml` на GitHub не запускался: проверен чтением и тестом по тексту файла, а не прогоном.
 - ✅ `theocracy.tihonove.dev` сейчас не проксируется Cloudflare: ответ прямо с 204.168.129.65, сертификат Let's Encrypt, нет `cf-ray`.
-- ❓ На живом Cloudflare `fetch()` из Worker на маршруте уходит на сервер из DNS 📖; локально это заменяет ключ `--host` у `wrangler dev`.
-- ❓ Прав токена «Edit Cloudflare Workers» и Zone Read хватит для маршрута 📖.
+- ❓ Маршруты без Worker и их приоритет — только по документации 📖: без аккаунта не проверить. Локально проверена запасная дорога —
+  Worker сам пересылает пути сервера (`wrangler dev --host`).
+- ❓ `wrangler deploy` не трогает маршруты без Worker; поэтому workflow сверяет их и после выкладки.
+- ❓ Прав токена «Edit Cloudflare Workers» хватит 📖: живым вызовом не проверялось.
 - ❓ За Cloudflare сервер видит IP Cloudflare вместо игрока: зависит от настройки Traefik на платформе, снаружи не видно.
 - ❓ Нынешний режим SSL/TLS зоны и есть ли в DNS точная запись `theocracy` (или работает `*`).
 - ❓ `no-cache, no-transform` запрещает вставку скрипта Web Analytics: документация называет `public, no-transform`.

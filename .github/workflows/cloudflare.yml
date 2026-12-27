@@ -1,15 +1,21 @@
-# Этап 106: сайт на Cloudflare, https://theocracy.tihonove.dev (Worker со статикой). ВЫКЛЮЧЕН. Что нужно от человека — stages/106-release-prep/out/cloudflare.md.
-#   Ничего не делает, пока в репозитории нет переменной CLOUDFLARE_DEPLOY=on (Settings → Secrets and variables → Actions →
-#   Variables): push в main даёт прогон с пропущенной задачей (серый, не красный).
-#   Ручной запуск (Run workflow, ветка main) идёт и без переменной — для первой выкладки.
-#   Нет секретов CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID — проверка и сборка проходят, выкладки нет, прогон зелёный с
-#   предупреждением.
-# Выкладку GitHub Pages (pages.yml) не трогает: своя сборка, свой каталог (port/dist-cloudflare), своя группа concurrency.
+# Этап 106: сайт на Cloudflare, https://theocracy.tihonove.dev (Worker со статикой). ВЫКЛЮЧЕН: push в main ничего не выкладывает, пока в
+# репозитории нет переменной CLOUDFLARE_DEPLOY=on (задача пропущена — серая, не красная). Порядок — stages/106-release-prep/out/cloudflare.md.
+#   выложить руками:  gh workflow run cloudflare.yml --ref main
+#   откат:            gh workflow run cloudflare.yml --ref main -f action=off     — адрес снова целиком у сервера облака
+# Секреты CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID; нет их — сборка и предупреждение, без выкладки.
+# Сервер облака на том же адресе: его пути уводятся мимо Worker ДО выкладки (port/cloudflare/routes.ts); не вышло — выкладки нет.
+# Выкладку GitHub Pages (pages.yml) не трогает.
 name: cloudflare
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      action:
+        description: 'deploy — выложить сайт; off — откат: снять сайт с адреса'
+        type: choice
+        options: [deploy, 'off']
+        default: deploy
 
 permissions:
   contents: read
@@ -20,7 +26,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' && (vars.CLOUDFLARE_DEPLOY == 'on' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && (vars.CLOUDFLARE_DEPLOY == 'on' || github.event_name == 'workflow_dispatch') && inputs.action != 'off'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -50,7 +56,14 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Нет CLOUDFLARE_API_TOKEN или CLOUDFLARE_ACCOUNT_ID — сайт собран, но не выложен"
           fi
-      - if: steps.secrets.outputs.ready == 'true'
+      - name: Пути сервера облака — мимо Worker
+        if: steps.secrets.outputs.ready == 'true'
+        run: node cloudflare/routes.ts bypass
+        working-directory: port
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Выкладка
+        if: steps.secrets.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -58,3 +71,23 @@ jobs:
           wranglerVersion: '4.177.0'
           workingDirectory: port
           command: deploy
+      - name: Пути сервера всё ещё мимо Worker
+        if: steps.secrets.outputs.ready == 'true'
+        run: node cloudflare/routes.ts bypass
+        working-directory: port
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  rollback:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.action == 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node cloudflare/routes.ts off
+        working-directory: port
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

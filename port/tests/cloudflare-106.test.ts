@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { BYPASS, routes, SITE_ROUTE } from '../cloudflare/routes.ts';
 import worker from '../cloudflare/worker.ts';
 import { movedScript, OLD_SITE, privacyFor, sitePlugin, siteUrl } from '../src/platform/node/site-plugin.ts';
 import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
@@ -63,6 +64,8 @@ describe('сборка для Cloudflare (build:cloudflare)', () => {
     const toServer = (p: string) => wrangler.assets.run_worker_first.some(r => r.endsWith('*') ? p.startsWith(r.slice(0, -1)) : p === r);
     expect(paths.filter(p => !toServer(p))).toEqual([]);
     expect(walk(out).map(f => f.slice(out.length)).filter(toServer)).toEqual([]);
+    expect(SITE_ROUTE).toBe(wrangler.routes[0].pattern);
+    expect(paths.filter(p => !BYPASS.some(r => `${new URL(site).host}${p}`.startsWith(r.slice(0, -1))))).toEqual([]); // и мимо Worker — все
     const seen = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('от сервера'));
     try {
       const q = new Request(`${site}v1/me`, { headers: { Authorization: 'Bearer x' } });
@@ -118,14 +121,15 @@ describe('сборка для GitHub Pages: по умолчанию всё пр�
 
 describe('выкладка на Cloudflare выключена', () => {
   const cf = text('../.github/workflows/cloudflare.yml').replace(/^\s*#.*$/gm, ''), pages = text('../.github/workflows/pages.yml');
-  it('push — только при CLOUDFLARE_DEPLOY=on; без переменной — только руками; шаг wrangler — только при секретах', () => {
-    expect(cf.match(/^ {2}\w+:$/gm)).toEqual(['  push:', '  workflow_dispatch:', '  deploy:']); // события с настройками и единственная задача
+  it('push — только при CLOUDFLARE_DEPLOY=on; без переменной — только руками; всё, что меняет Cloudflare, — только при секретах', () => {
     expect(cf).toMatch(/on:\n {2}push:\n {4}branches: \[main\]\n {2}workflow_dispatch:\n/);
-    expect(cf).toContain("    if: github.ref == 'refs/heads/main' && (vars.CLOUDFLARE_DEPLOY == 'on' || github.event_name == 'workflow_dispatch')");
-    const steps = cf.split(/\n {6}- /);
-    const deploy = steps.filter(s => /wrangler/.test(s));
-    expect(deploy).toHaveLength(1);
-    expect(deploy[0]).toMatch(/^if: steps\.secrets\.outputs\.ready == 'true'\n/);
+    const jobs = cf.slice(cf.indexOf('\njobs:')).split(/\n(?= {2}\w+:\n)/).slice(1);
+    expect(jobs.map(j => /^ {2}(\w+):/.exec(j)![1])).toEqual(['deploy', 'rollback']);
+    expect(jobs[0]).toContain("    if: github.ref == 'refs/heads/main' && (vars.CLOUDFLARE_DEPLOY == 'on' || github.event_name == 'workflow_dispatch') && inputs.action != 'off'\n");
+    expect(jobs[1]).toContain("    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.action == 'off'\n");
+    const touch = jobs[0].split(/\n {6}- /).filter(x => /wrangler-action|routes\.ts/.test(x));
+    expect(touch.map(x => /wrangler-action/.test(x) ? 'deploy' : /routes\.ts (\w+)/.exec(x)![1])).toEqual(['bypass', 'deploy', 'bypass']); // сначала увести пути сервера
+    for (const x of touch) expect(x).toContain("if: steps.secrets.outputs.ready == 'true'");
     expect(cf).toContain('[ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]');
   });
   it('Pages не задеты: та же сборка и выкладка, пересылки на новый адрес нет, группы concurrency разные', () => {
@@ -135,6 +139,33 @@ describe('выкладка на Cloudflare выключена', () => {
     expect(pages).toContain("if: github.ref == 'refs/heads/main'");
     expect(pages).not.toMatch(/VITE_MOVED_TO|VITE_SITE_URL|cloudflare/i); // день переезда: VITE_MOVED_TO добавляют сюда и правят эту строку
     expect(cf).not.toMatch(/group: pages|dist-pages|deploy-pages/);
+  });
+});
+
+describe('маршруты мимо Worker (cloudflare/routes.ts)', () => {
+  type R = { id: string; pattern: string; script?: string };
+  async function api(action: string, have: R[], fail = false) {
+    const calls: string[] = [];
+    const f = vi.spyOn(globalThis, 'fetch').mockImplementation(async (u, i) => {
+      const path = String(u).replace('https://api.cloudflare.com/client/v4', ''), m = i?.method ?? 'GET';
+      calls.push(`${m} ${path}${i?.body ? ` ${String(i.body)}` : ''}`);
+      if (fail) return Response.json({ success: false, errors: ['нет прав'] }, { status: 403 });
+      return Response.json({ success: true, result: path.startsWith('/zones?') ? [{ id: 'z' }] : m === 'GET' ? have : {} });
+    });
+    try { await routes(action, 't', () => {}); } finally { f.mockRestore(); }
+    return calls.filter(c => !c.startsWith('GET'));
+  }
+  const site: R = { id: 's', pattern: SITE_ROUTE, script: 'theocracy-web' }, other: R = { id: 'o', pattern: 'other.tihonove.dev/*', script: 'x' };
+  it('bypass: создаёт маршруты без Worker, повтор ничего не делает; занят чужим Worker или нет прав — ошибка', async () => {
+    expect(await api('bypass', [other])).toEqual(BYPASS.map(pattern => `POST /zones/z/workers/routes ${JSON.stringify({ pattern })}`));
+    expect(await api('bypass', BYPASS.map((pattern, i) => ({ id: String(i), pattern })))).toEqual([]);
+    await expect(api('bypass', [{ id: '1', pattern: BYPASS[0], script: 'x' }])).rejects.toThrow('занят');
+    await expect(api('bypass', [], true)).rejects.toThrow('403');
+  });
+  it('off: снимает только маршрут сайта', async () => {
+    expect(await api('off', [other, site, { id: 'b', pattern: BYPASS[0] }])).toEqual(['DELETE /zones/z/workers/routes/s']);
+    expect(await api('off', [other])).toEqual([]);
+    await expect(api('нечто', [])).rejects.toThrow('bypass');
   });
 });
 
