@@ -1,5 +1,7 @@
 # Этап 67 — что запустить и посмотреть
 
+> С 2026-12-27 основной адрес сайта — https://theocracy.tihonove.dev/ (`stages/106-release-prep/out/cloudflare.md`); ниже — прежний, на GitHub Pages.
+
 Устройство и правила — [`research.md`](research.md); отличия — [`differences.md`](differences.md); допущения —
 [`assumptions.md`](assumptions.md). Команды — из корня репозитория, если не сказано иначе. Нужен Node ≥ 26 (сервер облака).
 

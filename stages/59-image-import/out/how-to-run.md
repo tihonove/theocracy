@@ -1,5 +1,7 @@
 # Этап 59 — как запустить: игра из своего образа диска
 
+> С 2026-12-27 основной адрес сайта — https://theocracy.tihonove.dev/ (`stages/106-release-prep/out/cloudflare.md`); ниже — прежний, на GitHub Pages.
+
 ## Посмотреть руками
 ```sh
 cd port
