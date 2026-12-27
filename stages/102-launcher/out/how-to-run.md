@@ -123,3 +123,20 @@
   `npx vitest run tests/launcher-account.test.ts tests/platform/cloud-privacy.test.ts`.
 - Снимки (снимает `shots.ts`, в той же папке): `account-out`, `account-in`, `account-error` — лаунчер; `play-account-out`,
   `play-account-in`, `play-account-error` — `play.html`; все — wide, phone · ru; `account-out` ещё en.
+
+## Иконка полного экрана (замечание 74)
+- Посмотреть: `cd port && npx vite --port 5550` → <http://localhost:5550/play.html> (веб) и <http://localhost:5550/play.html?classic>.
+  Иконка — в правом нижнем углу кадра; наведите мышь, щёлкните. В полном экране доведите курсор до того же угла и щёлкните — выход.
+- Снимки — `~/workspace/theocracy/work/102-launcher/after-74/`:
+
+| | Обычный | Под мышью | Полный экран | Полный экран, курсор на иконке |
+|---|---|---|---|---|
+| Веб, широкий | `web-wide.png` | `web-wide-hover.png` | `web-wide-fullscreen.png` | `web-wide-fullscreen-hover.png` |
+| Веб, телефон | `web-phone.png` | `web-phone-hover.png` | `web-phone-fullscreen.png` | — |
+| Классика, широкий | `classic-wide.png` | `classic-wide-hover.png` | `classic-wide-fullscreen.png` | `classic-wide-fullscreen-hover.png` |
+| Классика, телефон | `classic-phone.png` | `classic-phone-hover.png` | `classic-phone-fullscreen.png` | — |
+
+  В игре, 1920×1080: `web-1920x1080-province.png`, `web-1920x1080-realm.png`.
+- Переснять: `cd port && LAUNCHER102_SHOTS=~/workspace/theocracy/work/102-launcher/after-74 npx playwright test -c
+  playwright.launcher102.config.ts --project server -g "иконка полного"` — 5 тестов.
+- Юнит: `npx vitest run tests/launcher-fs-icon.test.ts` (без файлов игры, в `check:ci`).
