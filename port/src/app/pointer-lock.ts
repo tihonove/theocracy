@@ -14,7 +14,7 @@ import { centerShift, LOCK, MODES } from './web-mode.ts';
 const FRAME_H = MODES.web.frame.h;
 
 /** Активная область курсора: x ∈ [x0, x1), y ∈ [0, h). */
-export interface Area { x0: number; x1: number; h: number }
+export interface Area { x0: number; x1: number; h: number; /** Этап 102: полоса иконки полного экрана в углу кадра — на её высоте курсор ходит вправо до x1 кадра. */ corner?: { y0: number; x1: number } | null }
 /** Что потеряно: захват курсора или полный экран. */
 export type LossKind = 'lock' | 'fs';
 
@@ -46,9 +46,9 @@ export const createPointerLock = (): PointerLock => ({
 
 /** Активная область в кадре шириной w: провинция (слой province) — весь кадр; экраны 800×600 — картинка по центру
  *  [cx, w − cx) (заполнитель — нет). */
-export function lockArea(w: number, province: boolean): Area {
+export function lockArea(w: number, province: boolean, corner?: Area['corner']): Area {
   const cx = province ? 0 : centerShift(w);
-  return { x0: cx, x1: w - cx, h: FRAME_H };
+  return { x0: cx, x1: w - cx, h: FRAME_H, ...(corner ? { corner } : {}) };
 }
 
 /** Точка игры. */
@@ -61,8 +61,9 @@ export function lockAcquired(s: PointerLock, p: { x: number; y: number }): void 
 
 /** Относительное движение мыши (movementX/Y — пикс. страницы) при масштабе k → новая точка игры. */
 export function lockMove(s: PointerLock, dx: number, dy: number, k: number, a: Area): { x: number; y: number } {
-  s.x = Math.min(a.x1 - 1, Math.max(a.x0, s.x + dx / k));
   s.y = Math.min(a.h - 1, Math.max(0, s.y + dy / k));
+  const x1 = a.corner && s.y >= a.corner.y0 ? Math.max(a.x1, a.corner.x1) : a.x1;
+  s.x = Math.min(x1 - 1, Math.max(a.x0, s.x + dx / k));
   return lockPoint(s);
 }
 

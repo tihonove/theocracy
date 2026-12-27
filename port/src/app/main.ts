@@ -31,6 +31,8 @@ import { bootSaveAlert } from './save-alert.ts';
 import { nativeDecor, ownDecor } from './launcher/decor.ts';
 import { nativeSet, NATIVE_WINDOW } from './launcher/native.ts';
 import { exitToLauncher, loadSlotOf, safeKv, trackLastSlot } from './launcher/route.ts';
+import { LANG_KEY, langOf } from './launcher/i18n.ts';
+import { bootFsIcon } from './fs-icon-page.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -139,7 +141,14 @@ async function main(): Promise<void> {
         shown = null; shownVersion = -1;
       }
       pres?.place();
+    } else {
+      // этап 102: классика в полном экране (иконка в углу кадра) — тот же кадр 800×600 по центру, растянут на экран; без него — как был
+      const fe = document.fullscreenElement === game;
+      fit = fe ? frameFit(game.clientWidth, game.clientHeight, app.mode.frame) : frameFit(SCREEN_W, SCREEN_H, app.mode.frame);
+      canvas.style.width = fe ? `${fit.cssW}px` : ''; canvas.style.height = fe ? `${fit.cssH}px` : '';
+      canvas.style.imageRendering = fe && !Number.isInteger(fit.k) ? 'auto' : ''; // дробный масштаб — без разной ширины пикселей
     }
+    fsIcon.place();
     state.dataset.frameW = String(app.frameWidth());
   };
   if (app.modeId === 'web') document.getElementById('files-slot')!.append(document.getElementById('boot')!); // полоса файлов игры — под кадром, в плите «Файлы игры» (этап 102)
@@ -191,8 +200,11 @@ async function main(): Promise<void> {
     if (lockFsEntered(lk)) requestLock();
     game.requestFullscreen().catch(() => {});
   };
+  // этап 102, замечание 74: иконка в правом нижнем углу кадра — тот же переход; под захватом её нажимает курсор игры
+  const fsIcon = bootFsIcon(game, canvas, { lang: langOf(safeKv().get(LANG_KEY), location.search, navigator.languages), mode: app.modeId, toggle: toggleFs });
   document.addEventListener('fullscreenchange', () => {
     relayout = true;
+    fsIcon.sync();
     if (document.fullscreenElement) {
       // Keyboard Lock (Chromium): Esc — игре, не браузеру (выход — Alt+Enter или удержание Esc); нет — Esc снимает захват (синтез)
       (navigator as unknown as { keyboard?: { lock?(k: string[]): Promise<void> } }).keyboard?.lock?.(['Escape']).catch(() => {});
@@ -202,6 +214,7 @@ async function main(): Promise<void> {
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === canvas) lockAcquired(lk, app.rawPointer() ?? { x: app.frameWidth() >> 1, y: SCREEN_H >> 1 }); // число: середина кадра
     else if (lk.locked) lockLost(lk, 'lock', msNow(), document.hasFocus());
+    fsIcon.hover(lk.locked ? lockPoint(lk) : null);
   });
   fsBtn.addEventListener('click', () => { fsBtn.blur(); toggleFs(); }); // blur: Enter/пробел — игре, не кнопке
   lockBtn.addEventListener('click', () => {
@@ -294,16 +307,21 @@ async function main(): Promise<void> {
   // движение — по всему окну: точка прижата к краю экрана игры, так курсор «упирается в край» и провинция прокручивается
   // (в оригинале — край экрана X; assumptions.md, кусок Г)
   // этап 53: под захватом — точка курсора игры (относительные движения, pointer-lock.ts); щелчок, вернувший захват, игре не идёт
-  window.addEventListener('mousemove', e => send({ kind: 'move', ...(lk.locked
-    ? lockMove(lk, e.movementX, e.movementY, fit.k, lockArea(app.frameWidth(), app.pointerFullWidth())) : at(e)) }));
+  window.addEventListener('mousemove', e => {
+    const p = lk.locked ? lockMove(lk, e.movementX, e.movementY, fit.k, lockArea(app.frameWidth(), app.pointerFullWidth(), fsIcon.corner())) : at(e);
+    if (lk.locked) fsIcon.hover(p);
+    send({ kind: 'move', ...p });
+  });
   canvas.addEventListener('mousedown', e => {
     e.preventDefault();
+    if (lk.locked && fsIcon.down(e.button, lockPoint(lk))) return; // этап 102: щелчок по иконке полного экрана
     if (vid?.mouseDown(e.button)) return; // этап 61: щелчок во время ролика игре не идёт
     const m = lockDown(lk, e.button);
     if (m === 'relock') { requestLock(); return; }
     send({ kind: 'down', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e), lctrl: shiftSide.ControlLeft && e.ctrlKey, lshift: shiftSide.ShiftLeft && e.shiftKey });
   });
   window.addEventListener('mouseup', e => {
+    if (fsIcon.up(e.button, lk.locked ? lockPoint(lk) : null)) return;
     if (vid?.mouseUp(e.button)) return;
     const m = lockUp(lk, e.button);
     if (m !== 'swallow') send({ kind: 'up', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e) });

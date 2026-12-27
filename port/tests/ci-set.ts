@@ -54,6 +54,7 @@ export const CI_SET: readonly string[] = [
   'tests/launcher-art.test.ts', // этап 102
   'tests/launcher-assets.test.ts', // этап 102, критерий 3
   'tests/launcher-blocks.test.ts', // этап 102
+  'tests/launcher-fs-icon.test.ts', // этап 102, замечание 74
   'tests/launcher-native.test.ts', // этап 102, замечание 66
   'tests/launcher-state.test.ts', // этап 102
   'tests/layout-doc.test.ts',
