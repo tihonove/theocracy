@@ -1,7 +1,7 @@
 // Состояние игры для порта: сохранение (init.dat / .tsg) + настройки (.gamesettings, Д-20).
 // Простые данные: сериализуется structuredClone / JSON, без методов.
 
-import { loadNormalize, readSave, writeSave, type SaveData } from './save/index.ts';
+import { freePromotedCells, loadNormalize, readSave, writeSave, type SaveData } from './save/index.ts';
 import { applyGameSettings, readGameSettings, type GameSettings } from './save/gamesettings.ts';
 import { newGameRng, type GameRng, type RngState } from './random.ts';
 import { newTimer, type GameTimer } from './time.ts';
@@ -52,10 +52,11 @@ export function freshRuntime(): Omit<GameState, 'save' | 'settings'> {
 }
 
 /** Загрузка партии как в игре: разбор сохранения, шаг загрузки оригинала (Д-1: члены отрядов в обратном порядке —
- *  save/normalize.ts, ✅ байты = оригиналу), затем поле +0x51 из настроек (✅ Д-20). */
+ *  save/normalize.ts, ✅ байты = оригиналу), затем поле +0x51 из настроек (✅ Д-20);
+ *  клетки сеток, испорченные портом до этапа 105, — freePromotedCells. */
 export function loadGame(saveBytes: Uint8Array, settingsBytes?: Uint8Array | null): GameState {
   const settings = settingsBytes ? readGameSettings(settingsBytes) : null;
-  return { save: applyGameSettings(loadNormalize(readSave(saveBytes)), settings), settings, ...freshRuntime() };
+  return { save: applyGameSettings(freePromotedCells(loadNormalize(readSave(saveBytes))), settings), settings, ...freshRuntime() };
 }
 
 /** Запись партии в родной формат .tsg. */

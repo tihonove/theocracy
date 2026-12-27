@@ -8,7 +8,7 @@ import { C, DOING, R } from './ids.ts';
 import { isDemolished, masterCasteOf, specOf, roomOf } from './buildings.ts';
 import { FOOD_MAX } from './formulas.ts';
 import type { Params } from '../core/index.ts';
-import { addToSlots, removeFromSlots } from '../core/index.ts';
+import { addToSlots, clearPlaces, removeFromSlots } from '../core/index.ts';
 
 /** Жив: HP > 0 и не «умирает» (2) и не призрак (10) — проверка, повторённая всюду в коде (Man_AddHP 0x80988c0 и др.) 📖. */
 export const alive = (m: Man): boolean => m.cur[0] > 0 && m.doing !== DOING.dying && m.doing !== DOING.ghost;
@@ -274,7 +274,7 @@ export function cloneAsCaste(st: GameState, p: Province, old: Man, caste: number
   const l = p.men[old.tribe], g = l.groups.find(x => x.leader === old || x.members.includes(old));
   const freed = g ? (g.leader === old ? g.members : [old]) : [];
   if (g) g.members = g.members.filter(x => !freed.includes(x));
-  for (const x of freed) { l.singles.push(x); recalcMan(st, x, null, ctx.params); }
+  for (const x of freed) { clearPlaces(g!.leader, x); l.singles.push(x); recalcMan(st, x, null, ctx.params); }
   old.cur[HP] = 0;
   old.doing = DOING.ghost;
   const newIndex = m.index;

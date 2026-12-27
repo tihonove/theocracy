@@ -4,7 +4,7 @@
 import {
   CASTE_PROPS, MAX_XP, NO_LEAD_PCT, recalcStats, type Building, type GameState, type Man, type ManGroup, type Params, type Province,
 } from '../core/index.ts';
-import { removeFromSlots } from '../core/index.ts';
+import { clearPlaces, removeFromSlots } from '../core/index.ts';
 
 /** doing +0x11c 📖: 2 умирает, 10 призрак. */
 export const DOING_DYING = 2, DOING_GHOST = 10; // число: коды doing (combat/live.ts DOING)
@@ -72,7 +72,7 @@ export function dieInBuilding(p: Province, b: Building, m: Man): void {
   const l = p.men[m.tribe];
   if (!l) return;
   l.singles = l.singles.filter(x => x !== m);
-  for (const g of l.groups) g.members = g.members.filter(x => x !== m);
+  for (const g of l.groups) if (g.members.includes(m)) { clearPlaces(g.leader, m); g.members = g.members.filter(x => x !== m); }
 }
 
 /** cProvince::vslot36 0x81d2ca0 LeaveBuilding — ветка «не в реальном режиме»: +0xfc := 2 (вышел из здания), +0x100 := здание,
