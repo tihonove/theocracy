@@ -123,3 +123,6 @@
   `manDismiss` с человеком из `mibDismissMan` (cVOBldMIB::Notify 0x80e1f70: первый внутри касты, иначе cProvince::vslot63), а не
   `assignWorkers −1` (снятый оставался внутри). `tests/economy-panels.test.ts` поправлен (сторож арифметики: только `now + 1`;
   `leaveBuilding` больше не unhandled).
+- 2026-12-27, от этапа 105 (замечание 70): `out/assumptions.md`, строка 37 «нажатие на бегунке шлёт `jobSlider`» устарела —
+  по записи эталона e105-sliders нажатие без движения весов не меняет ✅; `tests/economy-job-slider.test.ts` поправлен
+  (2 команды → 1). Пересмотреть и следующую строку (про act).
