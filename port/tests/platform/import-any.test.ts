@@ -99,6 +99,19 @@ describe('importAny: образ → файлы игры + музыка одни�
     expect((await d.sets.get(MUSIC_SET_ID))?.source.kind).toBe('файлы');
   });
 
+  // этап 106: в папке установленной игры data/sounds/**/horn2.wav принимались за дорожки CD («другая», но играли)
+  it('папка игры: звуки data/sounds — не музыка; принятые раньше из хранилища не играют', async () => {
+    const d = await deps(), sound = 'Theo/data/sounds/men/horn2.wav';
+    const es = files({ ...Object.fromEntries(Object.entries(GAME).map(([p, b]) => [`Theo/${p}`, b])), [sound]: new Uint8Array(await wav(3).blob.arrayBuffer()).slice(0, 5000) });
+    const r = await importAny(es, d);
+    expect(r.game?.complete).toBe(true);
+    expect([r.music, r.musicNote]).toEqual([null, '']);
+    await d.music.add([{ name: sound, blob: es.at(-1)!.blob! }]); // как до этапа 106
+    expect(Object.keys((await d.mstore.getMeta())!.tracks)).toEqual(['2']);
+    expect((await d.music.source()).tracks()).toEqual([]);
+    expect((await d.music.report()).missing).toContain(2);
+  });
+
   it('.mdf без .mds — игра находится (разметка по синхрогруппе); музыка — по манифесту или понятная строка', async () => {
     const d = await deps();
     const { mdf } = mdfDisc();

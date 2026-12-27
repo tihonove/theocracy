@@ -5,7 +5,7 @@
 // (theocracy-game-files, theocracy-music): реестр их не переносит, а описывает. Сейчас набор вида — один (id = вид).
 
 import type { FileStore, StoreMeta } from './store.ts';
-import type { MusicStore } from './music-import.ts';
+import { withoutGameSounds, type MusicStore } from './music-import.ts';
 import type { GameManifest } from './upload.ts';
 import type { MusicManifest } from './music.ts';
 import { storedBytes, type ClipRecord } from './video/store.ts';
@@ -108,7 +108,7 @@ export function gameSetRecord(m: GameManifest, meta: StoreMeta, source: SetRecor
 
 /** Запись набора «музыка» по мете хранилища музыки; байты — размеры Blob дорожек. */
 export async function musicSetRecord(m: MusicManifest, store: MusicStore, source: SetRecord['source'], date = now()): Promise<SetRecord | null> {
-  const meta = await store.getMeta();
+  const meta = withoutGameSounds(await store.getMeta());
   if (!meta || meta.manifestId !== m.id) return null;
   let same = 0, other = 0, approx = 0, bytes = 0;
   const tracks = Object.keys(meta.tracks).map(Number);

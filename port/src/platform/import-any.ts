@@ -7,7 +7,7 @@
 import { describeChain, expandSource, type ExpandResult, type SourceEntry, type Unpacker } from './source.ts';
 import { importUpload, type GameManifest, type UploadReport } from './upload.ts';
 import type { FileStore } from './store.ts';
-import { isMusicFile, isTrackFile, type MusicFile, type MusicImportReport } from './music-import.ts';
+import { isGameSound, isMusicFile, isTrackFile, type MusicFile, type MusicImportReport } from './music-import.ts';
 import type { UserMusic } from './music-open.ts';
 import { ensureSpace, isQuotaError, type StorageProbe } from './quota.ts';
 import { gameSetRecord, musicSetRecord, type SetRecord, type SetRegistry } from './sets.ts';
@@ -139,7 +139,8 @@ export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDep
   const loose = r.chain.length === 0 && r.failures.length === 0;
   const files: MusicFile[] = [...r.music];
   const taken = new Set(files.map(f => f.blob));
-  for (const e of entries) if (e.blob && !taken.has(e.blob) && (loose ? isMusicFile(e.path) : isTrackFile(e.path))) { files.push({ name: e.path, blob: e.blob }); taken.add(e.blob); }
+  // этап 106: звуки самой игры (<корень>/data/sounds/**/horn2.wav) — не дорожки, хотя номер в имени есть
+  for (const e of entries) if (e.blob && !taken.has(e.blob) && !isGameSound(e.path) && (loose ? isMusicFile(e.path) : isTrackFile(e.path))) { files.push({ name: e.path, blob: e.blob }); taken.add(e.blob); }
   if (!d.music) musicNote = files.length ? 'музыка: манифеста музыки нет в сборке — не импортируется' : '';
   else if (!files.length) {
     const iso = r.chain.some(s => s.kind === 'iso9660') && !r.tracks.some(t => t.audio);
