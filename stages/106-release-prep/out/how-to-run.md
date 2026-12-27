@@ -39,3 +39,9 @@ STEAM106_COPY=<путь> npx playwright test -c playwright.steam106.config.ts   
 ```
 Копия из Steam: итог — `steam-report.md`, инструкция — `steam.md`. Выжимка над чертой в отчёте при повторном прогоне остаётся.
 Снимки экранов — `STEAM106_SHOTS=<каталог вне репозитория>` перед командой (это картинки игры, в git их не класть).
+
+## Сервер облака
+```
+cd server && npm ci && npm run check      # типы, тесты, покрытие; пределы за Cloudflare — test/units.test.ts и test/security.test.ts
+```
+Выкладка на живой сервер — `cloudflare.md`, «Предел частоты по игроку».

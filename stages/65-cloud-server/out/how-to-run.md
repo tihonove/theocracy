@@ -26,6 +26,7 @@ curl -s http://localhost:5192/healthz                       # {"status":"ok"}
 | `GOOGLE_JWKS_URL` | `https://www.googleapis.com/oauth2/v3/certs` | ключи Google; подменять только локально |
 | `CORS_ORIGINS` | `https://tihonove.github.io,http://localhost:*,http://127.0.0.1:*` | разрешённые Origin; `:*` — любой порт |
 | `TRUSTED_PROXY_HOPS` | `0` | доверенных прокси перед сервисом; IP клиента — N-й с конца адрес `X-Forwarded-For` |
+| `CLOUDFLARE_RANGES` | список в `server/src/config.ts` | от этих адресов IP клиента берётся из `CF-Connecting-IP` (этап 106); `none` — никогда |
 | `MAX_TOTAL_BYTES` | `4294967296` (4 ГиБ) | общий потолок суммы сохранений (сверх — 507) |
 | `RATE_IP_*`, `RATE_LOGIN_*`, `RATE_ACCOUNT_*` | см. `api.md` §6 | частота: `_BURST` (всплеск), `_PER_MIN` (пополнение в минуту) |
 
