@@ -4,7 +4,7 @@
 // (workers, cBld_Tent::vslot57 — живые лидеры/одиночки, члены — если в той же постройке) — в отряд; пустой — удаляется;
 // иначе пересчёт и стоянка в городе провинции. Палатка затем убирается из провинции (тип 0x34).
 
-import { BUILDING_TYPES, menOf, type GameState, type Man, type ManList, type SimContext } from '../core/index.ts';
+import { BUILDING_TYPES, clearPlaces, menOf, type GameState, type Man, type ManList, type SimContext } from '../core/index.ts';
 import { CMD, alive, newCmd, newUnit } from './model.ts';
 import { crossInDir } from './route.ts';
 import { park, recount, countIn } from './units.ts';
@@ -42,6 +42,7 @@ export function provinceLeave(s: GameState, prov: number, ctx: SimContext): void
         if (!inside(g.leader)) continue;
         l.groups.splice(l.groups.indexOf(g), 1);
         const stay = g.members.filter(m => !inside(m));
+        for (const m of stay) clearPlaces(g.leader, m);
         g.members = g.members.filter(inside);
         for (const m of [g.leader, ...g.members]) out(m);
         u.men.groups.push(g);

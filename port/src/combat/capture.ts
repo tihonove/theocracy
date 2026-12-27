@@ -83,8 +83,10 @@ export function setBuildingTribe(c: MoveCtx, b: Building, tribe: number): void {
  *  направление, яд, предметы; старый умирает и становится призраком, номера меняются местами — новый получает номер
  *  старого и встаёт в конец одиночек; Man_GoToWork(0); у ламы/ягуара/не-бойца предметы падают. Порт меняет касту
  *  на месте (тот же объект с тем же номером — как после обмена номеров), а на месте старого в списке оставляет призрака
- *  с новым номером (уходит, когда на него нет ссылок). Смерть старого (Man_Die: выход из отряда и пр.) не зовётся ❓ —
- *  он уже вне отряда (vslot45), предметы перенесены.
+ *  с новым номером (уходит, когда на него нет ссылок). Из смерти старого (Man_Die → FUN_080974d0) здесь — выход из отряда
+ *  (FUN_080a7870, уже после создания нового): подчинённый освобождает клетки сеток командира и уходит в конец одиночек, у
+ *  командира выходят все подчинённые 📖 ✅ e105-71 (этап 105, замечание 71: прежде клетки не освобождались, а номер в них —
+ *  уже нового командира, и окно строя показывало его в прежнем отряде). Предметы перенесены раньше — не падают.
  *  ✅ B5 р2: мечник 39/126 → раб 15/50 (ST 14356/15037 → 7637/8000); B4 р1: лучник → раб 50/50. */
 export function cloneAsCaste(c: MoveCtx, m: Man, caste: number): Man {
   if (!isAlive(m)) return m;
@@ -104,7 +106,10 @@ export function cloneAsCaste(c: MoveCtx, m: Man, caste: number): Man {
   const at = l.singles.indexOf(m), led = at < 0 ? l.groups.find(x => x.leader === m) : undefined;
   // командир: старый объект (призрак) остаётся в списке командиров на своём месте — Man_CloneAsCaste его из списка не выводит,
   // новый (не командир) — в конец одиночек ✅ enter-19-win этапа 41 (4 погонщика лам → рабы: призраки 275, 276, 280, 281 — отряды)
-  if (at >= 0) l.singles[at] = ghost; else if (led) led.leader = ghost; else { unlink(c, m); l.singles.push(ghost); }
+  const squad = at < 0 && !led ? l.groups.find(x => x.members.includes(m)) : undefined;
+  if (at >= 0) l.singles[at] = ghost; else if (led) led.leader = ghost;
+  else if (squad) squad.members[squad.members.indexOf(m)] = ghost; // из отряда выйдет ниже
+  else l.singles.push(ghost);
   c.g.byIndex.set(ghost.index, ghost);
   if (shooter && !ghost.combat) resetLive(ghost).rt.shooter = shooter;
   for (const k of Object.keys(m) as (keyof Man)[]) delete (m as Partial<Man>)[k]; // и живое — новый объект без запросов
@@ -118,6 +123,8 @@ export function cloneAsCaste(c: MoveCtx, m: Man, caste: number): Man {
   recalcNew(c, m);
   if (IS_LEADER_CASTE[m.caste]) l.groups.push({ leader: m, members: [] }); else l.singles.push(m);
   c.relink?.();
+  if (squad) removeFromTeam(c, ghost); // FUN_080974d0: не командир с командиром — FUN_080a7870
+  else if (led) for (const x of [...led.members]) removeFromTeam(c, x); // командир — все подчинённые с головы списка
   swapRefs(c, m.index, ghost.index, refs); // обмен manRefs[новый] ⇄ manRefs[старый] (refs.ts) 📖 ✅ c2
   // CreateManAt vslot55 → Man_PlaceOnMap → cProvince::Appear нового (+0xe8 по клетке, в лесу hideTime 1), затем Man_UpdateVision —
   // уже с «в лесу», и снова Appear (0x81bed40, 0x81bee8e…) 📖; порт сбрасывал живое (resetLive) — клон в лесу смотрел полным

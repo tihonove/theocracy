@@ -203,10 +203,11 @@ export function teamThumbsAt(c: PanelCtx, s: GameState, w: TeamWin, ldrY?: numbe
   return out;
 }
 
-/** Выделение после окна (FUN_081e71e0: снять выделение, vtable+0x40 — лидер окна ✅ память эталона после Exit). */
-export function teamCloseSelection(s: GameState, province: number, w: TeamWin): number[] {
+/** Выделение после окна (FUN_081e71e0: vtable+0x40 — выделен один лидер окна ✅ память эталона после Exit; лидера окна нет —
+ *  vtable+0x40 не зовётся, выделение остаётся прежним `kept` ✅ e105-71 close-demoted: 15 выделенных до и после). */
+export function teamCloseSelection(s: GameState, province: number, w: TeamWin, kept: readonly (number | null)[]): (number | null)[] {
   const L = windowLeader(s.save.game.realm.provinces.items[province], w);
-  return alive(L) ? [L.index] : []; // неживого лидера цикл окна уже снял (DAT_0864684e := 0)
+  return alive(L) ? [L.index] : [...kept]; // неживого лидера цикл окна уже снял (DAT_0864684e := 0)
 }
 
 /** Кого тащат (указатель cSprMan) — живой человек или null. */

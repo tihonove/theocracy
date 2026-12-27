@@ -38,7 +38,7 @@
 //     ядра ✅); vslot1 0x80865b0: «/» в (0xff, 5). Оба числа красные (small_red), если вместимость ≤ занятого.
 //   кнопка наместника cVOGovernorEnabler (0x2d, 0xf7) govern0/govern1.raw, сообщение 0x802 — только при наместнике
 //     (Province_HasGovernor: живой Governor (каста 7) среди одиночек владельца и Bossbld (0x26)); нажата при governorOn.
-import { isAlive, storage, storedInStores, type Building, type Man, type Province } from '../../../core/index.ts';
+import { isAlive, storage, storedInStores, type Building, type Job, type Man, type Province } from '../../../core/index.ts';
 import { blit, fill, rgb565, type Frame, type Rect } from '../../frame.ts';
 import { putText } from '../../text.ts';
 import { paintTextBox, type TextBoxAlign } from '../realm/common.ts';
@@ -352,9 +352,13 @@ export const JOB_WIN = { x: 0x1e, y: 0x11b, w: 0x55, h: 0xf7, dy: 0x1d, range: 0
 export const JOB_FILES = { track: 'data/provinfo/csik.raw', knob: 'data/provinfo/gomboc.raw' } as const;
 const SCALE = 0xffff, PCT_JOB = 100; // число: FUN_08084180 — масштаб 0xffff, проценты (keepSum / 100)
 
+/** Значение ползунка по весу работы (FUN_08084180: act +0x118 = вес / 100). */
+export const jobSliderAct = (keepSum: number): number => Math.trunc(keepSum / PCT_JOB);
+/** Заперт ли ползунок: вид окна (ui.jobLocked), а до первого щелчка замка — Job.flag (построитель 0x807c1a0…) ✅ e105-sliders. */
+const jobIsLocked = (c: PanelCtx, j: Job): boolean => c.ui.jobLocked?.includes(j.type) ?? !!j.flag;
 /** Место бегунка ползунка работы (FUN_08084180). */
 export function jobKnobX(keepSum: number, knobW: number): number {
-  const v = Math.trunc(keepSum / PCT_JOB);
+  const v = jobSliderAct(keepSum);
   return Math.trunc((((Math.trunc((v * SCALE) / PCT_JOB)) & SCALE) * (JOB_WIN.range - knobW)) / SCALE);
 }
 
@@ -387,7 +391,7 @@ export function jobKnobAt(c: PanelCtx, x: number, y: number): { job: number; kno
   if (!p || !provinceHasGovernor(p) || !p.governorOn) return null;
   const k = c.res.image(JOB_FILES.knob);
   for (const j of p.jobs) {
-    if (!j.unk10 || c.ui.jobLocked?.includes(j.type)) continue; // запертый (+0x9c): Process 0x8082b60 сразу выходит
+    if (!j.unk10 || jobIsLocked(c, j)) continue; // запертый (+0x9c): Process 0x8082b60 сразу выходит
     const kx = jobKnobX(j.value, k.width), sx = JOB_WIN.x + kx, sy = JOB_WIN.y + j.type * JOB_WIN.dy;
     const inWin = x >= JOB_WIN.x && y >= JOB_WIN.y && x < JOB_WIN.x + JOB_WIN.w && y < JOB_WIN.y + JOB_WIN.h; // cVObject: ребёнок отсечён окном
     if (inWin && x >= sx && x < sx + k.width && y >= sy && y < sy + k.height) return { job: j.type, knobX: kx, grab: x - sx };
@@ -419,7 +423,7 @@ function jobWindowElements(p: Province): Element[] {
     out.push({ kind: 'image', x: JOB_WIN.x, y, img: JOB_FILES.track, mode: 'key', clip });
     out.push({ kind: 'custom', files: () => [JOB_FILES.knob], paint: (f, c, a) => {
       const k = c.res.image(JOB_FILES.knob);
-      const mode = c.ui.jobLocked?.includes(j.type) ? 'alfa' : 'key'; // Paint 0x8082d90: заперт — cGD +0x20 (Alfa), иначе +0x30
+      const mode = jobIsLocked(c, j) ? 'alfa' : 'key'; // Paint 0x8082d90: заперт — cGD +0x20 (Alfa), иначе +0x30
       blit(f, k, a.x + JOB_WIN.x + jobKnobX(j.value, k.width), a.y + y, k.pal, mode, { x: a.x + clip.x, y: a.y + clip.y, w: clip.w, h: clip.h });
     } });
   }

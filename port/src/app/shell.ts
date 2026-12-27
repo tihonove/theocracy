@@ -393,8 +393,9 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       const t = teamInput(ph.ctx, st.team, e, r.fired);
       for (const c of t.commands) actions.push({ type: 'command', command: c });
       if (t.close) { // FUN_081e71e0 после окна: выделение — лидер окна (допущение — app/teamhandler.ts)
-        const sel = teamCloseSelection(ph.ctx.state, ph.ctx.province, t.win);
-        st.prov = { ...st.prov, selectedMen: sel, selSlots: sel, ...tabReset(sel.length > 0), panels: selectionChanged(st.prov.panels ?? panelsIdle(st.prov.panel), null, true) };
+        const slots = teamCloseSelection(ph.ctx.state, ph.ctx.province, t.win, st.prov.selSlots ?? st.prov.selectedMen);
+        const sel = slots.filter((x): x is number => x !== null);
+        st.prov = { ...st.prov, selectedMen: sel, selSlots: slots, ...tabReset(sel.length > 0), panels: selectionChanged(st.prov.panels ?? panelsIdle(st.prov.panel), null, true) };
         st.team = undefined;
         selSync(s.prov, st.prov, hit?.province?.() ?? null, st.province, actions);
       } else st.team = t.win;
