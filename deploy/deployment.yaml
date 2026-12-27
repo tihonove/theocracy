@@ -38,7 +38,7 @@ spec:
             - name: TRUSTED_PROXY_HOPS
               value: "1"
             - name: CORS_ORIGINS
-              value: "https://tihonove.github.io,http://localhost:*,http://127.0.0.1:*"
+              value: "https://theocracy.tihonove.dev,https://tihonove.github.io,http://localhost:*,http://127.0.0.1:*"
             # Общий потолок сохранений 3 ГиБ (сверх — 507): запас под WAL, индексы и свободные страницы на PVC 5Gi.
             - name: MAX_TOTAL_BYTES
               value: "3221225472"
