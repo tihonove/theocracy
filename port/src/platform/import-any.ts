@@ -104,9 +104,9 @@ function musicLine(rep: MusicImportReport): string {
 
 export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDeps): Promise<ImportAnyResult> {
   const say = (p: ImportAnyProgress) => d.onProgress?.(p);
-  const levels: { entries: readonly SourceEntry[]; origin: string }[] = [];
+  const levels: { entries: readonly SourceEntry[]; origin: string; zip: boolean }[] = [];
   const r = await expandSource(entries, d.manifest, { unpackers: d.unpackers, onProgress: p => say({ stage: 'expand', message: p.message }),
-    onLevel: (es, chain) => levels.push({ entries: es, origin: chain.length ? describeChain(chain) : 'файлы' }) });
+    onLevel: (es, chain) => levels.push({ entries: es, origin: chain.length ? describeChain(chain) : 'файлы', zip: chain.length > 0 && chain.every(c => c.kind === 'zip') }) });
   // Писать в хранилище — только найденный каталог игры или частичный каталог верхнего уровня (папка / zip пользователя:
   // неполную папку можно докладывать второй загрузкой). Частичная находка внутри образа или инсталлятора, который не
   // раскрылся (битый диск, Addon/data), в хранилище и реестр не пишется — только сообщение, чего не хватает.
@@ -141,15 +141,22 @@ export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDep
   const taken = new Set(files.map(f => f.blob));
   // этап 106: звуки самой игры (<корень>/data/sounds/**/horn2.wav) — не дорожки, хотя номер в имени есть
   for (const e of entries) if (e.blob && !taken.has(e.blob) && !isGameSound(e.path) && (loose ? isMusicFile(e.path) : isTrackFile(e.path))) { files.push({ name: e.path, blob: e.blob }); taken.add(e.blob); }
+  // этап 106: дорожки внутри zip — копия игры из Steam: рядом с data/ лежат music/Track02…08.flac; хранятся сжатыми, как были
+  const unread: string[] = [];
+  if (d.music) for (const l of levels) if (l.zip) for (const e of l.entries) if (!e.blob && isTrackFile(e.path) && !isGameSound(e.path)) {
+    try { files.push({ name: e.path, blob: new Blob([await e.read() as Uint8Array<ArrayBuffer>]) }); }
+    catch (x) { unread.push(`${e.path}: ${x instanceof Error ? x.message : String(x)}`); }
+  }
   if (!d.music) musicNote = files.length ? 'музыка: манифеста музыки нет в сборке — не импортируется' : '';
   else if (!files.length) {
     const iso = r.chain.some(s => s.kind === 'iso9660') && !r.tracks.some(t => t.audio);
-    musicNote = iso ? 'музыки в образе нет (в .iso только дорожка данных) — игра идёт без неё; дорожки 2–8 можно принести отдельно, блок «Музыка»' : '';
+    musicNote = unread.length ? `музыка не прочиталась: ${unread.join('; ')}` : iso ? 'музыки в образе нет (в .iso только дорожка данных) — игра идёт без неё; дорожки 2–8 можно принести отдельно, блок «Музыка»' : '';
   } else {
     try {
       await ensureSpace(d.storage, 'музыки', musicNeed(files, r, d.music));
       music = await d.music.add(files, p => say({ stage: 'music', message: p.name ? `музыка: ${p.done} из ${p.total} — ${p.name}` : `музыка: ${p.done} из ${p.total}`, done: p.done, total: p.total }));
       musicNote = musicLine(music);
+      if (unread.length) musicNote += `; не прочиталось: ${unread.join('; ')}`;
       if (music.errors.some(x => /quota/i.test(x))) musicNote += ' — не хватило места в хранилище браузера';
     } catch (e) {
       if (!isQuotaError(e)) throw e;

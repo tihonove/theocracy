@@ -75,8 +75,8 @@ const LAYOUT_EXT = new Set(['mds', 'cue']);
 /** Отдельный файл дорожки (не образ и не разметка). */
 export const isTrackFile = (name: string): boolean => TRACK_EXT.has(ext(name));
 export const isMusicFile = (name: string): boolean => { const e = ext(name); return TRACK_EXT.has(e) || IMAGE_EXT.has(e) || LAYOUT_EXT.has(e); };
-/** Этап 106: звук игры (каталог data/), а не дорожка CD — в папке установленной игры их полторы сотни .wav. */
-export const isGameSound = (path: string): boolean => /(^|[\\/])data[\\/]/i.test(path);
+/** Этап 106: звук игры (каталог data/sounds/), а не дорожка CD — в папке установленной игры их полторы сотни .wav. */
+export const isGameSound = (path: string): boolean => /(^|[\\/])data[\\/]sounds[\\/]/i.test(path);
 /** Мета без звуков игры, принятых за дорожки импортом папки до этапа 106 (хранилище игрока лечится само). */
 export function withoutGameSounds(meta: MusicStoreMeta | undefined): MusicStoreMeta | undefined {
   return meta && { ...meta, tracks: Object.fromEntries(Object.entries(meta.tracks).filter(([, t]) => t.status !== 'bad' || !isGameSound(t.from))) };
