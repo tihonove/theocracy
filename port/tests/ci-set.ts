@@ -21,6 +21,7 @@ export const CI_SET: readonly string[] = [
   'tests/ceremony-help-frames.test.ts',
   'tests/ci-set.test.ts',
   'tests/cloud-saves.test.ts',
+  'tests/cloudflare-106.test.ts', // этап 106
   'tests/combat-formulas-doc.test.ts',
   'tests/combat-lightning-oracle.test.ts',
   'tests/combat-rng-exact.test.ts',
@@ -101,6 +102,7 @@ export const CI_SET: readonly string[] = [
   'tests/sound/music.test.ts',
   'tests/sound/webaudio-stats.test.ts',
   'tests/spell-blit.test.ts',
+  'tests/steam-check-106.test.ts', // этап 106 (проверка копии игры из Steam)
   'tests/tails-74-priest.test.ts',
   'tests/tails3-realm-oracle.test.ts',
   'tests/tails3-repeat.test.ts',

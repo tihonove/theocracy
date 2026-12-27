@@ -9,7 +9,8 @@ import { REPO_URL } from '../../src/platform/site.ts';
 export const PRIVACY_EXTERNAL = [REPO_URL, `${REPO_URL}/issues`,
   'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement',
   'https://myaccount.google.com/permissions',
-  'https://policies.google.com/privacy'] as const; // этап 67: вход через Google — его политика
+  'https://policies.google.com/privacy',
+  'https://www.cloudflare.com/privacypolicy/'] as const; // этап 106: хостинг Cloudflare (сборка build:cloudflare)
 
 export function privacyProblems(html: string, gameHref: string): string[] {
   const bad: string[] = [];

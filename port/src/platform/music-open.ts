@@ -4,7 +4,7 @@
 // Музыка необязательна: openMusic не бросает из-за отсутствия музыки — только источник без дорожек и причина в origin.
 
 import { MUSIC_MANIFEST_FILE, noMusic, parseMusicManifest, serverMusic, type MusicManifest, type MusicSource } from './music.ts';
-import { importMusic, musicReport, storedMusic, type MusicFile, type MusicImportProgress, type MusicImportReport,
+import { importMusic, musicReport, storedMusic, withoutGameSounds, type MusicFile, type MusicImportProgress, type MusicImportReport,
   type MusicReport, type MusicStore } from './music-import.ts';
 import type { LocalCopy } from './cache.ts';
 
@@ -26,10 +26,10 @@ export interface UserMusic {
 export function userMusic(manifest: MusicManifest, store: MusicStore): UserMusic {
   return {
     manifest, store,
-    report: async () => musicReport(manifest, await store.getMeta()),
+    report: async () => musicReport(manifest, withoutGameSounds(await store.getMeta())),
     add: (files, onProgress) => importMusic(files, manifest, store, onProgress),
     async source() {
-      const meta = await store.getMeta();
+      const meta = withoutGameSounds(await store.getMeta());
       if (!meta || meta.manifestId !== manifest.id || !Object.keys(meta.tracks).length) return noMusic('музыки нет: дорожки не загружены');
       return storedMusic(store, meta);
     },

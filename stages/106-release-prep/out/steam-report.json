@@ -1,0 +1,3315 @@
+{
+ "format": 1,
+ "date": "2026-12-27",
+ "input": "файл «Theocracy.zip»",
+ "e2e": {
+  "ok": true,
+  "steps": [
+   "импорт (файл): обязательных 1964 из 1970 совпали, 40 с",
+   "главный экран открылся",
+   "Prophecy: провинция и карта Realm открылись",
+   "музыка: дорожки 2, 3, 4, 5, 6, 7, 8; на карте Realm играет 8",
+   "время идёт: прошло суток 1",
+   "сохранение записано: «1419/07/05»",
+   "загрузка после перезагрузки страницы: та же дата",
+   "ролики: в копии 16; при старте показаны logo, intro (ubi_logo нет — пропущен)",
+   "урок 1: ролик 480×360 играет, субтитры идут",
+   "готово: ошибок страницы нет"
+  ]
+ },
+ "verdict": {
+  "ok": true,
+  "lines": [
+   "Все обязательные файлы на месте, но 6 из 1970 — другой версии: порт их примет, поведение может отличаться.",
+   "Браузер: импорт, главный экран, Prophecy, первые сутки, сохранение, загрузка, музыка и ролики (если есть) — прошли."
+  ]
+ },
+ "mode": "files",
+ "origin": "zip (Theocracy.zip)",
+ "compare": {
+  "root": "Theocracy",
+  "same": 7183,
+  "total": 7204,
+  "requiredTotal": 1970,
+  "requiredSame": 1964,
+  "missing": [
+   {
+    "path": "ReadME.txt",
+    "role": "other"
+   },
+   {
+    "path": "Setup.exe",
+    "role": "program"
+   },
+   {
+    "path": "_TEMP/%W32INST_PATH_%",
+    "role": "program"
+   },
+   {
+    "path": "data/8/anim/Green",
+    "role": "unused"
+   },
+   {
+    "path": "data/anim/Green",
+    "role": "unused"
+   },
+   {
+    "path": "save/Green",
+    "role": "user"
+   },
+   {
+    "path": "splsh16.bmp",
+    "role": "program"
+   },
+   {
+    "path": "splsh256.bmp",
+    "role": "program"
+   },
+   {
+    "path": "theocracy.exe",
+    "role": "program"
+   },
+   {
+    "path": "theocracy.icd",
+    "role": "program"
+   }
+  ],
+  "changed": [
+   {
+    "path": "data/fonts/big_1pix.mft",
+    "role": "unused"
+   },
+   {
+    "path": "data/fonts/big_black.mft",
+    "role": "required"
+   },
+   {
+    "path": "data/fonts/big_white.mft",
+    "role": "unused"
+   },
+   {
+    "path": "data/fonts/menu.mft",
+    "role": "required"
+   },
+   {
+    "path": "data/fonts/play.mft",
+    "role": "required"
+   },
+   {
+    "path": "data/fonts/small_1pix.mft",
+    "role": "required"
+   },
+   {
+    "path": "data/fonts/small_black.mft",
+    "role": "required"
+   },
+   {
+    "path": "data/fonts/small_red.mft",
+    "role": "required"
+   },
+   {
+    "path": "data/teamh/thfont.mft",
+    "role": "unused"
+   },
+   {
+    "path": "server.exe",
+    "role": "program"
+   },
+   {
+    "path": "servers.txt",
+    "role": "user"
+   }
+  ],
+  "extra": [
+   {
+    "path": "border.png",
+    "role": "other"
+   },
+   {
+    "path": "config.exe",
+    "role": "program"
+   },
+   {
+    "path": "data/credits/deark.exe",
+    "role": "optional"
+   },
+   {
+    "path": "data/credits/polish.raw",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/barracks.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/barracksn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/education.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/educationn.txt",
+    "role": "optional",
+    "note": "содержимое как у data/scenario/scn8/mancfg/misi000.man"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/farms.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/farmsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/fhut.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/fhutn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/hall.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/halln.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/hospitals.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/hospitalsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/jaglair.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/jaglairn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/jewelry.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/jewelryn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/lamalair.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/lamalairn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/lbarracks.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/lbarracksn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/lhospital.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/lhospitaln.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/lscools.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/lscoolsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/lstore.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/lumber.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/lumbern.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/mbarracks.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/mbarracksn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/mhospital.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/mhospitaln.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/mscools.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/mscoolsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/mstore.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/palace.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/palacen.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/prod.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/provstore.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/pyramids.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/pyramidsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/ranch.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/ranchn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/sbarracks.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/sbarracksn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/scools.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/scoolsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/shospital.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/shospitaln.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/smscools.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/smscoolsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/specials.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/specialsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/sstore.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/stores.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/storesn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/transform.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/weaponsm.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings/weaponsmn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/buildings.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/construction/bpanel.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/construction/bpaneln.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/construction/construction.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/construction/constructionn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/construction/procedure.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/construction/proceduren.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/construction/sw.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/construction/swn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/construction/types.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/construction/wooden.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/construction/woodenn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/construction/wsj.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/buildings/construction/wsjn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/relationship/allied.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/relationship/alliedn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/relationship/dmenu.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/relationship/dmenun.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/relationship/neutral.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/relationship/neutraln.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/relationship/relations.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/relationship/relationsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/relationship/war.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/relationship/warn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/atlans.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/atlansn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/axocopans.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/axocopansn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/huatepecs.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/huatepecsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/iztahuacans.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/iztahuacansn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/teotitlans.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/teotitlansn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/tribes.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/tribesn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/yaxunas.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/diplomacy/tribes/yaxunasn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/mining/gold.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/mining/goldn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/mining/jade.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/mining/jaden.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/mining/mining.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/mining/miningn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/mining/stone.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/mining/stonen.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/mining/transformn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/production/panel.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/production/paneln.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/production/production.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/production/productionn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/production/tpanel.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/production/tpaneln.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/production/transform.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/production/transformn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/corn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/cornn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/gold.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/goldn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/jade.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/jaden.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/jewel.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/jeweln.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/meat.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/meatn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/resources.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/resourcesn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/stone.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/stonen.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/wood.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/resources/woodn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/supply/feed.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/supply/feedn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/supply/storage.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/supply/storagen.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/advanced.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/advancedn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/attack.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/attackn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/basic.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/basicn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/caravans.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/caravansn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/control.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/controln.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/create.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/createn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/goenter.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/goentern.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/goex.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/goexn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/gowait.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/gowaitn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/means.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/troop.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport/troopn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/economy/transport.txt",
+    "role": "optional",
+    "note": "содержимое как у data/help/texts/german/economy/transport.txt"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/chronicles/chronicles.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/chronicles/chroniclesn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/chronicles/load.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/chronicles/loadn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/chronicles/prophecy.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/chronicles/prophecyn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/chronicles/quit.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/chronicles/quitn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/chronicles/save.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/chronicles/saven.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/hotkeys/province.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/hotkeys/provincen.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/hotkeys/realm.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/hotkeys/realmn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/hotkeys.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/interface/interface.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/interface/province.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/interface/provincen.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/interface/realm.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/interface/realmn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/back.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/backn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/both.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/chatwindow.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/chatwindown.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/configuration.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/createserver.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/createservern.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/customize.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/customizen.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/dedicated.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/dedicatedn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/deleteentry.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/deleteentryn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/gameserver.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/gameservern.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/joinserver.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/joinservern.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/mapselection.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/mapselectionn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/modifyentry.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/modifyentryn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/multiplay.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/multiplayn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/newentry.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/newentryn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/options.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/playerlist.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/playerlistn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/servers.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/viewip.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/multiplay/viewipn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/tutorial/tutorial.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/gameplay/tutorial/tutorialn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/help.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/axe1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/axe1n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/axe2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/axe2n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/axe3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/axe3n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/axe4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/axe4n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/axes.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/axesn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/bow1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/bow1n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/bow2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/bow2n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/bow3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/bow3n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/bows.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/bowsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewel1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewel1n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewel2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewel2n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewel3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewel3n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewel4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewel4n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewel5.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewel5n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewel6.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewel6n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewels.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/jewelsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/magicitems.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/magicitemsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/mask1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/mask1n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/mask2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/mask2n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/mask3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/mask3n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/mask4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/mask4n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/masks.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/masksn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/ring1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/ring1n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/ring2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/ring2n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/ring3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/ring3n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/ring4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/ring4n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/rings.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/ringsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/shield1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/shield1n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/shield2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/shield2n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/shield3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/shield3n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/shield4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/shield4n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/shield5.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/shield5n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/shields.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/shieldsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/spear1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/spear1n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/spear2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/spear2n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/spear3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/spear3n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/spear4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/spear4n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/spear5.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/spear5n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/spears.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/spearsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/sword1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/sword1n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/sword2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/sword2n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/sword3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/sword3n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/sword4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/sword4n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/sword5.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/sword5n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/sword6.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/sword6n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/swords.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/magicitems/swordsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/mana/mana.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/mana/manan.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/mana/priest.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/mana/priestn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/mana/pyramids.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/mana/pyramidsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/mana/sacrifice.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/mana/sacrificen.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/casting.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/castingn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/mhp.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moon.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonpriest.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonpriestn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonpyr.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonpyrn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonpyrn2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonspell.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonspell1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonspell1n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonspell2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonspell2n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonspell3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonspell3n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonspell4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonspell4n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonspell5.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonspell5n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonspell6.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/moonspell6n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/mp.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/nature.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturen.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturepriest.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturepriestn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturepyr.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturepyrn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturepyrn2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturespell.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturespell1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturespell1n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturespell2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturespell2n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturespell3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturespell3n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturespell4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturespell4n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturespell5.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturespell5n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturespell6.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/naturespell6n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/nhp.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/np.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/shp.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/snhp.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/snp.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soul.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/souln.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulpriest.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulpriestn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulpyr.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulpyrn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulpyrn2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulspell.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulspell1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulspell1n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulspell2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulspell2n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulspell3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulspell3n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulspell4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulspell4n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulspell5.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulspell5n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulspell6.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/soulspell6n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sp.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/spheres.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/star.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starpriest.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starpriestn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starpyr.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starpyrn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starpyrn2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starspell.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starspell1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starspell1n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starspell2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starspell2n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starspell3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starspell3n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starspell4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starspell4n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starspell5.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starspell5n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starspell6.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/starspell6n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sthp.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/stp.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sun.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunpriest.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunpriestn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunpyr.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunpyrn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunpyrn2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunspell.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunspell1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunspell1n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunspell2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunspell2n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunspell3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunspell3n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunspell4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunspell4n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunspell5.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunspell5n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunspell6.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/magic/spheres/sunspell6n.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/bridge.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/bridgen.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/desert.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/desertn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/forest.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/forestn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/grass.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/grassn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/mountain.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/mountainn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/province.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/provincen.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/river.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/rivern.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/swamp.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/swampn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/ttypes.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/province/ttypesn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/realm/realm.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/movement/realm/realmn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/abilities.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/abilitiesn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/att.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/attn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/def.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/defn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/hp.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/hpn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/st.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/stn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/visibility.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/visibilityn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/xp.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/abilities/xpn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/general/cp.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/general/cpn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/general/promde.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/general/promden.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/general/sps.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/general/spsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/archer.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/archern.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/commander.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/commandern.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/heroes.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/heroesn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/hpriests.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/hpriestsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/jagmaster.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/jagmastern.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/jaguar.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/jaguarn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/milunits.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/milunitsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/priests.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/priestsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/scout.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/scoutn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/spearmen.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/spearmenn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/swordsman.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/swordsmann.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/wonderbow.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/military/wonderbown.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/training/training.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/training/trainingn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/builder.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/buildern.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/farmers.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/farmersn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/governor.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/governorn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/jeweller.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/jewellern.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/lamamast.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/lamamastn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/lamas.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/lamasn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/lumberjack.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/lumberjackn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/miners.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/minersn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/slaves.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/slavesn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/traders.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/tradersn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/villagers.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/units/villagers/villagersn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/combat/engage.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/combat/engagen.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/combat/wounds.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/combat/woundsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/combat.txt",
+    "role": "optional",
+    "note": "содержимое как у data/help/texts/spanish/warfare/combat.txt"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/strategy/diplomatic.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/strategy/diplomaticn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/strategy/economic.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/strategy/economicn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/strategy/military.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/strategy/militaryn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/teams/teamhandler.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/teams/teamhandlern.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/teams/teams.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/help/texts/polish/warfare/teams/teamsn.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/locale/polish.sdb",
+    "role": "unused"
+   },
+   {
+    "path": "data/map/netgame/polish/1.drn",
+    "role": "unused"
+   },
+   {
+    "path": "data/map/netgame/polish/10.drn",
+    "role": "unused"
+   },
+   {
+    "path": "data/map/netgame/polish/2.drn",
+    "role": "unused"
+   },
+   {
+    "path": "data/map/netgame/polish/3.drn",
+    "role": "unused"
+   },
+   {
+    "path": "data/map/netgame/polish/4.drn",
+    "role": "unused"
+   },
+   {
+    "path": "data/map/netgame/polish/5.drn",
+    "role": "unused"
+   },
+   {
+    "path": "data/map/netgame/polish/6.drn",
+    "role": "unused"
+   },
+   {
+    "path": "data/map/netgame/polish/7.drn",
+    "role": "unused"
+   },
+   {
+    "path": "data/map/netgame/polish/8.drn",
+    "role": "unused"
+   },
+   {
+    "path": "data/map/netgame/polish/9.drn",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/go_aztec.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/go_spain.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/go_win.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/info001_0.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/info002_0.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/info003_0.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/info006_0.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/info007_0.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/info011_0.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/info_spain_1.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi000f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi000s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi001e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi001e_.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi001f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi001f_.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi001s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi001s_.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi002e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi002e_.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi002f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi002f_.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi002s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi002s_.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi003e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi003f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi003s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi004e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi004f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi004s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi005e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi005f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi005s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi006e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi006f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi006s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi007e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi007e_.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi007f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi007f_.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi007s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi007s_.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi008e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi008f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi008s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi009i.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi009s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi010e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi010f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi010s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi011e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi011f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/mission/text/polish/misi011s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/panel/polish/scn_text_1.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/panel/polish/scn_text_2.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/panel/polish/scn_text_3.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/panel/polish/scn_text_4.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/panel/polish/scn_text_5.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/panel/polish/scn_text_6.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/panel/polish/scn_text_7.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/panel/polish/scn_text_8.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/scripting/polish/briefing1.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/scripting/polish/briefing2.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/scripting/polish/briefing3.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/scripting/polish/briefing4.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/scripting/polish/briefing5.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/scripting/polish/briefing6.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/scripting/polish/briefing61.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/scripting/polish/briefing7.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/scripting/polish/briefing8.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms100_0e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms100_0f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms100_0s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms100_dialog.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms200_0e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms200_0f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms200_0s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms200_speech.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms300_0e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms300_0f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms300_0s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms400_0e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms400_0f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms400_0s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms400_speech.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms500_0e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms500_0f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms500_0s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms600_0e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms600_0f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms600_0s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms600_speech.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms601_0e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms601_0s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms700_0e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms700_0f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms700_0s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms800_0e.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms800_0f.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/scenario/text/polish/ms800_0s.txt",
+    "role": "unused"
+   },
+   {
+    "path": "data/tutorial/panel/polish/tut_text_1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/tutorial/panel/polish/tut_text_2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/tutorial/panel/polish/tut_text_3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/tutorial/panel/polish/tut_text_4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/tutorial/panel/polish/tut_text_5.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/tutorial/panel/polish/tut_text_6.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/tutorial/panel/polish/tut_text_7.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/tutorial/scripting/polish/tutorial1.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/tutorial/scripting/polish/tutorial2.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/tutorial/scripting/polish/tutorial3.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/tutorial/scripting/polish/tutorial4.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/tutorial/scripting/polish/tutorial5.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/tutorial/scripting/polish/tutorial6.txt",
+    "role": "optional"
+   },
+   {
+    "path": "data/tutorial/scripting/polish/tutorial7.txt",
+    "role": "optional"
+   },
+   {
+    "path": "ddraw.dll",
+    "role": "program"
+   },
+   {
+    "path": "dinput.dll",
+    "role": "program"
+   },
+   {
+    "path": "Licenses/cnc-ddraw.txt",
+    "role": "other"
+   },
+   {
+    "path": "Licenses/dinputto8.txt",
+    "role": "other"
+   },
+   {
+    "path": "Licenses/Direct-WinMM.txt",
+    "role": "other"
+   },
+   {
+    "path": "Licenses/dxwrapper.txt",
+    "role": "other"
+   },
+   {
+    "path": "Licenses/ModUtils.txt",
+    "role": "other"
+   },
+   {
+    "path": "Licenses/SafetyHook.txt",
+    "role": "other"
+   },
+   {
+    "path": "movie/armory.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/dragon.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/end.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/intro.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/josda.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/logo.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/scenario/briefing1.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/scenario/briefing2.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/scenario/briefing3.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/scenario/briefing4.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/scenario/briefing5.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/scenario/briefing6.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/scenario/briefing61.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/scenario/briefing7.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/scenario/briefing8.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/scenario/readme.txt",
+    "role": "other",
+    "note": "содержимое как у CD2: movie/scenario/readme.txt"
+   },
+   {
+    "path": "movie/scroll.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/spain.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/start.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/tutorial/readme.txt",
+    "role": "other",
+    "note": "содержимое как у CD2: movie/tutorial/readme.txt"
+   },
+   {
+    "path": "movie/tutorial/tutorial1.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/tutorial/tutorial2.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/tutorial/tutorial3.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/tutorial/tutorial4.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/tutorial/tutorial5.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/tutorial/tutorial6.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/tutorial/tutorial7.mpg",
+    "role": "media"
+   },
+   {
+    "path": "movie/tworings.mpg",
+    "role": "media"
+   },
+   {
+    "path": "music/Track02.flac",
+    "role": "media"
+   },
+   {
+    "path": "music/Track03.flac",
+    "role": "media"
+   },
+   {
+    "path": "music/Track04.flac",
+    "role": "media"
+   },
+   {
+    "path": "music/Track05.flac",
+    "role": "media"
+   },
+   {
+    "path": "music/Track06.flac",
+    "role": "media"
+   },
+   {
+    "path": "music/Track07.flac",
+    "role": "media"
+   },
+   {
+    "path": "music/Track08.flac",
+    "role": "media"
+   },
+   {
+    "path": "mvosf.log",
+    "role": "user"
+   },
+   {
+    "path": "Shaders/bilinear.glsl",
+    "role": "other"
+   },
+   {
+    "path": "Shaders/fsr.glsl",
+    "role": "other"
+   },
+   {
+    "path": "Shaders/fsr.glsl.pass1",
+    "role": "other"
+   },
+   {
+    "path": "Shaders/pixellate.glsl",
+    "role": "other"
+   },
+   {
+    "path": "steam_api.dll",
+    "role": "program"
+   },
+   {
+    "path": "Theocracy Manual.pdf",
+    "role": "other"
+   },
+   {
+    "path": "theocracy-0.6.85.exe",
+    "role": "program"
+   },
+   {
+    "path": "theocracy-0.6.85.exe.manifest",
+    "role": "program"
+   },
+   {
+    "path": "theocracyfix.dll",
+    "role": "program"
+   },
+   {
+    "path": "winmm.dll",
+    "role": "program"
+   }
+  ],
+  "renamed": 0,
+  "outside": 0
+ },
+ "version": {
+  "language": "english",
+  "locales": [
+   "english",
+   "french",
+   "german",
+   "italian",
+   "magyar",
+   "polish",
+   "spanish"
+  ],
+  "missionTexts": [
+   "english",
+   "french",
+   "german",
+   "italian",
+   "magyar",
+   "polish",
+   "spanish"
+  ],
+  "readme": null,
+  "exes": [
+   {
+    "path": "config.exe",
+    "built": "2026-11-20",
+    "version": null
+   },
+   {
+    "path": "data/credits/deark.exe",
+    "built": "2026-06-10",
+    "version": "1.7.3.0"
+   },
+   {
+    "path": "server.exe",
+    "built": "2000-02-23",
+    "version": null
+   },
+   {
+    "path": "theocracy-0.6.85.exe",
+    "built": "2000-04-10",
+    "version": null
+   }
+  ],
+  "steam": [
+   "steam_api.dll"
+  ]
+ },
+ "music": {
+  "found": [
+   {
+    "path": "music/Track02.flac",
+    "type": "звук FLAC",
+    "size": 24005986,
+    "port": "возьмёт как дорожку 2 (другая запись: длина 10843308 отсчётов, ждали 10930332)"
+   },
+   {
+    "path": "music/Track03.flac",
+    "type": "звук FLAC",
+    "size": 32841568,
+    "port": "возьмёт как дорожку 3 (другая запись: длина 16487520 отсчётов, ждали 5620104)"
+   },
+   {
+    "path": "music/Track04.flac",
+    "type": "звук FLAC",
+    "size": 13644144,
+    "port": "возьмёт как дорожку 4 (другая запись: длина 7334124 отсчётов, ждали 7422324)"
+   },
+   {
+    "path": "music/Track05.flac",
+    "type": "звук FLAC",
+    "size": 21313717,
+    "port": "возьмёт как дорожку 5 (другая запись: длина 12603192 отсчётов, ждали 12691392)"
+   },
+   {
+    "path": "music/Track06.flac",
+    "type": "звук FLAC",
+    "size": 8602222,
+    "port": "возьмёт как дорожку 6 (другая запись: длина 5473692 отсчётов, ждали 5561304)"
+   },
+   {
+    "path": "music/Track07.flac",
+    "type": "звук FLAC",
+    "size": 10140337,
+    "port": "возьмёт как дорожку 7 (другая запись: длина 4686360 отсчётов, ждали 4774560)"
+   },
+   {
+    "path": "music/Track08.flac",
+    "type": "звук FLAC",
+    "size": 19616300,
+    "port": "возьмёт как дорожку 8 (другая запись: длина 10982664 отсчётов, ждали 10895052)"
+   }
+  ],
+  "accepted": [
+   {
+    "track": 2,
+    "status": "bad",
+    "from": "music/Track02.flac"
+   },
+   {
+    "track": 3,
+    "status": "bad",
+    "from": "music/Track03.flac"
+   },
+   {
+    "track": 4,
+    "status": "bad",
+    "from": "music/Track04.flac"
+   },
+   {
+    "track": 5,
+    "status": "bad",
+    "from": "music/Track05.flac"
+   },
+   {
+    "track": 6,
+    "status": "bad",
+    "from": "music/Track06.flac"
+   },
+   {
+    "track": 7,
+    "status": "bad",
+    "from": "music/Track07.flac"
+   },
+   {
+    "track": 8,
+    "status": "bad",
+    "from": "music/Track08.flac"
+   }
+  ],
+  "note": "музыка: принято дорожек 7 (2, 3, 4, 5, 6, 7, 8), совпали побитно 0",
+  "effects": 140
+ },
+ "video": {
+  "found": [
+   {
+    "path": "movie/armory.mpg",
+    "type": "видео MPEG",
+    "size": 11669504,
+    "port": "возьмёт как ролик «armory»"
+   },
+   {
+    "path": "movie/dragon.mpg",
+    "type": "видео MPEG",
+    "size": 13215744,
+    "port": "возьмёт как ролик «dragon»"
+   },
+   {
+    "path": "movie/end.mpg",
+    "type": "видео MPEG",
+    "size": 25165824,
+    "port": "возьмёт как ролик «end»"
+   },
+   {
+    "path": "movie/intro.mpg",
+    "type": "видео MPEG",
+    "size": 14897152,
+    "port": "возьмёт как ролик «intro»"
+   },
+   {
+    "path": "movie/josda.mpg",
+    "type": "видео MPEG",
+    "size": 12218368,
+    "port": "возьмёт как ролик «josda»"
+   },
+   {
+    "path": "movie/logo.mpg",
+    "type": "видео MPEG",
+    "size": 4626432,
+    "port": "возьмёт как ролик «logo»"
+   },
+   {
+    "path": "movie/scenario/briefing1.mpg",
+    "type": "видео MPEG",
+    "size": 12816384,
+    "port": "не возьмёт: порт берёт только movie/<имя>.mpg с именами роликов оригинала"
+   },
+   {
+    "path": "movie/scenario/briefing2.mpg",
+    "type": "видео MPEG",
+    "size": 7856128,
+    "port": "не возьмёт: порт берёт только movie/<имя>.mpg с именами роликов оригинала"
+   },
+   {
+    "path": "movie/scenario/briefing3.mpg",
+    "type": "видео MPEG",
+    "size": 9469952,
+    "port": "не возьмёт: порт берёт только movie/<имя>.mpg с именами роликов оригинала"
+   },
+   {
+    "path": "movie/scenario/briefing4.mpg",
+    "type": "видео MPEG",
+    "size": 13459456,
+    "port": "не возьмёт: порт берёт только movie/<имя>.mpg с именами роликов оригинала"
+   },
+   {
+    "path": "movie/scenario/briefing5.mpg",
+    "type": "видео MPEG",
+    "size": 20883456,
+    "port": "не возьмёт: порт берёт только movie/<имя>.mpg с именами роликов оригинала"
+   },
+   {
+    "path": "movie/scenario/briefing6.mpg",
+    "type": "видео MPEG",
+    "size": 5699584,
+    "port": "не возьмёт: порт берёт только movie/<имя>.mpg с именами роликов оригинала"
+   },
+   {
+    "path": "movie/scenario/briefing61.mpg",
+    "type": "видео MPEG",
+    "size": 9660416,
+    "port": "не возьмёт: порт берёт только movie/<имя>.mpg с именами роликов оригинала"
+   },
+   {
+    "path": "movie/scenario/briefing7.mpg",
+    "type": "видео MPEG",
+    "size": 10989568,
+    "port": "не возьмёт: порт берёт только movie/<имя>.mpg с именами роликов оригинала"
+   },
+   {
+    "path": "movie/scenario/briefing8.mpg",
+    "type": "видео MPEG",
+    "size": 13891584,
+    "port": "не возьмёт: порт берёт только movie/<имя>.mpg с именами роликов оригинала"
+   },
+   {
+    "path": "movie/scroll.mpg",
+    "type": "видео MPEG",
+    "size": 8804352,
+    "port": "возьмёт как ролик «scroll»"
+   },
+   {
+    "path": "movie/spain.mpg",
+    "type": "видео MPEG",
+    "size": 12122112,
+    "port": "возьмёт как ролик «spain»"
+   },
+   {
+    "path": "movie/start.mpg",
+    "type": "видео MPEG",
+    "size": 9242624,
+    "port": "не возьмёт: порт берёт только movie/<имя>.mpg с именами роликов оригинала"
+   },
+   {
+    "path": "movie/tutorial/tutorial1.mpg",
+    "type": "видео MPEG",
+    "size": 9678848,
+    "port": "возьмёт как ролик «tutorial1»"
+   },
+   {
+    "path": "movie/tutorial/tutorial2.mpg",
+    "type": "видео MPEG",
+    "size": 19462144,
+    "port": "возьмёт как ролик «tutorial2»"
+   },
+   {
+    "path": "movie/tutorial/tutorial3.mpg",
+    "type": "видео MPEG",
+    "size": 52455424,
+    "port": "возьмёт как ролик «tutorial3»"
+   },
+   {
+    "path": "movie/tutorial/tutorial4.mpg",
+    "type": "видео MPEG",
+    "size": 27942912,
+    "port": "возьмёт как ролик «tutorial4»"
+   },
+   {
+    "path": "movie/tutorial/tutorial5.mpg",
+    "type": "видео MPEG",
+    "size": 37992448,
+    "port": "возьмёт как ролик «tutorial5»"
+   },
+   {
+    "path": "movie/tutorial/tutorial6.mpg",
+    "type": "видео MPEG",
+    "size": 9478144,
+    "port": "возьмёт как ролик «tutorial6»"
+   },
+   {
+    "path": "movie/tutorial/tutorial7.mpg",
+    "type": "видео MPEG",
+    "size": 32940032,
+    "port": "возьмёт как ролик «tutorial7»"
+   },
+   {
+    "path": "movie/tworings.mpg",
+    "type": "видео MPEG",
+    "size": 9086976,
+    "port": "возьмёт как ролик «tworings»"
+   }
+  ],
+  "port": [
+   "logo",
+   "intro",
+   "josda",
+   "scroll",
+   "dragon",
+   "armory",
+   "tworings",
+   "spain",
+   "end",
+   "tutorial1",
+   "tutorial2",
+   "tutorial3",
+   "tutorial4",
+   "tutorial5",
+   "tutorial6",
+   "tutorial7"
+  ],
+  "missing": [
+   "ubi_logo"
+  ],
+  "other": [
+   "logo",
+   "intro",
+   "josda",
+   "scroll",
+   "dragon",
+   "armory",
+   "tworings",
+   "spain",
+   "end",
+   "tutorial1",
+   "tutorial2",
+   "tutorial3",
+   "tutorial4",
+   "tutorial5",
+   "tutorial6",
+   "tutorial7"
+  ],
+  "note": "ролики: найдено 9 из 10; уроков туториала: 7 из 7 — копирую в хранилище фоном, игра их не ждёт"
+ },
+ "images": [
+  {
+   "path": "Theocracy.zip",
+   "type": "архив zip",
+   "size": 615045980,
+   "port": "порт раскрывает его сам"
+  }
+ ],
+ "port": {
+  "complete": true,
+  "missingRequired": 0,
+  "errors": [],
+  "message": null
+ }
+}
