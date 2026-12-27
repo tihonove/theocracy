@@ -19,14 +19,17 @@
 на любом снимке и при ошибке в консоли / необработанной ошибке страницы; проверяет `prefers-reduced-motion` (печать в консоль).
 Все снимки — с `prefers-reduced-motion: reduce` (анимации стоят: снимки повторяемы).
 
-**До / после (замечания 66–68).** «До» — `before/` (те же имена, снято до переделки); «после» — в самой папке. Снимки с родными картинками
-игры — только здесь, в git и на сайт не идут.
+**До / после.** `before/` — до замечаний 66–68; `after-66-68/` — после них, со своим нарисованным жрецом (до замечания 69); в самой
+папке — сейчас, с обложкой. Имена везде те же. Снимки — только здесь, в git и на сайт не идут.
+
+Замечание 69 смотреть: `need-files-wide-ru.png` (без копии игры), `ready-wide-ru.png` (с копией), `need-files-phone-ru.png`,
+`ready-phone-ru.png`, `need-files-2560x1440-ru.png`; было — `after-66-68/need-files-wide-ru.png`, `after-66-68/own-ready-phone-ru.png`.
 
 | Что смотреть | До | После |
 |---|---|---|
 | Лаунчер с копией игры | `before/ready-continue-wide-ru.png`, `…-phone-ru.png` | `ready-continue-wide-ru.png`, `ready-continue-phone-ru.png` |
-| Лаунчер без копии (свой рисунок) | `before/need-files-wide-ru.png`, `…-phone-ru.png` | `need-files-wide-ru.png`, `need-files-phone-ru.png` |
-| Одно состояние двумя видами | — | `ready-wide-ru.png` (родной) и `own-ready-wide-ru.png` (свой); `sections-open-…` и `own-sections-open-…` |
+| Лаунчер без копии (камень и рамка свои) | `before/need-files-wide-ru.png`, `…-phone-ru.png` | `need-files-wide-ru.png`, `need-files-phone-ru.png` |
+| Камень и рамка двух видов | — | `ready-wide-ru.png` (родные) и `own-ready-wide-ru.png` (свои); `sections-open-…` и `own-sections-open-…` |
 | Страница игры, веб | `before/play-web-wide-ru.png`, `…-phone-ru.png` | `play-web-wide-ru.png`, `play-web-phone-ru.png`; подсказки раскрыты — `play-web-open-…` |
 | Страница игры, классика | `before/play-classic-wide-ru.png`, `…-phone-ru.png` | `play-classic-wide-ru.png`, `play-classic-phone-ru.png` |
 | Страница игры без файлов | `before/play-user-nofiles-wide-ru.png`, `…-phone-ru.png` | `play-user-nofiles-wide-ru.png`, `…-phone-ru.png` |
@@ -69,7 +72,7 @@
   (нужны `raw/images/THEOCRACY_DISC2.mdf` и `.mds`).
 - Сохранения переживают выкладку (замечание 64): `cd port && E2E_PORT=5554 npx playwright test -c playwright.deploy64.config.ts` —
   2 из 2 (собирает старую сборку `dd4a6d84` и новую; долгий).
-- Облако страницы игры: `cd port && E2E_PORT=5552 npx playwright test -c playwright.cloud67.config.ts` — 8 из 8.
+- Облако страницы игры: `cd port && E2E_PORT=5552 npx playwright test -c playwright.cloud67.config.ts` — 10 из 10.
 - Pages, три браузера: `cd port && E2E_PORT=5556 npx playwright test -c playwright.pages58.config.ts` — зелёный.
 - Сборки: `cd port && npm run build:user && npm run build:pages` — проходят.
 - Заход с замечаниями 66–68 (2026-12-26), точечно: `E2E_PORT=5551 npx playwright test '/(smoke|flow|windows|lab|landing-game|music-game|privacy64-game|save-download-77-game|game|feedback-60-28-game|file-cache56-game|video61-game|escape-89-game|keys-layout-game|tutorial-97-game)\.spec' --project=dev`
@@ -108,3 +111,12 @@
   ```
 - Сохранения, «сделанные» в старой сборке после первого отказа записи (до починки ошибка не показывалась, и все следующие сохранения
   вкладки молча не выполнялись), не записаны нигде — их не вернуть; записанные до отказа — на месте.
+
+## Вход через Google (замечания 72, 73)
+- Посмотреть: лаунчер — шапка справа (на телефоне — строка под шапкой); `play.html` — полоса под кадром.
+- Проверить живьём (нужен человек с аккаунтом Google), на сайте: «Войти через Google» → сразу окно Google → аккаунт → в шапке почта и
+  «сохранения в облаке»; «Играть» → под кадром то же; «Выйти».
+- Тесты: `playwright.cloud67.config.ts` (10), `playwright.launcher102.config.ts --project cloud` (3),
+  `npx vitest run tests/launcher-account.test.ts tests/platform/cloud-privacy.test.ts`.
+- Снимки (снимает `shots.ts`, в той же папке): `account-out`, `account-in`, `account-error` — лаунчер; `play-account-out`,
+  `play-account-in`, `play-account-error` — `play.html`; все — wide, phone · ru; `account-out` ещё en.

@@ -1,4 +1,4 @@
-/* Этап 102: вид лаунчера — главный экран игры: посередине знак и жрец, слева плита с «Играть», справа красные пункты меню —
+/* Этап 102: вид лаунчера — главный экран игры: посередине обложка (знак и жрец), слева плита с «Играть», справа красные пункты меню —
    разделы (раскрытый — каменное окно). Общее со страницей игры (плиты, кнопки, поля, цвета) — theme.css. Числа — вид страницы. */
 @import './theme.css';
 
@@ -7,22 +7,22 @@ html { background: var(--night); }
 body.ln { margin: 0; min-height: 100vh; position: relative; display: flex; flex-direction: column; overflow-x: hidden; background: var(--night); color: var(--fg); font: 17px/1.45 var(--serif); }
 .ln h1, .ln h2, .ln h3, .ln p { font-weight: 400; }
 
-/* ---------------------------------------------------------------- сцена 800×600: свой рисунок, поверх — родной (те же места) */
+/* ---------------------------------------------------------------- сцена: обложка игры 800×600 (cover.webp — единственная картинка
+   игры в репозитории, разрешена человеком: замечание 69). Размеры заданы здесь — загрузка картинки раскладку не двигает */
 .ln-scene { position: absolute; z-index: 0; left: 0; right: 0; top: var(--sy); height: calc(var(--sw) * .75); overflow: hidden; pointer-events: none; }
 body.ln { --sw: clamp(640px, 108vw, 1000px); --sy: 24px; }
 .ln-scene i, .ln-scene::after { content: ""; position: absolute; top: 0; left: 50%; width: var(--sw); height: 100%; margin-left: calc(var(--sw) / -2); }
-.ln-scene i { background: center / 100% 100% no-repeat; }
-.ln-scene .own { background-image: var(--tx-scene, none); }
-.ln-scene .native { background-image: var(--tx-scene-native, none); opacity: 0; }
-:root[data-native~="scene"] .ln-scene .native { opacity: 1; transition: opacity .5s; }
-:root[data-native~="scene"] .ln-scene .own { opacity: 0; transition: opacity .2s .5s; }
-.ln-scene::after { /* края и низ уходят в черноту */
+.ln-scene i { background: url("./cover.webp") center / 100% 100% no-repeat; }
+.ln-scene::after { /* края и низ уходят в черноту; верх — только кромка (шип знака — с 3 %) */
   background: linear-gradient(90deg, #020202, rgba(2, 2, 2, .8) 3%, rgba(2, 2, 2, .3) 9%, rgba(2, 2, 2, 0) 18% 82%, rgba(2, 2, 2, .3) 91%, rgba(2, 2, 2, .8) 97%, #020202),
-    linear-gradient(180deg, rgba(2, 2, 2, 0) var(--fade, 44%), rgba(2, 2, 2, .7) var(--low, 70%), #020202 98%); }
-.ln-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* слово нарисовано на сцене; здесь — для чтения вслух */
+    linear-gradient(180deg, rgba(2, 2, 2, 0) var(--fade, 44%), rgba(2, 2, 2, .7) var(--low, 70%), #020202 98%),
+    linear-gradient(180deg, #020202, rgba(2, 2, 2, 0) 4%); }
+.ln-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* слово — на обложке; здесь — для чтения вслух */
 
 /* ---------------------------------------------------------------- шапка */
 .ln-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 28px 0; }
+/* строка входа (замечание 73): на широком — рядом с языком, на телефоне — своей строкой под шапкой; место под неё есть всегда */
+.ln-top .acc { margin-left: auto; }
 .ln-mark { color: var(--menu); text-decoration: none; letter-spacing: .06em; font-size: 16px; }
 .ln-mark:hover { color: var(--menu-hi); }
 .ln-lang { display: inline-flex; gap: 4px; }
@@ -154,10 +154,6 @@ body.ln { --sw: clamp(640px, 108vw, 1000px); --sy: 24px; }
 .ln-tracks li[data-status="bad"] { color: var(--ink-bad); text-decoration: line-through; }
 .ln-cloud-state { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ln-cloud-state b { font-weight: 400; }
-.ln-dot { width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--groove); background: #3c7a2c; flex: none; }
-.ln-dot.is-busy { background: #e0a32a; animation: ln-glow 1.2s ease-in-out infinite; }
-@keyframes ln-glow { 50% { opacity: .5; } }
-.ln-dot.is-bad { background: var(--gem); }
 .ln-cloud-err { color: var(--bad); }
 .ln-issues { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
 .ln-issues li { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--groove); background: rgba(240, 232, 190, .24); }
@@ -165,7 +161,6 @@ body.ln { --sw: clamp(640px, 108vw, 1000px); --sy: 24px; }
 .ln-issues li.cloud-conflict > b, .ln-issues li.cloud-broken > b { color: var(--bad); }
 .ln-ver small { display: inline-block; min-width: 72px; font-size: 15px; color: var(--fg-2); }
 .ln-backups { margin-top: 10px; }
-#cloud-gis { display: inline-block; vertical-align: middle; margin-top: 6px; }
 
 /* перетаскивание */
 .ln-dropzone { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(10, 1, 0, .8); }
@@ -183,13 +178,15 @@ body.ln { --sw: clamp(640px, 108vw, 1000px); --sy: 24px; }
 @media (min-width: 1200px) and (max-width: 1500px) { .ln-card { padding: 38px 34px 34px; } }
 @media (max-width: 760px) { .ln-sections { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
-  .ln-top { padding: 8px 14px 0; }
+  .ln-top { padding: 8px 14px 0; flex-wrap: wrap; gap: 8px 12px; }
+  .ln-top .acc { order: 1; margin: 0; }
+  body.ln { --sy: 78px; }
   .ln-main { padding-left: 12px; padding-right: 12px; }
   .ln-card { --fs: .62; padding: 32px 26px 28px; }
   .ln-dropzone div { padding: 30px; font-size: 21px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ln-btn-play, .ln-frieze-busy i, .ln-card, .ln-spin, .ln-dot { animation: none !important; }
-  .ln-scene i, .ln-chev, .ln-frieze i { transition: none !important; }
+  .ln-btn-play, .ln-frieze-busy i, .ln-card, .ln-spin { animation: none !important; }
+  .ln-chev, .ln-frieze i { transition: none !important; }
 }

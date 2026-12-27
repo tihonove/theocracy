@@ -5,8 +5,10 @@
 
 import type { FileStore } from '../platform/store.ts';
 import type { CloudStatus, LocalSlots, SlotIssue } from '../platform/cloud/sync.ts';
+import type { GisState } from '../platform/cloud/gis.ts';
 import { formatBytes } from '../platform/quota.ts';
 import { SAVE_SLOTS, slotTitle } from '../view/index.ts';
+import { googleButton } from './google-button.ts';
 import { slotPath } from './session.ts';
 
 /** Резерв слота (локальная копия, заменённая версией из облака по выбору игрока) — в том же хранилище, рядом со слотами. */
@@ -78,14 +80,15 @@ function issueHtml(i: SlotIssue): string {
 }
 
 /** Разметка блока «Облачные сохранения» по состоянию синхронизации; gis — что с кнопкой Google (идёт загрузка, ошибка). */
-export function cloudPanelHtml(s: CloudStatus, gis: { loading: boolean; error: string | null; shown: boolean }): string {
+export function cloudPanelHtml(s: CloudStatus, gis: GisState): string {
   const head = '<b>Облачные сохранения</b>';
   if (!s.signedIn) {
     const why = s.needLogin ? `<span class="err" id="cloud-error">${esc(s.error ?? 'войдите снова')}</span> ` : s.error ? `<span class="err" id="cloud-error">${esc(s.error)}</span> ` : '';
     const gisLine = gis.error ? ` <span class="err" id="cloud-gis-error">не удалось загрузить вход Google: ${esc(gis.error)} — игра работает и без облака</span>`
-      : gis.loading ? ' загружается вход Google…' : gis.shown ? ' нажмите кнопку Google:' : '';
+      : gis.blocked ? ' <span class="err" id="cloud-gis-error">браузер не дал открыть окно Google — нажмите ещё раз</span>'
+      : gis.loading ? ' загружается вход Google…' : '';
     return `${head} (необязательно; без входа сохранения — только в этом браузере): ${why}` +
-      `${gis.shown || gis.loading ? '' : btn('signin', 'Войти через Google')}${gisLine}`;
+      `${googleButton('Войти через Google', gis.loading)}${gisLine}`;
   }
   const sync = s.busy ? 'синхронизация…' : `синхронизировано: ${s.lastSync ? shortTime(s.lastSync) : 'ещё нет'}`;
   const err = s.error ? ` <span class="err" id="cloud-error">${esc(s.error)}</span>` : '';

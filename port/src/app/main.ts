@@ -44,7 +44,7 @@ function samePixels(a: Uint32Array, b: Uint32Array): boolean {
 }
 
 async function main(): Promise<void> {
-  ownDecor(false); // этап 102: камень и рамки управления под кадром — как у лаунчера
+  ownDecor(); // этап 102: камень и рамки управления под кадром — как у лаунчера
   // этап 22: музыка — источник по настройке сборки (server: /music/; user: IndexedDB + блок «Музыка» — и рядом с экраном загрузки
   // файлов игры); нет — игра идёт, строка #music-note говорит об этом один раз; ?mute — без звука (журнал CD идёт)
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
@@ -144,7 +144,7 @@ async function main(): Promise<void> {
   };
   if (app.modeId === 'web') document.getElementById('files-slot')!.append(document.getElementById('boot')!); // полоса файлов игры — под кадром, в плите «Файлы игры» (этап 102)
   // замечание 66: камень и рамка — родные, из уже загруженных игрой картинок (без нового чтения файлов)
-  if (app.res.has(NATIVE_WINDOW)) void nativeDecor(nativeSet(null, app.res.image(NATIVE_WINDOW).img));
+  if (app.res.has(NATIVE_WINDOW)) void nativeDecor(nativeSet(app.res.image(NATIVE_WINDOW).img));
   // этап 53, куски 3–4: кнопки «полный экран» и «захват курсора» — первой строкой под кадром (только веб; в полном экране их не
   // видно: выход — Alt+Enter или Esc браузера)
   const buttons = document.getElementById('page-buttons')!, fsBtn = document.getElementById('btn-fs')!, lockBtn = document.getElementById('btn-lock')!;

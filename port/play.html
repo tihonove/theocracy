@@ -6,7 +6,8 @@
 <body><div id="wrap" class="ln-ui"><div id="intro" lang="en" hidden></div><div id="boot"></div><div id="game"><canvas id="screen" width="800" height="600"></canvas></div>
 <!-- этап 102, замечание 68: управление по смыслу — полоса главного, затем плиты «Сохранения», «Файлы игры и музыка», «Клавиши» -->
 <nav id="bar" aria-label="Управление"><a id="launcher-link" class="ln-btn" href="./">← Лаунчер</a>
-<span id="page-buttons" hidden><button type="button" class="ln-btn" id="btn-fs">Полный экран (Alt+Enter)</button> <button type="button" class="ln-btn" id="btn-lock">Захват курсора: выкл</button></span></nav>
+<span id="page-buttons" hidden><button type="button" class="ln-btn" id="btn-fs">Полный экран (Alt+Enter)</button> <button type="button" class="ln-btn" id="btn-lock">Захват курсора: выкл</button></span>
+<div id="account" class="acc" role="group" aria-label="Вход и облачные сохранения"></div></nav>
 <main id="panels">
 <section id="p-saves" class="ln-slab"><h2 class="ln-plate">Сохранения</h2>
 <p id="dl"><label for="dl-slot">Скачать слот</label> <select id="dl-slot"></select> <button type="button" class="ln-btn ln-btn-sm" id="dl-btn">скачать .tsg</button> <button type="button" class="ln-btn ln-btn-sm" id="dl-all-btn" title="все слоты и резервы облака из хранилища браузера; работает и без файлов игры">все сохранения (.zip)</button> <span id="dl-status"></span> <span id="dl-all-status"></span></p>

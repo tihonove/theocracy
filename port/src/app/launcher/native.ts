@@ -1,12 +1,11 @@
 // Этап 102, замечание 66: родные картинки игры на лаунчере и странице игры — только на лету из копии игры, которую игрок уже
 // принёс (браузер) или отдаёт дев-сервер. Здесь — чистые функции: разобранные картинки .raw (загрузчик этапа 2) → RGBA того же
-// размера и смысла, что свои рисунки (art.ts): главный экран 800×600, лист рамки FRAME_SHEET, плитка камня. В canvas и blob их
-// переводит decor.ts; в git и сборку ничего из игры не попадает — только имена двух файлов.
+// смысла, что свои рисунки (art.ts): лист рамки FRAME_SHEET, плитка камня. В canvas и blob их переводит decor.ts; в git и сборку
+// отсюда ничего не попадает — только имя файла. Фон главного экрана не подменяется: обложка cover.webp — та же картинка (замечание 69).
 import { parseMhwanh, type Mhwanh } from '@loaders/formats/mhwanh.ts';
 import { FRAME_SHEET } from './art.ts';
 
-/** Фон стартового экрана (view/menu.ts MENU_BG) и окно настроек Realm — самое большое окно с резной рамкой и чистым камнем. */
-export const NATIVE_MENU = 'data/menu/menubg.raw';
+/** Окно настроек Realm — самое большое окно с резной рамкой и чистым камнем. */
 export const NATIVE_WINDOW = 'data/realm/panel/options.raw';
 
 export type Pic = Pick<Mhwanh, 'width' | 'height' | 'pixels' | 'palette'>;
@@ -19,13 +18,6 @@ function put(out: Rgba, i: number, p: Pic, x: number, y: number, gain: number, a
   const [r, g, b] = [p.palette[c], p.palette[c + 1], p.palette[c + 2]];
   out.data[o] = r * gain; out.data[o + 1] = g * gain; out.data[o + 2] = b * gain;
   out.data[o + 3] = g > 200 && r < 60 && b < 90 ? 0 : alpha; // число: «зелёный» ключ прозрачности углов окна; канал A
-}
-
-/** Картинка как есть (фон главного экрана). */
-export function pictureOf(p: Pic): Rgba {
-  const out = rgba(p.width, p.height);
-  for (let i = 0; i < p.width * p.height; i++) put(out, i, p, i % p.width, Math.floor(i / p.width), 1, 255); // число: непрозрачно
-  return out;
 }
 
 /** Окно 563×397: чистый камень правее столбцов и куски рамки без плашки заголовка и кнопки — место на картинке. */
@@ -70,18 +62,12 @@ export function frameSheet(p: Pic): Rgba {
   return out;
 }
 
-export interface NativeSet { scene: Rgba | null; frame: Rgba | null; stone: Rgba | null }
+export interface NativeSet { frame: Rgba; stone: Rgba }
 
-/** Разобранные картинки → набор для decor.ts; размеры не те (другая версия игры) — часть набора null, остаётся свой рисунок. */
-export function nativeSet(menu: Pic | null, window: Pic | null): NativeSet {
-  const ok = !!window && nativeWindowOk(window);
-  return { scene: menu && menu.width === 800 && menu.height === 600 ? pictureOf(menu) : null, // число: экран игры
-    frame: ok ? frameSheet(window) : null, stone: ok ? stoneTile(window) : null };
-}
+/** Разобранное окно → набор для decor.ts; картинки нет или размеры не те (другая версия игры) — null, остаются свои рисунки. */
+export const nativeSet = (window: Pic | null): NativeSet | null =>
+  window && nativeWindowOk(window) ? { frame: frameSheet(window), stone: stoneTile(window) } : null;
 
-/** То же из файлов копии игры; файла нет или он не разбирается — свой рисунок. */
-export async function readNative(read: (path: string) => Promise<Uint8Array>): Promise<NativeSet> {
-  const pic = (path: string) => read(path).then(b => parseMhwanh(b)).catch(() => null);
-  const [menu, window] = await Promise.all([pic(NATIVE_MENU), pic(NATIVE_WINDOW)]);
-  return nativeSet(menu, window);
-}
+/** То же из файла копии игры; файла нет или он не разбирается — null. */
+export const readNative = (read: (path: string) => Promise<Uint8Array>): Promise<NativeSet | null> =>
+  read(NATIVE_WINDOW).then(b => nativeSet(parseMhwanh(b))).catch(() => null);

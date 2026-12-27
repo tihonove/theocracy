@@ -65,14 +65,20 @@ export async function devIdp(): Promise<Idp> {
 }
 
 /** Свой подставной «Google» в процессе теста: ID-токены несут почту, имя, картинку — как настоящие (тест приватности). */
-export async function testIdp(claims: Record<string, unknown>): Promise<Idp> {
+export async function testIdp(claims: Record<string, unknown>, port = 0): Promise<Idp> {
   const kid = `t-${randomBytes(4).toString('hex')}`;
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 }); // число: бит ключа RSA
   const jwk = { ...publicKey.export({ format: 'jwk' }), kid, alg: 'RS256', use: 'sig' };
-  const srv: Server = createServer((_, res) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ keys: [jwk] })); });
-  await new Promise<void>(ok => srv.listen(0, '127.0.0.1', ok));
+  const srv: Server = createServer((req, res) => {
+    const u = new URL(req.url ?? '/', 'http://localhost');
+    res.setHeader('Content-Type', 'application/json'); res.setHeader('Access-Control-Allow-Origin', '*');
+    // /token?sub=… — как у dev-idp этапа 65 (e2e, tests/lib/test-idp.ts)
+    if (u.pathname === '/token') void me.credential(u.searchParams.get('sub') ?? 'e2e').then(credential => res.end(JSON.stringify({ credential })));
+    else res.end(JSON.stringify({ keys: [jwk] }));
+  });
+  await new Promise<void>(ok => srv.listen(port, '127.0.0.1', ok));
   const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url');
-  return {
+  const me: Idp = {
     jwks: `http://127.0.0.1:${(srv.address() as AddressInfo).port}/certs`,
     async credential(sub, ttl = 3600) { // число: с
       const iat = Math.floor(Date.now() / 1000); // число: мс → с
@@ -82,6 +88,7 @@ export async function testIdp(claims: Record<string, unknown>): Promise<Idp> {
     },
     close: () => new Promise<void>(ok => srv.close(() => ok())),
   };
+  return me;
 }
 
 export interface CloudServer {

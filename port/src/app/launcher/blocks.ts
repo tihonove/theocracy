@@ -5,10 +5,11 @@
 // (неузнанная — общей фразой, исходный текст — в подсказке title).
 
 import type { CloudStatus, SlotIssue } from '../../platform/cloud/sync.ts';
+import type { GisState } from '../../platform/cloud/gis.ts';
 import type { MusicImportReport, MusicReport } from '../../platform/music-import.ts';
 import type { VideoProgress } from '../../platform/video/queue.ts';
 import { MUSIC_ACCEPT } from '../../platform/music-import.ts';
-import type { CloudView } from '../cloud-page.ts';
+import { googleButton } from '../google-button.ts';
 import type { MusicView } from '../music-page.ts';
 import { bytesText, t, type Lang, type MsgKey } from './i18n.ts';
 
@@ -44,13 +45,14 @@ const btn = (cls: string, act: string, text: string, slot?: number) =>
   `<button type="button" class="ln-btn${cls ? ` ${cls}` : ''} ln-btn-sm" data-act="${act}"${slot === undefined ? '' : ` data-slot="${slot}"`}>${esc(text)}</button>`;
 
 /** Разметка блока «Облако» лаунчера по состоянию синхронизации (те же data-act, что у страницы игры). */
-export function cloudHtml(lang: Lang, s: CloudStatus, gis: { loading: boolean; error: string | null; shown: boolean }): string {
+export function cloudHtml(lang: Lang, s: CloudStatus, gis: GisState): string {
   const L = (k: MsgKey, v?: Record<string, string | number>) => t(lang, k, v);
   const err = (id: string, text: string, title?: string) => `<p class="ln-cloud-err" id="${id}" role="alert"${title ? ` title="${esc(title)}"` : ''}>${esc(text)}</p>`;
   if (!s.signedIn) {
     const why = s.error ? err('cloud-error', cloudErrorText(lang, s.error), lang === 'ru' ? undefined : s.error) : s.needLogin ? err('cloud-error', L('cloud.err.expired')) : '';
-    const g = gis.error ? err('cloud-gis-error', L('cloud.gis.error'), gis.error) : gis.loading ? `<p class="ln-muted">${esc(L('cloud.loading'))}</p>` : gis.shown ? `<p class="ln-muted">${esc(L('cloud.press'))}</p>` : '';
-    return `${why}${gis.shown || gis.loading ? '' : `<p class="ln-row">${btn('ln-btn-google', 'signin', L('cloud.signin'))}</p>`}${g}`;
+    const g = gis.error ? err('cloud-gis-error', L('cloud.gis.error'), gis.error) : gis.blocked ? err('cloud-gis-error', L('cloud.gis.blocked'))
+      : gis.loading ? `<p class="ln-muted">${esc(L('cloud.loading'))}</p>` : '';
+    return `${why}<p class="ln-row">${googleButton(esc(L('cloud.signin')), gis.loading)}</p>${g}`;
   }
   const when = whenText(s.lastSync);
   const sync = s.busy ? L('cloud.busy') : L('cloud.synced', { when: when ?? L('cloud.never') });
@@ -78,10 +80,6 @@ function issueHtml(lang: Lang, i: SlotIssue): string {
   if (i.kind === 'deleted') return li('cloud-deleted', L('cloud.deleted', { n }), here, btn('', 'keep', L('cloud.resend'), i.slot));
   if (i.kind === 'broken') return li('cloud-broken', L('cloud.broken', { n }), here, btn('', 'keep', L('cloud.replace'), i.slot));
   return li('cloud-big', L('cloud.big', { n }), here, '');
-}
-
-export function launcherCloudView(lang: Lang): CloudView {
-  return { html: (s, gis) => cloudHtml(lang, s, gis), confirm: t(lang, 'cloud.delete.confirm'), keepFocus: true };
 }
 
 // ---------------------------------------------------------------- музыка
