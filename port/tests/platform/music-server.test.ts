@@ -124,9 +124,20 @@ describe('плагин /music/', () => {
     const server = { middlewares: { use: (u: string) => used.push(u) } };
     (p.configureServer as (s: unknown) => void)(server);
     (p.configurePreviewServer as (s: unknown) => void)(server);
-    expect(used).toEqual(['/music/', '/music/']);
+    expect(used).toEqual(['/music/', '/' + MUSIC_MANIFEST_FILE, '/music/']); // дев (+ манифест «принеси свои»), preview
     const emitted: string[] = [];
     (p.generateBundle as (this: unknown) => void).call({ emitFile: (f: { fileName: string }) => emitted.push(f.fileName) });
     expect(emitted).toEqual(existsSync(musicManifestPath()) ? [MUSIC_MANIFEST_FILE] : []);
+  });
+  it('этап 102: дев-сервер отдаёт /music-manifest.json тем же текстом, что сборка (режим user); нет манифеста — 404, не страница', async () => {
+    const routes = new Map<string, ReturnType<typeof musicHandler>>();
+    (musicPlugin().configureServer as (s: unknown) => void)({ middlewares: { use: (u: string, f: ReturnType<typeof musicHandler>) => routes.set(u, f) } });
+    const route = routes.get('/' + MUSIC_MANIFEST_FILE)!;
+    process.env.THEO_MUSIC_MANIFEST = mpath;
+    const r = call(route, '/');
+    expect(r.headers['content-type']).toMatch(/json/);
+    expect((await r.body).toString()).toBe(readFileSync(mpath, 'utf8'));
+    process.env.THEO_MUSIC_MANIFEST = join(tmp, 'nope.json');
+    expect(call(route, '/').statusCode).toBe(404);
   });
 });

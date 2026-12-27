@@ -10,7 +10,20 @@ body.web #wrap { padding: 0 0 8px; }
 /* этап 55: #game — во всю ширину (кадр по центру им же): холст вывода #out (WebGL, app/present.ts) лежит на нём целиком,
    левый верхний угол — на границе пикселей; #out мышь не ловит — события идут #screen под ним */
 body.web #game { height: 100vh; display: flex; align-items: center; justify-content: center; width: 100%; position: relative; }
+/* этап 102: точка отсчёта иконки полного экрана; классика в полном экране — кадр по центру (размер — main.ts layout) */
+#game { position: relative; }
+body.classic #game:fullscreen { display: flex; align-items: center; justify-content: center; }
 #out { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+
+/* замечание 74: иконка полного экрана в углу кадра (fs-icon-page.ts) — едва видна, ярче под мышью и в фокусе; ролики — ниже неё.
+   .is-locked — захват курсора: :hover браузера застывает там, где мышь была до него, — светит только .is-hot (курсор игры) */
+#fs-icon { position: absolute; z-index: 1001; box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.fs-icon-pic { display: block; width: 100%; height: 100%; opacity: .55; transition: opacity .15s; }
+#fs-icon:is(:hover:not(.is-locked), :focus-visible, .is-hot) .fs-icon-pic { opacity: 1; }
+#fs-icon:focus-visible { outline-offset: -2px; }
+.fs-icon-tip { position: absolute; right: 0; bottom: calc(100% + 6px); visibility: hidden; pointer-events: none; white-space: nowrap; font: 400 15px/1.2 var(--serif); padding: 5px 10px;
+  color: var(--ink); background: var(--stone) var(--tx-stone, none); border: 1px solid var(--groove); box-shadow: inset 1px 1px 0 rgba(233, 227, 190, .8), 0 1px 4px #000; }
+#fs-icon:is(:hover:not(.is-locked), :focus-visible, .is-hot) .fs-icon-tip { visibility: visible; }
 
 /* ---------------------------------------------------------------- полоса под кадром */
 #bar, #page-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
@@ -65,3 +78,4 @@ body.web #game { height: 100vh; display: flex; align-items: center; justify-cont
   #dl .ln-btn { flex: 1 1 auto; }
   #bar .acc { margin: 0; }
 }
+@media (prefers-reduced-motion: reduce) { .fs-icon-pic { transition: none; } }

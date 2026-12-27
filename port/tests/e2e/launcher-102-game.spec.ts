@@ -3,6 +3,7 @@
 //   • файлы с сервера (server): «готово» → «Играть» → страница игры (меню), широкий экран и телефон; свой .tsg в слот →
 //     «Продолжить» → play.html?load=1 → сразу Realm (широкий и телефон); сохранение в игре с именем (Save → слот 5 → имя → Ok) →
 //     лаунчер показывает это имя в «Продолжить» и в списке слотов; Tab доходит до «Играть», фокус виден; нет горизонтальной прокрутки;
+//   • иконка полного экрана в углу кадра (замечание 74): веб и классика × широкий и телефон; провинция и Realm;
 //   • прямые адреса живут: ?lab и параметры лаборатории — лаборатория, ?classic — пересылка на play.html?classic;
 //   • принеси свои (user, user-phone): нет файлов → настоящий импорт папки игры → виден ход (фриз) → «готово» → «Играть» → меню;
 //     перезагрузка лаунчера → сразу «готово»; чужой файл → «не те файлы» → «Принести ещё раз» открывает выбор → импорт → «Играть»;
@@ -488,6 +489,139 @@ test('прямые адреса: ?lab и параметры лаборатори
   await expect(page.locator('#launcher-link')).toHaveAttribute('href', './');
 });
 
+// ---------------------------------------------------------------- замечание 74: иконка полного экрана в углу кадра
+
+type Ev = { kind: string; x?: number; y?: number; button?: number };
+type IconHooks = { theo: { input(e: Ev): void }; __ev: Ev[]; __theo: { lock(): { point: { x: number; y: number } } } };
+/** Что получает игра (кроме движений): подмена AppSession.input, как в wide-fullscreen.spec.ts. */
+const spyInput = (page: Page) => page.evaluate(() => {
+  const w = window as never as IconHooks, orig = w.theo.input.bind(w.theo);
+  w.__ev = [];
+  w.theo.input = e => { if (e.kind !== 'move') w.__ev.push(e); orig(e); };
+});
+const inputs = (page: Page) => page.evaluate(() => (window as never as IconHooks).__ev.splice(0).map(e => e.kind));
+const fsId = (page: Page) => page.evaluate(() => document.fullscreenElement?.id ?? null);
+/** Под захватом: движение — событием с movementX/Y, нажатие — событием canvas (как wide-fullscreen.spec.ts). */
+const relMove = (page: Page, dx: number, dy: number) => page.evaluate(([movementX, movementY]) => { window.dispatchEvent(new MouseEvent('mousemove', { movementX, movementY, bubbles: true })); }, [dx, dy]);
+const lockedClick = async (page: Page) => {
+  for (const type of ['mousedown', 'mouseup']) { await page.evaluate(t => { document.getElementById('screen')!.dispatchEvent(new MouseEvent(t, { button: 0, bubbles: true, cancelable: true })); }, type); await page.waitForTimeout(100); } // число: мс
+};
+
+for (const mode of ['web', 'classic'] as const) for (const [size, vp] of [['wide', { width: 1440, height: 900 }], ['phone', PHONE]] as const) {
+  test(`иконка полного экрана (${mode}, ${size}): в углу кадра, подсказка, щелчок — полный экран, в нём — выход; щелчок рядом — игре`, async ({ page }) => {
+    await serverOnly(page);
+    test.skip(project() !== 'server', 'проект server (свой конфиг)');
+    await page.setViewportSize(vp);
+    const errors = watchErrors(page);
+    await page.goto(`/play.html?${mode}&mute&lang=ru`);
+    await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
+    const icon = page.locator('#fs-icon'), pic = icon.locator('.fs-icon-pic'), tip = icon.locator('.fs-icon-tip');
+    await expect(icon).toBeVisible();
+    await noHScroll(page);
+    // место: у правого нижнего угла кадра; телефон в вебе — под кадром (кадр мелкий, под ним поле)
+    const at = async () => { const c = (await page.locator('#screen').boundingBox())!, i = (await icon.boundingBox())!; return { dx: c.x + c.width - i.x - i.width, dy: c.y + c.height - i.y - i.height, i, c }; };
+    const p = await at();
+    expect(Math.abs(p.dx)).toBeLessThan(1);
+    if (mode === 'web' && size === 'phone') expect(p.i.y).toBeGreaterThan(p.c.y + p.c.height); else expect(Math.abs(p.dy)).toBeLessThan(1);
+    // незаметна; под мышью — ярко и с подсказкой (только работающие клавиши)
+    const enter = mode === 'web' ? 'На весь экран (Alt+Enter)' : 'На весь экран';
+    await page.mouse.move(p.c.x + 5, p.c.y + 5); // число: угол кадра
+    await expect(icon).toHaveAttribute('aria-label', enter);
+    await expect(pic).toHaveCSS('opacity', '0.55');
+    await expect(tip).toBeHidden();
+    await shot(page, `${mode}-${size}`);
+    await icon.hover();
+    await expect(pic).toHaveCSS('opacity', '1');
+    await expect(tip).toBeVisible();
+    await expect(tip).toHaveText(enter);
+    const t = (await tip.boundingBox())!;
+    expect(t.x).toBeGreaterThanOrEqual(0);
+    await shot(page, `${mode}-${size}-hover`);
+    // щелчок рядом (левее и выше) доходит до игры; щелчок по иконке — нет
+    await spyInput(page);
+    for (const [x, y] of mode === 'web' && size === 'phone' ? [[p.i.x + 16, p.c.y + p.c.height - 3]] : [[p.i.x - 3, p.i.y + 16], [p.i.x + 16, p.i.y - 3]]) { // число: пикс. от края
+      await page.mouse.click(x!, y!);
+      expect(await inputs(page)).toEqual(['down', 'up']);
+    }
+    await icon.click();
+    await expect.poll(() => fsId(page)).toBe('game');
+    expect((await inputs(page))).toEqual([]);
+    expect(await page.evaluate(() => document.activeElement?.id ?? '')).not.toBe('fs-icon'); // Enter и пробел — игре
+    // полный экран: иконка внутри него, вид и подпись — «выйти»; кадр по центру, пропорции 4:3 (классика) или во весь экран
+    await expect(icon).toHaveAttribute('data-fs', 'exit');
+    await expect(icon).toHaveAttribute('aria-label', /^Выйти из полного экрана \((Alt\+Enter или )?(удерживать )?Esc\)$/);
+    if (mode === 'classic') expect(await icon.getAttribute('aria-label')).not.toContain('Alt');
+    expect(await page.evaluate(() => !!document.fullscreenElement?.contains(document.getElementById('fs-icon')))).toBe(true);
+    if (mode === 'classic') await expect.poll(async () => { const { c } = await at(); return [Math.round(c.x + c.width / 2), Math.round(c.y + c.height / 2), (c.width / c.height).toFixed(2)]; }).toEqual([vp.width / 2, vp.height / 2, '1.33']); // число: 800 / 600
+    await expect.poll(async () => Math.abs((await at()).dx) < 1).toBe(true);
+    await expect.poll(async () => (await lockOf(page)).locked).toBe(true); // тот же переход: с захватом курсора
+    await page.waitForTimeout(400); // число: мс — headless шлёт пару движений после захвата
+    if (size === 'wide') {
+      // под захватом иконку нажимает курсор игры: у края картинки — не горит, в углу — горит и выходит; игре щелчок не идёт
+      await relMove(page, -5000, -5000); // число: упор
+      await expect(icon).not.toHaveClass(/is-hot/);
+      await expect(pic).toHaveCSS('opacity', '0.55'); // мышь браузера застыла над иконкой — она не светится
+      await expect(tip).toBeHidden();
+      await shot(page, `${mode}-${size}-fullscreen`);
+      await relMove(page, 0, 5000); await relMove(page, 5000, 0); // число: упор вниз, затем вправо
+      await expect(icon).toHaveClass(/is-hot/);
+      await expect(tip).toBeVisible();
+      await shot(page, `${mode}-${size}-fullscreen-hover`);
+      await inputs(page);
+      await lockedClick(page);
+    } else {
+      // телефон: мыши и захвата нет — касание кнопки страницы (в headless захват есть: снимаем)
+      await shot(page, `${mode}-${size}-fullscreen`);
+      await page.evaluate(() => document.exitPointerLock());
+      await expect.poll(async () => (await lockOf(page)).locked).toBe(false);
+      await page.waitForTimeout(500); // число: мс — окно синтеза Escape прошло
+      await inputs(page);
+      await icon.click();
+    }
+    await expect.poll(() => fsId(page)).toBeNull();
+    expect(await inputs(page)).toEqual([]);
+    await expect(icon).toHaveAttribute('data-fs', 'enter');
+    await expect.poll(async () => (await lockOf(page)).wanted).toBe(false);
+    await expect.poll(async () => { const { c } = await at(); return [c.x, c.width, c.height].map(Math.round); }).toEqual([p.c.x, p.c.width, p.c.height].map(Math.round)); // кадр — как до полного экрана
+    // клавиатура: фокус виден, Enter — полный экран, игре не идёт
+    await icon.focus();
+    await page.keyboard.press('Shift'); // последним был ввод с клавиатуры — :focus-visible
+    await inputs(page);
+    await page.keyboard.press('Enter');
+    await expect.poll(() => fsId(page)).toBe('game');
+    expect((await inputs(page)).filter(k => k === 'key')).toEqual([]);
+    await page.evaluate(() => document.exitFullscreen());
+    await expect.poll(() => fsId(page)).toBeNull();
+    expect(errors).toEqual([]);
+  });
+}
+
+test('иконка полного экрана в провинции и на Realm (веб, 1920×1080): прокрутка у края под ней работает, кнопки игры не закрыты; по-английски', async ({ page }) => {
+  await serverOnly(page);
+  test.skip(project() !== 'server', 'проект server (свой конфиг)');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/play.html?web&mute&lang=en');
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
+  const icon = page.locator('#fs-icon');
+  await expect(icon).toHaveAttribute('aria-label', 'Full screen (Alt+Enter)');
+  await clickMenu(page, 60, 261); // число: Prophecy
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', 'intro');
+  await clickMenu(page, 464, 537); // число: Ok
+  type Prov = { __theo: { shell(): { prov: { view: { x: number; y: number } } | null } } };
+  const view = () => page.evaluate(() => (window as never as Prov).__theo.shell().prov?.view ?? null);
+  await expect.poll(view, { timeout: 60_000 }).not.toBeNull();
+  await page.waitForTimeout(1000); // число: мс — вход
+  await shot(page, 'web-1920x1080-province');
+  const v0 = (await view())!, i = (await icon.boundingBox())!;
+  await page.mouse.move(i.x + i.width - 1, i.y + i.height - 1); // число: последний пиксель угла
+  await expect.poll(async () => { const v = (await view())!; return v.x > v0.x && v.y > v0.y; }, { message: 'камера едет в угол и под иконкой' }).toBe(true);
+  await page.mouse.move(900, 500); // число: середина карты
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm');
+  await page.waitForTimeout(1000); // число: мс
+  await shot(page, 'web-1920x1080-realm');
+});
+
 // ---------------------------------------------------------------- принеси свои
 
 async function userOnly(page: Page): Promise<void> {
@@ -587,6 +721,7 @@ test('принеси свои: показ импорта (?demo); телефон
 });
 
 test('образ диска (долгий, LAUNCHER102_IMAGE=1): импорт .mdf+.mds → ход раскрытия и роликов → «готово»; музыка и ролики — есть; Играть', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('theocracy.lang', 'ru'); } catch { /* нет хранилища */ } }); // шаги и снимки — по-русски при любой локали браузера
   await userOnly(page);
   test.skip(project() !== 'user', 'проект user (свой конфиг)');
   test.skip(!process.env.LAUNCHER102_IMAGE, 'долгий тест: LAUNCHER102_IMAGE=1');
