@@ -1,0 +1,60 @@
+# Этап 106: сайт на Cloudflare (Workers со статикой). ВЫКЛЮЧЕН. Что нужно от человека — stages/106-release-prep/out/cloudflare.md.
+#   Ничего не делает, пока в репозитории нет переменной CLOUDFLARE_DEPLOY=on (Settings → Secrets and variables → Actions →
+#   Variables): push в main даёт прогон с пропущенной задачей (серый, не красный).
+#   Ручной запуск (Run workflow, ветка main) идёт и без переменной — для первой выкладки.
+#   Нет секретов CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID — проверка и сборка проходят, выкладки нет, прогон зелёный с
+#   предупреждением.
+# Выкладку GitHub Pages (pages.yml) не трогает: своя сборка, свой каталог (port/dist-cloudflare), своя группа concurrency.
+name: cloudflare
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && (vars.CLOUDFLARE_DEPLOY == 'on' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: port/package-lock.json
+      - run: npm ci
+        working-directory: port
+      - run: npm run check:ci
+        working-directory: port
+        env:
+          CI_WORKERS: 4
+      - run: npm run build:cloudflare
+        working-directory: port
+      - id: secrets
+        name: Есть ли секреты Cloudflare
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Нет CLOUDFLARE_API_TOKEN или CLOUDFLARE_ACCOUNT_ID — сайт собран, но не выложен"
+          fi
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.177.0'
+          workingDirectory: port
+          command: deploy

@@ -21,6 +21,7 @@ export const CI_SET: readonly string[] = [
   'tests/ceremony-help-frames.test.ts',
   'tests/ci-set.test.ts',
   'tests/cloud-saves.test.ts',
+  'tests/cloudflare-106.test.ts', // этап 106
   'tests/combat-formulas-doc.test.ts',
   'tests/combat-lightning-oracle.test.ts',
   'tests/combat-rng-exact.test.ts',

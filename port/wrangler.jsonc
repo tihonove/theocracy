@@ -1,0 +1,20 @@
+{
+  // Этап 106: сайт на Cloudflare — Worker без кода, одна статика (dist-cloudflare/, `npm run build:cloudflare`).
+  // Сам по себе файл ничего не выкладывает: выкладка — .github/workflows/cloudflare.yml, выключена, пока человек не положил
+  // секреты и не включил её (stages/106-release-prep/out/cloudflare.md). Локально: `npx wrangler@4.177.0 dev` (входа не просит).
+  "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
+  "name": "theocracy-web",
+  "compatibility_date": "2026-12-25",
+  "assets": {
+    "directory": "./dist-cloudflare",
+    // адреса как на GitHub Pages: play.html не пересылается на /play (по умолчанию Cloudflare пересылает)
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  // Адрес сайта — решение человека; он же — в package.json (build:cloudflare). Сохранения игроков привязаны к адресу: выбрать один
+  // раз. Второй адрес (workers.dev) выключен, чтобы игроки не завели партии в двух местах.
+  "routes": [{ "pattern": "prophecy.tihonove.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false
+}

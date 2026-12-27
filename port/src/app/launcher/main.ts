@@ -14,6 +14,7 @@ import { pageLocalCopy } from '../../platform/cache-idb.ts';
 import { canPickDirectory, sourceEntriesFromDirectoryPicker, sourceEntriesFromDrop } from '../../platform/pick.ts';
 import { sourceEntriesFromFiles, type SourceEntry } from '../../platform/source.ts';
 import { importAny } from '../../platform/import-any.ts';
+import { blobSource } from '../../platform/zip.ts';
 import { isQuotaError } from '../../platform/quota.ts';
 import { VIDEO_SET_ID, GAME_SET_ID, type SetRecord } from '../../platform/sets.ts';
 import type { UserFiles } from '../../platform/open.ts';
@@ -23,7 +24,7 @@ import { SAVE_SLOTS, slotTitle } from '../../view/index.ts';
 import { slotPath } from '../session.ts';
 import { bootCloud, type CloudPage } from '../cloud-page.ts';
 import { bootMusic } from '../music-page.ts';
-import { downloadAllSaves, downloadFile, slotFile } from '../save-download.ts';
+import { downloadAllSaves, downloadFile, planSlots, savesFromZip, slotFile } from '../save-download.ts';
 import { REALM_FILL, REALM_FILLS, SCALE, SCALE_METHODS, modeOf, realmFillOf } from '../web-mode.ts';
 import { scaleMethodOf } from '../scale.ts';
 import { launcherCloudView } from './account.ts';
@@ -124,7 +125,7 @@ function uploadHtml(): string {
   const opts = Array.from({ length: SAVE_SLOTS }, (_, i) => `<option value="${i}">${i + 1}</option>`).join('');
   return `<p id="ln-saves-broken" class="ln-cloud-err" role="alert" hidden>${esc(L('saves.broken'))}</p>
 <p class="ln-row"><button type="button" class="ln-btn ln-btn-sm" data-act="download-all" id="ln-dl-all">${esc(L('saves.all'))}</button><span id="ln-dl-all-status" class="ln-status" role="status"></span></p>
-<div class="ln-upload"><label class="ln-btn ln-file">${esc(L('saves.upload'))}<input type="file" id="ln-open-tsg" accept=".tsg"></label>
+<div class="ln-upload"><label class="ln-btn ln-file">${esc(L('saves.upload'))}<input type="file" id="ln-open-tsg" accept=".tsg,.zip,application/zip"></label>
 <label>${esc(L('saves.upload.into'))} <select id="ln-open-slot"><option value="">${esc(L('saves.upload.first'))}</option>${opts}</select></label>
 <span id="ln-open-status" class="ln-status" role="status"></span></div>`;
 }
@@ -348,6 +349,23 @@ async function refreshSlots(): Promise<void> {
     `<button type="button" class="ln-btn ln-btn-sm" data-act="download" data-slot="${i}">${esc(L('saves.download'))}</button></span></li>`).join('')}</ol>`;
 }
 
+/** Этап 106: архив «все сохранения» (со старого адреса сайта, с другого компьютера) — обратно в слоты, занятые не затираются. */
+async function uploadZip(f: File): Promise<void> {
+  const status = document.getElementById('ln-open-status')!;
+  const say = (text: string, ok: boolean) => { status.textContent = text; status.className = `ln-status ${ok ? 'ln-good' : 'ln-bad'}`; };
+  const files: { slot: number; bytes: Uint8Array }[] = [];
+  let bad = 0; // не читаются как сохранение (как в uploadTsg) — остальные всё равно кладём
+  try {
+    const { readSave } = await import('../../core/index.ts');
+    for (const x of await savesFromZip(blobSource(f))) try { readSave(x.bytes); files.push(x); } catch { bad++; }
+  } catch { /* не zip */ }
+  if (!files.length) { say(L('saves.upload.bad', { file: f.name }), false); return; }
+  const p = planSlots(files, await Promise.all(Array.from({ length: SAVE_SLOTS }, (_, i) => saves.get(slotPath(i)))));
+  if (p.put.length) await saves.putMany(p.put.map(x => [slotPath(x.slot), x.bytes] as const));
+  say(L('saves.zip.ok', { file: f.name, n: p.put.length, same: p.same }) + (p.left ? L('saves.zip.left', { left: p.left }) : '') + (bad ? L('saves.zip.bad', { bad }) : ''), !p.left && !bad);
+  await refreshSlots();
+}
+
 async function uploadTsg(f: File): Promise<void> {
   const status = document.getElementById('ln-open-status')!;
   const sel = document.getElementById('ln-open-slot') as HTMLSelectElement;
@@ -426,7 +444,7 @@ function wire(): void {
     } else if (el.id === 'ln-open-tsg') {
       const inp = el as HTMLInputElement, f = inp.files?.[0];
       inp.value = '';
-      if (f) void uploadTsg(f);
+      if (f) void (/\.zip$/i.test(f.name) ? uploadZip(f) : uploadTsg(f));
     } else if (el.name === 'ln-mode') { kv.set(MODE_KEY, el.value); renderMain(); void refreshSlots(); }
     else if (el.id === 'ln-scale') kv.set(SCALE.storageKey, el.value);
     else if (el.id === 'ln-fill') kv.set(REALM_FILL.storageKey, el.value);

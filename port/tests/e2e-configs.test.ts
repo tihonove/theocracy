@@ -74,7 +74,8 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.dr103.config.ts', // этапа 103 (замечание 62: миссия дракона — порядок потери провинции, ролика и окна)
   'playwright.dr103b.config.ts', // этапа 103 (замечание 63: наложение дракона — классика, веб)
   'playwright.sl105.config.ts', // этапа 105 (замечание 70: ползунки работ Province Info с Realm — классика, веб, полный экран)
-  'playwright.c105.config.ts']; // этапа 105 (замечание 71: повышенный в разметке отряда — классика, веб, полный экран)
+  'playwright.c105.config.ts', // этапа 105 (замечание 71: повышенный в разметке отряда — классика, веб, полный экран)
+  'playwright.cf106.config.ts']; // этапа 106 (сайт в корне домена — Cloudflare; старый адрес с плашкой «переехали»)
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -159,6 +160,9 @@ describe('конфиги e2e: состав не зависит от пути wor
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);
     // этап 61 (платформа): сборка «принеси свои» — быстрый спек и замер; дев-сервер — спайк
     expect(members(await load('playwright.video61.config.ts'), ROOT)).toEqual({ chromium: ['build-user-video61.spec.ts', 'video61-import-perf.spec.ts', 'video61-path-perf.spec.ts'], 'chromium-spike': ['video61-perf.spec.ts'] });
+    // этап 106: сайт в корне домена — спек этапа 58 в трёх браузерах; перенос со старого адреса — свой спек
+    const site = ['pages-site.spec.ts'];
+    expect(members(await load('playwright.cf106.config.ts'), ROOT)).toEqual({ 'root-chromium': site, 'root-firefox': site, 'root-webkit': site, moved: ['pages-moved106.spec.ts'] });
     const k50 = await load('playwright.k50.config.ts');
     expect((Array.isArray(k50.webServer) ? k50.webServer : [k50.webServer])[0]?.env?.VITE_PLAY_MODE).toBe('classic');
   });

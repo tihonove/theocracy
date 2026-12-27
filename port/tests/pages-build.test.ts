@@ -29,7 +29,8 @@ import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
 import { allowedCover, COVER_BUILT } from './lib/cover.ts';
 import { privacyProblems } from './lib/privacy.ts';
 
-const BASE = '/theocracy/';
+/** Этап 106: те же проверки для сайта под подпутём (GitHub Pages) и в корне домена (Cloudflare). */
+const BASES = ['/theocracy/', '/'] as const;
 /** Манифесты файлов игры этапа 0 (manifest-rootfs — Debian эталона, frames/refs — хеши пикселей кадров, не файлов). */
 const GAME_MANIFESTS = ['manifest-install.sha256', 'manifest-disc2.sha256', 'manifest-files.sha256'].map(f => join(repoRoot, 'stages/0-oracle/out', f));
 
@@ -38,8 +39,8 @@ afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 
 /** Собрать как `npm run build:pages` (переменные — только на время сборки). */
-async function buildPages(out: string): Promise<void> {
-  const want: Record<string, string> = { VITE_GAME_FILES: 'user', VITE_PAGES: '1', VITE_BASE: BASE };
+async function buildPages(out: string, base: string): Promise<void> {
+  const want: Record<string, string> = { VITE_GAME_FILES: 'user', VITE_PAGES: '1', VITE_BASE: base };
   const prev = Object.fromEntries(Object.keys(want).map(k => [k, process.env[k]]));
   Object.assign(process.env, want);
   try {
@@ -68,12 +69,12 @@ function knownGameFiles() {
   return { sums, sizes, names };
 }
 
-describe('сборка для GitHub Pages (build:pages)', () => {
-  const out = join(tmp, 'dist-pages');
+describe.each(BASES)('сборка для GitHub Pages (build:pages), база %s', BASE => {
+  const out = join(tmp, BASE === '/' ? 'dist-root' : 'dist-pages');
   let files: string[] = [];
   let rel: string[] = [];
   beforeAll(async () => {
-    await buildPages(out);
+    await buildPages(out, BASE);
     files = walk(out);
     rel = files.map(f => relative(out, f)).sort();
   });
@@ -85,7 +86,7 @@ describe('сборка для GitHub Pages (build:pages)', () => {
     expect(files.filter(f => f.endsWith('.css')).map(f => readFileSync(f, 'utf8')).join('\n')).toContain(`url(${BASE}${covers[0]})`);
     expect(rel.filter(f => f !== covers[0] && !/^assets\/[\w-]+\.(js|css)$/.test(f))).toEqual([GAME_MANIFEST_FILE, 'index.html', MUSIC_MANIFEST_FILE, 'play.html', 'privacy.html']); // этап 64, 102
     const index = readFileSync(join(out, 'index.html'), 'utf8'), play = readFileSync(join(out, 'play.html'), 'utf8');
-    expect(index).toMatch(/<script type="module"[^>]* src="\/theocracy\/assets\/index-[\w-]+\.js"/); // лаунчер (app/launcher/entry.ts)
+    expect(index).toMatch(new RegExp(`<script type="module"[^>]* src="${BASE}assets/index-[\\w-]+\\.js"`)); // лаунчер (app/launcher/entry.ts)
     expect(index).not.toContain('<canvas');
     expect(play).toContain('<canvas id="screen"'); // страница игры
     expect(play).toContain('<div id="intro"'); // вводный блок для чужого человека (app/intro.ts)
@@ -119,7 +120,7 @@ describe('сборка для GitHub Pages (build:pages)', () => {
     expect(leaked).toEqual([]);
   });
 
-  it('подпуть /theocracy/: адреса страниц под ним; BASE_URL в коде; манифесты — рядом с index.html', () => {
+  it('подпуть: адреса страниц под ним; BASE_URL в коде; манифесты — рядом с index.html', () => {
     for (const page of ['index.html', 'play.html']) {
       const html = readFileSync(join(out, page), 'utf8');
       const urls = [...html.matchAll(/\b(?:src|href)="([^"]+)"/g)].map(m => m[1]);

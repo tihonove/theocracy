@@ -3,8 +3,8 @@
 // Логика (имя файла, байты, подписи слотов) — здесь, без DOM (node-тест tests/save-download.test.ts); кнопка — main.ts;
 // путь целиком — tests/e2e/save-download-77-game.spec.ts.
 
-import type { FileStore } from '../platform/store.ts';
-import { crc32 } from '../platform/zip.ts';
+import { sameContent, type FileStore } from '../platform/store.ts';
+import { crc32, readZip, type RandomAccess } from '../platform/zip.ts';
 import { SAVE_SLOTS, slotTitle } from '../view/index.ts';
 import { slotPath } from './session.ts';
 import { cleanTitle } from './launcher/route.ts';
@@ -89,4 +89,35 @@ export async function downloadAllSaves(store: Pick<FileStore, 'get'>): Promise<n
   const d = new Date(), two = (n: number) => String(n).padStart(2, '0'); // число: две цифры
   downloadFile(`theocracy-saves-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.zip`, zipStored(files, d));
   return files.length;
+}
+
+// ---------------------------------------------------------------- этап 106: архив «все сохранения» — обратно в слоты
+
+/** Слоты из архива «все сохранения»: saveNN.tsg (сам архив или распакованный и сжатый заново — с папкой); резервы облака — нет. */
+export async function savesFromZip(src: RandomAccess): Promise<{ slot: number; bytes: Uint8Array }[]> {
+  const out = new Map<number, Uint8Array>();
+  for (const e of await readZip(src)) {
+    const m = /(?:^|\/)save(\d\d)\.tsg$/i.exec(e.path), slot = m ? Number(m[1]) : -1;
+    if (!m || slot >= SAVE_SLOTS || /(^|\/)(cloud-backup|__MACOSX)\//.test(e.path) || out.has(slot)) continue;
+    out.set(slot, await e.read());
+  }
+  return [...out].map(([slot, bytes]) => ({ slot, bytes })).sort((a, b) => a.slot - b.slot);
+}
+
+/** Куда положить сохранения архива, ничего не затирая: свой слот, если он пуст; занят — первый свободный (сначала слоты, которых
+ *  нет в архиве); те же байты уже лежат — пропустить; места нет — left. */
+export function planSlots(files: readonly { slot: number; bytes: Uint8Array }[], have: readonly (Uint8Array | undefined)[]):
+  { put: { slot: number; bytes: Uint8Array }[]; same: number; left: number } {
+  const taken = have.map(b => !!b && b.length > 0), put: { slot: number; bytes: Uint8Array }[] = [], wait: Uint8Array[] = [];
+  let same = 0, left = 0;
+  for (const f of files) {
+    if (have.some(b => b && b.length > 0 && sameContent(b, f.bytes))) same++;
+    else if (!taken[f.slot]) { taken[f.slot] = true; put.push(f); } else wait.push(f.bytes);
+  }
+  for (const bytes of wait) {
+    const slot = taken.indexOf(false);
+    if (slot < 0) { left++; continue; }
+    taken[slot] = true; put.push({ slot, bytes });
+  }
+  return { put, same, left };
 }

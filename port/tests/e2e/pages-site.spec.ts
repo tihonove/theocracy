@@ -141,6 +141,7 @@ for (const q of ['', '?classic']) {
 
 test('корень хоста (вне подпути) — 404, как на Pages (только локальное превью)', async ({ request, baseURL }) => {
   test.skip(!!process.env.PAGES_URL, 'живой сайт: корень хоста — чужой (сайт пользователя GitHub), не проверяем');
+  test.skip(new URL(baseURL!).pathname === '/', 'этап 106: сайт в корне домена (playwright.cf106.config.ts) — «вне подпути» нет');
   expect((await request.get(new URL('/', baseURL).href)).status()).toBe(404);
   expect((await request.get(new URL('/game-manifest.json', baseURL).href)).status()).toBe(404);
   expect((await request.get(new URL('game-manifest.json', baseURL).href)).status()).toBe(200);
