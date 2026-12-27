@@ -101,6 +101,7 @@ export const CI_SET: readonly string[] = [
   'tests/sound/music.test.ts',
   'tests/sound/webaudio-stats.test.ts',
   'tests/spell-blit.test.ts',
+  'tests/steam-check-106.test.ts', // этап 106 (проверка копии игры из Steam)
   'tests/tails-74-priest.test.ts',
   'tests/tails3-realm-oracle.test.ts',
   'tests/tails3-repeat.test.ts',
