@@ -4,6 +4,8 @@
 //                                     THEO_MUSIC_DIR (work/22-music) с тем же размером; нет ни одной — 404 («музыки нет»);
 //     GET /music/<файл>              — сжатая дорожка, с Range (перемотка и потоковое чтение <audio>).
 //   сборка: music-manifest.json (пути + суммы, без звука) — для «принеси свои». Дорожек нет ни в git, ни в dist.
+//   дев-сервер отдаёт его же по GET /music-manifest.json (как game-manifest.json): без этого на адрес отвечала запасная
+//   страница HTML, и в режиме user дев-сервера музыка не импортировалась вовсе (этап 102). preview раздаёт файл из dist.
 
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,7 +50,14 @@ export function musicPlugin(): Plugin {
   const handler = musicHandler();
   return {
     name: 'theocracy-music',
-    configureServer(server) { server.middlewares.use(MUSIC_URL, handler); },
+    configureServer(server) {
+      server.middlewares.use(MUSIC_URL, handler);
+      server.middlewares.use('/' + MUSIC_MANIFEST_FILE, (_req, res) => {
+        if (!existsSync(musicManifestPath())) { res.statusCode = 404; res.end('нет манифеста музыки'); return; }
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(readFileSync(musicManifestPath(), 'utf8'));
+      });
+    },
     configurePreviewServer(server) { server.middlewares.use(MUSIC_URL, handler); },
     generateBundle() {
       if (existsSync(musicManifestPath())) this.emitFile({ type: 'asset', fileName: MUSIC_MANIFEST_FILE, source: readFileSync(musicManifestPath(), 'utf8') });

@@ -70,6 +70,9 @@
   Образ диска через лаунчер (долгий, под блокировкой эталона):
   `ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock sh -c "cd port && LAUNCHER102_IMAGE=1 E2E_PORT=5552 npx playwright test -c playwright.launcher102.config.ts --project user -g 'образ диска'"`
   (нужны `raw/images/THEOCRACY_DISC2.mdf` и `.mds`).
+  Итог 2026-12-27: 1 из 1, тест 15,5 с (весь прогон 21 с, без ожидания блокировки); музыка 7 из 7. До этого падал: дев-сервер
+  не отдавал `/music-manifest.json` (`differences.md`). Тот же тест на сборке `dist-user` (preview на порту 5553 + `E2E_REUSE=1`) —
+  1 из 1, 13,2 с.
 - Сохранения переживают выкладку (замечание 64): `cd port && E2E_PORT=5554 npx playwright test -c playwright.deploy64.config.ts` —
   2 из 2 (собирает старую сборку `dd4a6d84` и новую; долгий).
 - Облако страницы игры: `cd port && E2E_PORT=5552 npx playwright test -c playwright.cloud67.config.ts` — 10 из 10.
@@ -120,3 +123,25 @@
   `npx vitest run tests/launcher-account.test.ts tests/platform/cloud-privacy.test.ts`.
 - Снимки (снимает `shots.ts`, в той же папке): `account-out`, `account-in`, `account-error` — лаунчер; `play-account-out`,
   `play-account-in`, `play-account-error` — `play.html`; все — wide, phone · ru; `account-out` ещё en.
+
+## Иконка полного экрана (замечание 74)
+- Посмотреть: `cd port && npx vite --port 5550` → <http://localhost:5550/play.html> (веб) и <http://localhost:5550/play.html?classic>.
+  Иконка — в правом нижнем углу кадра; наведите мышь, щёлкните. В полном экране доведите курсор до того же угла и щёлкните — выход.
+- Снимки — `~/workspace/theocracy/work/102-launcher/after-74/`:
+
+| | Обычный | Под мышью | Полный экран | Полный экран, курсор на иконке |
+|---|---|---|---|---|
+| Веб, широкий | `web-wide.png` | `web-wide-hover.png` | `web-wide-fullscreen.png` | `web-wide-fullscreen-hover.png` |
+| Веб, телефон | `web-phone.png` | `web-phone-hover.png` | `web-phone-fullscreen.png` | — |
+| Классика, широкий | `classic-wide.png` | `classic-wide-hover.png` | `classic-wide-fullscreen.png` | `classic-wide-fullscreen-hover.png` |
+| Классика, телефон | `classic-phone.png` | `classic-phone-hover.png` | `classic-phone-fullscreen.png` | — |
+
+  В игре, 1920×1080: `web-1920x1080-province.png`, `web-1920x1080-realm.png`.
+- Переснять: `cd port && LAUNCHER102_SHOTS=~/workspace/theocracy/work/102-launcher/after-74 npx playwright test -c
+  playwright.launcher102.config.ts --project server -g "иконка полного"` — 5 тестов.
+- Юнит: `npx vitest run tests/launcher-fs-icon.test.ts` (без файлов игры, в `check:ci`).
+- Старые e2e, где есть полный экран или страница игры (2026-12-27): `scale55` 18, `fb81` 5, `c105` 3, `fb89` 9, `fb90` 7, `sl105` 4,
+  `cloud67` 10, проект dev точечно 36 — все зелёные. `wide53` — 22 из 23: упал `wide-matrix` 1920×1080, шаг 9 (за 0,5 с у края камера
+  прошла 47 пикс. вместо 50). Отдельно он проходит, но не всегда: 3 из 4. Машина была занята другими этапами; скорость камеры
+  в этом шаге с иконкой 122–404 пикс./с, без неё (`d2d3f075`) 107–388, по 6 прогонов. Порог теста — около 100. На `d2d3f075` сам тест
+  не падал (2 из 2).
