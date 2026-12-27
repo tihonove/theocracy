@@ -1,0 +1,17 @@
+# Этап 106: заголовки сайта на Cloudflare (Workers со статикой). Кладёт в сборку src/platform/node/site-plugin.ts — только в
+# `npm run build:cloudflare`; в сборке для GitHub Pages этого файла нет. Формат и пределы — stages/106-release-prep/out/cloudflare.md.
+# Страницы — всегда спрашивать сервер (выкладка видна сразу); no-transform — Cloudflare не вставит в страницу свой скрипт
+# аналитики (privacy.html обещает: аналитики нет).
+# assets/ (имена с хешем) намеренно без immutable: правило применилось бы и к ответу 404 (проверено `wrangler dev`), а во время
+# выкладки новая страница на секунды может попасть на старую версию без нового файла — браузер запомнил бы 404 на год. Остаётся
+# заголовок Cloudflare по умолчанию: max-age=0, must-revalidate + ETag (повторный заход — короткие ответы 304).
+# COOP/COEP нет намеренно: SharedArrayBuffer порт не использует, а COOP same-origin сломал бы окно входа Google.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/
+  Cache-Control: no-cache, no-transform
+
+/*.html
+  Cache-Control: no-cache, no-transform

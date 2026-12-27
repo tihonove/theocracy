@@ -1,4 +1,4 @@
-// Этап 105, замечание человека 70 (stages/105-sliders-commander/out/research-70.md): «если я открываю информацию о провинции с
+// Этап 105, замечание человека 70 (stages/105-sliders-commander/out/research.md): «если я открываю информацию о провинции с
 // окна Realm, то там невозможно управлять бегунками». БАГ ПОРТА: ползунки работ наместника (cVOJobWindow) в Province Info,
 // открытом с Realm, рисовались, но ввода не имели — jobSliderInput звала только провинция (app/shell.ts), окна Realm
 // (app/panels/realm.ts panelsInput) — нет. У оригинала окно одно: построитель FUN_0807b7e0 общий для провинции, карты Realm и

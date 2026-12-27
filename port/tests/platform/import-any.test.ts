@@ -17,7 +17,7 @@ import {
 import { userFiles } from '../../src/platform/open.ts';
 import { audioTracks, cat, enc, makeIso, makeMds, makeWise, peStub, rawData, rnd, type IsoInput } from '../lib/disc-write.ts';
 import { makeZip } from '../lib/zip-write.ts';
-import { AUDIO, manifest as musicManifest, pcm, wav } from './music-lib.ts';
+import { AUDIO, flacHead, manifest as musicManifest, pcm, wav } from './music-lib.ts';
 
 const GAME: Record<string, Uint8Array> = {
   'data/campaign/init.dat': rnd(3000, 1).map(x => x & 7), 'data/selap.txt': enc('SELAP'), 'data/8/Map.raw': rnd(500, 2),
@@ -97,6 +97,47 @@ describe('importAny: образ → файлы игры + музыка одни�
     expect(r.game?.complete).toBe(true);
     expect(r.music?.ok).toEqual([3]);
     expect((await d.sets.get(MUSIC_SET_ID))?.source.kind).toBe('файлы');
+  });
+
+  // этап 106: в папке установленной игры data/sounds/**/horn2.wav принимались за дорожки CD («другая», но играли)
+  it('папка игры: звуки data/sounds — не музыка; принятые раньше из хранилища не играют', async () => {
+    const d = await deps(), sound = 'Theo/data/sounds/men/horn2.wav';
+    const es = files({ ...Object.fromEntries(Object.entries(GAME).map(([p, b]) => [`Theo/${p}`, b])), [sound]: new Uint8Array(await wav(3).blob.arrayBuffer()).slice(0, 5000) });
+    const r = await importAny(es, d);
+    expect(r.game?.complete).toBe(true);
+    expect([r.music, r.musicNote]).toEqual([null, '']);
+    await d.music.add([{ name: sound, blob: es.at(-1)!.blob! }]); // как до этапа 106
+    expect(Object.keys((await d.mstore.getMeta())!.tracks)).toEqual(['2']);
+    expect((await d.music.source()).tracks()).toEqual([]);
+    expect((await d.music.report()).missing).toContain(2);
+  });
+
+  // этап 106: копия игры из Steam — музыка файлами music/Track02…08.flac рядом с data/, другой длины, чем дорожки CD
+  it('музыка файлами рядом с data/: из zip и из папки — одинаково, номер по имени, хранится flac как был', async () => {
+    const steam = (t: number) => flacHead({ samples: AUDIO[t] * 588 + 1000, md5: 'ab'.repeat(16) }); // число: 588 отсчётов в секторе
+    const tree: Record<string, Uint8Array> = { ...Object.fromEntries(Object.entries(GAME).map(([p, b]) => [`Theocracy/${p}`, b])),
+      'Theocracy/music/Track02.flac': steam(2), 'Theocracy/music/Track03.flac': steam(3), 'Theocracy/data/sounds/men/horn2.wav': enc('RIFF') };
+    const zip = { 'Theocracy.zip': makeZip(Object.entries(tree).map(([path, data]) => ({ path, data }))) };
+    for (const [what, input] of [['папка', tree], ['zip', zip]] as const) {
+      const d = await deps(), r = await importAny(files(input), d);
+      expect(r.game?.complete, what).toBe(true);
+      expect(r.music!.accepted.map(a => [a.track, a.status, a.from]), what).toEqual([[2, 'bad', 'Theocracy/music/Track02.flac'], [3, 'bad', 'Theocracy/music/Track03.flac']]);
+      const src = await d.music.source();
+      expect(src.tracks(), what).toEqual([2, 3]);
+      expect(new Uint8Array(await (await d.mstore.get(3))!.arrayBuffer()), what).toEqual(steam(3)); // не раскодирована
+      expect((await d.mstore.getMeta())!.tracks[3].type).toBe('audio/flac');
+    }
+  });
+
+  it('дорожка в zip не читается — игра и остальная музыка на месте, сказано', async () => {
+    const song = new Uint8Array(await wav(3).blob.arrayBuffer()), d = await deps();
+    const zip = makeZip([...Object.entries(GAME).map(([path, data]) => ({ path, data })), { path: 'music/track03.wav', data: song }, { path: 'music/track02.wav', data: song.map(x => x ^ 1), method: 0 }]);
+    const at = Buffer.from(zip.buffer, zip.byteOffset, zip.length).indexOf('music/track02.wav') + 60; // число: внутрь данных записи — CRC не сойдётся
+    zip[at] ^= 0xff;
+    const r = await importAny(files({ 'g.zip': zip }), d);
+    expect(r.game?.complete).toBe(true);
+    expect(r.music!.accepted.map(a => a.track)).toEqual([3]);
+    expect(r.musicNote).toContain('не прочиталось: music/track02.wav');
   });
 
   it('.mdf без .mds — игра находится (разметка по синхрогруппе); музыка — по манифесту или понятная строка', async () => {

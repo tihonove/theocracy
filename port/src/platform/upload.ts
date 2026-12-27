@@ -9,6 +9,7 @@
 
 import { GameFileMissing, normPath, sha256Hex, type GameFiles, type ManifestEntry } from './files.ts';
 import { blobSource, readZip } from './zip.ts';
+import { PORT_REQUIRED } from './required.gen.ts';
 import type { FileStore, StoreMeta } from './store.ts';
 import { ensureSpace, freeSpace as freeSpaceOf, isQuotaError, QuotaError, type StorageProbe } from './quota.ts';
 
@@ -46,6 +47,8 @@ export async function parseGameManifest(text: string): Promise<GameManifest> {
     sums.set(path, sha);
     if (req) required.add(path);
   }
+  // этап 106: обязательные сверх флагов манифеста — не в его тексте, чтобы не менять id (загруженное игроком остаётся в силе)
+  for (const p of PORT_REQUIRED) if (sums.has(p)) required.add(p);
   return { id: await sha256Hex(new TextEncoder().encode(text)), entries, required, byLower, sums };
 }
 
