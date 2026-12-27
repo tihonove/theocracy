@@ -68,7 +68,7 @@ function compare(app: AppSession, s: Step, comm: number): string[] {
   const t = app.shell.team;
   if (s.tag.startsWith('win-') !== !!t) bad.push(`окно строя ${t ? 'открыто' : 'закрыто'}`);
   if (t && t.leader !== s.win) bad.push(`лидер окна ${t.leader} ≠ ${s.win}`);
-  const sel = [...app.shell.prov!.selectedMen].sort((a, b) => a - b), want = /demote/.test(s.tag) ? [comm] : [...s.sel].sort((a, b) => a - b); // ❗ известное расхождение: FUN_080974d0 выделенного командира выделяет вышедших подчинённых (эталон — 15 человек), порт — нет (out/research-71.md)
+  const sel = [...app.shell.prov!.selectedMen].sort((a, b) => a - b), want = /demote/.test(s.tag) ? [comm] : [...s.sel].sort((a, b) => a - b); // ❗ известное расхождение: FUN_080974d0 выделенного командира выделяет вышедших подчинённых (эталон — 15 человек), порт — нет (out/research.md)
   if (!t && JSON.stringify(sel) !== JSON.stringify(want)) bad.push(`выделение ${sel} ≠ ${want}`); // под окном набор у порта снимается при закрытии
   return bad;
 }
