@@ -363,7 +363,7 @@ export async function inspect(input: Input, refs: Refs, log: (s: string) => void
   }
   const loose = media.filter(m => /\.(wav|flac|ogg|oga|opus)$/i.test(m.path));
   const accepted = new Map((r.music?.accepted ?? []).map(a => [rel(normPath(a.from)), a]));
-  // дорожки внутри zip / образа порт не берёт (музыка — только из файлов пользователя): проверить, взял бы он их из папки
+  // дорожки файлами внутри образа порт не берёт (папка и zip — берёт): проверить, взял бы он их из папки
   const inner = refs.music && loose.some(m => !m.e.blob)
     ? await userMusic(refs.music, memoryMusicStore()).add(await Promise.all(loose.filter(m => !m.e.blob).map(async m => ({ name: m.path, blob: new Blob([await m.e.read() as Uint8Array<ArrayBuffer>]) })))) : null;
   const innerBy = new Map((inner?.accepted ?? []).map(a => [a.from, a]));
@@ -372,7 +372,7 @@ export async function inspect(input: Input, refs: Refs, log: (s: string) => void
     if (opened.has(m.path) || (disc && m.e.blob && IMAGE.test(m.path))) { m.port = 'порт раскрывает его сам'; continue; }
     const a = accepted.get(m.path), i = innerBy.get(m.path), no = r.music?.rejected.find(x => rel(normPath(x.name)) === m.path);
     m.port = portSays(m.path, m.type, a ? `возьмёт как дорожку ${a.track} (${a.status === 'ok' ? 'совпала с диском' : a.status === 'approx' ? 'совпала по длине' : `другая запись: ${a.why ?? ''}`})`
-      : i ? `подошла бы как дорожка ${i.track}, но из архива порт музыку не берёт — принести папкой или отдельно в «Музыка»`
+      : i ? `подошла бы как дорожка ${i.track}, но из образа порт файлы музыки не берёт — принести папкой или отдельно в «Музыка»`
       : no ? `не возьмёт: ${no.why}` : undefined);
   }
   const strip = (l: typeof media): MediaNote[] => l.map(({ e: _, ...m }) => m);
@@ -402,7 +402,7 @@ export function judge(r: Report): Report {
   if (r.mode === 'list') lines.push('Проверен только список sha256: импорт, музыка и игра не проверялись — нужны сами файлы.');
   else if (r.e2e === 'off') lines.push('Игра в браузере не проверялась (--no-e2e).');
   else if (r.e2e === 'skipped') lines.push('Игра в браузере не проверялась: сверка уже не прошла.');
-  else if (r.e2e.ok) lines.push('Браузер: импорт, главный экран, Prophecy, первые сутки, сохранение и загрузка — прошли.');
+  else if (r.e2e.ok) lines.push('Браузер: импорт, главный экран, Prophecy, первые сутки, сохранение, загрузка, музыка и ролики (если есть) — прошли.');
   else no(`Браузер: проверка не прошла — ${r.e2e.error ?? 'см. вывод Playwright'}.`);
   return { ...r, verdict: { ok, lines } };
 }

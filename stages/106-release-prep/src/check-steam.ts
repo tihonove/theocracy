@@ -17,6 +17,8 @@ import { musicManifestPath } from '../../../port/src/platform/node/music-manifes
 import { parseGameManifest } from '../../../port/src/platform/upload.ts';
 import { InputError, inspect, judge, markdown, openInput, parseManifest, type E2eResult, type Refs } from './steam-lib.ts';
 
+/** Черта в отчёте: ниже — сгенерировано, выше — выжимка руками. */
+const MARK = '<!-- ниже — вывод check-steam.ts, перезаписывается -->';
 const ws = join(homedir(), 'workspace/theocracy');
 const WORK = process.env.STEAM_WORK ?? join(ws, 'work/106-release-prep');
 
@@ -26,7 +28,7 @@ export async function loadRefs(): Promise<Refs> {
     game: await parseGameManifest(JSON.stringify(buildGameManifest())), music: await parseMusicManifest(readFileSync(musicManifestPath(), 'utf8')) };
 }
 
-function browser(copy: string): E2eResult {
+function browser(copy: string, tracks: number[]): E2eResult {
   const port = join(repoRoot, 'port'), pw = join(port, 'node_modules/.bin/playwright'), lock = join(ws, 'stages/0-oracle/out/lock');
   if (!existsSync(pw)) return { ok: false, steps: [], error: 'нет port/node_modules — сначала: cd port && npm ci' };
   mkdirSync(WORK, { recursive: true });
@@ -34,7 +36,7 @@ function browser(copy: string): E2eResult {
   const cmd = [pw, 'test', '-c', 'playwright.steam106.config.ts', '--output', join(dir, 'test-results')];
   try {
     const r = spawnSync(existsSync(lock) ? lock : cmd[0], existsSync(lock) ? cmd : cmd.slice(1), { cwd: port, stdio: 'inherit',
-      env: { ORACLE_LOCK_TIMEOUT: '10800', ...process.env, STEAM106_COPY: copy, STEAM106_RESULT: result } });
+      env: { ORACLE_LOCK_TIMEOUT: '10800', ...process.env, STEAM106_COPY: copy, STEAM106_RESULT: result, STEAM106_TRACKS: tracks.join(',') } });
     const steps = existsSync(result) ? (JSON.parse(readFileSync(result, 'utf8')) as { steps: string[] }).steps : [];
     const done = steps.at(-1)?.startsWith('готово');
     return { ok: r.status === 0 && !!done, steps, ...(r.status === 0 && done ? {} : { error: `Playwright: код ${r.status}, остановилось после «${steps.at(-1) ?? 'запуска'}»` }) };
@@ -52,9 +54,11 @@ async function main(): Promise<number> {
     const input = await openInput(path, WORK, temp);
     console.log(input.what);
     let r = await inspect(input, await loadRefs(), console.log);
-    if (input.kind === 'files' && !args.values['no-e2e']) r = judge({ ...r, e2e: r.verdict.ok ? browser(input.browser) : 'skipped' });
+    if (input.kind === 'files' && !args.values['no-e2e']) r = judge({ ...r, e2e: r.verdict.ok ? browser(input.browser, [...new Set(r.music.accepted.map(a => a.track))]) : 'skipped' });
     mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, markdown(r, args.values.label ?? 'Steam'));
+    // выжимка, написанная человеком или агентом над чертой, при повторном прогоне остаётся
+    const old = existsSync(out) ? readFileSync(out, 'utf8') : '', cut = old.indexOf(MARK);
+    writeFileSync(out, (cut >= 0 ? old.slice(0, cut) + MARK + '\n\n' : '') + markdown(r, args.values.label ?? 'Steam'));
     const json = out.replace(/(\.md)?$/, '.json');
     writeFileSync(json, JSON.stringify(r, null, 1) + '\n');
     console.log(`\n${r.verdict.ok ? 'ГОДИТСЯ' : 'НЕ ГОДИТСЯ'}\n${r.verdict.lines.map(l => '- ' + l).join('\n')}\nОтчёт: ${relative(process.cwd(), out)} (и .json)`);

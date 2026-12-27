@@ -90,7 +90,7 @@ describe('сверка копии', () => {
       expect(r.port?.complete).toBe(true);
     });
 
-  it('zip — файлом и в папке; внутри музыка — порт из архива её не берёт, сказано', async () => {
+  it('zip — файлом и в папке; музыка внутри — порт берёт', async () => {
     const dir = join(tmp, `z${n++}`), song = new Uint8Array(await wav(3).blob.arrayBuffer());
     mkdirSync(dir);
     writeFileSync(join(dir, 'Theocracy.zip'), makeZip([...Object.entries(GAME).map(([p, data]) => ({ path: `Theocracy/${p}`, data })), { path: 'Theocracy/music/track03.wav', data: song }]));
@@ -99,7 +99,7 @@ describe('сверка копии', () => {
       expect(r.verdict.ok, p).toBe(true);
       expect(r.origin).toBe('zip (Theocracy.zip)');
       expect(r.compare).toMatchObject({ root: 'Theocracy', same: 9 });
-      expect(r.music.found).toEqual([expect.objectContaining({ path: 'music/track03.wav', type: 'звук WAV', port: expect.stringContaining('дорожка 3, но из архива') })]);
+      expect(r.music.found).toEqual([expect.objectContaining({ path: 'music/track03.wav', type: 'звук WAV', port: 'возьмёт как дорожку 3 (совпала с диском)' })]);
     }
   });
 
@@ -182,6 +182,10 @@ describe('команда check-steam.ts', () => {
     writeFileSync(f, `${'a'.repeat(64)}\t5\tgame\\data\\selap.txt`);
     expect(run(f, '--out', out).status).toBe(1);
     expect(readFileSync(out, 'utf8')).toContain('НЕ годится');
+    writeFileSync(out, 'ВЫЖИМКА\n<!-- ниже — вывод check-steam.ts, перезаписывается -->\nстарое');
+    run(f, '--out', out);
+    expect(readFileSync(out, 'utf8')).toMatch(/^ВЫЖИМКА\n<!--[^\n]*-->\n\n# Проверка/); // выжимка над чертой остаётся
+    expect(readFileSync(out, 'utf8')).not.toContain('старое');
     expect(JSON.parse(readFileSync(join(tmp, 'r.json'), 'utf8')).compare.changed[0].path).toBe('data/selap.txt');
   });
   const REAL = join(homedir(), 'workspace/theocracy/raw/installed');

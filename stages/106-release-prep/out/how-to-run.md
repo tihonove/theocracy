@@ -32,4 +32,5 @@ npx vitest run tests/steam-check-106.test.ts      # скрипт на мини-�
 npx vitest run tests/required-106.test.ts         # обязательные файлы Prophecy; список пересоздать — npm run gen:required
 STEAM106_COPY=<путь> npx playwright test -c playwright.steam106.config.ts      # только партия в браузере
 ```
-Что делать человеку — `steam.md`.
+Копия из Steam: итог — `steam-report.md`, инструкция — `steam.md`. Выжимка над чертой в отчёте при повторном прогоне остаётся.
+Снимки экранов — `STEAM106_SHOTS=<каталог вне репозитория>` перед командой (это картинки игры, в git их не класть).
