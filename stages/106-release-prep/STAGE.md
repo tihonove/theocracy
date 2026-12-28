@@ -160,5 +160,8 @@
   - Решено без человека: переводится и «сервер» (пишет только дев-сервер, но база общая для адреса); названия выбраны «Stone across the
     window» / «Black bars» и «Delete account and cloud saves»; форма слова по числу — `platform/count.ts` и `{n|file|files}` в `text.ts`.
     В `core/save` поправлены только три строки ошибок («1 byte»), логика та же.
+  - Проверено на `fdba35ef`: `tsc` 0; `check:ci` 1210; `lab-catalog` и сборки 1060; e2e launcher102 35, cf106 23, pages58 22, scale-present 18,
+    build-user 13, cache56 1, privacy64 3, упавших нет. Полный check и общий e2e целиком — нет. В `stage/106-redirect` влито (`fc0283a9`):
+    сборка с пересылкой без кириллицы, `cloudflare-106` 16 из 16.
 
 ## Входящие
