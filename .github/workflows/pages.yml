@@ -1,8 +1,10 @@
-# Этап 58: сайт https://tihonove.github.io/theocracy/ — сборка «принеси свои файлы» на GitHub Pages.
-#   check  — проверка без файлов игры и эталона: `npm run check:ci` (tsc + CI-набор vitest, port/tests/ci-set.ts);
-#   build  — `npm run build:pages` (VITE_GAME_FILES=user, база /theocracy/, корень сайта — страница игры) → артефакт Pages;
-#   deploy — выкладка артефакта; только из main и только если check и build зелёные (красная проверка — выкладки нет).
-# Ветки stage/** и pull request — проверка и сборка без выкладки. Что и почему — stages/58-pages/out/how-to-run.md.
+# The site at https://tihonove.github.io/theocracy/: the "bring your own files" build on GitHub Pages.
+#   check:  checks that need neither the game files nor the original game: `npm run check:ci` (tsc and the CI set of vitest tests,
+#           port/tests/ci-set.ts);
+#   build:  `npm run build:pages` (VITE_GAME_FILES=user, base path /theocracy/) and the Pages artifact;
+#   deploy: publishes the artifact, only from main and only if both check and build pass.
+# On stage/** branches and pull requests the site is checked and built but not deployed.
+# Details: stages/58-pages/out/how-to-run.md (in Russian).
 name: pages
 on:
   push:
