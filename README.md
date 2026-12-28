@@ -19,9 +19,10 @@ the game files.
 Your files are checked and stored in your browser, and are never uploaded. You only need to add them once in each browser, unless its
 storage is cleared.
 
-**Which copies work.** The port has been tested with the original CD and with the
-[Steam release](https://store.steampowered.com/app/4834790/). For the Steam release, choose its installation folder. The GOG release
-has not been tested. The port always uses the game's English text, and the site itself is in English only.
+**Which copies work.** The port has been tested with an image of the second of the game's two original CDs (the one with `setup.exe`)
+and, more briefly, with the [Steam release](https://store.steampowered.com/app/4834790/): import, the start of a Prophecy game, saving
+and loading, in Chromium. For the Steam release, choose its installation folder. The first CD and the GOG release have not been tested.
+An `.iso` image holds no CD audio tracks, so it brings no music. The port always uses the game's English text, and the site itself is in English only.
 
 **Which browsers work.** The port has been tested most thoroughly in Chromium. In Firefox, only the pages and file selection have been
 checked, not a full game, and it has not been tried in Safari itself.
@@ -52,7 +53,8 @@ You can choose the mode on the start page, under “Display & controls”.
 By default, your saves stay in your browser. If you want them on your other devices too, you can sign in with Google to turn on cloud
 saves. This is optional.
 
-If you don't sign in, the site collects no data. There are no analytics, adverts or cookies. The
+If you don't sign in, the site itself collects no data. There are no analytics, adverts or cookies. It is served through Cloudflare,
+which, like any host, sees your IP address. The
 [privacy policy](https://theocracy.tihonove.dev/privacy.html) explains what is stored and how to delete it.
 
 Clearing the site's data in your browser also deletes the saves stored there. To keep a copy, use “Download all saves (.zip)” on the

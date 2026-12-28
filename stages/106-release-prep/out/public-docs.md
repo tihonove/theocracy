@@ -10,7 +10,7 @@
 | Website | `https://theocracy.tihonove.dev/` (уже стоит) |
 | Topics | `theocracy`, `rts`, `strategy-game`, `game-port`, `browser-game`, `retro-gaming`, `reverse-engineering`, `typescript`, `canvas` |
 
-Сейчас описание русское, тем нет. Одной командой:
+Поставлено менеджером спринта 2026-12-28 (описание и темы, без `reverse-engineering`). Команда, которой это делается:
 ```
 gh repo edit tihonove/theocracy --description "Unofficial browser port of Theocracy (2000), a real-time strategy game. Bring your own copy of the game." \
   --homepage https://theocracy.tihonove.dev/ --add-topic theocracy,rts,strategy-game,game-port,browser-game,retro-gaming,reverse-engineering,typescript,canvas
@@ -42,7 +42,7 @@ gh repo edit tihonove/theocracy --description "Unofficial browser port of Theocr
 ```
 
 ## До публикации стоит решить
-- **Происхождение образа диска** в `docs/game-notes.ru.md` названо нейтрально («образ CD2 человека») — поправлено 2026-12-28 по слову
+- **Происхождение образа диска** в `docs/game-notes.ru.md` названо нейтрально («образ CD2») — поправлено 2026-12-28 по слову
   менеджера спринта (решено без человека); в истории git прежняя формулировка остаётся. Папки на машине человека названы по-прежнему.
 - **Обложка игры** лежит в репозитории и на сайте. README говорит, что права на неё у правообладателей; вопрос о замене — в `release-checklist.md`.
 
