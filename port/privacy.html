@@ -20,7 +20,7 @@
 
 <article id="en">
 <h1>Privacy Policy — Theocracy web port</h1>
-<p class="meta">Last updated: 2026-12-26</p>
+<p class="meta">Last updated: 2026-12-27</p>
 <p>This site, <b>https://tihonove.github.io/theocracy/</b>, is an unofficial fan web port of the Prophecy mode of the game
 Theocracy (2000). It is not affiliated with the original authors or publishers. The source code is public:
 <a href="https://github.com/tihonove/theocracy">github.com/tihonove/theocracy</a>. This page explains what data the site
@@ -84,8 +84,13 @@ shown in the game; and minimal technical records: a hash of each sign-in token (
 and each sign-in were created and last used, when each save was written, and a request log (time, method, address, result,
 duration — without IP addresses or tokens). To limit the request rate, the server briefly keeps request counters per IP
 address in memory; they are not written to disk.</li>
+<li><b>Cloudflare in between.</b> Requests to our server pass through <b>Cloudflare</b>, our proxy: it receives your IP address and the
+requests themselves, including the sign-in token and the saves, and passes them on
+(<a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>). Cloudflare may also ask your browser to report
+failed connections to <code>b.nel.cloudflare.com</code> (Network Error Logging). The browser sends such reports by itself; they are
+about the connection, not about the game or your saves.</li>
 <li>This data is used <b>only to give your saves back to you</b> on any device where you sign in. It is not sold,
-shared with third parties or used for advertising. The server keeps no backups: the copy in your browser stays the main one.</li>
+shared with third parties (other than passing through Cloudflare, see above) or used for advertising. The server keeps no backups: the copy in your browser stays the main one.</li>
 <li><b>Signing out and deleting data:</b> “Sign out” (“Выйти”) on the start page or the game page signs out this browser (the sign-in token is
 revoked on the server). “Удалить аккаунт и сохранения на сервере” (delete account and saves on the server) deletes your
 account, all its sign-ins and all your cloud saves from the server at once; the saves in your browser stay. You can also
@@ -106,7 +111,7 @@ by opening an issue (see Contact below).</li>
 
 <article id="ru" lang="ru">
 <h1>Политика конфиденциальности — веб-порт Theocracy</h1>
-<p class="meta">Редакция от 2026-12-26</p>
+<p class="meta">Редакция от 2026-12-27</p>
 <p>Сайт <b>https://tihonove.github.io/theocracy/</b> — неофициальный фанатский веб-порт режима Prophecy игры Theocracy (2000).
 С авторами и издателями оригинала не связан. Исходный код открыт:
 <a href="https://github.com/tihonove/theocracy">github.com/tihonove/theocracy</a>. Коротко: <b>без входа сайт ничего не
@@ -166,8 +171,13 @@ Google отдаёт странице короткоживущий токен в�
 вход, когда записано каждое сохранение, и журнал запросов (время, метод, адрес, результат, длительность — без IP-адресов и
 токенов). Чтобы ограничить частоту запросов, сервер ненадолго держит в памяти счётчики запросов по IP-адресам; на диск они не
 пишутся.</li>
+<li><b>Cloudflare посередине.</b> Запросы к нашему серверу идут через <b>Cloudflare</b>, это наш прокси: он получает ваш IP-адрес и сами
+запросы, включая токен входа и сохранения, и передаёт их дальше
+(<a href="https://www.cloudflare.com/privacypolicy/">политика конфиденциальности Cloudflare</a>). Cloudflare может также попросить браузер
+сообщать о сбоях связи на <code>b.nel.cloudflare.com</code> (Network Error Logging). Такие отчёты браузер отправляет сам; они о
+соединении, а не об игре и не о ваших сохранениях.</li>
 <li>Эти данные нужны <b>только чтобы вернуть вам ваши сохранения</b> на любом устройстве, где вы вошли. Они не продаются,
-не передаются третьим лицам и не используются для рекламы. Резервных копий на сервере нет: главная копия — в вашем браузере.</li>
+не передаются третьим лицам (кроме прохода через Cloudflare, см. выше) и не используются для рекламы. Резервных копий на сервере нет: главная копия — в вашем браузере.</li>
 <li><b>Выход и удаление данных:</b> «Выйти» на стартовой странице или на странице игры выходит в этом браузере (токен входа отзывается на сервере).
 «Удалить аккаунт и сохранения на сервере» сразу удаляет с сервера ваш аккаунт, все его входы и все облачные сохранения;
 сохранения в браузере остаются. Также можно отозвать доступ сайта в настройках аккаунта Google

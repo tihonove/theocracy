@@ -13,6 +13,7 @@ import type { MusicManifest } from '../../../port/src/platform/music.ts';
 import { entryAccess, sourceEntriesFromFiles, type SourceEntry } from '../../../port/src/platform/source.ts';
 import { memoryStore, type FileStore } from '../../../port/src/platform/store.ts';
 import { ALL_VIDEO_CLIPS, videoMatch, videoNameOf } from '../../../port/src/platform/video/manifest.ts';
+import { readZip } from '../../../port/src/platform/zip.ts';
 import type { GameManifest } from '../../../port/src/platform/upload.ts';
 
 export class InputError extends Error {}
@@ -292,6 +293,8 @@ export interface Report {
   /** Как раскрывалось: «файлы как есть», «zip (…)» … */
   origin: string;
   compare: Compare;
+  /** Повреждённые zip — смотрим, только если игра не нашлась. */
+  damaged?: string[];
   version: Version | null;
   music: { found: MediaNote[]; accepted: { track: number; status: string; from: string }[]; note: string; effects: number };
   video: { found: MediaNote[]; port: string[]; missing: string[]; other: string[]; note: string };
@@ -305,6 +308,17 @@ export interface Report {
 /** Хранилище, которое файлы не держит: импорт сверяет и забывает (копия — сотни МБ). */
 function sinkStore(): FileStore { return { ...memoryStore(), putMany: async () => {} }; }
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+
+/** Начинается как zip, но оглавления нет или оно битое: чаще всего архив скачан не до конца. */
+async function brokenZips(entries: readonly SourceEntry[]): Promise<string[]> {
+  const out: string[] = [];
+  for (const e of entries) {
+    const a = await entryAccess(e);
+    if (sniff(await a.read(0, 64)) !== 'архив zip') continue; // число: байт заголовка
+    try { await readZip(a); } catch (x) { out.push(`Архив «${cleanPath(e.path)}» повреждён или скопирован не до конца (${(x as Error).message}) — соберите или скопируйте его заново.`); }
+  }
+  return out;
+}
 
 /** Отчёт без e2e (его дописывает check-steam.ts, затем judge). */
 export async function inspect(input: Input, refs: Refs, log: (s: string) => void = () => {}): Promise<Report> {
@@ -345,6 +359,7 @@ export async function inspect(input: Input, refs: Refs, log: (s: string) => void
     } catch (x) { errors.push(`${e.path}: ${(x as Error).message}`); }
   }
   const cmp = compare(items, refs);
+  const damaged = cmp.root === null ? await brokenZips(input.entries) : [];
   const root = rootOf(items.map(i => i.path), new Map(refs.install.map(e => [e.path.toLowerCase(), e])));
   const pre = root ? root + '/' : '';
   const rel = (p: string) => (p.toLowerCase().startsWith(pre.toLowerCase()) ? p.slice(pre.length) : cleanPath(p));
@@ -378,7 +393,7 @@ export async function inspect(input: Input, refs: Refs, log: (s: string) => void
   const strip = (l: typeof media): MediaNote[] => l.map(({ e: _, ...m }) => m);
   const of = (re: RegExp, type: RegExp) => strip(media.filter(m => type.test(m.type) || (m.type === 'по имени' && re.test(m.path))));
   const levelRel = level.filter(e => root !== null && normPath(e.path).toLowerCase().startsWith(pre.toLowerCase())).map(e => Object.assign(Object.create(e) as SourceEntry, { rel: normPath(e.path).slice(pre.length) }) as SourceEntry & { rel: string });
-  return judge({ ...base, mode: 'files', origin: cleanText(r.expand.found ? r.expand.origin : r.expand.partial?.origin ?? r.expand.origin), compare: cmp, version: root === null ? null : await versionOf(levelRel),
+  return judge({ ...base, mode: 'files', origin: cleanText(r.expand.found ? r.expand.origin : r.expand.partial?.origin ?? r.expand.origin), compare: cmp, damaged, version: root === null ? null : await versionOf(levelRel),
     music: { found: of(AUDIO, /^звук/), accepted: (r.music?.accepted ?? []).map(a => ({ track: a.track, status: a.status, from: rel(normPath(a.from)) })).sort((a, b) => a.track - b.track),
       note: cleanText(r.musicNote), effects: level.filter(e => /(^|\/)data\/sounds\//i.test(e.path)).length },
     video: { found: of(VIDEO, /^видео/), port: seen.map(s => s.name), missing: ALL_VIDEO_CLIPS.map(c => c.name).filter(n => !seen.some(s => s.name === n)),
@@ -392,7 +407,7 @@ export function judge(r: Report): Report {
   const c = r.compare, lines: string[] = [], miss = c.missing.filter(f => f.role === 'required').length, diff = c.changed.filter(f => f.role === 'required').length;
   let ok = true;
   const no = (s: string) => { ok = false; lines.push(s); };
-  if (c.root === null) no('Файлов игры не нашлось: ни одного пути data/… из манифеста.');
+  if (c.root === null) { no('Файлов игры не нашлось: ни одного пути data/… из манифеста.'); lines.push(...r.damaged ?? []); }
   else if (miss) no(`Не хватает обязательных файлов: ${miss} из ${c.requiredTotal} — порт игру не запустит.`);
   else if (r.port && !r.port.complete) no(`Порт копию не принял: ${r.port.message ?? r.port.errors[0] ?? `не хватает обязательных: ${r.port.missingRequired}`}`);
   else lines.push(diff ? `Все обязательные файлы на месте, но ${diff} из ${c.requiredTotal} — другой версии: порт их примет, поведение может отличаться.`
