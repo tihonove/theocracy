@@ -83,7 +83,7 @@ export async function ensureSpace(p: StorageProbe | undefined, what: string, nee
 
 /** Строка страницы: «хранилище: занято 412 МБ из 1,2 ГБ; постоянное — да». */
 export function storageLine(e: StorageEstimateLite | null, persisted: boolean | null): string {
-  const used = e ? `${formatBytes(e.usage)} of ${formatBytes(e.quota)} used` : 'the browser does not report usage';
+  const used = e ? `${formatBytes(e.usage)} of ${formatBytes(e.quota)} used` : 'the browser does not report storage use';
   const pers = persisted === null ? 'this browser does not support persistent storage'
     : persisted ? 'persistent (the browser will not clear it on its own)' : 'not persistent (the browser may clear it when space runs low)';
   return `storage: ${used}; ${pers}`;

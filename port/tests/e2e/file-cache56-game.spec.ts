@@ -109,7 +109,7 @@ test('локальная копия: холодный → повторный б�
   await page.locator('#cache-reset').click(); // обработчик выключает кнопку сразу, включает — когда сброс закончен
   await expect(page.locator('#cache-reset')).toBeEnabled({ timeout: 60_000 });
   await expect(page.locator('#cache-line')).toHaveAttribute('data-game-files', '0');
-  await expect(page.locator('#cache-line')).toContainText(/\(0 game files, \d+ tracks\)/);
+  await expect(page.locator('#cache-line')).toContainText(/\(0 game files, \d+ tracks?\)/);
   await expect.poll(() => idbGameKeys(page), { timeout: 60_000 }).toEqual([]); // в базе IndexedDB — ни одного файла игры
   reset();
   await page.goto('/play.html?classic');

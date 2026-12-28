@@ -4,6 +4,7 @@
 import type { MusicPlayer } from '../sound/index.ts';
 import { MUSIC_VOL_MAX, type MusicState as WebMusicState } from '../platform/webmusic.ts';
 import type { MusicImportReport, MusicReport } from '../platform/music-import.ts';
+import { count } from '../platform/count.ts';
 import { CD_TRACKS_DEFAULT } from '../sound/index.ts';
 import type { GameSettings } from '../core/index.ts';
 import { MUSIC_SLIDER } from '../view/panels/index.ts';
@@ -71,12 +72,12 @@ export class MusicNotice {
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const STATUS: Record<string, string> = { ok: 'exact match', approx: 'recognised by length (not compared bit by bit)', bad: 'does not match (still plays)', missing: 'missing' };
+const STATUS: Record<string, string> = { ok: 'bit-exact match', approx: 'recognised by length (not compared bit by bit)', bad: 'does not match (still plays)', missing: 'missing' };
 
 /** Отчёт о принесённой музыке (блок «Музыка» страницы): дорожки 2–8 — статус, откуда; последняя загрузка — принято/отвергнуто. */
 export function musicReportHtml(r: MusicReport & Partial<Pick<MusicImportReport, 'accepted' | 'rejected' | 'errors'>>): string {
   const rows = r.tracks.map(t => `<tr data-track="${t.track}" data-status="${t.status}"><td>${t.track}</td><td>${esc(STATUS[t.status] ?? t.status)}</td><td>${esc(t.from ?? '')}</td></tr>`).join('');
-  const last = r.accepted ? `<p id="music-last">last import: tracks added: ${r.accepted.length}` +
+  const last = r.accepted ? `<p id="music-last">last import: ${count(r.accepted.length, 'track')} added` +
     `${r.rejected?.length ? `, files rejected: ${r.rejected.length} (${esc(r.rejected.map(x => `${x.name}: ${x.why}`).join('; '))})` : ''}` +
     `${r.errors?.length ? `, errors: ${esc(r.errors.join('; '))}` : ''}</p>` : '';
   return `${last}<p id="music-summary" class="${r.complete ? 'ok' : ''}">tracks 2–8: ${r.ok.length + r.approx.length + r.mismatched.length} of ${r.tracks.length}` +

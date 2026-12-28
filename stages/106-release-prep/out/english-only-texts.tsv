@@ -96,7 +96,7 @@ app/launcher/i18n.ts, platform/quota.ts	ГБ	GB
 app/launcher/i18n.ts, platform/quota.ts	КБ	KB
 app/launcher/i18n.ts, platform/quota.ts	МБ	MB
 app/launcher/i18n.ts, platform/quota.ts	ТБ	TB
-app/launcher/i18n.ts, platform/quota.ts	сколько занято — браузер не сообщает	the browser does not report usage
+app/launcher/i18n.ts, platform/quota.ts	сколько занято — браузер не сообщает	the browser does not report storage use
 app/music-page.ts, lab/boot.ts, platform/import-any.ts	файлы	files
 app/sound-lab.ts, platform/sets.ts	игра	game
 app/warnings.ts, combat/orders.ts	cSelectedMen::Group: не все вступили в отряд	cSelectedMen::Group: not everyone joined the team
@@ -242,7 +242,7 @@ platform/import-any.ts	музыка не прочиталась: ${unread.join('
 platform/import-any.ts	музыка: ${p.done} из ${p.total}	music: ${p.done} of ${p.total}
 platform/import-any.ts	музыка: ${p.done} из ${p.total} — ${p.name}	music: ${p.done} of ${p.total} — ${p.name}
 platform/import-any.ts	музыка: манифеста музыки нет в сборке — не импортируется	music: this build has no music list, so music is not imported
-platform/import-any.ts	музыка: принято дорожек ${took.length} (${took.map(a => a.track).join(', ')}), совпали побитно ${ok}	music imported: tracks ${took.map(a => a.track).join(', ')}; exact matches: ${ok}
+platform/import-any.ts	музыка: принято дорожек ${took.length} (${took.map(a => a.track).join(', ')}), совпали побитно ${ok}	music imported: track(s) ${took.map(a => a.track).join(', ')}; exact matches: ${ok}
 platform/import-any.ts	музыки	music
 platform/import-any.ts	музыки в образе нет (в .iso только дорожка данных) — игра идёт без неё; дорожки 2–8 можно принести отдельно, блок «Музыка»	no music in the image (an .iso has only the data track) — the game runs without it; you can add tracks 2–8 separately under “Music”
 platform/import-any.ts	образ диска (.iso, .mdf + .mds, .bin + .cue) или setup.exe с диска.	a disc image (.iso, .mdf + .mds, .bin + .cue) or setup.exe from the disc.
