@@ -1059,8 +1059,10 @@ export class AppSession {
     const g = this.game!, st = g.state;
     const going = () => st.screen.kind === 'realm' && this.shell.screen === 'realm' && st.flow === 'playing' && !timerLocked(st.timer);
     this.lastPace = null;
-    if (!this.paceClock || !going()) {
-      const ev = g.runner.stepBy(dtUs);
+    const held = going() ? this.helpUs : 0; // этап 107: время справки — одним кадром Realm_AdvanceTime (≤ 10 суток), не по суткам
+    this.helpUs = 0;
+    if (!this.paceClock || !going() || held) {
+      const ev = g.runner.stepBy(dtUs + held);
       this.realmMessages(from); // этап 68: сообщения о событиях — в полосу Realm (очередь ядра) или провинции
       return ev;
     }
@@ -1082,7 +1084,7 @@ export class AppSession {
     const wc = clockFrames(this.windowAccUs, dtUs, REPEAT_CLOCK.windowFrameUs);
     this.windowAccUs = wc.accUs; this.windowFrames += wc.frames;
     this.repeatActions(shellBoxFrame(this.shell, this.lay, this.hit(), wc.frames));
-    if (this.help) { this.sound?.tick(dtUs); return; } // этап 96: справка — свой цикл FUN_08131400: партия стоит, часы звука идут
+    if (this.help) { this.helpTime(dtUs); this.sound?.tick(dtUs); return; } // этап 96: справка — свой цикл FUN_08131400: партия стоит, часы звука идут
     if (this.tutorial && this.tutorialLay) { this.tutorial = tutorialFrame(this.tutorial, dtUs, this.shell.pointer.x, this.shell.pointer.y, this.tutorialLay, this.res); this.sound?.tick(dtUs); return; } // этап 97
     if (this.credits) return; // этап 30: титры — свой цикл, партия стоит
     if (this.gameOver) { this.gameOver.scroll = scrollTick(this.gameOver.scroll, dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.gameOver.layout.scrollEnd); return; }
@@ -1431,6 +1433,14 @@ export class AppSession {
   help: Help | null = null;
   /** Каких файлов справки не хватило (последнее открытие / страница) — для отчётов и тестов. */
   helpMissing: string[] = [];
+  /** Этап 107: сколько мкс время Realm шло под справкой. Цикл FUN_08131400 (клавиша Realm — cBigMap::vslot2) таймер партии не
+   *  запирает и не сбрасывает: первый кадр после неё берёт накопленное — до 10 суток сразу (Realm_AdvanceTime 0x81f97e0)
+   *  ✅ эталон help100 (stages/107-alliance-random/out/research.md §7). Отдаётся ядру обычным dt первого такта. */
+  private helpUs = 0;
+  private helpTime(dtUs: number): void {
+    const st = this.game?.state;
+    if (st && this.shell.screen === 'realm' && st.screen.kind === 'realm' && st.flow === 'playing' && !timerLocked(st.timer)) this.helpUs += Math.max(0, Math.trunc(dtUs));
+  }
 
   /** Shift+F1 (провинция, Realm) и пункт Help меню (этап 98): базовые файлы справки (data/help) — и экран. Нет файлов — экран не открывается. */
   private openHelp(): void {

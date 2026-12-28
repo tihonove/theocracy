@@ -3,6 +3,7 @@
 
   python3 -I ally_oracle.py run <имя> [--save FILE] [--days N] [--key m] [--pre вариант]   # один сеанс (своя блокировка)
   python3 -I ally_oracle.py table [имена…]       # сводка по записям
+  python3 -I ally_oracle.py records <файл>       # записи для тестов порта (port/tests/data/alliance-107.json)
   python3 -I ally_oracle.py calls <имя>          # места вызова ГСЧ после Load
   python3 -I ally_oracle.py cmp <a> <b>          # первое различие последовательностей вызовов ГСЧ
 
@@ -65,7 +66,8 @@ def play(s, until, ally, key, timeout=400):
     """Время идёт до даты until (или пока у союзника нет провинций); остановки: письмо державы — OK, прочее — Pause."""
     park = f'move {REALM_PARK[0]} {REALM_PARK[1]}'
     stops, t0 = [], time.time()
-    s.live(park, f'key {key}')      # клавиша скорости сама отпирает время (FUN_081f9390)
+    if key != 'none':
+        s.live(park, f'key {key}')  # клавиша скорости сама отпирает время (FUN_081f9390)
     last, tl = realm_day(s.mem), time.time()
     while time.time() - t0 < timeout:
         d, own, rel, _ = s.tr.snap()
@@ -139,6 +141,42 @@ def pre(s, kind):
         sys.exit(f'нет варианта {kind}')
 
 
+SHIFT_F1 = ('keydown Shift_L', 'sleep 0.1', 'key F1', 'sleep 0.1', 'keyup Shift_L')
+TRACK, TRAVEL, SLIDE_Y = 298, 83, 15    # ползунок Realm: x дорожки, ход бегунка (104 − 21), середина высоты (этап 82)
+
+
+def acts(s, d0, text):
+    """Действия «;»: key:b | pause | day:n | sleep:с | drag:шкала:шагов (бегунок мышью, 1 шаг — рывком) | help:с (Shift+F1, Escape)."""
+    ex = []
+    for t in text.split(';'):
+        k, *v = t.split(':')
+        n0 = len(s.tr.rows)
+        if k == 'key':
+            s.live(f'move {REALM_PARK[0]} {REALM_PARK[1]}', f'key {v[0]}')
+        elif k == 'pause':
+            s.live(f'move {PAUSE_BTN[0]} {PAUSE_BTN[1]}', 'sleep 0.1', f'click {PAUSE_BTN[0]} {PAUSE_BTN[1]}')
+        elif k == 'day':
+            while realm_day(s.mem) < d0 + int(v[0]):
+                time.sleep(0.002)
+        elif k == 'sleep':
+            time.sleep(float(v[0]))
+        elif k == 'drag':
+            at = lambda q: TRACK + (((q - 1) * 0xffff // 99) & 0xffff) * TRAVEL // 0xffff
+            x0 = at(1000 // s.mem.u32(s.mem.u32(REALM_PTR) + 0x1408)) + 8
+            x1, n = TRACK + -(-(int(v[0]) - 1) * TRAVEL // 99) + 8, int(v[1])
+            s.live(f'move {x0} {SLIDE_Y}', 'sleep 0.06', 'down', 'sleep 0.04',
+                   *[c for i in range(1, n + 1) for c in (f'move {x0 + (x1 - x0) * i // n} {SLIDE_Y}', 'sleep 0.012')], 'sleep 0.04', 'up')
+        elif k == 'help':
+            s.live(*SHIFT_F1, 'sleep 1')
+            s.shot('help')
+            time.sleep(float(v[0]))
+            s.live('key Escape', 'sleep 0.3')
+        else:
+            sys.exit(f'нет действия {t}')
+        ex.append({'act': t, 'day': realm_day(s.mem) - d0, 'msPerDay': s.mem.u32(s.mem.u32(REALM_PTR) + 0x1408), 'rows': [n0, len(s.tr.rows)]})
+    return ex
+
+
 def run(a):
     stop_check()
     d = OUT / a.name
@@ -165,13 +203,14 @@ def run(a):
             while realm_day(s.mem) < d0 + int(dd):
                 time.sleep(0.002)
             time.sleep(float(sec))
+        done = acts(s, d0, a.acts) if a.acts else []
         stops = play(s, d0 + a.days, a.ally, a.key)
         if st:
             st.stop()
         s.shot('end')
         s.tr.stop()
         ok = True
-        meta = {'save': str(a.save), 'day0': d0, 'rngLoad': r0, 'rngBeforeRun': r1, 'pre': a.pre, 'key': a.key, 'switch': a.switch, 'slow': a.slow, 'stall': a.stall, 'stalls': st.n if st else 0, 'stops': stops,
+        meta = {'save': str(a.save), 'day0': d0, 'rngLoad': r0, 'rngBeforeRun': r1, 'pre': a.pre, 'key': a.key, 'switch': a.switch, 'acts': done, 'slow': a.slow, 'stall': a.stall, 'stalls': st.n if st else 0, 'stops': stops,
                 'msPerDay': s.mem.u32(s.mem.u32(REALM_PTR) + 0x1408), 'end': realm_day(s.mem), 'ally': a.ally}
         (d / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1) + '\n')
         put(GAME_SAVE / 'rnd.bin', d / 'rnd.bin')
@@ -212,6 +251,23 @@ def table(names):
         print('  передачи:', ' '.join(ann), '\n  прочие смены:', ' '.join(other), '\n  войны:', ' '.join(war), '\n  >1 суток за кадр:', same)
 
 
+def records(dst):
+    """Записи для тестов порта: порядок передач, сутки письма о войне (игра стоит на нём) и расход ГСЧ в этот миг."""
+    out = {}
+    for n in sorted(p.name for p in OUT.iterdir() if (p / 'meta.json').exists()):
+        R, m = rows(n), json.loads((OUT / n / 'meta.json').read_text())
+        if Path(m['save']).name != 'save09.tsg' or m['pre'].startswith('prov') or m.get('slow') or m.get('stalls'):
+            continue
+        a, d0, order, war = m['ally'], m['day0'], [], None
+        for p, q in zip(R, R[1:]):
+            order += [i for i, (x, y) in enumerate(zip(p['own'], q['own'])) if x == a and y == 0]
+            if war is None and p['rel'][0][a] != 1 and q['rel'][0][a] == 1:
+                war = {'day': m['stops'][0] - d0, 'rng': q['rng'][0]}
+        out[n] = {'key': m['key'], 'switch': m.get('switch', ''), 'acts': [x['act'] for x in m.get('acts', [])], 'order': order, 'war': war}
+    src = 'эталон, stages/107-alliance-random/src/ally_oracle.py records; сохранение человека save09.tsg'
+    Path(dst).write_text('{\n "source": ' + json.dumps(src, ensure_ascii=False) + ',\n "runs": {\n' + ',\n'.join(f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in out.items()) + '\n }\n}\n')
+
+
 def calls_of(n):
     b = (OUT / n / 'rnd.bin').read_bytes()
     r = [struct.unpack_from('<12I', b, i) for i in range(0, len(b) - 47, 48)]
@@ -247,13 +303,15 @@ if __name__ == '__main__':
     p.add_argument('cmd'); p.add_argument('names', nargs='*')
     p.add_argument('--save', default=str(HUMAN)); p.add_argument('--days', type=int, default=130)
     p.add_argument('--key', default='m'); p.add_argument('--pre', default='none'); p.add_argument('--ally', type=int, default=4)
-    p.add_argument('--switch', default=''); p.add_argument('--slow', type=float, default=0)
+    p.add_argument('--switch', default=''); p.add_argument('--acts', default=''); p.add_argument('--slow', type=float, default=0)
     p.add_argument('--stall', type=float, default=0); p.add_argument('--seed', type=int, default=1)
     a = p.parse_args()
     if a.cmd == 'run':
         a.name = a.names[0]; run(a)
     elif a.cmd == 'table':
         table(a.names)
+    elif a.cmd == 'records':
+        records(a.names[0])
     elif a.cmd == 'calls':
         calls(a.names[0])
     elif a.cmd == 'cmp':

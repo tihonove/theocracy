@@ -11,6 +11,7 @@ export const CI_SET: readonly string[] = [
   'tests/ai-tactics-rnd.test.ts',
   'tests/ai-tactics-surrender.test.ts',
   'tests/ai-tactics-teams.test.ts',
+  'tests/alliance-107-rule.test.ts', // этап 107
   'tests/anim-bld.test.ts',
   'tests/assumptions.test.ts',
   'tests/balance-constants.test.ts',
