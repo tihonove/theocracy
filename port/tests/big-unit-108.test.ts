@@ -4,6 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadGame, menOf, readSave, writeSave, type GameEvent, type GameState, type Man, type ManList } from '../src/core/index.ts';
 import { C, CMD, cullUnit, dieInUnit, emulatedEscape, enterOwn, F, liveMen, newCmd, newUnit, pickExtra, realmCtx } from '../src/realm/index.ts';
+import { REALM_STATES } from '../states/built/realm.ts';
+import { gameFile } from './lib/data.ts';
 import { ctxOf, man, selap, start } from './lib/realm.ts';
 import { apply, frames, playWorld } from './playthrough/lib/play.ts';
 
@@ -107,6 +109,14 @@ describe('Escape: отряд', () => {
     expect(liveMen(u.men)).toBe(500);
     expect(u.fields[F.bothEaters] + u.fields[F.meatEaters] + u.fields[F.cornEaters]).toBe(560);
     expect(ev.filter(e => e.type === 'warning')).toEqual([]);
+  });
+  it('состояние лаборатории realm-big-escape: 640 против 80 — в отряде 500 живых, отряд идёт к своему городу', () => {
+    const s = REALM_STATES.find(b => b.id === 'realm-big-escape')!.build(loadGame(gameFile('data/campaign/init.dat'))) as GameState, ev: GameEvent[] = [];
+    emulatedEscape(rcOf(s, ev), 31); // число: провинция 31
+    const u = s.save.game.realm.realmUnits.items.at(-1)!, after = ev.filter(e => e.type === 'battleTurn').at(-1) as { player: number };
+    expect(after.player).toBeGreaterThan(500);
+    expect([liveMen(u.men), menOf(u.men).length]).toEqual([500, 640]);
+    expect(u.cmds.items[0].cls).toBe(CMD.goTown);
   });
 });
 
