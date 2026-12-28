@@ -1,0 +1,450 @@
+файл	было	стало
+@loaders/formats/dsc.ts	значений ${vals.length}, ожидалось ${TRIBE_FIELDS.length}	${vals.length} values, expected ${TRIBE_FIELDS.length}
+@loaders/formats/dsc.ts	ожидалась строка формации из 11 символов O/0–9	expected a formation line of 11 characters O/0–9
+@loaders/formats/dsc.ts	ожидалось «-число» или «#комментарий»	expected “-number” or “#comment”
+@loaders/formats/dsc.ts	ожидалось «>номер», «#комментарий» или пустая строка	expected “>number”, “#comment” or an empty line
+@loaders/formats/dsc.ts	ожидался конец формации «<»	expected the end of the formation “<”
+@loaders/formats/dsc.ts	формация ${(cur as Formation).id} не закрыта «<»	formation ${(cur as Formation).id} is not closed with “<”
+@loaders/formats/idx.ts	длиннее буфера ReadLine (100)	longer than the ReadLine buffer (100)
+@loaders/formats/idx.ts	нет строки «-1» (игра: Fatal «Nincs -1»)	no “-1” line (game: Fatal “Nincs -1”)
+@loaders/formats/idx.ts	ожидалось «кадр событие [звук]»	expected “frame event [sound]”
+@loaders/formats/idx.ts	после «-1» ожидались только пустые строки	only empty lines are expected after “-1”
+@loaders/formats/idx.ts	пустая строка до «-1» (игра: Fatal «Nincs -1»)	empty line before “-1” (game: Fatal “Nincs -1”)
+@loaders/formats/ini.ts	незакрытое имя группы «[»	unclosed group name “[”
+@loaders/formats/ini.ts	строка без «=» (ProcIniFile: Broken line): ${JSON.stringify(s.slice(start, i))}	line without “=” (ProcIniFile: Broken line): ${JSON.stringify(s.slice(start, i))}
+@loaders/formats/ini.ts	строка без «=» в конце файла	line without “=” at the end of the file
+@loaders/formats/map.ts	offGrid=${offGrid}, ожидалось 20	offGrid=${offGrid}, expected 20
+@loaders/formats/map.ts	версия карты «${String.fromCharCode(v)}», поддержана только MP4	map version “${String.fromCharCode(v)}”, only MP4 is supported
+@loaders/formats/map.ts	звенья обрываются	the links are cut off
+@loaders/formats/map.ts	объекты: ${count}×17 не сходятся с offChains=${offChains}	objects: ${count}×17 do not match offChains=${offChains}
+@loaders/formats/map.ts	сетка ${gw}×${gh}×10 не сходится с offExtra=${offExtra}	grid ${gw}×${gh}×10 does not match offExtra=${offExtra}
+@loaders/formats/map.ts	флаги головы цепочки ${head.flags}	chain head flags ${head.flags}
+@loaders/formats/map.ts	флаги звена ${l.flags}	link flags ${l.flags}
+@loaders/formats/map.ts	цепочки обрываются	the chains are cut off
+@loaders/formats/mapanim.ts	.anim: записей ${n} не помещается в файл	.anim: ${n} records do not fit in the file
+@loaders/formats/mapanim.ts	.anim: запись ${i}: длина пути ${len}	.anim: record ${i}: path length ${len}
+@loaders/formats/mapanim.ts	.anim: запись ${i}: путь не кончается единственным \\0	.anim: record ${i}: the path does not end with a single \\0
+@loaders/formats/mft.ts	неизвестная версия ${version}	unknown version ${version}
+@loaders/formats/mft.ts	пиксели глифов выходят за конец файла (${PIXELS + end})	glyph pixels run past the end of the file (${PIXELS + end})
+@loaders/formats/mft.ts	после глифов ${r.remaining} байт, ожидалось ${count} палитр × ${PAL}	${r.remaining} bytes after the glyphs, expected ${count} palettes × ${PAL}
+@loaders/formats/mhwanh.ts	mhwanh: версия ${version}, ожидалась 4	mhwanh: version ${version}, expected 4
+@loaders/formats/mhwanh.ts	mhwanh: размер ${r.length}, по заголовку ${need} (${width}×${height}, цветов ${colors})	mhwanh: size ${r.length}, the header says ${need} (${width}×${height}, ${colors} colours)
+@loaders/formats/rsa4096.ts	нет сигнатуры RSA4096	no RSA4096 signature
+@loaders/formats/rsa4096.ts	строка ${l.n} ${JSON.stringify(l.text.slice(0, 60))}: ${what}	line ${l.n} ${JSON.stringify(l.text.slice(0, 60))}: ${what}
+@loaders/formats/rsa4096.ts, @loaders/formats/textdoc.ts	текст	text
+@loaders/formats/savestate/building.ts	savestate: неизвестный тип постройки ${type}	savestate: unknown building type ${type}
+@loaders/formats/savestate/man.ts	savestate: неизвестная каста ${caste}	savestate: unknown caste ${caste}
+@loaders/formats/savestate/objects.ts	savestate: незарегистрированный объект «${label}»	savestate: unregistered object “${label}”
+@loaders/formats/savestate/objects.ts	коллекция: ожидался ${expect.join('|')}, есть ${o.label}	collection: expected ${expect.join('|')}, got ${o.label}
+@loaders/formats/savestate/objects.ts	хвост игрока до коллекции провинций	player tail before the province collection
+@loaders/formats/sdb.ts	count=${count} не помещается в файл	count=${count} does not fit in the file
+@loaders/formats/sdb.ts	запись ${i} «${key}»: \\0 внутри текста	record ${i} “${key}”: \\0 inside the text
+@loaders/formats/sdb.ts	запись ${i} «${key}»: длина текста ${len} больше остатка ${r.remaining}	record ${i} “${key}”: text length ${len} exceeds the remaining ${r.remaining}
+@loaders/formats/sdb.ts	запись ${i} «${key}»: неизвестные флаги ${flags}	record ${i} “${key}”: unknown flags ${flags}
+@loaders/formats/sprite.ts	${kind}, кадр ${i}	${kind}, frame ${i}
+@loaders/formats/sprite.ts	${kind}: кадр ${i} отрицательного размера	${kind}: frame ${i} has a negative size
+@loaders/formats/sprite.ts	${kind}: таблица ${n} кадров за концом файла	${kind}: the table of ${n} frames runs past the end of the file
+@loaders/formats/sprite.ts	${what}: кадр без сжатия: длина ${len}, а w·h = ${w * h}	${what}: uncompressed frame: length ${len}, but w·h = ${w * h}
+@loaders/formats/sprite.ts	${what}: кадр за концом данных	${what}: frame past the end of the data
+@loaders/formats/sprite.ts	${what}: поток C1 ${d.consumed} байт${d.clipped ? ' (серия за концом кадра)' : ''}, длина кадра ${len} ≠ w·h	${what}: C1 stream of ${d.consumed} bytes${d.clipped ? ' (a run goes past the end of the frame)' : ''}, frame length ${len} ≠ w·h
+@loaders/formats/sprite.ts	SPN, кадр ${i}	SPN, frame ${i}
+@loaders/formats/sprite.ts	SPN: длина блока кадров ${spnFramesBlock}, по факту ${r.pos - 10}	SPN: frame block length ${spnFramesBlock}, actual ${r.pos - 10}
+@loaders/formats/sprite.ts	SPN: длина блока палитр ${spnPaletteBlock}, по факту ${r.pos - palStart}	SPN: palette block length ${spnPaletteBlock}, actual ${r.pos - palStart}
+@loaders/formats/sprite.ts	SPN: кадр ${i} без метки 0xFF	SPN: frame ${i} without the 0xFF mark
+@loaders/formats/sprite.ts	SPN: кадр ${i} за концом файла	SPN: frame ${i} is past the end of the file
+@loaders/formats/sprite.ts	SPN: нет метки 0xC1B0	SPN: no 0xC1B0 mark
+@loaders/formats/sprite.ts	SPN: нет метки 0xC2B0	SPN: no 0xC2B0 mark
+@loaders/formats/sprite.ts	SPN: нет метки палитр 0xC2B2	SPN: no 0xC2B2 palette mark
+@loaders/formats/sprite.ts	SPN: палитра ${i} без метки 0xFF	SPN: palette ${i} without the 0xFF mark
+@loaders/formats/sprite.ts	SPN: размер в заголовке ${spnSize}, файла ${r.length}	SPN: header size ${spnSize}, file size ${r.length}
+@loaders/formats/sprite.ts	SPR\\0, кадр ${i}	SPR\\0, frame ${i}
+@loaders/formats/sprite.ts	SPR\\0: смещение кадра 0 = ${ents[0].off} (игра копирует данные с него до конца файла)	SPR\\0: offset of frame 0 = ${ents[0].off} (the game copies data from there to the end of the file)
+@loaders/formats/sprite.ts	SPR\\0: таблица ${n} кадров за концом файла	SPR\\0: the table of ${n} frames runs past the end of the file
+@loaders/formats/sprite.ts	спрайт	sprite
+@loaders/formats/sprite.ts	спрайт: неизвестная сигнатура ${JSON.stringify(String.fromCharCode(...r.bytes.subarray(0, 4)))}	sprite: unknown signature ${JSON.stringify(String.fromCharCode(...r.bytes.subarray(0, 4)))}
+@loaders/formats/wav.ts	${what}: мусор после \\0	${what}: garbage after \\0
+@loaders/formats/wav.ts	${what}: строка без \\0	${what}: string without \\0
+@loaders/formats/wav.ts	cue: ${n} точек не сходятся с размером ${size}	cue: ${n} points do not match size ${size}
+@loaders/formats/wav.ts	data ${samples.length} байт не кратно blockAlign ${fmt.blockAlign}	data: ${samples.length} bytes is not a multiple of blockAlign ${fmt.blockAlign}
+@loaders/formats/wav.ts	fmt длиной ${size}, ожидалось 16	fmt is ${size} bytes long, expected 16
+@loaders/formats/wav.ts	fmt: blockAlign/byteRate не сходятся с каналами/битностью/частотой	fmt: blockAlign/byteRate do not match the channels/bit depth/sample rate
+@loaders/formats/wav.ts	неизвестный LIST/${type}	unknown LIST/${type}
+@loaders/formats/wav.ts	неизвестный подчанк ${type}/${id}	unknown subchunk ${type}/${id}
+@loaders/formats/wav.ts	неизвестный чанк ${JSON.stringify(id)}	unknown chunk ${JSON.stringify(id)}
+@loaders/formats/wav.ts	нет чанка data	no data chunk
+@loaders/formats/wav.ts	нет чанка fmt	no fmt chunk
+@loaders/formats/wav.ts	обрывок заголовка чанка	truncated chunk header
+@loaders/formats/wav.ts	обрывок подчанка LIST	truncated LIST subchunk
+@loaders/formats/wav.ts	подчанк ${id} выходит за LIST	subchunk ${id} runs past LIST
+@loaders/formats/wav.ts	подчанк ${id}: разобрано ${r.pos - at - 8} из ${size}	subchunk ${id}: parsed ${r.pos - at - 8} of ${size}
+@loaders/formats/wav.ts	размер RIFF ${riffSize} + 8 ≠ длине файла ${r.length}	RIFF size ${riffSize} + 8 ≠ file length ${r.length}
+@loaders/formats/wav.ts	формат ${fmt.format} — не PCM	format ${fmt.format} is not PCM
+@loaders/formats/wav.ts	чанк ${id}: размер ${size} больше остатка ${r.remaining}	chunk ${id}: size ${size} exceeds the remaining ${r.remaining}
+@loaders/formats/wav.ts	чанк ${id}: разобрано ${r.pos - offset - 8} из ${size}	chunk ${id}: parsed ${r.pos - offset - 8} of ${size}
+@loaders/reader.ts	${what}: не учтено ${coverage.uncovered} байт из ${coverage.size} (${g})	${what}: ${coverage.uncovered} of ${coverage.size} bytes not accounted for (${g})
+@loaders/reader.ts	seek за пределы файла (${this.length})	seek past the end of the file (${this.length})
+@loaders/reader.ts	нет \\0 в конце строки	no \\0 at the end of the string
+@loaders/reader.ts	ожидалась сигнатура ${JSON.stringify(magic)}, есть ${JSON.stringify(got)}	expected signature ${JSON.stringify(magic)}, got ${JSON.stringify(got)}
+@loaders/reader.ts	ожидались нули, байт ${b[i]}	expected zeros, got byte ${b[i]}
+@loaders/reader.ts	разбор кончился, а осталось ${this.length - this.pos} байт	parsing finished with ${this.length - this.pos} bytes left
+@loaders/reader.ts	файл	file
+@loaders/reader.ts	чтение ${length} байт за пределы файла (${this.length})	reading ${length} bytes past the end of the file (${this.length})
+ai/men.ts	ИИ: касты ${c} нет (CreateMan : Unknown caste)	AI: no caste ${c} (CreateMan : Unknown caste)
+ai/tactics/teams.ts	cAITeam::SetupFormation : нет типа или командира	cAITeam::SetupFormation : no type or commander
+app/launcher/i18n.ts, platform/cloud/sync.ts	сервер облака недоступен (нет сети?) — повтор позже	can’t reach the cloud server (are you offline?) — will retry later
+app/launcher/i18n.ts, platform/quota.ts	ГБ	GB
+app/launcher/i18n.ts, platform/quota.ts	КБ	KB
+app/launcher/i18n.ts, platform/quota.ts	МБ	MB
+app/launcher/i18n.ts, platform/quota.ts	ТБ	TB
+app/launcher/i18n.ts, platform/quota.ts	сколько занято — браузер не сообщает	the browser does not report usage
+app/music-page.ts, lab/boot.ts, platform/import-any.ts	файлы	files
+app/sound-lab.ts, platform/sets.ts	игра	game
+app/warnings.ts, combat/orders.ts	cSelectedMen::Group: не все вступили в отряд	cSelectedMen::Group: not everyone joined the team
+combat/dragon.ts	бой: дракона нет (у оригинала — обращение по пустому указателю)	battle: no dragon (the original dereferences a null pointer here)
+combat/dragon.ts	бой: нет провинции ${c.province}	battle: no province ${c.province}
+combat/orders.ts	GROUP: лидеров ${leaders.length} (нужен один)	GROUP: ${leaders.length} leaders (exactly one is needed)
+combat/orders.ts	бой: ${why}	battle: ${why}
+combat/orders.ts	нет здания ${c.building}	no building ${c.building}
+combat/orders.ts	нет людей племени	no men of this tribe
+combat/orders.ts	нет предмета ${c.item}	no item ${c.item}
+combat/orders.ts	нет предмета в слоте ${c.slot}	no item in slot ${c.slot}
+combat/orders.ts	нет человека ${c.man}	no man ${c.man}
+combat/orders.ts	нет человека ${c.target}	no man ${c.target}
+combat/orders.ts, combat/team.ts	нет карты провинции	no province map
+combat/orders.ts, combat/team.ts	провинция не открыта	the province is not open
+combat/team.ts	набор ${c.set}	set ${c.set}
+combat/team.ts	нет командира	no commander
+combat/team.ts	отряд: ${why}	team: ${why}
+core/save/codec.ts	${h.cls}: число таймеров/миссий	${h.cls}: number of timers/missions
+core/save/codec.ts	cEmpireAI: cAIProvince не на каждую провинцию	cEmpireAI: not every province has a cAIProvince
+core/save/codec.ts	manList: одиночек ${k}	manList: ${k} singles
+core/save/codec.ts	manList: отрядов ${n}	manList: ${n} teams
+core/save/codec.ts	manList: членов ${k}	manList: ${k} members
+core/save/codec.ts	коллекция: count ${n}	collection: count ${n}
+core/save/codec.ts	метка «${s}» без \\0	label “${s}” without \\0
+core/save/codec.ts	неизвестная каста ${caste}	unknown caste ${caste}
+core/save/codec.ts	неизвестный scenarioId ${scenarioId}	unknown scenarioId ${scenarioId}
+core/save/codec.ts	неизвестный тип постройки ${type}	unknown building type ${type}
+core/save/codec.ts	нет сигнатуры ${SAVE_MAGIC}	no ${SAVE_MAGIC} signature
+core/save/codec.ts	ожидался объект ${want.join('|')}, есть «${s}»	expected object ${want.join('|')}, got “${s}”
+core/save/codec.ts	племён ≠ 11	number of tribes ≠ 11
+core/save/codec.ts	провинция: списков людей ≠ 11	province: number of man lists ≠ 11
+core/save/codec.ts	строка без \\0 в конце	string without a trailing \\0
+core/save/codec.ts, @loaders/formats/savestate/building.ts	постройка: людей ${n}	building: ${n} men
+core/save/codec.ts, @loaders/formats/savestate/game.ts	длина строки ${n}	string length ${n}
+core/save/codec.ts, @loaders/formats/savestate/game.ts	неизвестный тип сообщения ${type}	unknown message type ${type}
+core/save/codec.ts, @loaders/formats/savestate/man.ts	магический предмет: тип ${type}	magic item: type ${type}
+core/save/codec.ts, @loaders/formats/savestate/man.ts	сетка человека ${w}×${h}	man grid ${w}×${h}
+core/save/codec.ts, @loaders/formats/savestate/man.ts	человек: предметов ${ni}	man: ${ni} items
+core/save/codec.ts, @loaders/formats/savestate/objects.ts	коллекция id: count ${n}, step ${step}	id collection: count ${n}, step ${step}
+core/save/codec.ts, @loaders/formats/savestate/objects.ts	коллекция: count ${n}, step ${step}	collection: count ${n}, step ${step}
+core/save/codec.ts, @loaders/formats/savestate/objects.ts	метка объекта: длина ${n}	object label: length ${n}
+core/save/gamesettings.ts	.gamesettings: ${bytes.length} байт, ожидалось ${GAMESETTINGS_SIZE}	.gamesettings: ${bytes.length} bytes, expected ${GAMESETTINGS_SIZE}
+core/save/index.ts	разбор кончился, а осталось ${io.remaining} байт	parsing finished with ${io.remaining} bytes left
+core/save/io.ts	запись: байт ${x}	write: byte ${x}
+core/save/io.ts	запись: значение ${x} вне [${lo}, ${hi}]	write: value ${x} is outside [${lo}, ${hi}]
+core/save/io.ts	запись: нет значения поля	write: missing field value
+core/save/io.ts	запись: ожидалось ${n} байт, есть ${a.length}	write: expected ${n} bytes, got ${a.length}
+core/save/io.ts	запись: символ вне latin1 (${c})	write: character outside latin1 (${c})
+core/save/io.ts	запись: строка длины ${s.length}, ожидалось ${n}	write: string of length ${s.length}, expected ${n}
+core/save/io.ts	ожидалось ${n} чисел, есть ${v?.length}	expected ${n} numbers, got ${v?.length}
+core/save/io.ts	состояние: ${what}	state: ${what}
+core/save/io.ts	сохранение: ${what}	save: ${what}
+core/save/io.ts	чтение ${n} байт за концом файла (${this.buf.byteLength})	reading ${n} bytes past the end of the file (${this.buf.byteLength})
+core/save/io.ts, @loaders/reader.ts	${message} (смещение 0x${offset.toString(16)})	${message} (offset 0x${offset.toString(16)})
+core/seams.ts	набор модулей: не понял «${part}» (нужно аспект=реализация)	module set: cannot parse “${part}” (expected aspect=implementation)
+core/seams.ts	набор модулей: нет аспекта «${m[1]}» (${ASPECTS.join(', ')})	module set: no aspect “${m[1]}” (${ASPECTS.join(', ')})
+core/seams.ts	набор модулей: у «${a}» нет реализации «${name}» (есть: ${Object.keys(impls).join(', ')})	module set: “${a}” has no implementation “${name}” (available: ${Object.keys(impls).join(', ')})
+core/step.ts	в провинции время Realm заперто	Realm time is locked while in a province
+core/step.ts	не в провинции	not in a province
+core/step.ts	нет провинции ${c.province}	no province ${c.province}
+core/step.ts	ни один модуль не исполнил	no module handled the command
+core/step.ts	осада: кнопка времени не действует	siege: the time button does nothing
+core/step.ts	уже в провинции	already in a province
+core/x87.ts	x87: деление на 0	x87: division by 0
+core/x87.ts	x87: не конечное ${d}	x87: ${d} is not finite
+economy/buildings.ts	экономика: нет типа постройки ${type}	economy: no building type ${type}
+economy/commands.ts	дворец не улучшить (уже Education Centre или мало драгоценностей)	the palace cannot be upgraded (already an Education Centre, or not enough jewels)
+economy/commands.ts	здесь не учат касту ${c.caste}	caste ${c.caste} is not trained here
+economy/commands.ts	наместника купить нельзя	a governor cannot be bought
+economy/commands.ts	нет здания	no such building
+economy/commands.ts	нет касты	no such caste
+economy/commands.ts	нет такой работы или вес > 10000	no such job, or weight > 10000
+economy/commands.ts	нет школы	no school
+economy/commands.ts	ползунок не двигается	the slider cannot be moved
+economy/commands.ts	ресурс ${c.resource}	resource ${c.resource}
+economy/commands.ts	тип ${c.building} не строится	type ${c.building} cannot be built
+economy/commands.ts	экономика: ${why}	economy: ${why}
+economy/commands.ts	это здание не сносится	this building cannot be demolished
+economy/commands.ts, magic/commands.ts	нет пирамиды	no pyramid
+economy/commands.ts, realm/commands.ts	не своя провинция	not your province
+economy/emulate.ts	экономика: строят только из дерева, камня и драгоценностей («Csak fat, kovet es jewelt epitunk be»)	economy: only wood, stone and jewels are used for building (“Csak fat, kovet es jewelt epitunk be”)
+economy/ids.ts	нет касты ${n}	no caste ${n}
+economy/men.ts	экономика: касты ${caste} нет (CreateMan : Unknown caste)	economy: no caste ${caste} (CreateMan : Unknown caste)
+economy/place.ts	экономика: нет следа типа ${type}	economy: no footprint for type ${type}
+magic/cast.ts	${sp.name} не знает	${sp.name}: the caster does not know this spell
+magic/cast.ts	${sp.name}: нужен человек-цель	${sp.name}: a target man is needed
+magic/cast.ts	${sp.name}: нужна клетка x, y	${sp.name}: a target cell x, y is needed
+magic/cast.ts	нет боя (тела людей) в провинции	no battle (men bodies) in the province
+magic/cast.ts	нет заклинания ${c.spell} (1…33)	no spell ${c.spell} (1…33)
+magic/cast.ts	нет заклинателя	no caster
+magic/cast.ts, magic/commands.ts	магия: ${why}	magic: ${why}
+magic/cast.ts, realm/commands.ts	нет провинции	no such province
+magic/commands.ts	некого принести в жертву	no one to sacrifice
+magic/commands.ts	пирамида строится	the pyramid is still being built
+magic/commands.ts	церемония недоступна	the ceremony is not available
+magic/geometry.ts	магия: нет анимации ${name}	magic: no animation ${name}
+platform/cache-idb.ts	локальная копия недоступна: ${e instanceof Error ? e.message : String(e)}	local copy unavailable: ${e instanceof Error ? e.message : String(e)}
+platform/cache.ts	локальная копия: ${mb} МБ (${s.files - s.tracks} файлов игры, ${s.tracks} дорожек)${s.off ? `; выключена — ${s.off}, файлы идут с сервера` : ''}	local copy: ${mb} MB (${s.files - s.tracks} game files, ${s.tracks} tracks)${s.off ? `; off — ${s.off}, files come from the server` : ''}
+platform/cache.ts	нет места	no space
+platform/cache.ts, platform/files.ts, platform/music-import.ts, platform/music.ts, platform/sets.ts, platform/store.ts, platform/video/store.ts	память	memory
+platform/cd-sectors.ts	${where}: Mode 2 Form 2 (видео/звук XA) — не файловая система	${where}: Mode 2 Form 2 (XA video/audio) — not a file system
+platform/cd-sectors.ts	${where}: длина сектора ${ss} не поддерживается	${where}: sector length ${ss} is not supported
+platform/cd-sectors.ts	${where}: дорожка ${t.track} — звук, а не данные	${where}: track ${t.track} is audio, not data
+platform/cd-sectors.ts	${where}: нет синхрогруппы в начале сектора — не дорожка данных	${where}: no sync pattern at the start of the sector — not a data track
+platform/cd-sectors.ts	${where}: образ обрезан — нет первого сектора дорожки ${t.track}	${where}: the image is truncated — the first sector of track ${t.track} is missing
+platform/cd-sectors.ts	${where}: режим сектора ${mode} — не дорожка данных	${where}: sector mode ${mode} — not a data track
+platform/cd-sectors.ts	${where}: слишком короткий для образа диска (${raw.size} байт)	${where}: too short for a disc image (${raw.size} bytes)
+platform/cd-sectors.ts	образ обрезан: кусок файла за концом образа	the image is truncated: part of a file lies past its end
+platform/cd-sectors.ts	образ обрезан: нет сектора ${first + Math.floor(b.length / t.sectorSize)} (в файле ${raw.size} байт)	the image is truncated: sector ${first + Math.floor(b.length / t.sectorSize)} is missing (the file has ${raw.size} bytes)
+platform/cloud/api.ts	нет токена — запрос не отправлен	no token — the request was not sent
+platform/cloud/gis.ts	нет ответа	no response
+platform/cloud/gis.ts	скрипт Google не дал google.accounts.id	the Google script did not provide google.accounts.id
+platform/cloud/gis.ts	скрипт Google не загрузился (нет сети или заблокирован)	the Google script did not load (offline or blocked)
+platform/cloud/pack.ts	битый gzip: ${e instanceof Error ? e.message : String(e)}	damaged gzip: ${e instanceof Error ? e.message : String(e)}
+platform/cloud/pack.ts	браузер не умеет распаковывать gzip (нет DecompressionStream)	this browser cannot unpack gzip (no DecompressionStream)
+platform/cloud/pack.ts	после распаковки больше ${max} байт	more than ${max} bytes after unpacking
+platform/cloud/sync.ts	Google не подтвердил вход — попробуйте войти ещё раз	Google did not confirm the sign-in — please try again
+platform/cloud/sync.ts	вход истёк — войдите снова (сохранения на этом устройстве на месте)	your sign-in has expired — please sign in again (the saves on this device are safe)
+platform/cloud/sync.ts	облако переполнено — сохранения остаются на этом устройстве; повтор позже	the cloud is full — your saves stay on this device; will retry later
+platform/cloud/sync.ts	ошибка облака: ${e instanceof Error ? e.message : String(e)}	cloud error: ${e instanceof Error ? e.message : String(e)}
+platform/cloud/sync.ts	ошибка облака: ${e.code} (HTTP ${e.status})	cloud error: ${e.code} (HTTP ${e.status})
+platform/cloud/sync.ts	ошибка сервера облака (HTTP ${e.status}) — повтор позже	cloud server error (HTTP ${e.status}) — will retry later
+platform/cloud/sync.ts	сервер облака не достучался до Google — попробуйте войти позже	the cloud server could not reach Google — try signing in later
+platform/cloud/sync.ts	сервер облака не принимает запросы с этого адреса страницы	the cloud server does not accept requests from this site address
+platform/cloud/sync.ts	слишком частые запросы к облаку — повтор через ${e.retryAfter ?? '…'} с	too many requests to the cloud — will retry in ${e.retryAfter ?? '…'} s
+platform/files.ts	sha256 файла «${path}» не совпал с манифестом (${origin})	sha256 of “${path}” does not match the file list (${origin})
+platform/files.ts	Нет манифеста файлов игры: ${base}${opts.manifest ?? SERVER_MANIFEST} (${mres.status})	No game file list: ${base}${opts.manifest ?? SERVER_MANIFEST} (${mres.status})
+platform/files.ts	Нет файла игры «${path}» (${origin})	Game file “${path}” is missing (${origin})
+platform/files.ts, platform/music.ts	сервер ${base}	server ${base}
+platform/idb.ts	транзакция IndexedDB прервана	IndexedDB transaction aborted
+platform/import-any.ts	 Не удалось открыть: ${why.join('; ')}.	 Could not open: ${why.join('; ')}.
+platform/import-any.ts	 — не хватило места в хранилище браузера	 — out of browser storage space
+platform/import-any.ts	${missing.length > SHOW ? ` и ещё ${missing.length - SHOW}` : ''}. Ничего не записано — загруженное раньше не тронуто.	${missing.length > SHOW ? ` and ${missing.length - SHOW} more` : ''}. Nothing was saved — files imported earlier are untouched.
+platform/import-any.ts	${tops.slice(0, 3).join(', ')} и ещё ${tops.length - 3}	${tops.slice(0, 3).join(', ')} and ${tops.length - 3} more
+platform/import-any.ts	; не прочиталось: ${unread.join('; ')}	; could not read: ${unread.join('; ')}
+platform/import-any.ts	; ошибки: ${rep.errors.join('; ')}	; errors: ${rep.errors.join('; ')}
+platform/import-any.ts	В выбранном не нашлось файлов игры Theocracy. Подойдёт папка установленной игры (в ней data/), zip с ней, 	No Theocracy game files were found in your selection. Use the installed game folder (the one with data/ inside), a zip of it, 
+platform/import-any.ts	Нашлась только часть файлов игры (${p.origin === 'файлы как есть' ? 'среди выбранного' : p.origin}${p.root ? `, «${p.root}»` : ''}): 	Only some of the game files were found (${p.origin === 'files as is' ? 'in your selection' : p.origin}${p.root ? `, “${p.root}”` : ''}): 
+platform/import-any.ts	музыка не записана: ${(e as Error).message}	the music was not saved: ${(e as Error).message}
+platform/import-any.ts	музыка не подхватилась: ${[...rep.rejected.map(x => `${x.name}: ${x.why}`), ...rep.errors].join('; ') || 'дорожек не нашлось'}	the music was not imported: ${[...rep.rejected.map(x => `${x.name}: ${x.why}`), ...rep.errors].join('; ') || 'no tracks found'}
+platform/import-any.ts	музыка не прочиталась: ${unread.join('; ')}	could not read the music: ${unread.join('; ')}
+platform/import-any.ts	музыка: ${p.done} из ${p.total}	music: ${p.done} of ${p.total}
+platform/import-any.ts	музыка: ${p.done} из ${p.total} — ${p.name}	music: ${p.done} of ${p.total} — ${p.name}
+platform/import-any.ts	музыка: манифеста музыки нет в сборке — не импортируется	music: this build has no music list, so music is not imported
+platform/import-any.ts	музыка: принято дорожек ${took.length} (${took.map(a => a.track).join(', ')}), совпали побитно ${ok}	music: ${took.length} tracks imported (${took.map(a => a.track).join(', ')}), ${ok} exact matches
+platform/import-any.ts	музыки	music
+platform/import-any.ts	музыки в образе нет (в .iso только дорожка данных) — игра идёт без неё; дорожки 2–8 можно принести отдельно, блок «Музыка»	no music in the image (an .iso has only the data track) — the game runs without it; you can add tracks 2–8 separately under “Music”
+platform/import-any.ts	образ диска (.iso, .mdf + .mds, .bin + .cue) или setup.exe с диска.	a disc image (.iso, .mdf + .mds, .bin + .cue) or setup.exe from the disc.
+platform/import-any.ts	обязательных ${m.required.size - missing.length} из ${m.required.size}; не хватает, например: ${missing.slice(0, SHOW).join(', ')}	${m.required.size - missing.length} of ${m.required.size} required; missing, for example: ${missing.slice(0, SHOW).join(', ')}
+platform/import-any.ts	ролики: ${videoFoundText(videoSources)} — копирую в хранилище фоном, игра их не ждёт	movies: ${videoFoundText(videoSources)} — copying to browser storage in the background, no need to wait
+platform/import-any.ts	роликов в выбранном нет (нет movie/) — игра идёт без них	no movies in your selection (no movie/ folder) — the game runs without them
+platform/import-any.ts	файлы игры: ${p.done} из ${p.total}	game files: ${p.done} of ${p.total}
+platform/import-any.ts	файлы игры: ${p.done} из ${p.total} — ${p.path}	game files: ${p.done} of ${p.total} — ${p.path}
+platform/import-any.ts, platform/source.ts	файлы как есть	files as is
+platform/import-any.ts, platform/video/queue.ts	ролики: браузер не умеет кодировать — игра идёт без них	movies: this browser cannot encode video — the game runs without them
+platform/inflate.ts	битый поток deflate: длина stored-блока не сходится	damaged deflate stream: stored block length mismatch
+platform/inflate.ts	битый поток deflate: длины кодов за пределом	damaged deflate stream: code lengths out of range
+platform/inflate.ts	битый поток deflate: неверный код длины	damaged deflate stream: invalid length code
+platform/inflate.ts	битый поток deflate: неверный код расстояния	damaged deflate stream: invalid distance code
+platform/inflate.ts	битый поток deflate: неизвестный код	damaged deflate stream: unknown code
+platform/inflate.ts	битый поток deflate: неизвестный тип блока 3	damaged deflate stream: unknown block type 3
+platform/inflate.ts	битый поток deflate: нет кода конца блока	damaged deflate stream: no end-of-block code
+platform/inflate.ts	битый поток deflate: переполнен код ${what}	damaged deflate stream: over-subscribed ${what} code
+platform/inflate.ts	битый поток deflate: повтор длины без предыдущей	damaged deflate stream: length repeat with no previous length
+platform/inflate.ts	битый поток deflate: расстояние за началом данных	damaged deflate stream: distance before the start of the data
+platform/inflate.ts	битый поток deflate: слишком много кодов	damaged deflate stream: too many codes
+platform/inflate.ts	длин	length
+platform/inflate.ts	литералов	literal
+platform/inflate.ts	поток deflate длиннее ${exact !== undefined ? 'ожидаемого' : 'предела'} (${limit} байт)	the deflate stream is longer than ${exact !== undefined ? 'expected' : 'the limit'} (${limit} bytes)
+platform/inflate.ts	поток deflate короче ожидаемого: ${op} из ${exact} байт	the deflate stream is shorter than expected: ${op} of ${exact} bytes
+platform/inflate.ts	поток deflate оборван: вход кончился	the deflate stream is cut off: unexpected end of input
+platform/inflate.ts	расстояний	distance
+platform/iso9660.ts	ISO 9660: битая запись каталога «${dir || '/'}» (длина ${n})	ISO 9660: damaged record in directory “${dir || '/'}” (length ${n})
+platform/iso9660.ts	ISO 9660: больше ${lim.maxEntries} записей — битый образ	ISO 9660: more than ${lim.maxEntries} records — damaged image
+platform/iso9660.ts	ISO 9660: длина блока ${pv.getUint16(128, true)} не поддерживается (только 2048)	ISO 9660: block length ${pv.getUint16(128, true)} is not supported (only 2048 is)
+platform/iso9660.ts	ISO 9660: имя за концом записи каталога «${dir || '/'}»	ISO 9660: a name runs past the end of its record in directory “${dir || '/'}”
+platform/iso9660.ts	ISO 9660: каталог «${dir || '/'}» больше ${lim.maxDirBytes} байт — битый образ	ISO 9660: directory “${dir || '/'}” is larger than ${lim.maxDirBytes} bytes — damaged image
+platform/iso9660.ts	ISO 9660: каталог «${dir || '/'}» за концом образа — образ обрезан	ISO 9660: directory “${dir || '/'}” lies past the end of the image — the image is truncated
+platform/iso9660.ts	ISO 9660: каталоги вложены глубже ${lim.maxDepth} — битый образ	ISO 9660: directories nested deeper than ${lim.maxDepth} — damaged image
+platform/iso9660.ts	ISO 9660: каталоги вместе больше ${lim.maxTotalDirBytes} байт — битый образ	ISO 9660: directories exceed ${lim.maxTotalDirBytes} bytes in total — damaged image
+platform/iso9660.ts	ISO 9660: многоэкстентный файл «${dir}${multi.name}» не закончен	ISO 9660: multi-extent file “${dir}${multi.name}” is incomplete
+platform/iso9660.ts	ISO 9660: недопустимое имя «${name}»	ISO 9660: invalid name “${name}”
+platform/iso9660.ts	«${path}» за концом образа — образ обрезан	“${path}” lies past the end of the image — the image is truncated
+platform/iso9660.ts	«${path}»: прочитано ${b.length} из ${size} байт — образ обрезан	“${path}”: read ${b.length} of ${size} bytes — the image is truncated
+platform/iso9660.ts	не образ ISO 9660: нет описателя тома в секторе 16	not an ISO 9660 image: no volume descriptor in sector 16
+platform/iso9660.ts	не образ ISO 9660: файл короче 17 секторов	not an ISO 9660 image: the file is shorter than 17 sectors
+platform/iso9660.ts	образ ISO 9660 без первичного описателя тома	ISO 9660 image without a primary volume descriptor
+platform/music-image.ts	.cue: неверная строка «${line}»	.cue: invalid line “${line}”
+platform/music-image.ts	.cue: неверное время ${s}	.cue: invalid time ${s}
+platform/music-image.ts	.cue: неизвестный тип дорожки ${t.type}	.cue: unknown track type ${t.type}
+platform/music-image.ts	.cue: нет дорожек	.cue: no tracks
+platform/music-image.ts	.cue: нет файла «${file}»	.cue: file “${file}” is missing
+platform/music-image.ts	.cue: у дорожки ${cur.track} нет INDEX 01	.cue: track ${cur.track} has no INDEX 01
+platform/music-image.ts	.mds: нет сигнатуры MEDIA DESCRIPTOR	.mds: no MEDIA DESCRIPTOR signature
+platform/music-image.ts	.mds: обрезан блок дорожки	.mds: truncated track block
+platform/music-image.ts	.mds: обрезан блок сессии	.mds: truncated session block
+platform/music-image.ts	дорожка ${t.track}: сектор ${t.sectorSize} — не CD-DA	track ${t.track}: sector ${t.sectorSize} is not CD-DA
+platform/music-import.ts	${image.name} (${via}, дорожка ${t.track})	${image.name} (${via}, track ${t.track})
+platform/music-import.ts	${o.codec}, с потерями — не сверено побитно	${o.codec}, lossy — not compared bit by bit
+platform/music-import.ts	MD5 PCM (STREAMINFO) не совпал	PCM MD5 (STREAMINFO) mismatch
+platform/music-import.ts	sha256 PCM не совпал	PCM sha256 mismatch
+platform/music-import.ts	в FLAC нет MD5 — совпала только длина	the FLAC has no MD5 — only the length matches
+platform/music-import.ts	длина ${fl.samples} отсчётов, ждали ${e.samples}	length ${fl.samples} samples, expected ${e.samples}
+platform/music-import.ts	длина ${pcm.size / CDDA_FRAME} отсчётов, ждали ${e.samples}	length ${pcm.size / CDDA_FRAME} samples, expected ${e.samples}
+platform/music-import.ts	длительность ${o.seconds.toFixed(2)} с, ждали ${want.toFixed(2)} с	duration ${o.seconds.toFixed(2)} s, expected ${want.toFixed(2)} s
+platform/music-import.ts	не CD-DA: ${fl.rate} Гц, ${fl.bits} бит, каналов ${fl.channels}	not CD-DA: ${fl.rate} Hz, ${fl.bits} bits, ${fl.channels} channels
+platform/music-import.ts	не CD-DA: ${w.rate} Гц, ${w.bits} бит, каналов ${w.channels}	not CD-DA: ${w.rate} Hz, ${w.bits} bits, ${w.channels} channels
+platform/music-import.ts	не Ogg Opus/Vorbis	not Ogg Opus/Vorbis
+platform/music-import.ts	не разобран STREAMINFO FLAC	could not parse the FLAC STREAMINFO
+platform/music-import.ts	не разобран заголовок WAV	could not parse the WAV header
+platform/music-import.ts	не узнана дорожка: ни длина, ни номер в имени не подходят к дорожкам 2–8	unrecognised track: neither its length nor the number in its name matches tracks 2–8
+platform/music-import.ts	нет .mdf к этой разметке	the .mdf that goes with this file is missing
+platform/music-import.ts	нет файла образа «${fn}»	image file “${fn}” is missing
+platform/music-import.ts	образ без разметки (.mds/.cue) и другого размера, чем известный диск	an image without .mds/.cue, and its size does not match the known disc
+platform/music-import.ts	принесённая музыка (${store.kind})	your music (${store.kind})
+platform/music-import.ts	таблица манифеста	track list
+platform/music-open.ts	музыки нет: ${cfg.manifestUrl} — HTTP ${res.status}	cannot load ${cfg.manifestUrl} — HTTP ${res.status}
+platform/music-open.ts	музыки нет: дорожки не загружены	no tracks imported
+platform/music-open.ts, platform/music.ts	музыки нет: ${e instanceof Error ? e.message : String(e)}	cannot load the music: ${e instanceof Error ? e.message : String(e)}
+platform/music.ts	Нет дорожки музыки ${track} (${origin})	No music track ${track} (${origin})
+platform/music.ts	манифест музыки: неизвестный формат	music list: unknown format
+platform/music.ts	музыки нет	no music
+platform/music.ts	музыки нет: ${base}${MUSIC_MANIFEST_FILE} — HTTP ${res.status}	cannot load ${base}${MUSIC_MANIFEST_FILE} — HTTP ${res.status}
+platform/open.ts	VITE_GAME_FILES=${v}: ожидается server или user	VITE_GAME_FILES=${v}: expected server or user
+platform/open.ts	Нет манифеста файлов игры ${cfg.manifestUrl} (${res.status})	No game file list ${cfg.manifestUrl} (${res.status})
+platform/open.ts	файлы игры не загружены	the game files are not loaded
+platform/quota.ts	${n} Б	${n} B
+platform/quota.ts	, свободно ${formatBytes(Math.max(0, available))}	, ${formatBytes(Math.max(0, available))} free
+platform/quota.ts	. Освободите место (удалите другие наборы или данные сайтов) или разрешите сайту хранить больше.	. Free up some space (delete other files or site data) or allow this site to store more.
+platform/quota.ts	Не хватает места в хранилище браузера для ${what}: нужно ${atLeast ? 'не меньше ' : ''}${formatBytes(need)}	Not enough browser storage for ${what}: ${atLeast ? 'at least ' : ''}${formatBytes(need)} needed
+platform/quota.ts	занято ${formatBytes(e.usage)} из ${formatBytes(e.quota)}	${formatBytes(e.usage)} of ${formatBytes(e.quota)} used
+platform/quota.ts	не постоянное (браузер может стереть при нехватке места)	not persistent (the browser may clear it when space runs low)
+platform/quota.ts	постоянное (браузер не сотрёт сам)	persistent (the browser will not clear it on its own)
+platform/quota.ts	постоянное хранилище браузер не поддерживает	this browser does not support persistent storage
+platform/quota.ts	хранилище: ${used}; ${pers}	storage: ${used}; ${pers}
+platform/sets.ts	${KIND_RU[r.kind]} — файлов ${r.files}, ${r.bytes === null ? 'размер неизвестен' : fmt(r.bytes)} (${parts.join(', ')}; ${r.source.kind})	${KIND_NAME[r.kind]} — ${r.files} files, ${r.bytes === null ? 'size unknown' : fmt(r.bytes)} (${parts.join(', ')}; ${r.source.kind})
+platform/sets.ts	готово ${r.ready} из ${r.files}	${r.ready} of ${r.files} ready
+platform/sets.ts	другая версия ${m.other}	${m.other} from another version
+platform/sets.ts	как эталон ${m.same}	${m.same} exact
+platform/sets.ts	музыка	music
+platform/sets.ts	наборы: 	stored: 
+platform/sets.ts	наборы: нет	stored: nothing
+platform/sets.ts	нет ${m.missing}	${m.missing} missing
+platform/sets.ts	по длине ${m.approx}	${m.approx} matched by length
+platform/sets.ts	прежняя загрузка	earlier import
+platform/sets.ts	ролики	movies
+platform/source.ts	${c.name}: ISO 9660${v.joliet ? ' (Joliet)' : ''}, «${v.label}», файлов ${v.files.length}${v.truncated ? ', образ обрезан' : ''}	${c.name}: ISO 9660${v.joliet ? ' (Joliet)' : ''}, “${v.label}”, ${v.files.length} files${v.truncated ? ', truncated image' : ''}
+platform/source.ts	${c.name}: дорожка данных — ${dt.sectors} секторов по ${dt.sectorSize}${dt.mode ? `, Mode ${dt.mode}` : ''}	${c.name}: data track — ${dt.sectors} sectors of ${dt.sectorSize}${dt.mode ? `, Mode ${dt.mode}` : ''}
+platform/source.ts	${c.name}: инсталлятор Wise, файлов ${w.files.length}	${c.name}: Wise installer, ${w.files.length} files
+platform/source.ts	${first.path}: в образе нет дорожки данных	${first.path}: no data track in the image
+platform/source.ts	${first.path}: нет файла образа «${fn}»	${first.path}: image file “${fn}” is missing
+platform/source.ts	${image.path.replace(/\.[^./]*$/, '')} (дорожка данных).iso	${image.path.replace(/\.[^./]*$/, '')} (data track).iso
+platform/source.ts	${second.path}: в образе нет дорожки данных	${second.path}: no data track in the image
+platform/source.ts	${u.kind}: открываю ${c.name}	${u.kind}: opening ${c.name}
+platform/source.ts	, звуковых дорожек ${tracks.filter(t => t.audio).length}	, ${tracks.filter(t => t.audio).length} audio tracks
+platform/source.ts	образ CD	CD image
+platform/source.ts	раскрыто уже ${maxOpen} контейнеров — дальше не ищу	already opened ${maxOpen} containers — not searching further
+platform/upload.ts	загруженные пользователем (${store.kind})	your files (${store.kind})
+platform/upload.ts	манифест файлов игры: неизвестный формат	game file list: unknown format
+platform/upload.ts	манифест файлов игры: пути различаются только регистром: ${path}	game file list: paths differ only in letter case: ${path}
+platform/upload.ts	файлов игры (${todo.length})	the game files (${todo.length})
+platform/upload.ts	файлов игры (записано ${written.size} из ${todo.length})	the game files (${written.size} of ${todo.length} saved)
+platform/video/bits.ts	код ${c} длиннее таблицы	code ${c} is longer than the table
+platform/video/bits.ts	коды пересекаются: ${c}	codes overlap: ${c}
+platform/video/idb.ts	IndexedDB ${name}${asBlob ? '' : ' (байтами)'}	IndexedDB ${name}${asBlob ? '' : ' (as bytes)'}
+platform/video/idb.ts	IndexedDB: транзакция прервана	IndexedDB: transaction aborted
+platform/video/import.ts	другая версия ${other}	${other} from another version
+platform/video/import.ts	найдено ${sources.length - t} из ${VIDEO_CLIPS.length}${t ? `; уроков туториала: ${t} из ${TUTORIAL_CLIPS.length}` : ''}	${sources.length - t} of ${VIDEO_CLIPS.length} found${t ? `; tutorial lessons: ${t} of ${TUTORIAL_CLIPS.length}` : ''}
+platform/video/import.ts	не хватило места в хранилище браузера на ролик ${f.name}	not enough browser storage for the movie ${f.name}
+platform/video/import.ts	ошибки: ${r.errors.join('; ')}	errors: ${r.errors.join('; ')}
+platform/video/import.ts	прочитано ${o + part.length} из ${n} байт	read ${o + part.length} of ${n} bytes
+platform/video/import.ts	ролики: ${typeof found === 'number' ? `найдено ${found} из ${VIDEO_CLIPS.length}` : videoFoundText(found)}	movies: ${typeof found === 'number' ? `${found} of ${VIDEO_CLIPS.length} found` : videoFoundText(found)}
+platform/video/import.ts	роликов (${files.length})	the movies (${files.length})
+platform/video/import.ts	скопировано ${r.copied.length} — перекодируются фоном, игра их не ждёт	${r.copied.length} copied — being converted in the background, no need to wait
+platform/video/import.ts	уже были ${r.kept.length}	${r.kept.length} already here
+platform/video/library-core.ts	сервер	server
+platform/video/queue.ts	, с ошибкой ${p.errors}	, ${p.errors} failed
+platform/video/queue.ts	исходника нет в хранилище	the source file is not in storage
+platform/video/queue.ts	ролик ${r.name} (с запасом под сохранения)	the movie ${r.name} (leaving room for saves)
+platform/video/queue.ts	ролики: ${p.ready + p.errors + 1} из ${p.total} — ${p.current.name}, ${p.current.percent} %	movies: ${p.ready + p.errors + 1} of ${p.total} — ${p.current.name}, ${p.current.percent}%
+platform/video/queue.ts	ролики: готово ${p.ready} из ${p.total}${err}	movies: ${p.ready} of ${p.total} ready${err}
+platform/video/queue.ts	ролики: готово ${p.ready} из ${p.total}${err}, остальные ждут	movies: ${p.ready} of ${p.total} ready${err}, the rest are waiting
+platform/video/queue.ts	ролики: копирую ${p.copying.done + 1} из ${p.copying.total} — ${p.copying.name}	movies: copying ${p.copying.done + 1} of ${p.copying.total} — ${p.copying.name}
+platform/video/transcode.ts	ролик: нет видео	movie: no video stream
+platform/video/webm-mux.ts	webm: размер заголовка изменился	webm: header size changed
+platform/video/worker-transcoder.ts	браузер не умеет кодировать	this browser cannot encode video
+platform/video/worker-transcoder.ts	воркер не запустился	the worker did not start
+platform/video/worker-transcoder.ts	ошибка воркера	worker error
+platform/video/worker-transcoder.ts	прервано	aborted
+platform/webmusic.ts	${source.origin}: дорожка не играется	${source.origin}: the track does not play
+platform/wise.ts	«${path}»: CRC32 не совпал — файл инсталлятора испорчен	“${path}”: CRC32 mismatch — the installer file is damaged
+platform/wise.ts	«${path}»: данные за концом инсталлятора — файл обрезан	“${path}”: data past the end of the installer — the file is truncated
+platform/wise.ts	«${path}»: не распаковать (${(e as Error).message})	“${path}”: could not unpack (${(e as Error).message})
+platform/wise.ts	битый заголовок PE: таблица секций за пределом	damaged PE header: section table out of range
+platform/wise.ts	в начале архива (${lim.firstSearch} байт) нет потока deflate с CRC32 — не инсталлятор Wise или неизвестный вариант	no deflate stream with a CRC32 at the start of the archive (${lim.firstSearch} bytes) — not a Wise installer, or an unknown variant
+platform/wise.ts	в сценарии установки нет записей файлов — неизвестный вариант Wise	no file records in the installation script — unknown Wise variant
+platform/wise.ts	за программой нет архива — не инсталлятор Wise	nothing follows the program — not a Wise installer
+platform/wise.ts	не найдено начало данных файлов (поток размером ${r0.size} с CRC32 ${r0.crc.toString(16)}) — неизвестный вариант Wise	could not find the start of the file data (a stream of size ${r0.size} with CRC32 ${r0.crc.toString(16)}) — unknown Wise variant
+platform/wise.ts	не программа Windows (нет «MZ»)	not a Windows program (no “MZ”)
+platform/wise.ts	не программа Windows (нет заголовка PE)	not a Windows program (no PE header)
+platform/wise.ts	нет CRC32 за потоком	no CRC32 after the stream
+platform/wise.ts	поток @${at}: ${(e as Error).message}	stream @${at}: ${(e as Error).message}
+platform/wise.ts	поток @${at}: CRC32 не совпал	stream @${at}: CRC32 mismatch
+platform/zip.ts	zip64: битая запись EOCD64	zip64: damaged EOCD64 record
+platform/zip.ts	zip64: нет локатора EOCD64	zip64: no EOCD64 locator
+platform/zip.ts	zip64: смещение больше 2^53	zip64: offset above 2^53
+platform/zip.ts	«${path}»: зашифрованные записи не поддерживаются	“${path}”: encrypted entries are not supported
+platform/zip.ts	«${path}»: метод сжатия ${method} не поддерживается (только stored и deflate)	“${path}”: compression method ${method} is not supported (only stored and deflate are)
+platform/zip.ts	битый zip: CRC-32 «${path}» не совпал	damaged zip: CRC-32 mismatch for “${path}”
+platform/zip.ts	битый zip: данные «${path}» за концом файла	damaged zip: the data of “${path}” lies past the end of the file
+platform/zip.ts	битый zip: запись каталога ${i} не на месте	damaged zip: directory record ${i} is misplaced
+platform/zip.ts	битый zip: запись каталога ${i} обрезана	damaged zip: directory record ${i} is truncated
+platform/zip.ts	битый zip: не распаковать «${path}» (${(e as Error).message})	damaged zip: could not unpack “${path}” (${(e as Error).message})
+platform/zip.ts	битый zip: нет локального заголовка «${path}»	damaged zip: no local header for “${path}”
+platform/zip.ts	битый zip: размер «${path}» ${data.length} ≠ ${usize}	damaged zip: size of “${path}” ${data.length} ≠ ${usize}
+platform/zip.ts	битый zip: центральный каталог за концом файла	damaged zip: the central directory lies past the end of the file
+platform/zip.ts	многотомный zip не поддерживается	multi-volume zip is not supported
+platform/zip.ts	не zip: нет записи конца центрального каталога	not a zip: no end-of-central-directory record
+platform/zip.ts	не zip: файл короче записи конца каталога	not a zip: the file is shorter than the end-of-directory record
+realm/autobattle.ts	FUN_081e9f00: > 500 людей (не сделано)	FUN_081e9f00: > 500 men (not implemented)
+realm/commands-battle.ts	realm: не та провинция или не игрок	realm: wrong province or not the player
+realm/commands.ts	кнопка exchange goods серая	the exchange goods button is greyed out
+realm/commands.ts	нет действия ${c.action}	no action ${c.action}
+realm/commands.ts	нет людей или провинции	no men or no province
+realm/commands.ts	нет отряда	no team
+realm/commands.ts	нет отряда/провинции или кнопка серая	no team/province, or the button is greyed out
+realm/commands.ts	нет отряда/провинций	no team/provinces
+realm/commands.ts	нет ресурса	no resource
+realm/commands.ts	отряд на дороге (ящики серые) или нет провинции	the team is on the road (boxes greyed out) or there is no province
+realm/units.ts	cCross::UnitGo : Town not found (город ${String(from)}, сосед ${String(next)})	cCross::UnitGo : Town not found (town ${String(from)}, neighbour ${String(next)})
+view/help/format.ts	неизвестная команда	unknown command
+view/help/format.ts	неизвестный параметр ${at}	unknown parameter ${at}
+view/help/format.ts	неизвестный параметр ${o}	unknown parameter ${o}
+view/help/format.ts	нет имени	no name
+view/help/format.ts	нет имени файла	no file name
+view/help/format.ts	нужно число больше 0	a number greater than 0 is needed
+view/help/format.ts	параметры	parameters
+view/help/format.ts	строка ${i + 1}: ${cmd}: ${why}	line ${i + 1}: ${cmd}: ${why}
+view/help/layout.ts	нет файла ${path}	no file ${path}
+view/panels/realm/diplomacy.ts	cVODiplomacy: FUN_08162220, конструктор 0x815bf30, Paint 0x815efe0, Notify 0x815d870, FUN_0815f450; cVOTribeButton, cVOHead, cDButton	cVODiplomacy: FUN_08162220, constructor 0x815bf30, Paint 0x815efe0, Notify 0x815d870, FUN_0815f450; cVOTribeButton, cVOHead, cDButton
+view/panels/realm/settings.ts	cOptionsPanel: FUN_08166950 (конструктор), Paint 0x816ae10, Notify 0x816a990, Process 0x816a930; cVOSlider 0x82cef60; cVOMessageSet 0x82d2440	cOptionsPanel: FUN_08166950 (constructor), Paint 0x816ae10, Notify 0x816a990, Process 0x816a930; cVOSlider 0x82cef60; cVOMessageSet 0x82d2440
+view/panels/realm/storage.ts	cPricesPanel: FUN_081ac4b0 (построитель), Paint 0x82d8720, Process 0x82d86a0, Notify 0x82d8630; cVOValueBox FUN_08080160; cVONumberWindow 0x8080000	cPricesPanel: FUN_081ac4b0 (builder), Paint 0x82d8720, Process 0x82d86a0, Notify 0x82d8630; cVOValueBox FUN_08080160; cVONumberWindow 0x8080000
+view/panels/realm/trade.ts	cTradeVOCore: FUN_08196c70 (построитель), Paint 0x82d4ab0, Process 0x82d48a0, Notify 0x82d4a80; cTradeVOTharm0/1/2; c1NumberVO 0x816c6f0; cVOSumLine 0x8086aa0; cVOSlider 0x82cef60; cVODragBox 0x82cf9a0; cClient 0x82d5390	cTradeVOCore: FUN_08196c70 (builder), Paint 0x82d4ab0, Process 0x82d48a0, Notify 0x82d4a80; cTradeVOTharm0/1/2; c1NumberVO 0x816c6f0; cVOSumLine 0x8086aa0; cVOSlider 0x82cef60; cVODragBox 0x82cf9a0; cClient 0x82d5390
+view/panels/realm/unitcmd.ts	cUnitCMDReq: FUN_081ab710 (построитель), Paint 0x82d8f80, Notify 0x82d8d00, ~cUnitCMDReq 0x82d8c20	cUnitCMDReq: FUN_081ab710 (builder), Paint 0x82d8f80, Notify 0x82d8d00, ~cUnitCMDReq 0x82d8c20
+view/panels/realm/unitreq.ts	cUnitReq: FUN_081aa540 (построитель), Paint 0x82d9710, Process 0x82d9480, ~cUnitReq 0x82d92b0; FUN_0812d370; cVOSlider 0x82cef60	cUnitReq: FUN_081aa540 (builder), Paint 0x82d9710, Process 0x82d9480, ~cUnitReq 0x82d92b0; FUN_0812d370; cVOSlider 0x82cef60
+view/panels/windows/teamhandler.ts	FUN_08180230 (окно построений TeamHandler)	FUN_08180230 (TeamHandler formation window)
+view/realm/synth.ts	quilt: нет места для лоскута в образце	quilt: no room for the patch in the sample
+view/resources.ts	${path}: не ${kind}	${path}: not a ${kind}
+view/resources.ts	нет строки «${key}» в ${LOCALE_SDB}	no string “${key}” in ${LOCALE_SDB}
+view/resources.ts	ресурс не загружен: ${path}	resource not loaded: ${path}
