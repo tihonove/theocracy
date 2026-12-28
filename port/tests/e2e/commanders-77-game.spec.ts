@@ -529,7 +529,7 @@ test.describe('замечание 47, заход 2: собранные сост�
     await page.goto('/play.html?mute&classic');
     await ready(page, 'menu');
     await page.locator('#open-tsg').setInputFiles(file);
-    await expect(page.locator('#open-status')).toContainText('слот 1', { timeout: 20_000 });
+    await expect(page.locator('#open-status')).toContainText('slot 1', { timeout: 20_000 });
     await clickPic(page, 43, 291); // Load
     await ready(page, 'load', 30_000);
     await clickPic(page, 400, 156); // слот 1

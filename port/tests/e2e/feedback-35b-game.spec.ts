@@ -57,7 +57,7 @@ test('play.html: после М1 отряд палаткой входит в 19 �
   await page.goto('/play.html?mute');
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 30_000 });
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('slot 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
   await expect(screen(page)).toHaveAttribute('data-screen', 'load');
   await clickAt(page, 400, 156); // слот 1

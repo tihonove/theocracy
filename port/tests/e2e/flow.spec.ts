@@ -46,7 +46,7 @@ test('старт → Prophecy → провинция → Realm → провин�
   await expect(screen(page)).toHaveAttribute('data-screen', 'intro');
   await clickAt(page, 464, 537); // Ok → провинция 25
   await expect(screen(page)).toHaveAttribute('data-screen', 'game');
-  await expect(screen(page)).toContainText('провинция 25');
+  await expect(screen(page)).toContainText('province 25');
   await page.waitForFunction(() => (window as never as { __theo?: Theo }).__theo?.shell().prov != null);
 
   // ввод в провинции: стрелка вправо прокручивает камеру; рамка выделяет своих
