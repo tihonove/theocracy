@@ -131,9 +131,13 @@ def run(sid):
     try:
         meta['unitsBefore'] = s.state()['units']
         x, y = R.town_xy(prov)
-        s.mark()
-        s.live(f'move {x} {y}', 'sleep 0.3', f'rclick {x} {y}')
-        if not s.live('wait_log "Shell Changed to Province Shell" 30'):
+        for k in range(4):   # первый щелчок после Load большого сохранения теряется — повторить
+            s.mark()
+            s.live(f'move {x} {y}', 'sleep 0.5', f'rclick {x} {y}')
+            if s.live('wait_log "Shell Changed to Province Shell" 15'):
+                break
+            s.shot(f'try{k}')
+        else:
             raise RuntimeError('не вошёл в провинцию')
         s.live('sleep 1')
         s.shot('entered', park=(400, 560))
