@@ -46,7 +46,7 @@ async function toRealm(page: Page, info: TestInfo, url: string, web: boolean) {
   await page.goto(url);
   await ready(page, 'menu');
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await load(page, 0);
 }
 

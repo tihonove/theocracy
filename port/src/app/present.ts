@@ -24,7 +24,7 @@ void main() {
 const HEAD = `#version 300 es
 precision highp float;
 uniform sampler2D tex;
-uniform vec4 rect;   // x0, y0, x1, y1 — физ. пикс. от левого верхнего угла #out
+uniform vec4 rect;   // x0, y0, x1, y1 — physical px from the top left corner of #out
 uniform vec2 src;    // W, 600
 uniform float outH;
 out vec4 color;
@@ -91,7 +91,7 @@ function initGl(gl: WebGL2RenderingContext): Gl | null {
   const sh = (type: number, text: string) => {
     const s = gl.createShader(type)!;
     gl.shaderSource(s, text); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn('present: шейдер', gl.getShaderInfoLog(s)); return null; }
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn('present: shader', gl.getShaderInfoLog(s)); return null; }
     return s;
   };
   const vs = sh(gl.VERTEX_SHADER, VS);
@@ -102,7 +102,7 @@ function initGl(gl: WebGL2RenderingContext): Gl | null {
     if (!fs) return null;
     const pr = gl.createProgram()!;
     gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn('present: программа', gl.getProgramInfoLog(pr)); return null; }
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn('present: program', gl.getProgramInfoLog(pr)); return null; }
     gl.useProgram(pr);
     gl.uniform1i(gl.getUniformLocation(pr, 'tex'), 0);
     if (m === 'bicubic') gl.uniform2f(gl.getUniformLocation(pr, 'bc'), SCALE.bicubic.b, SCALE.bicubic.c);

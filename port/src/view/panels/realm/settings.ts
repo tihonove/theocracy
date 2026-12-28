@@ -166,7 +166,7 @@ export function settingsPanel(u: SettingsUi): Panel {
   return {
     id: 'settings',
     rect: { ...SETTINGS_AT, ...SETTINGS_SIZE },
-    source: 'cOptionsPanel: FUN_08166950 (конструктор), Paint 0x816ae10, Notify 0x816a990, Process 0x816a930; cVOSlider 0x82cef60; cVOMessageSet 0x82d2440',
+    source: 'cOptionsPanel: FUN_08166950 (constructor), Paint 0x816ae10, Notify 0x816a990, Process 0x816a930; cVOSlider 0x82cef60; cVOMessageSet 0x82d2440',
     elements: () => {
       const out: Element[] = [{ kind: 'image', x: 0, y: 0, img: SETTINGS_BG, mode: 'key' }];
       for (const t of TEXTS) out.push({ kind: 'text', x: t.x, y: t.y, align: t.big ? 'mid' : 'left', font: t.big ? BIG_BLACK : SMALL_BLACK, text: x => x.res.str(t.key) });

@@ -15,20 +15,20 @@ export interface AlertInfo {
   encode?: boolean;
 }
 
-/** Заголовок и совет по ошибке (по-русски, как остальная страница игры). */
+/** Заголовок и совет по ошибке. */
 export function saveAlertText(a: AlertInfo): { title: string; advice: string } {
-  const where = a.slot !== undefined ? ` в слот ${a.slot + 1}` : '';
-  if (a.kind === 'storage') return { title: 'Сохранения НЕ сохраняются в этом браузере', advice: 'Хранилище браузера (IndexedDB) не открылось — так бывает в приватном окне или при запрете хранения данных сайта. Партию можно скачать файлом и потом положить в слот («свой .tsg в слот»).' };
-  if (a.kind === 'page') return { title: 'Ошибка страницы', advice: 'Если игра дальше не отвечает — скачайте партию файлом, затем перезагрузите страницу.' };
+  const where = a.slot !== undefined ? ` to slot ${a.slot + 1}` : '';
+  if (a.kind === 'storage') return { title: 'Your saves are NOT being kept in this browser', advice: 'Browser storage (IndexedDB) could not be opened. This happens in private windows or when site data is blocked. You can download your game as a file and load it into a slot later (“Your .tsg to slot”).' };
+  if (a.kind === 'page') return { title: 'Page error', advice: 'If the game stops responding, download your game as a file, then reload the page.' };
   if (a.kind === 'save' && a.encode) {
-    const named = a.name ? ` («${a.name}»)` : '';
-    return { title: `Сохранение${where}${named} НЕ записано: партию не удалось записать (ошибка формата: ${a.message})`,
-      advice: 'Это ошибка игры, а не браузера и не места: сообщите о ней (приложите текст причины). Прежние сохранения целы — их копия: «Скачать все сохранения (.zip)». Игра идёт; сохранить можно ещё раз — если ошибка повторится, полоса скажет снова.' };
+    const named = a.name ? ` (“${a.name}”)` : '';
+    return { title: `Saving${where}${named} FAILED: the game could not be written (format error: ${a.message})`,
+      advice: 'This is a bug in the game, not a problem with your browser or storage space. Please report it and include the reason below. Your earlier saves are intact; “Download all saves (.zip)” makes a copy of them. You can keep playing and try saving again; if it fails again, this message will reappear.' };
   }
-  const what = a.kind === 'save' ? `Сохранение${where} НЕ записано` : 'Настройки НЕ записаны';
+  const what = a.kind === 'save' ? `Saving${where} FAILED` : 'The settings were NOT saved';
   const advice = a.quota
-    ? 'Не хватает места в хранилище браузера. Освободите место: «забыть ролики» под кадром или раздел «Файлы игры» лаунчера (ролики, музыка), — и сохраните ещё раз. Партию можно сразу скачать файлом.'
-    : 'Хранилище браузера отказало. Сохраните ещё раз; если не выходит — скачайте партию файлом и перезагрузите страницу.';
+    ? 'Browser storage is full. Free up some space with “Delete movies” below the game or under “Game files” in the launcher (movies, music), then save again. You can also download your game as a file right now.'
+    : 'Browser storage reported an error. Try saving again; if that does not help, download your game as a file and reload the page.';
   return { title: what, advice };
 }
 
@@ -58,19 +58,19 @@ export function bootSaveAlert(parent: HTMLElement, o: { currentSave: () => Uint8
     if (b.dataset.act === 'game') {
       let bytes: Uint8Array | null;
       try { bytes = o.currentSave(); } catch (err) { // saveGame бросил (поле состояния вне формата) — честно: файлом партию не отдать
-        b.textContent = `текущую партию записать нельзя: ${err instanceof Error ? err.message : String(err)}`;
+        b.textContent = `the current game cannot be written: ${err instanceof Error ? err.message : String(err)}`;
         b.setAttribute('aria-disabled', 'true'); b.dataset.failed = '1';
         const all = box.querySelector<HTMLElement>('button[data-act="all"]');
-        if (all) { all.textContent = 'Скачать все сохранения (.zip) — прежние слоты целы'; all.style.outline = '2px solid #fc8'; }
+        if (all) { all.textContent = 'Download all saves (.zip) — earlier slots are intact'; all.style.outline = '2px solid #fc8'; }
         return;
       }
-      if (!bytes) { b.textContent = 'партии нет'; return; }
+      if (!bytes) { b.textContent = 'no game in progress'; return; }
       const a = document.createElement('a'), url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' }));
       const d = new Date(), two = (x: number) => String(x).padStart(2, '0'); // число: две цифры
       a.href = url; a.download = `theocracy-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}.tsg`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000); // число: мс
     }
-    if (b.dataset.act === 'all') void o.allSaves().then(k => { b.textContent = k ? `скачано файлов: ${k}` : 'в хранилище сохранений нет'; }, () => { b.textContent = 'хранилище не читается'; });
+    if (b.dataset.act === 'all') void o.allSaves().then(k => { b.textContent = k ? `files downloaded: ${k}` : 'no saves in storage'; }, () => { b.textContent = 'storage cannot be read'; });
   });
   return {
     show(a) {
@@ -80,16 +80,16 @@ export function bootSaveAlert(parent: HTMLElement, o: { currentSave: () => Uint8
       item.className = 'save-alert-item';
       item.dataset.kind = a.kind;
       item.innerHTML = `<b>${esc(t.title)}</b> <small>${esc(new Date().toLocaleTimeString())}</small><br>${esc(t.advice)}`
-        + `<br><small class="save-alert-why">причина: ${esc(a.message)}</small>`;
+        + `<br><small class="save-alert-why">reason: ${esc(a.message)}</small>`;
       box.append(item);
       while (box.querySelectorAll('.save-alert-item').length > 3) box.querySelector('.save-alert-item')!.remove(); // число: последние три
       let bar = box.querySelector('.save-alert-buttons');
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'save-alert-buttons';
-        bar.innerHTML = `<button type="button" data-act="game" class="ln-btn ln-btn-sm">Скачать текущую партию (.tsg)</button>`
-          + `<button type="button" data-act="all" class="ln-btn ln-btn-sm">Скачать все сохранения (.zip)</button>`
-          + `<button type="button" data-act="close" class="ln-btn ln-btn-sm">Понятно, скрыть</button>`;
+        bar.innerHTML = `<button type="button" data-act="game" class="ln-btn ln-btn-sm">Download current game (.tsg)</button>`
+          + `<button type="button" data-act="all" class="ln-btn ln-btn-sm">Download all saves (.zip)</button>`
+          + `<button type="button" data-act="close" class="ln-btn ln-btn-sm">Dismiss</button>`;
       }
       box.append(bar);
       box.hidden = false;

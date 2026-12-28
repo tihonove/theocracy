@@ -123,7 +123,7 @@ for (const web of [false, true]) {
     await page.goto(`/play.html?mute&${mode}`);
     await ready(page, 'menu');
     await page.locator('#open-tsg').setInputFiles(SAVE);
-    await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+    await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
     await clickFrame(page, { x: (await cx(page)) + 43, y: 291 }); // Load
     await ready(page, 'load', 30_000); await settled(page);
     await clickFrame(page, { x: (await cx(page)) + 400, y: 156 }); // слот 1

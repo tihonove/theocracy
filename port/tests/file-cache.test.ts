@@ -141,7 +141,7 @@ describe('локальная копия файлов игры', () => {
     const st = s1.cache.stats();
     expect(st.off).toMatch(/QuotaExceededError/);
     expect(st.files).toBe(1);
-    expect(localCopyLine(st)).toMatch(/выключена — QuotaExceededError.*файлы идут с сервера/);
+    expect(localCopyLine(st)).toMatch(/off — QuotaExceededError.*files come from the server/);
     // после выключения — новых записей нет, чтения идут
     srv.log.length = 0;
     await s1.files.read('data/b.pic'); await s1.cache.flush();
@@ -174,7 +174,7 @@ describe('локальная копия файлов игры', () => {
     await s1.cache.reset();
     expect(s1.cache.stats()).toMatchObject({ files: 0, bytes: 0 });
     expect(store.idx.size).toBe(0);
-    expect(localCopyLine(s1.cache.stats())).toBe('локальная копия: 0.0 МБ (0 файлов игры, 0 дорожек)');
+    expect(localCopyLine(s1.cache.stats())).toBe('local copy: 0.0 MB (0 game files, 0 tracks)');
     srv.log.length = 0;
     await s1.files.read('data/b.pic'); await s1.cache.flush();
     expect(srv.bodies()).toEqual(['data/b.pic']);
@@ -249,7 +249,7 @@ describe('локальная копия музыки', () => {
     expect(await (await m2.source.read(2)).text()).toBe('T2');
     await c2.flush();
     expect(c2.stats()).toMatchObject({ files: 2, tracks: 2 });
-    expect(localCopyLine(c2.stats())).toMatch(/^локальная копия: 0\.0 МБ \(0 файлов игры, 2 дорожек\)$/);
+    expect(localCopyLine(c2.stats())).toMatch(/^local copy: 0\.0 MB \(0 game files, 2 tracks\)$/);
     const plain = await openMusic({ mode: 'server', base: 'http://h/music/', fetch: srv.fetch });
     expect((await plain.source.open(2)).url).toBe('http://h/music/track02.opus');
   });
@@ -260,7 +260,7 @@ describe('локальная копия музыки', () => {
     const c = await LocalCopy.open(memoryCacheStore());
     const m = await openMusic({ mode: 'server', base: 'http://h/music/', fetch: srv.fetch, cache: c });
     expect((await m.source.open(2)).url).toBe('http://h/music/track02.opus');
-    await expect(m.source.read(2)).rejects.toThrow(/Нет дорожки музыки 2/);
+    await expect(m.source.read(2)).rejects.toThrow(/No music track 2/);
   });
 });
 

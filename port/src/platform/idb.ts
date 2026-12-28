@@ -8,7 +8,7 @@ function req<T>(r: IDBRequest<T>): Promise<T> {
   return new Promise((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
 }
 function done(tx: IDBTransaction): Promise<void> {
-  return new Promise((ok, fail) => { tx.oncomplete = () => ok(); tx.onerror = () => fail(tx.error); tx.onabort = () => fail(tx.error ?? new Error('транзакция IndexedDB прервана')); });
+  return new Promise((ok, fail) => { tx.oncomplete = () => ok(); tx.onerror = () => fail(tx.error); tx.onabort = () => fail(tx.error ?? new Error('IndexedDB transaction aborted')); });
 }
 
 /** Хранилище в IndexedDB (база `name`, по умолчанию `theocracy-game-files`). */

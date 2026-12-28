@@ -105,14 +105,14 @@ async function clickFrame(page: Page, p: { x: number; y: number }) {
   await page.mouse.move(at.x, at.y); await page.waitForTimeout(150); // число: мс
   await page.mouse.down(); await page.waitForTimeout(100); await page.mouse.up(); await page.waitForTimeout(250); // число: мс
 }
-/** .tsg → слот 1 → Load → Realm (как nine72-perf). */
+/** .tsg → slot 1 → Load → Realm (как nine72-perf). */
 async function load(page: Page, file: string, web: boolean) {
   if (web) await page.setViewportSize(WEB);
   await page.addInitScript(hook);
   await page.goto(`/play.html?mute&${web ? 'web' : 'classic'}`);
   await ready(page, 'menu');
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   const cx = ((await page.locator('#screen').evaluate(c => (c as HTMLCanvasElement).width)) - 800) / 2; // число: картинка 800 по центру
   await clickFrame(page, { x: cx + 43, y: 291 }); // Load
   await ready(page, 'load', 30_000);

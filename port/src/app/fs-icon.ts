@@ -3,7 +3,7 @@
 // Почему угол свободен (stages/102-launcher/out/research.md): во всех экранах там украшение рамки или фон; ближайшие кнопки игры —
 // приказы боковой панели людей — кончаются выше FS_ICON.free. Поэтому иконка не выше и не шире free пикселей кадра.
 // Под захватом курсора мышь браузера до кнопки не доходит: иконку нажимает курсор игры (pointer-lock.ts Area.corner).
-import { t, type Lang } from './launcher/i18n.ts';
+import { t } from './launcher/text.ts';
 import type { ModeId } from './web-mode.ts';
 
 export const FS_ICON = {
@@ -43,9 +43,9 @@ export const onFsIcon = (c: { x0: number; y0: number } | null, p: { x: number; y
 export interface FsIconState { fs: boolean; mode: ModeId; escHeld: boolean }
 
 /** Подпись и клавиши — только те, что работают: Alt+Enter — веб-режим (page-keys.ts), в классике он уходит игре; Esc — браузера. */
-export function fsIconLabel(lang: Lang, s: FsIconState): string {
-  const keys = [...(s.mode === 'web' ? ['Alt+Enter'] : []), ...(s.fs ? [t(lang, s.escHeld ? 'fs.esc.hold' : 'fs.esc')] : [])];
-  return t(lang, s.fs ? 'fs.exit' : 'fs.enter') + (keys.length ? ` (${keys.join(t(lang, 'fs.or'))})` : '');
+export function fsIconLabel(s: FsIconState): string {
+  const keys = [...(s.mode === 'web' ? ['Alt+Enter'] : []), ...(s.fs ? [t(s.escHeld ? 'fs.esc.hold' : 'fs.esc')] : [])];
+  return t(s.fs ? 'fs.exit' : 'fs.enter') + (keys.length ? ` (${keys.join(t('fs.or'))})` : '');
 }
 
 /** Рисунок: каменная плитка и четыре уголка — наружу (войти) или внутрь (выйти). */

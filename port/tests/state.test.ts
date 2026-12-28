@@ -21,7 +21,7 @@ describe('.gamesettings (Д-20)', () => {
     expect(s.value51).toBe(80);
     expect([...writeGameSettings(s)]).toEqual([...b]);
   });
-  it('не та длина — ошибка', () => { expect(() => readGameSettings(b.subarray(1))).toThrow(/77 байт/); });
+  it('не та длина — ошибка', () => { expect(() => readGameSettings(b.subarray(1))).toThrow(/77 bytes/); });
 
   it('загрузка init.dat с настройками: settings51 50 → 80; без настроек — как в файле', () => {
     const init = gameFile('data/campaign/init.dat');

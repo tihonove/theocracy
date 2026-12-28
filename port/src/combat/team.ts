@@ -179,17 +179,17 @@ export function teamCommand(s: GameState, c: Command, ctx: SimContext): boolean 
   const known = isCommand(c, 'teamAdd') || isCommand(c, 'teamPlace') || isCommand(c, 'teamLayout') || isCommand(c, 'teamCopy')
     || isCommand(c, 'teamAssemble') || isCommand(c, 'teamSetGrid') || isCommand(c, 'teamGridCustom') || isCommand(c, 'formation') || isCommand(c, 'leaveSquad') || isCommand(c, 'manSetStore') || isCommand(c, 'menKill');
   if (!known) return false;
-  const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `отряд: ${why}` }); return true; };
-  if (s.screen.kind !== 'province' || s.screen.province !== c.province) return reject('провинция не открыта');
+  const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `team: ${why}` }); return true; };
+  if (s.screen.kind !== 'province' || s.screen.province !== c.province) return reject('the province is not open');
   const p = s.save.game.realm.provinces.items[c.province];
   const g = gridFor(s, c.province, ctx.terrain);
-  if (!p || !g) return reject('нет карты провинции');
+  if (!p || !g) return reject('no province map');
   const mc = moveCtx(s, c.province, g, ctx);
   const by = manByIndex(p);
   const man = (i: number) => { const m = by.get(i); return teamAlive(m) ? m : null; };
 
   if (isCommand(c, 'manSetStore')) {
-    if (c.set < 0 || c.set >= MAN_SETS) return reject(`набор ${c.set}`);
+    if (c.set < 0 || c.set >= MAN_SETS) return reject(`set ${c.set}`);
     manSetStore(p, c.tribe, c.set, c.men.map(i => by.get(i)).filter((m): m is Man => !!m));
     return true;
   }
@@ -206,7 +206,7 @@ export function teamCommand(s: GameState, c: Command, ctx: SimContext): boolean 
     const m = man(c.man);
     if (!m) return true;
     const L = IS_LEADER_CASTE[m.caste] ? m : mc.leaderOf(m);
-    if (!L) return reject('нет командира'); // у оригинала — разыменование нуля
+    if (!L) return reject('no commander'); // у оригинала — разыменование нуля
     moveToPlace(mc, L, m, { x: c.x | 0, y: c.y | 0 });
     return true;
   }

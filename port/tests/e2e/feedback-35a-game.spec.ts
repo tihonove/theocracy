@@ -2,7 +2,7 @@
 // 5 Lamal Finish зовёт Province_ChangeOwner(19, игрок, 1): воины и погонщики Pueblo — рабы игрока (✅ e35-capture эталона).
 // Только то, что доступно человеку: кнопки страниц, мышь, выбор файла; крючок theo — только чтение (экран, окна, жители 19).
 // 1) Лаборатория: built/fb35-m1-won (новая партия, поход 24 бойцов 25 → 19 командами, 5 Lamal у игрока) → «сохранить .tsg».
-// 2) /play.html: свой .tsg → Load → слот 1 → Realm; правый щелчок по 19 → окно миссии (Ok) → провинция.
+// 2) /play.html: свой .tsg → Load → slot 1 → Realm; правый щелчок по 19 → окно миссии (Ok) → провинция.
 // 3) «You are captured a mission building» ×5 → «Mission complete» → окно итога (Ok) → жители Pueblo — рабы; конец боя →
 //    окно Victory (Ok) → Realm. Точки — как у эталона (stages/35-feedback-5/src/oracle/capture.txt). node-двойник —
 //    tests/feedback-35a.test.ts.
@@ -52,7 +52,7 @@ test('строка 13: Load у ворот 19 → правый щелчок по 
   await page.goto('/play.html?mute');
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
   await clickAt(page, 400, 156); // слот 1
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });

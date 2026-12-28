@@ -15,7 +15,7 @@ export interface Coverage {
 export class FormatError extends Error {
   readonly offset?: number;
   constructor(message: string, offset?: number) {
-    super(offset === undefined ? message : `${message} (смещение 0x${offset.toString(16)})`);
+    super(offset === undefined ? message : `${message} (offset 0x${offset.toString(16)})`);
     this.name = 'FormatError';
     this.offset = offset;
   }
@@ -48,7 +48,7 @@ export class ByteReader {
   }
 
   seek(pos: number): this {
-    if (pos < 0 || pos > this.length) throw new FormatError(`seek за пределы файла (${this.length})`, pos);
+    if (pos < 0 || pos > this.length) throw new FormatError(`seek past the end of the file (${this.length})`, pos);
     this.pos = pos;
     return this;
   }
@@ -83,7 +83,7 @@ export class ByteReader {
   /** Строка до \0 включительно (терминатор учтён, в результат не входит). */
   cstr(): string {
     const z = this.bytes.indexOf(0, this.pos);
-    if (z < 0) throw new FormatError('нет \\0 в конце строки', this.pos);
+    if (z < 0) throw new FormatError('no \\0 at the end of the string', this.pos);
     return this.str(z - this.pos + 1);
   }
 
@@ -91,7 +91,7 @@ export class ByteReader {
   expectMagic(magic: string): void {
     const at = this.pos;
     const got = this.str(magic.length, false);
-    if (got !== magic) throw new FormatError(`ожидалась сигнатура ${JSON.stringify(magic)}, есть ${JSON.stringify(got)}`, at);
+    if (got !== magic) throw new FormatError(`expected signature ${JSON.stringify(magic)}, got ${JSON.stringify(got)}`, at);
   }
 
   /** Байты, которые обязаны быть нулями (выравнивание, резерв): учитываются, иначе ошибка. */
@@ -99,12 +99,12 @@ export class ByteReader {
     const at = this.pos;
     const b = this.take(length);
     const i = b.findIndex(x => x !== 0);
-    if (i >= 0) throw new FormatError(`ожидались нули, байт ${b[i]}`, at + i);
+    if (i >= 0) throw new FormatError(`expected zeros, got byte ${b[i]}`, at + i);
   }
 
   /** Конец разбора: позиция должна быть ровно в конце файла. */
   expectEnd(): void {
-    if (this.pos !== this.length) throw new FormatError(`разбор кончился, а осталось ${this.length - this.pos} байт`, this.pos);
+    if (this.pos !== this.length) throw new FormatError(`parsing finished with ${this.length - this.pos} bytes left`, this.pos);
   }
 
   coverage(): Coverage {
@@ -125,7 +125,7 @@ export class ByteReader {
 
   private check(start: number, length: number): void {
     if (length < 0 || start < 0 || start + length > this.length)
-      throw new FormatError(`чтение ${length} байт за пределы файла (${this.length})`, start);
+      throw new FormatError(`reading ${length} bytes past the end of the file (${this.length})`, start);
   }
   private adv(n: number): number { const p = this.pos; this.mark(p, n); this.pos += n; return p; }
 }
@@ -141,11 +141,11 @@ export function measure<T>(bytes: Uint8Array, read: ReadFn<T>): { value: T; cove
 }
 
 /** Строгий разбор: бросает FormatError, если хоть один байт не учтён. На этом строятся parse<Имя>(). */
-export function parseStrict<T>(bytes: Uint8Array, read: ReadFn<T>, what = 'файл'): T {
+export function parseStrict<T>(bytes: Uint8Array, read: ReadFn<T>, what = 'file'): T {
   const { value, coverage } = measure(bytes, read);
   if (coverage.uncovered) {
     const g = coverage.gaps.slice(0, 4).map(x => `0x${x.start.toString(16)}..0x${x.end.toString(16)}`).join(', ');
-    throw new FormatError(`${what}: не учтено ${coverage.uncovered} байт из ${coverage.size} (${g})`);
+    throw new FormatError(`${what}: ${coverage.uncovered} of ${coverage.size} bytes not accounted for (${g})`);
   }
   return value;
 }

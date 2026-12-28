@@ -35,17 +35,17 @@ const MDS_TRACK = 80; // длина блока дорожки .mds
  * по смещению следующей дорожки или концу .mdf (`mdfSize`).
  */
 export function parseMds(b: Uint8Array, mdf: string, mdfSize?: number): ImageTrack[] {
-  if (b.length < 0x58 || String.fromCharCode(...b.subarray(0, 16)) !== MDS_SIG) throw new ImageError('.mds: нет сигнатуры MEDIA DESCRIPTOR');
+  if (b.length < 0x58 || String.fromCharCode(...b.subarray(0, 16)) !== MDS_SIG) throw new ImageError('.mds: no MEDIA DESCRIPTOR signature');
   const v = dv(b);
   const nsess = v.getUint16(0x14, true), soff0 = v.getUint32(0x50, true);
   const raw: (ImageTrack & { len: number })[] = [];
   for (let s = 0; s < nsess; s++) {
     const so = soff0 + 24 * s; // блок сессии — 24 байта
-    if (so + 24 > b.length) throw new ImageError('.mds: обрезан блок сессии');
+    if (so + 24 > b.length) throw new ImageError('.mds: truncated session block');
     const nblk = b[so + 10], toff = v.getUint32(so + 0x14, true);
     for (let i = 0; i < nblk; i++) {
       const t = toff + MDS_TRACK * i;
-      if (t + MDS_TRACK > b.length) throw new ImageError('.mds: обрезан блок дорожки');
+      if (t + MDS_TRACK > b.length) throw new ImageError('.mds: truncated track block');
       const point = b[t + 4];
       if (point < 1 || point > 99) continue;
       const ext = v.getUint32(t + 0x0c, true);
@@ -73,7 +73,7 @@ export interface CueTrack { track: number; type: string; file: string; /** INDEX
 
 const msf = (s: string) => {
   const m = /^(\d+):(\d+):(\d+)$/.exec(s);
-  if (!m) throw new ImageError(`.cue: неверное время ${s}`);
+  if (!m) throw new ImageError(`.cue: invalid time ${s}`);
   return (Number(m[1]) * 60 + Number(m[2])) * FPS + Number(m[3]);
 };
 
@@ -84,7 +84,7 @@ export function parseCue(text: string): CueTrack[] {
   let cur: Partial<CueTrack> & { track?: number } | null = null;
   const close = () => {
     if (!cur) return;
-    if (cur.index1 === undefined) throw new ImageError(`.cue: у дорожки ${cur.track} нет INDEX 01`);
+    if (cur.index1 === undefined) throw new ImageError(`.cue: track ${cur.track} has no INDEX 01`);
     out.push(cur as CueTrack);
     cur = null;
   };
@@ -100,17 +100,17 @@ export function parseCue(text: string): CueTrack[] {
     } else if (cmd === 'TRACK') {
       close();
       const t = /^(\d+)\s+(\S+)/.exec(rest);
-      if (!t || file === null) throw new ImageError(`.cue: неверная строка «${line}»`);
+      if (!t || file === null) throw new ImageError(`.cue: invalid line “${line}”`);
       cur = { track: Number(t[1]), type: t[2].toUpperCase(), file };
     } else if (cmd === 'INDEX' && cur) {
       const t = /^(\d+)\s+(\S+)/.exec(rest);
-      if (!t) throw new ImageError(`.cue: неверная строка «${line}»`);
+      if (!t) throw new ImageError(`.cue: invalid line “${line}”`);
       const n = Number(t[1]);
       if (n === 0) cur.index0 = msf(t[2]); else if (n === 1) cur.index1 = msf(t[2]);
     }
   }
   close();
-  if (!out.length) throw new ImageError('.cue: нет дорожек');
+  if (!out.length) throw new ImageError('.cue: no tracks');
   return out;
 }
 
@@ -125,11 +125,11 @@ export function cueLayout(tracks: readonly CueTrack[], sizes: ReadonlyMap<string
   for (const t of tracks) byFile.set(t.file, [...byFile.get(t.file) ?? [], t]);
   for (const [file, ts] of byFile) {
     const size = sizes.get(file);
-    if (size === undefined) throw new ImageError(`.cue: нет файла «${file}»`);
+    if (size === undefined) throw new ImageError(`.cue: file “${file}” is missing`);
     let pos = 0; // байт начала текущей дорожки в файле
     for (let j = 0; j < ts.length; j++) {
       const t = ts[j], ss = CUE_SIZES[t.type];
-      if (!ss) throw new ImageError(`.cue: неизвестный тип дорожки ${t.type}`);
+      if (!ss) throw new ImageError(`.cue: unknown track type ${t.type}`);
       const first = t.index0 ?? t.index1;
       const offset = pos + (t.index1 - first) * ss;
       const nx = ts[j + 1];
@@ -146,7 +146,7 @@ export function cueLayout(tracks: readonly CueTrack[], sizes: ReadonlyMap<string
 /** PCM дорожки как Blob: срез образа (сектор 2352) или склейка первых 2352 байт каждого сектора (сектор длиннее). */
 export function trackPcm(image: Blob, t: ImageTrack): Blob {
   if (t.sectorSize === CDDA.sector) return image.slice(t.offset, t.offset + t.sectors * CDDA.sector);
-  if (t.sectorSize < CDDA.sector) throw new ImageError(`дорожка ${t.track}: сектор ${t.sectorSize} — не CD-DA`);
+  if (t.sectorSize < CDDA.sector) throw new ImageError(`track ${t.track}: sector ${t.sectorSize} is not CD-DA`);
   const parts: Blob[] = [];
   for (let i = 0; i < t.sectors; i++) { const o = t.offset + i * t.sectorSize; parts.push(image.slice(o, o + CDDA.sector)); }
   return new Blob(parts);

@@ -152,13 +152,13 @@ function toBuildingAssign(s: GameState, c: Extract<Command, { type: 'manToBuildi
 /** Исполнить команду экономики; не своя — false. */
 export function economyCommand(s: GameState, c: Command, ctx: SimContext): boolean {
   const params = ctx.params;
-  const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `экономика: ${why}` }); return true; };
+  const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `economy: ${why}` }); return true; };
   if (isCommand(c, 'manToBuilding')) { toBuildingAssign(s, c, params); return false; } // ведёт людей модуль боя (combat/orders.ts)
   if (isCommand(c, 'build')) {
     const p = provinceOf(s, c.tribe, c.province);
-    if (!p) return reject('не своя провинция');
+    if (!p) return reject('not your province');
     const camp = isCamp(c.building); // лагерь (клавиша L / кнопка sator, этап 20): тот же путь постановки, что у стройки
-    if (!camp && !sizeOf(c.building)) return reject(`тип ${c.building} не строится`);
+    if (!camp && !sizeOf(c.building)) return reject(`type ${c.building} cannot be built`);
     // проверка места (cBuilding::vslot5 и Hut/Boathouse) — по карте провинции; карты нет — без проверки ❓
     const t = ctx.terrain?.(c.province);
     if (t) {
@@ -177,15 +177,15 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
   }
   if (isCommand(c, 'demolish')) {
     const p = provinceOf(s, c.tribe, c.province), b = p && bld(p, c.building);
-    if (!p || !b || b.tribe !== c.tribe) return reject('нет здания');
-    if (!canDemolish(b)) return reject('это здание не сносится');
+    if (!p || !b || b.tribe !== c.tribe) return reject('no such building');
+    if (!canDemolish(b)) return reject('this building cannot be demolished');
     demolish(p, b);
     ctx.emit({ type: 'buildingDemolished', province: c.province, building: b.index, tribe: c.tribe }); // этап 21: звук
     return true;
   }
   if (isCommand(c, 'assignWorkers')) {
     const p = provinceOf(s, c.tribe, c.province), b = p && bld(p, c.building);
-    if (!p || !b || b.tribe !== c.tribe || isDemolished(b)) return reject('нет здания');
+    if (!p || !b || b.tribe !== c.tribe || isDemolished(b)) return reject('no such building');
     const was = new Set(assignedTo(p, b, c.caste));
     assignWorkers(p, b, c.caste, Math.max(0, Math.trunc(c.count)), params);
     if (c.stop) for (const m of assignedTo(p, b, c.caste)) if (!was.has(m)) stopOrder(m); // Man_CmdStop(1) — труба 0x1d
@@ -193,15 +193,15 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
   }
   if (isCommand(c, 'educate')) {
     const p = provinceOf(s, c.tribe, c.province), b = p && bld(p, c.building);
-    if (!p || !b || !b.school) return reject('нет школы');
-    if (!setEducatedType(b, c.caste, params)) return reject(`здесь не учат касту ${c.caste}`);
+    if (!p || !b || !b.school) return reject('no school');
+    if (!setEducatedType(b, c.caste, params)) return reject(`caste ${c.caste} is not trained here`);
     // счётчик — только у пирамид (у школ «без конца»); не больше назначенных рабов (FUN_081b9290 SetEducationCount) 📖
     if (!teachesForever(b)) b.school.educateCount = Math.min(Math.max(0, Math.trunc(c.count)), b.assignedMen[C.Slave]);
     return true;
   }
   if (isCommand(c, 'educationCount')) { // стрелки числа рабов пирамиды (cVOAdjustableNumber; команду шлёт панель, этап 16)
     const p = provinceOf(s, c.tribe, c.province), b = p && bld(p, c.building);
-    if (!p || !b?.school || teachesForever(b)) return reject('нет пирамиды');
+    if (!p || !b?.school || teachesForever(b)) return reject('no pyramid');
     // FUN_081b92d0 IncEducationCount: рабов не больше числа — в открытой провинции (vslot54 realMode) cWarningMsg
     // warning_noslaveedu в полосу сообщений (этап 24, кусок Б: событие → app/warnings.ts); команду шлёт панель открытой провинции
     if (!stepEducationCount(b, c.delta) && c.delta > 0) ctx.emit({ type: 'warning', text: 'warning_noslaveedu' });
@@ -209,50 +209,50 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
   }
   if (isCommand(c, 'buyGovernor')) {
     const p = provinceOf(s, c.tribe, c.province);
-    if (!p) return reject('не своя провинция');
-    if (!buyGovernor(s, c.province, c.building, ctx)) return reject('наместника купить нельзя');
+    if (!p) return reject('not your province');
+    if (!buyGovernor(s, c.province, c.building, ctx)) return reject('a governor cannot be bought');
     return true;
   }
   if (isCommand(c, 'upgradePalace')) {
     const p = provinceOf(s, c.tribe, c.province);
-    if (!p) return reject('не своя провинция');
-    if (!upgradeToECenter(s, c.province, c.building, ctx)) return reject('дворец не улучшить (уже Education Centre или мало драгоценностей)');
+    if (!p) return reject('not your province');
+    if (!upgradeToECenter(s, c.province, c.building, ctx)) return reject('the palace cannot be upgraded (already an Education Centre, or not enough jewels)');
     return true;
   }
   if (isCommand(c, 'setJob')) {
     const p = provinceOf(s, c.tribe, c.province);
-    if (!p || !setJobWeight(p, c.job, c.value)) return reject('нет такой работы или вес > 10000');
+    if (!p || !setJobWeight(p, c.job, c.value)) return reject('no such job, or weight > 10000');
     return true;
   }
   if (isCommand(c, 'governor')) {
     const p = provinceOf(s, c.tribe, c.province);
-    if (!p) return reject('не своя провинция');
+    if (!p) return reject('not your province');
     if (c.on) governorEnable(s, c.province, ctx); else governorDisable(p);
     return true;
   }
   if (isCommand(c, 'trashResource')) { // Trash Province Info при закрытии (этап 16, В2): FUN_080853f0 → vtable+0x128 = Province_SubResource
     const p = provinceOf(s, c.tribe, c.province);
-    if (!p) return reject('не своя провинция');
-    if (c.resource < 0 || c.resource >= R.jewel) return reject(`ресурс ${c.resource}`);
+    if (!p) return reject('not your province');
+    if (c.resource < 0 || c.resource >= R.jewel) return reject(`resource ${c.resource}`);
     subResource(s.save.game, p, recount(s.save.game, p, params), c.resource, Math.max(0, Math.trunc(c.amount)));
     return true;
   }
   if (isCommand(c, 'jobSlider')) {
     const p = provinceOf(s, c.tribe, c.province);
-    if (!p || !setJobKeepSum(p, c.job, c.value)) return reject('ползунок не двигается');
+    if (!p || !setJobKeepSum(p, c.job, c.value)) return reject('the slider cannot be moved');
     // окно работ шлёт Province Info 0x1000 → FUN_08085480: Governor_Run (если есть наместник) и пересчёт таблицы 📖 ✅ e7-govslide
     if (hasGovernor(p)) governorRun(s, c.province, ctx);
     return true;
   }
   if (isCommand(c, 'jobLock')) {
     const p = provinceOf(s, c.tribe, c.province);
-    if (!p) return reject('не своя провинция');
+    if (!p) return reject('not your province');
     for (const k of c.jobs) { const j = p.jobs.find(x => x.type === k); if (j) j.flag = !j.flag; } // FUN_080b9020: ^= 1; нет работы — ничего
     return true;
   }
   if (isCommand(c, 'provinceInfo')) {
     const p = provinceOf(s, c.tribe, c.province);
-    if (!p) return reject('не своя провинция');
+    if (!p) return reject('not your province');
     const day = s.save.game.realm.day;
     emulateProvince(s, c.province, day, ctx);
     eatHealBirth({ st: s, p, index: c.province, params, ctx }, day);
@@ -265,13 +265,13 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
   }
   if (isCommand(c, 'provinceInfoClose')) {
     const p = provinceOf(s, c.tribe, c.province);
-    if (!p) return reject('не своя провинция');
+    if (!p) return reject('not your province');
     if (hasGovernor(p)) governorRun(s, c.province, ctx); // FUN_0807b7e0 стр. 4227–4231 📖
     return true;
   }
   if (isCommand(c, 'train')) {
     const p = provinceOf(s, c.tribe, c.province);
-    if (!p || !(c.caste >= 0 && c.caste < CASTE_COUNT)) return reject('нет касты');
+    if (!p || !(c.caste >= 0 && c.caste < CASTE_COUNT)) return reject('no such caste');
     p.eduQuota[c.caste] = Math.max(0, Math.trunc(c.count)); // cJobHandler::SetEducatedAmount (квота наместника) 📖
     return true;
   }

@@ -97,7 +97,7 @@ export function storagePanel(u: StorageUi, at: { x: number; y: number } = STORAG
   return {
     id: 'storage',
     rect: { ...at, ...STORAGE_SIZE },
-    source: 'cPricesPanel: FUN_081ac4b0 (построитель), Paint 0x82d8720, Process 0x82d86a0, Notify 0x82d8630; cVOValueBox FUN_08080160; cVONumberWindow 0x8080000',
+    source: 'cPricesPanel: FUN_081ac4b0 (builder), Paint 0x82d8720, Process 0x82d86a0, Notify 0x82d8630; cVOValueBox FUN_08080160; cVONumberWindow 0x8080000',
     elements: () => {
       const out: Element[] = [{ kind: 'image', x: 0, y: 0, img: STORAGE_BG, mode: 'key' }];
       out.push({ kind: 'text', x: 0x9d, y: 0xd, align: 'mid', font: BIG_BLACK, text: x => x.res.str('HTLE_Price') }); // число: Paint 0x82d8720 (0x9d, 0xd)

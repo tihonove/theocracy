@@ -70,8 +70,8 @@ test('Alt+Enter и кнопка: полный экран на #game, раскл�
   await page.setViewportSize({ width: 1280, height: 720 }); // число: окно
   await open(page);
   const st = page.locator('#state');
-  await expect(page.locator('#btn-fs')).toHaveText('Полный экран (Alt+Enter)');
-  await expect(page.locator('#btn-lock')).toHaveText('Захват курсора: выкл');
+  await expect(page.locator('#btn-fs')).toHaveText('Full screen (Alt+Enter)');
+  await expect(page.locator('#btn-lock')).toHaveText('Mouse capture: off');
   await clickAt(page, 60 + 133, 261); // число: Prophecy (картинка по центру, cx 133)
   await expect(st).toHaveAttribute('data-screen', 'intro');
   // заставка: Enter игры — Ok (уходит в провинцию); Alt+Enter — нет (ни нажатие, ни отпускание)
@@ -85,7 +85,7 @@ test('Alt+Enter и кнопка: полный экран на #game, раскл�
   });
   await page.keyboard.press('Alt+Enter');
   await expect.poll(async () => (await lock(page)).fullscreen).toBe('game');
-  await expect(page.locator('#btn-lock')).toHaveText('Захват курсора: вкл'); // режим включён полным экраном
+  await expect(page.locator('#btn-lock')).toHaveText('Mouse capture: on'); // режим включён полным экраном
   let l = await lock(page);
   expect([l.locked, l.wanted, l.byFs]).toEqual([true, true, true]); // захват — в том же жесте
   expect(await page.evaluate(() => (window as never as { __kl: string[][] }).__kl)).toEqual([['Escape']]);
@@ -114,7 +114,7 @@ test('Alt+Enter и кнопка: полный экран на #game, раскл�
   await expect.poll(async () => (await lock(page)).locked).toBe(false);
   l = await lock(page);
   expect([l.wanted, l.byFs]).toEqual([false, false]);
-  await expect(page.locator('#btn-lock')).toHaveText('Захват курсора: выкл');
+  await expect(page.locator('#btn-lock')).toHaveText('Mouse capture: off');
   await expect(st).toHaveAttribute('data-frame-w', '1066'); // число: снова по окну
   await page.waitForTimeout(600); // число: окно Escape (300 мс) с запасом — своя просьба, без Escape
   await expect(st).toHaveAttribute('data-screen', 'intro');
@@ -154,7 +154,7 @@ test('захват курсора кнопкой: курсор по относи
   expect(await page.evaluate(() => document.activeElement?.id ?? '')).not.toBe('btn-lock'); // фокус — не кнопке
   await expect.poll(async () => (await lock(page)).locked).toBe(true);
   await settle(page);
-  await expect(page.locator('#btn-lock')).toHaveText('Захват курсора: вкл');
+  await expect(page.locator('#btn-lock')).toHaveText('Mouse capture: on');
   // курсор — с последней настоящей точки мыши (сырая точка сессии)
   let l = await lock(page);
   expect(l.point).toEqual(await page.evaluate(() => (window as never as { theo: { rawPointer(): Pt } }).theo.rawPointer()));
@@ -217,7 +217,7 @@ test('захват курсора кнопкой: курсор по относи
   // canvas; кнопка — щелчком из страницы)
   await page.locator('#btn-lock').evaluate(b => (b as HTMLButtonElement).click());
   await expect.poll(async () => (await lock(page)).locked).toBe(false);
-  await expect(page.locator('#btn-lock')).toHaveText('Захват курсора: выкл');
+  await expect(page.locator('#btn-lock')).toHaveText('Mouse capture: off');
   await page.waitForTimeout(600); // число: мс
   await expect(st).toHaveAttribute('data-screen', 'intro');
   // без захвата — щелчок по точке страницы, как раньше: Ok заставки

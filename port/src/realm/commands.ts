@@ -86,14 +86,14 @@ export function realmCommand(s: GameState, c: Command, ctx: SimContext): boolean
   const rc = realmCtx(s, ctx);
   const g = s.save.game;
   switch (c.type) {
-    case 'march': return march(rc, c.tribe, c.from, c.to, c.count, c.men) >= 0 || reject(ctx, c, 'нет людей или провинции');
-    case 'unitGo': return order(rc, c.tribe, c.unit, c.province, 'go') || reject(ctx, c, 'нет отряда/провинции или кнопка серая');
-    case 'unitTent': return order(rc, c.tribe, c.unit, c.province, 'tent') || reject(ctx, c, 'нет отряда/провинции или кнопка серая');
-    case 'unitEnter': return order(rc, c.tribe, c.unit, c.province, 'enter') || reject(ctx, c, 'нет отряда/провинции или кнопка серая');
+    case 'march': return march(rc, c.tribe, c.from, c.to, c.count, c.men) >= 0 || reject(ctx, c, 'no men or no province');
+    case 'unitGo': return order(rc, c.tribe, c.unit, c.province, 'go') || reject(ctx, c, 'no team/province, or the button is greyed out');
+    case 'unitTent': return order(rc, c.tribe, c.unit, c.province, 'tent') || reject(ctx, c, 'no team/province, or the button is greyed out');
+    case 'unitEnter': return order(rc, c.tribe, c.unit, c.province, 'enter') || reject(ctx, c, 'no team/province, or the button is greyed out');
     case 'caravanTrade': {
       const u = g.realm.realmUnits.items[c.unit], A = g.realm.provinces.items[c.from], B = g.realm.provinces.items[c.to];
-      if (!u || !A || !B || unitTribe(u) !== c.tribe) return reject(ctx, c, 'нет отряда/провинций');
-      if (!canOrder(rc, u, c.to, 'trade')) return reject(ctx, c, 'кнопка exchange goods серая');
+      if (!u || !A || !B || unitTribe(u) !== c.tribe) return reject(ctx, c, 'no team/provinces');
+      if (!canOrder(rc, u, c.to, 'trade')) return reject(ctx, c, 'the exchange goods button is greyed out');
       for (let r = 0; r < CARGO; r++) { u.unk28[r] = c.loadHere[r] ? 1 : 0; u.unk2e[r] = c.loadThere[r] ? 1 : 0; }
       u.tail[T.feedA] = c.feedHere ? 1 : 0; u.tail[T.feedB] = c.feedThere ? 1 : 0;
       u.tail[T.provA] = c.from + 1; u.tail[T.provB] = c.to + 1;
@@ -103,36 +103,36 @@ export function realmCommand(s: GameState, c: Command, ctx: SimContext): boolean
     }
     case 'caravanCargo': { // окно груза Tharm1 (cTradeVOTharm1::Process 0x82d67b0) — этап 16
       const u = g.realm.realmUnits.items[c.unit];
-      if (!u || unitTribe(u) !== c.tribe) return reject(ctx, c, 'нет отряда');
-      return caravanCargo(rc, u, c.resource, c.delta) || reject(ctx, c, 'отряд на дороге (ящики серые) или нет провинции');
+      if (!u || unitTribe(u) !== c.tribe) return reject(ctx, c, 'no team');
+      return caravanCargo(rc, u, c.resource, c.delta) || reject(ctx, c, 'the team is on the road (boxes greyed out) or there is no province');
     }
     case 'caravanDump': { // «выбросить» Tharm1 (Notify 0x82d61e0, кнопка 0x6f + i) — этап 16
       const u = g.realm.realmUnits.items[c.unit];
-      if (!u || unitTribe(u) !== c.tribe) return reject(ctx, c, 'нет отряда');
-      return caravanDump(u, c.resource) || reject(ctx, c, 'нет ресурса');
+      if (!u || unitTribe(u) !== c.tribe) return reject(ctx, c, 'no team');
+      return caravanDump(u, c.resource) || reject(ctx, c, 'no resource');
     }
     case 'setStoreLimit': {
       const p = g.realm.provinces.items[c.province];
-      if (!p || p.owner !== c.tribe) return reject(ctx, c, 'не своя провинция');
+      if (!p || p.owner !== c.tribe) return reject(ctx, c, 'not your province');
       for (let r = 0; r < CARGO; r++) p.storageLimit[r] = c.limits[r] >>> 0;
       return true;
     }
     case 'diplomacy': {
-      if (!isNoConsent(c.action)) return reject(ctx, c, `нет действия ${c.action}`);
+      if (!isNoConsent(c.action)) return reject(ctx, c, `no action ${c.action}`);
       const before = g.tribes[c.tribe]?.relation[c.other] ?? REL.unknown;
       const ok = noConsent({ s, ctx, today: g.realm.day, dirty: rc.dirty }, c.action, c.other, c.tribe);
       ctx.emit({ type: 'diplomacyResult', tribe: c.tribe, other: c.other, action: c.action, accepted: ok, before });
       return true;
     }
     case 'diplomacyOffer': {
-      if (!isOffer(c.action)) return reject(ctx, c, `нет действия ${c.action}`);
+      if (!isOffer(c.action)) return reject(ctx, c, `no action ${c.action}`);
       const before = g.tribes[c.tribe]?.relation[c.other] ?? REL.unknown;
       const ok = offer({ s, ctx, today: g.realm.day, dirty: rc.dirty }, c.action, c.other, c.tribe, c.jewels >>> 0);
       ctx.emit({ type: 'diplomacyResult', tribe: c.tribe, other: c.other, action: c.action, accepted: ok, before });
       return true;
     }
     case 'provinceChangeOwner':
-      if (!g.realm.provinces.items[c.province]) return reject(ctx, c, 'нет провинции');
+      if (!g.realm.provinces.items[c.province]) return reject(ctx, c, 'no such province');
       changeOwner(s, c.province, c.tribe, ctx, rc.dirty, !!c.chain);
       return true;
     default:

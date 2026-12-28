@@ -31,7 +31,6 @@ import { bootSaveAlert } from './save-alert.ts';
 import { nativeDecor, ownDecor } from './launcher/decor.ts';
 import { nativeSet, NATIVE_WINDOW } from './launcher/native.ts';
 import { exitToLauncher, loadSlotOf, safeKv, trackLastSlot } from './launcher/route.ts';
-import { LANG_KEY, langOf } from './launcher/i18n.ts';
 import { bootFsIcon } from './fs-icon-page.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
@@ -60,7 +59,7 @@ async function main(): Promise<void> {
   const rawSavesP: Promise<FileStore> = idbStore('theocracy-saves').catch(e => { savesError = e instanceof Error ? e.message : String(e); return memoryStore(); });
   document.getElementById('dl-all-btn')?.addEventListener('click', () => {
     const st = document.getElementById('dl-all-status')!;
-    void rawSavesP.then(downloadAllSaves).then(n => { st.textContent = n ? `файлов: ${n}` : 'сохранений нет'; }, e => { st.textContent = `не вышло: ${e instanceof Error ? e.message : String(e)}`; });
+    void rawSavesP.then(downloadAllSaves).then(n => { st.textContent = n ? `files downloaded: ${n}` : 'no saves'; }, e => { st.textContent = `download failed: ${e instanceof Error ? e.message : String(e)}`; });
   });
   // этап 59: образ диска на экране загрузки приносит и музыку — тогда блок «Музыка» и проигрыватель берут её сразу
   const files = await bootGameFiles(document.getElementById('boot')!, { onMusic: () => void musicP.then(m => m.reload()) });
@@ -188,7 +187,7 @@ async function main(): Promise<void> {
     buttons.append(' ', fill);
   }
   // подпись кнопки захвата — по режиму (play.html — «выкл»); режим меняют кнопка и выход из полного экрана
-  const syncButtons = () => { lockBtn.textContent = `Захват курсора: ${lk.wanted ? 'вкл' : 'выкл'}`; };
+  const syncButtons = () => { lockBtn.textContent = `Mouse capture: ${lk.wanted ? 'on' : 'off'}`; };
   const msNow = () => performance.now();
   const requestLock = () => { canvas.requestPointerLock()?.catch(() => {}); }; // отказ (Chromium ~1 с после Esc) — ждём щелчка
   const exitLock = (r: 'exit' | null) => { if (r === 'exit') document.exitPointerLock(); };
@@ -201,7 +200,7 @@ async function main(): Promise<void> {
     game.requestFullscreen().catch(() => {});
   };
   // этап 102, замечание 74: иконка в правом нижнем углу кадра — тот же переход; под захватом её нажимает курсор игры
-  const fsIcon = bootFsIcon(game, canvas, { lang: langOf(safeKv().get(LANG_KEY), location.search, navigator.languages), mode: app.modeId, toggle: toggleFs, covered: () => vid?.player.covered ?? false });
+  const fsIcon = bootFsIcon(game, canvas, { mode: app.modeId, toggle: toggleFs, covered: () => vid?.player.covered ?? false });
   document.addEventListener('fullscreenchange', () => {
     relayout = true;
     fsIcon.sync();
@@ -273,7 +272,7 @@ async function main(): Promise<void> {
     if (!f) return;
     try {
       const i = await app.importSave(new Uint8Array(await f.arrayBuffer()), openSlot.value === '' ? undefined : Number(openSlot.value));
-      openStatus.textContent = `${f.name} → слот ${i + 1}`;
+      openStatus.textContent = `${f.name} → slot ${i + 1}`;
       openStatus.className = '';
     } catch (e) {
       openStatus.textContent = `${f.name}: ${e instanceof Error ? e.message : String(e)}`;
@@ -297,9 +296,9 @@ async function main(): Promise<void> {
   document.getElementById('dl-btn')!.addEventListener('click', async ev => {
     (ev.currentTarget as HTMLElement).blur(); // клавиши — игре, не кнопке
     const i = Number(dlSlot.value), f = await slotFile(app.saves, i);
-    if (!f) { dlStatus.textContent = `слот ${i + 1} пуст`; dlStatus.className = 'err'; return; }
+    if (!f) { dlStatus.textContent = `slot ${i + 1} is empty`; dlStatus.className = 'err'; return; }
     downloadFile(f.name, f.bytes);
-    dlStatus.textContent = `слот ${i + 1} → ${f.name} (${f.bytes.length} байт)`; dlStatus.className = '';
+    dlStatus.textContent = `slot ${i + 1} → ${f.name} (${f.bytes.length} bytes)`; dlStatus.className = '';
   });
 
   const at = (e: MouseEvent) => canvasPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), app.frameWidth(), SCREEN_H);
@@ -386,7 +385,7 @@ async function main(): Promise<void> {
       }
     }
     const s = app.shell;
-    state.textContent = `экран: ${s.screen}${s.province !== null ? `, провинция ${s.province}` : ''}`;
+    state.textContent = `screen: ${s.screen}${s.province !== null ? `, province ${s.province}` : ''}`;
     state.dataset.screen = s.screen;
     cloud.screen(s.screen); // этап 67: окно Load — сверка с облаком
     requestAnimationFrame(loop);

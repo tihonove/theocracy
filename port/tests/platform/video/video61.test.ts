@@ -47,7 +47,7 @@ describe('таблицы кодов MPEG-1 (11172-2, приложение B)', (
     expect(kraft(T.MBTYPE_P)).toBe(1 - 2 ** -6);
     expect(kraft(T.MBTYPE_B)).toBe(1 - 2 ** -6);
     for (const c of [T.MBA_CODES, T.MBTYPE_I, T.MOTION_CODES]) expect(() => buildVlc(c)).not.toThrow();
-    expect(() => buildVlc([['1', 1], ['10', 2]])).toThrow(/пересекаются/);
+    expect(() => buildVlc([['1', 1], ['10', 2]])).toThrow(/overlap/);
     expect(T.DCT_CODES.length).toBe(113); // 111 пар run/level + EOB + escape
     expect(new Set(T.ZIGZAG).size).toBe(64);
   });

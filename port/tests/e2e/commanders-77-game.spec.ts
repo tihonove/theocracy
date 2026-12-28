@@ -1,5 +1,5 @@
 // Этап 77, замечание человека 47 (stages/77-commanders-stuck/out/research-browser.md, research-oracle.md) — путь человека на
-// /play.html, веб-режим, мышью: его сохранение save07 (work/human-saves, в git нет — без него тесты пропущены) → Load → слот 1 →
+// /play.html, веб-режим, мышью: его сохранение save07 (work/human-saves, в git нет — без него тесты пропущены) → Load → slot 1 →
 // Realm → правый щелчок по провинции 35 (под атакой: войско человека — 6 командиров Comm1 с отрядами и 17 одиночек — стоит
 // комом у входа 1) → вход. Приказ «идти» в клетку (21, 203) — как в записях эталона (out/oracle/*.json, кадр — счётчик
 // провинции с входа):
@@ -118,7 +118,7 @@ async function enter35(page: Page, errors: string[]) {
   await page.goto('/play.html?mute&web');
   await ready(page, 'menu');
   await page.locator('#open-tsg').setInputFiles(SAVE07);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 20_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 20_000 });
   await clickPic(page, 43, 291); // Load
   await ready(page, 'load', 30_000);
   await clickPic(page, 400, 156); // слот 1
@@ -319,7 +319,7 @@ const walkTarget = (page: Page, leader: number, prov: number) => page.evaluate((
     && !(o as never as { building: number }).building && d(o) >= 8 && d(o) <= 40).sort((a, b) => Math.abs(d(a) - 15) - Math.abs(d(b) - 15))[0]; // число: клеток
   return t ? { x: t.x, y: t.y } : { x: c.x, y: c.y - 16 }; // число: клеток вверх
 }, [prov, leader] as const);
-/** Состояние каталога → .tsg (лаборатория, «сохранить») → /play.html?web → Load → слот 1 → Realm → правый щелчок по городу prov. */
+/** Состояние каталога → .tsg (лаборатория, «сохранить») → /play.html?web → Load → slot 1 → Realm → правый щелчок по городу prov. */
 async function enterBuilt(page: Page, errors: string[], id: string, prov = HOME) {
   await page.goto(`/?view=play&state=built/${id}&modules=${ALL}`);
   await expect(page.locator('#status')).toContainText(`открыто: built/${id}`, { timeout: 120_000 });
@@ -332,7 +332,7 @@ async function enterBuilt(page: Page, errors: string[], id: string, prov = HOME)
   await page.goto('/play.html?mute&web');
   await ready(page, 'menu');
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 20_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 20_000 });
   await clickPic(page, 43, 291); // Load
   await ready(page, 'load', 30_000);
   await clickPic(page, 400, 156); // слот 1

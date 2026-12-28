@@ -61,7 +61,7 @@ export function readTextFile(r: ByteReader): TextFile {
 
 /** Только зашифрованный контейнер (для .txt/.idx/.dsc/.man/.drn: открытый текст там — ошибка формата). */
 export function readRsa4096(r: ByteReader): TextFile {
-  if (!isRsa4096(r.bytes)) throw new FormatError('нет сигнатуры RSA4096', 0);
+  if (!isRsa4096(r.bytes)) throw new FormatError('no RSA4096 signature', 0);
   return readTextFile(r);
 }
 
@@ -69,7 +69,7 @@ export function parseRsa4096(bytes: Uint8Array): TextFile {
   return parseStrict(bytes, readRsa4096, 'RSA4096');
 }
 export function parseTextFile(bytes: Uint8Array): TextFile {
-  return parseStrict(bytes, readTextFile, 'текст');
+  return parseStrict(bytes, readTextFile, 'text');
 }
 
 // ---------- Общие помощники для разбора содержимого (чистые, без ByteReader) ----------
@@ -122,7 +122,7 @@ export function gameLines(data: Uint8Array): string[] {
 
 /** Ошибка разбора содержимого с номером строки. */
 export function lineError(l: TextLine, what: string): FormatError {
-  return new FormatError(`строка ${l.n} ${JSON.stringify(l.text.slice(0, 60))}: ${what}`);
+  return new FormatError(`line ${l.n} ${JSON.stringify(l.text.slice(0, 60))}: ${what}`);
 }
 
 /** Целое как у sscanf %d / strtol (знак, цифры). */

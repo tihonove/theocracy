@@ -4,7 +4,7 @@
 // c, пробел — закрыто, боковая панель на месте; группа (Alt+s — все мечники) — c не открывает. Щелчок попадает туда, где нарисовано:
 // Close — по месту кнопки в кадре своего режима. Крючок theo — только чтение (кадр render(), оболочка, люди).
 // Часть 3 (предметы): лаборатория built/fb85-hero7-items (герой 7 с маской и щитом рядом с командиром) → «сохранить .tsg» → /play.html:
-// Load → слот 1 → Realm → правый щелчок по 25; щелчок по герою — выделен; щелчок по портрету — окно; навели на маску двумя движениями —
+// Load → slot 1 → Realm → правый щелчок по 25; щелчок по герою — выделен; щелчок по портрету — окно; навели на маску двумя движениями —
 // описание маски (shown = 0); нажатие левой по маске — снята (Defense 71 → 56); ещё щелчок — надета (71); Close — закрыто.
 import type { TestInfo } from '@playwright/test';
 import { expect, test, type Page } from '@playwright/test';
@@ -150,7 +150,7 @@ for (const web of [false, true]) {
     await page.goto(`/play.html?mute&${web ? 'web' : 'classic'}`);
     await ready(page, 'menu');
     await page.locator('#open-tsg').setInputFiles(file);
-    await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+    await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
     await clickPic(page, 43, 291); // Load
     await ready(page, 'load', 30_000);
     await clickPic(page, 400, 156); // слот 1

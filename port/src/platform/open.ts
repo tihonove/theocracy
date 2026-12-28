@@ -15,7 +15,7 @@ export type GameFilesMode = 'server' | 'user';
 export function gameFilesMode(v: string | undefined): GameFilesMode {
   if (v === undefined || v === '' || v === 'server') return 'server';
   if (v === 'user') return 'user';
-  throw new Error(`VITE_GAME_FILES=${v}: ожидается server или user`);
+  throw new Error(`VITE_GAME_FILES=${v}: expected server or user`);
 }
 
 export type GameFilesConfig =
@@ -47,7 +47,7 @@ export async function userFiles(manifest: GameManifest, store: FileStore): Promi
     async open(force = false) {
       const meta = await store.getMeta();
       if (!meta || meta.manifestId !== manifest.id || Object.keys(meta.status).length === 0)
-        throw new Error('файлы игры не загружены');
+        throw new Error('the game files are not loaded');
       if (force && !meta.accepted) await store.setMeta({ ...meta, accepted: true });
       return storedFiles(store, meta);
     },
@@ -62,7 +62,7 @@ export async function openGameFiles(cfg: GameFilesConfig): Promise<OpenedGameFil
   if (cfg.mode === 'server') return { kind: 'ready', files: await serverFiles({ base: cfg.base, verify: cfg.verify, fetch: cfg.fetch, cache: cfg.cache }) };
   const f = cfg.fetch ?? fetch;
   const res = await f(cfg.manifestUrl);
-  if (!res.ok) throw new Error(`Нет манифеста файлов игры ${cfg.manifestUrl} (${res.status})`);
+  if (!res.ok) throw new Error(`No game file list ${cfg.manifestUrl} (${res.status})`);
   const user = await userFiles(await parseGameManifest(await res.text()), cfg.store);
   const meta = await cfg.store.getMeta();
   const report = emptyReport(user.manifest, meta);

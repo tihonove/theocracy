@@ -108,7 +108,7 @@ export function createVideoLibrary(d: VideoLibraryDeps): VideoLibraryHandle {
         const blob = await r.blob();
         const src: RandomAccess = blobSource(blob);
         const entry: SourceEntry = { path: videoPathOf(c.name), size: blob.size, blob, access: () => src, read: async () => new Uint8Array(await blob.arrayBuffer()) };
-        await importSources([{ name: c.name, path: entry.path, size: blob.size, entry, origin: 'сервер' }]);
+        await importSources([{ name: c.name, path: entry.path, size: blob.size, entry, origin: 'server' }]);
       }
     } catch { /* сервер без роликов — роликов нет */ }
   };

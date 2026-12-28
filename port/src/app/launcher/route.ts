@@ -8,7 +8,7 @@
 
 /** Параметры адреса лаборатории (lab/address.ts parseAddress) и явный `lab`. */
 export const LAB_PARAMS: readonly string[] = ['lab', 'view', 'state', 't', 'dt', 'cmd', 'modules', 'speed', 'tribe', 'game', 'play', 'scale'];
-/** Свои параметры лаунчера: язык (`lang=en`) и показ состояния для снимков (`demo=…`, только дев-сервер). */
+/** Свои параметры лаунчера: `lang` — от старых ссылок (`?lang=ru`), ничего не значит (этап 106: сайт только на английском); показ состояния для снимков (`demo=…`, только дев-сервер). */
 export const LAUNCHER_PARAMS: readonly string[] = ['lang', 'demo'];
 /** Параметр страницы игры «сразу загрузить слот N» (1…10, как в окне Load) — «Продолжить» лаунчера (app/main.ts). */
 export const LOAD_PARAM = 'load';
@@ -71,11 +71,10 @@ export function loadSlotOf(search: string, slots: number): number | null {
 
 // ---------------------------------------------------------------- последнее сохранение («Продолжить»)
 
-/** Ключи localStorage лаунчера (названы в privacy.html — tests/privacy-page.test.ts): язык, режим и «без звука» для «Играть»,
+/** Ключи localStorage лаунчера (названы в privacy.html — tests/privacy-page.test.ts): режим и «без звука» для «Играть»,
  *  слот, в который последним сохранили (страница игры) или с которого продолжили (лаунчер). */
-export const LAUNCHER_KEYS = { lang: 'theocracy.lang', mode: 'theocracy.launcher.mode', mute: 'theocracy.launcher.mute', lastSlot: 'theocracy.lastSlot' } as const;
+export const LAUNCHER_KEYS = { mode: 'theocracy.launcher.mode', mute: 'theocracy.launcher.mute', lastSlot: 'theocracy.lastSlot' } as const;
 export const LAST_SLOT_KEY = LAUNCHER_KEYS.lastSlot;
-export const LANG_KEY = LAUNCHER_KEYS.lang;
 
 export interface Kv { get(k: string): string | null; set(k: string, v: string): void }
 

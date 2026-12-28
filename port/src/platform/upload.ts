@@ -18,15 +18,17 @@ import { ensureSpace, freeSpace as freeSpaceOf, isQuotaError, QuotaError, type S
 /** Файл манифеста, вшитый в сборку: `files` — [путь, sha256, 1 — обязательный / 0 — нет]. */
 export interface GameManifestJson {
   format: 1;
-  /** Откуда собран (для людей). */
-  source: string;
+  /** Версия манифеста в сборке (node/site-manifest.ts); нет — sha256 текста. */
+  id?: string;
+  /** Откуда собран (для людей; в сборку не идёт). */
+  source?: string;
   files: [string, string, 0 | 1][];
 }
 
 export const GAME_MANIFEST_FILE = 'game-manifest.json';
 
 export interface GameManifest {
-  /** sha256 текста манифеста — версия; хранилище с другой версией считается пустым. */
+  /** Версия (sha256 исходного текста манифеста); хранилище с другой версией считается пустым. */
   readonly id: string;
   readonly entries: readonly ManifestEntry[];
   readonly required: ReadonlySet<string>;
@@ -37,11 +39,11 @@ export interface GameManifest {
 
 export async function parseGameManifest(text: string): Promise<GameManifest> {
   const j = JSON.parse(text) as GameManifestJson;
-  if (j.format !== 1 || !Array.isArray(j.files)) throw new Error('манифест файлов игры: неизвестный формат');
+  if (j.format !== 1 || !Array.isArray(j.files)) throw new Error('game file list: unknown format');
   const entries: ManifestEntry[] = [], required = new Set<string>(), byLower = new Map<string, string>(), sums = new Map<string, string>();
   for (const [p, sha, req] of j.files) {
     const path = normPath(p);
-    if (byLower.has(path.toLowerCase())) throw new Error(`манифест файлов игры: пути различаются только регистром: ${path}`);
+    if (byLower.has(path.toLowerCase())) throw new Error(`game file list: paths differ only in letter case: ${path}`);
     entries.push({ path, sha256: sha });
     byLower.set(path.toLowerCase(), path);
     sums.set(path, sha);
@@ -49,7 +51,7 @@ export async function parseGameManifest(text: string): Promise<GameManifest> {
   }
   // этап 106: обязательные сверх флагов манифеста — не в его тексте, чтобы не менять id (загруженное игроком остаётся в силе)
   for (const p of PORT_REQUIRED) if (sums.has(p)) required.add(p);
-  return { id: await sha256Hex(new TextEncoder().encode(text)), entries, required, byLower, sums };
+  return { id: j.id ?? await sha256Hex(new TextEncoder().encode(text)), entries, required, byLower, sums };
 }
 
 // ---------------------------------------------------------------- что отдал пользователь
@@ -199,7 +201,7 @@ export async function importUpload(entries: readonly UploadEntry[], m: GameManif
   if (todo.length && todo.every(([e]) => typeof sizeOf(e) === 'number')) {
     const oldSizes = same ? old.sizes ?? {} : {};
     const need = todo.reduce((a, [e, c]) => a + Math.max(0, sizeOf(e)! - (oldSizes[c] ?? 0)), 0);
-    await ensureSpace(opts.storage, `файлов игры (${todo.length})`, need);
+    await ensureSpace(opts.storage, `the game files (${todo.length})`, need);
   }
   if (old && !same) await store.clear();
   const status: StoreMeta['status'] = same ? { ...old.status } : {};
@@ -244,7 +246,7 @@ export async function importUpload(entries: readonly UploadEntry[], m: GameManif
     const rest = todo.filter(([, c]) => !written.has(c));
     const known = rest.map(([x, c]) => sizeOf(x) ?? readSizes.get(c));
     const need = known.reduce<number>((a, n) => a + (n ?? 0), 0);
-    throw err instanceof QuotaError ? err : new QuotaError(`файлов игры (записано ${written.size} из ${todo.length})`, need,
+    throw err instanceof QuotaError ? err : new QuotaError(`the game files (${written.size} of ${todo.length} saved)`, need,
       await freeSpaceOf(opts.storage), known.some(n => n === undefined));
   }
   onProgress?.({ done, total: todo.length, path: '' });
@@ -258,7 +260,7 @@ export async function importUpload(entries: readonly UploadEntry[], m: GameManif
 export function storedFiles(store: FileStore, meta: StoreMeta): GameFiles {
   const paths = Object.keys(meta.status).sort();
   const set = new Set(paths);
-  const origin = `загруженные пользователем (${store.kind})`;
+  const origin = `your files (${store.kind})`;
   return {
     origin,
     list: () => paths,

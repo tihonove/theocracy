@@ -28,17 +28,17 @@ export function parseIdxText(data: Uint8Array): Pick<Idx, 'frames' | 'endLine' |
   const lines = textLines(data);
   const frames: IdxFrame[] = [];
   for (const l of lines) {
-    if (l.text.length >= 99) throw lineError(l, 'длиннее буфера ReadLine (100)');
+    if (l.text.length >= 99) throw lineError(l, 'longer than the ReadLine buffer (100)');
     const m = ROW.exec(l.text);
-    if (!m) throw lineError(l, l.text.trim() ? 'ожидалось «кадр событие [звук]»' : 'пустая строка до «-1» (игра: Fatal «Nincs -1»)');
+    if (!m) throw lineError(l, l.text.trim() ? 'expected “frame event [sound]”' : 'empty line before “-1” (game: Fatal “Nincs -1”)');
     if (Number(m[1]) === -1) {
       const rest = lines.slice(l.n);
-      for (const t of rest) if (t.text.trim()) throw lineError(t, 'после «-1» ожидались только пустые строки');
+      for (const t of rest) if (t.text.trim()) throw lineError(t, 'only empty lines are expected after “-1”');
       return { frames, endLine: l.n, trailing: rest.length };
     }
     frames.push({ frame: Number(m[1]), event: Number(m[2]), sound: m[3] === undefined ? 0 : Number(m[3]), fields: m[3] === undefined ? 2 : 3 });
   }
-  throw new FormatError('нет строки «-1» (игра: Fatal «Nincs -1»)');
+  throw new FormatError('no “-1” line (game: Fatal “Nincs -1”)');
 }
 
 export function readIdx(r: ByteReader): Idx {

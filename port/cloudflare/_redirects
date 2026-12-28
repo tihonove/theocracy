@@ -1,3 +1,3 @@
-# Этап 106: корень — лаунчер. html_handling "none" (wrangler.jsonc) оставляет адреса play.html и privacy.html как есть, но корень
-# сам не находит index.html — отдаём его без пересылки.
+# Stage 106: the root is the launcher. html_handling "none" (wrangler.jsonc) keeps play.html and privacy.html as they are, but the root
+# does not find index.html by itself, so it is served here without a redirect.
 / /index.html 200

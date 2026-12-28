@@ -68,7 +68,7 @@ async function openP25(page: Page) {
   await clickAt(page, 464, 537); // Ok → провинция 25
   await expect(st(page)).toHaveAttribute('data-screen', 'game');
 }
-/** Состояние каталога → .tsg (лаборатория, «Сохранить») → слот 1 страницы игры → Load → Realm → правый щелчок по 25. */
+/** Состояние каталога → .tsg (лаборатория, «Сохранить») → slot 1 страницы игры → Load → Realm → правый щелчок по 25. */
 async function openBuilt(page: Page, info: TestInfo, id: string) {
   await page.goto(`/?view=play&state=built/${id}&modules=${ALL}`);
   await expect(page.locator('#status')).toContainText(`открыто: built/${id}`, { timeout: 180_000 });
@@ -78,7 +78,7 @@ async function openBuilt(page: Page, info: TestInfo, id: string) {
   await page.goto('/play.html?mute');
   await expect(st(page)).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
   await clickAt(page, 400, 156); // слот 1
   await expect(st(page)).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });

@@ -25,10 +25,6 @@ body.ln { --sw: clamp(640px, 108vw, 1000px); --sy: 24px; }
 .ln-top .acc { margin-left: auto; }
 .ln-mark { color: var(--menu); text-decoration: none; letter-spacing: .06em; font-size: 16px; }
 .ln-mark:hover { color: var(--menu-hi); }
-.ln-lang { display: inline-flex; gap: 4px; }
-.ln-lang button { font: 400 16px/1 var(--serif); letter-spacing: .06em; color: var(--pale-2); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 9px 6px; cursor: pointer; }
-.ln-lang button:hover { color: var(--menu-hi); }
-.ln-lang button[aria-pressed="true"] { color: var(--menu); border-bottom-color: var(--menu); }
 
 /* ---------------------------------------------------------------- раскладка: узко — одним столбцом под знаком и фигурой по пояс */
 .ln-main { position: relative; z-index: 1; margin: 0 auto; padding: calc(var(--sw) * .4) 24px 30px; width: 100%; max-width: 1000px; }

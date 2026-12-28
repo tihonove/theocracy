@@ -1,4 +1,4 @@
-// Этап 58: сборка для GitHub Pages (`npm run build:pages`: VITE_GAME_FILES=user, VITE_PAGES=1, VITE_BASE=/theocracy/).
+// Этап 58: сборка для GitHub Pages (`npm run build:pages`: VITE_GAME_FILES=user, VITE_BASE=/theocracy/).
 // Критерий 2 — в выходе нет файлов игры: каждый файл сборки сверен по sha256 со всеми манифестами файлов игры этапа 0
 // (установка, диск 2, образы) и с дорожками музыки этапа 22; по размеру — со всеми известными в git размерами файлов игры
 // (c-files.tsv этапа 3, дорожки и образ из манифеста музыки); по имени — с именами файлов игры; все файлы — текст UTF-8
@@ -28,6 +28,7 @@ import { ALL_VIDEO_CLIPS as VIDEO_CLIPS } from '../src/platform/video/manifest.t
 import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
 import { allowedCover, COVER_BUILT } from './lib/cover.ts';
 import { privacyProblems } from './lib/privacy.ts';
+import { cyrillicIn } from './lib/cyrillic.ts';
 
 /** Этап 106: те же проверки для сайта под подпутём (GitHub Pages) и в корне домена (Cloudflare). */
 const BASES = ['/theocracy/', '/'] as const;
@@ -40,7 +41,7 @@ const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).fl
 
 /** Собрать как `npm run build:pages` (переменные — только на время сборки). */
 async function buildPages(out: string, base: string): Promise<void> {
-  const want: Record<string, string> = { VITE_GAME_FILES: 'user', VITE_PAGES: '1', VITE_BASE: base };
+  const want: Record<string, string> = { VITE_GAME_FILES: 'user', VITE_BASE: base };
   const prev = Object.fromEntries(Object.keys(want).map(k => [k, process.env[k]]));
   Object.assign(process.env, want);
   try {
@@ -90,12 +91,17 @@ describe.each(BASES)('сборка для GitHub Pages (build:pages), база %
     expect(index).not.toContain('<canvas');
     expect(play).toContain('<canvas id="screen"'); // страница игры
     expect(play).toContain('<div id="intro"'); // вводный блок для чужого человека (app/intro.ts)
-    expect(play).not.toContain('лаборатория</a>');
+    expect(play).not.toContain(LAB_LINK);
     expect(play).toContain(REPO_LINK);
     const js = files.filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8')).join('\n');
     expect(js).not.toContain('Theocracy — лаборатория'); // страница лаборатории (lab/page.ts) не собрана
     expect(js).not.toContain('Состояний в каталоге'); // и её главная (lab/main.ts)
     expect(js).not.toContain('ln-lab-link'); // ссылки на лабораторию в лаунчере нет
+  });
+
+  it('этап 106: сайт только на английском — кириллицы нет ни в одном файле; <html lang="en">', () => {
+    expect(cyrillicIn(out)).toEqual([]);
+    for (const p of ['index.html', 'play.html', 'privacy.html']) expect(readFileSync(join(out, p), 'utf8'), p).toMatch(/<html lang="en"/);
   });
 
   it('нет файлов игры: sha256, размер, имя — против манифестов в git; только текст UTF-8, сигнатур бинарников нет', async () => {
@@ -145,7 +151,7 @@ describe.each(BASES)('сборка для GitHub Pages (build:pages), база %
     expect(js).toContain(CLOUD_DEFAULTS.api);
     expect(js).toContain(CLOUD_DEFAULTS.clientId);
     expect(js).toContain(CLOUD_DEFAULTS.gisUrl);
-    for (const bad of ['localhost:5192', '127.0.0.1:5193', 'VITE_CLOUD_DEV_IDP', 'Отладочный вход', '/token?sub=']) expect(js, bad).not.toContain(bad);
+    for (const bad of ['localhost:5192', '127.0.0.1:5193', 'VITE_CLOUD_DEV_IDP', 'Отладочный вход', 'Debug sign-in', '/token?sub=']) expect(js, bad).not.toContain(bad);
     expect(readFileSync(join(out, 'play.html'), 'utf8')).toContain('<div id="cloud" hidden>');
   });
 });

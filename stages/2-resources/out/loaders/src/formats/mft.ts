@@ -35,7 +35,7 @@ const PAL = 768;
 export function readMft(r: ByteReader): Mft {
   r.expectMagic('MVOSFONT');
   const version = r.u32();
-  if (version !== 1 && version !== 2) throw new FormatError(`неизвестная версия ${version}`, 8);
+  if (version !== 1 && version !== 2) throw new FormatError(`unknown version ${version}`, 8);
 
   const entries: { offset: number; width: number; height: number }[] = [];
   r.seek(TABLE);
@@ -44,7 +44,7 @@ export function readMft(r: ByteReader): Mft {
   // Блок пикселей — от 0x80C до конца последнего глифа; глифы идут подряд без зазоров.
   let end = 0;
   for (const e of entries) if (e.width && e.height) end = Math.max(end, e.offset + e.width * e.height);
-  if (PIXELS + end > r.length) throw new FormatError(`пиксели глифов выходят за конец файла (${PIXELS + end})`);
+  if (PIXELS + end > r.length) throw new FormatError(`glyph pixels run past the end of the file (${PIXELS + end})`);
 
   const glyphs = entries.map((e, code): MftGlyph | null => {
     if (!e.width || !e.height) return null;
@@ -56,7 +56,7 @@ export function readMft(r: ByteReader): Mft {
   let count = 1;
   if (version === 2) count = r.u32();
   if (r.remaining !== count * PAL)
-    throw new FormatError(`после глифов ${r.remaining} байт, ожидалось ${count} палитр × ${PAL}`, r.pos);
+    throw new FormatError(`${r.remaining} bytes after the glyphs, expected ${count} palettes × ${PAL}`, r.pos);
   const palettes: Uint8Array[] = [];
   for (let i = 0; i < count; i++) palettes.push(r.take(PAL));
   r.expectEnd();

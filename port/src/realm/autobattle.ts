@@ -172,7 +172,7 @@ function menToUnit(rc: RealmCtx, p: Province, tribe: number) {
   rc.s.save.game.realm.realmUnits.items.push(u);
   while (l.groups.length) takeIntoUnit(u, l, l.groups[0].leader, rc.params);
   while (l.singles.length) takeIntoUnit(u, l, l.singles[0], rc.params);
-  if (liveMen(u.men) > MAX_UNIT_MEN) rc.ctx.emit({ type: 'warning', text: 'FUN_081e9f00: > 500 людей (не сделано)' });
+  if (liveMen(u.men) > MAX_UNIT_MEN) rc.ctx.emit({ type: 'warning', text: 'FUN_081e9f00: > 500 men (not implemented)' });
   return u;
 }
 

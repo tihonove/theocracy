@@ -84,7 +84,7 @@ test('живой путь (веб 1920×1080): бой за 19 кончился �
   expect(await frameW(page)).toBe(1066); // число: кадр окна 1920×1080 (этап 53)
   await fillShown(page);
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickPic(page, 43, 291); // Load
   await clickPic(page, 400, 156); // слот 1
   await ready(page, 'realm', 30_000);

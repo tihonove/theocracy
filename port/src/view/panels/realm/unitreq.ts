@@ -95,7 +95,7 @@ export function unitReqPanel(u: UnitReqUi): Panel {
   return {
     id: 'unitreq',
     rect,
-    source: 'cUnitReq: FUN_081aa540 (построитель), Paint 0x82d9710, Process 0x82d9480, ~cUnitReq 0x82d92b0; FUN_0812d370; cVOSlider 0x82cef60',
+    source: 'cUnitReq: FUN_081aa540 (builder), Paint 0x82d9710, Process 0x82d9480, ~cUnitReq 0x82d92b0; FUN_0812d370; cVOSlider 0x82cef60',
     elements: () => {
       const out: Element[] = [{ kind: 'image', x: 0, y: 0, img: UNITREQ_BG, mode: 'key' }];
       out.push({ kind: 'custom', files: () => [UNITREQ_SPRITE, ...UNIT_FLAGS, SMALL_BLACK], paint: (f, c, o) => {

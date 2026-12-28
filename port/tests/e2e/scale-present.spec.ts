@@ -102,8 +102,8 @@ test('переключатель: способы, «как раньше» — #o
   const page = await open(browser, 1280, 720, 1, 'web&softgl'); // число: окно
   const sel = page.locator('#sel-scale');
   await expect(sel).toHaveValue('area'); // по умолчанию — SCALE.method
-  expect(await sel.locator('option').allTextContents()).toEqual(['Сглаживание: ровные пиксели', 'Сглаживание: линейное',
-    'Сглаживание: бикубическое', 'Без сглаживания: ближайший сосед', 'Чёткие пиксели (как раньше)']);
+  expect(await sel.locator('option').allTextContents()).toEqual(['Smooth: even pixels', 'Smooth: bilinear',
+    'Smooth: bicubic', 'Sharp: nearest neighbour', 'Crisp pixels']);
   // список — в строке кнопок под кадром
   expect(await sel.evaluate(s => s.parentElement?.id)).toBe('page-buttons');
   await expect(page.locator('#out')).toBeVisible();

@@ -1,11 +1,11 @@
-# Этап 106: заголовки сайта на Cloudflare (Workers со статикой). Кладёт в сборку src/platform/node/site-plugin.ts — только в
-# `npm run build:cloudflare`; в сборке для GitHub Pages этого файла нет. Формат и пределы — stages/106-release-prep/out/cloudflare.md.
-# Страницы — всегда спрашивать сервер (выкладка видна сразу); no-transform — Cloudflare не вставит в страницу свой скрипт
-# аналитики (privacy.html обещает: аналитики нет).
-# assets/ (имена с хешем) намеренно без immutable: правило применилось бы и к ответу 404 (проверено `wrangler dev`), а во время
-# выкладки новая страница на секунды может попасть на старую версию без нового файла — браузер запомнил бы 404 на год. Остаётся
-# заголовок Cloudflare по умолчанию: max-age=0, must-revalidate + ETag (повторный заход — короткие ответы 304).
-# COOP/COEP нет намеренно: SharedArrayBuffer порт не использует, а COOP same-origin сломал бы окно входа Google.
+# Site headers for Cloudflare (Workers static assets), stage 106. Comments are in English because this file ships with the site.
+# Added to the build by src/platform/node/site-plugin.ts, only in `npm run build:cloudflare`. Format and limits: stages/106-release-prep/out/cloudflare.md.
+# Pages: always revalidate, so a deploy is visible at once. no-transform: Cloudflare must not inject its analytics script
+# (privacy.html promises there is no analytics).
+# assets/ (hashed names) has no immutable on purpose: the rule would also apply to 404 responses (checked with `wrangler dev`), and
+# during a deploy a new page can briefly reach the old version, which lacks the new file; the browser would then cache the 404 for a
+# year. The Cloudflare default stays: max-age=0, must-revalidate + ETag (repeat visits get short 304 responses).
+# No COOP/COEP on purpose: the port does not use SharedArrayBuffer, and COOP same-origin would break the Google sign-in window.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

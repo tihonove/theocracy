@@ -571,9 +571,9 @@ export class AppSession {
     if (i === undefined) {
       const slots = await this.listSlots();
       i = slots.indexOf(null);
-      if (i < 0) throw new Error(`все ${SAVE_SLOTS} слотов заняты — выбери слот`);
+      if (i < 0) throw new Error(`all ${SAVE_SLOTS} slots are in use — choose a slot to replace`);
     }
-    if (!Number.isInteger(i) || i < 0 || i >= SAVE_SLOTS) throw new Error(`нет слота ${i}`);
+    if (!Number.isInteger(i) || i < 0 || i >= SAVE_SLOTS) throw new Error(`no slot ${i}`);
     await this.saves.putMany([[slotPath(i), bytes]]);
     if (this.shell.screen === 'load' || this.shell.screen === 'save') this.shell = { ...this.shell, slots: await this.listSlots() }; // экран слотов открыт — подписи заново
     return i;
@@ -791,7 +791,7 @@ export class AppSession {
         quota: isQuotaError(e) || (e instanceof SaveFailed && isQuotaError(e.cause)), at: Date.now(),
         ...(e instanceof SaveFailed ? { slot: e.slot, name: e.saveName, ...(e.bytes ? { bytes: e.bytes } : {}), ...(e.stage === 'encode' ? { encode: true } : {}) } : {}) };
       this.stepErrors.push(err);
-      console.error('шаг очереди страницы не выполнен:', kind, e);
+      console.error('page queue step failed:', kind, e);
       this.onStepError?.(err);
     });
   }
@@ -802,7 +802,7 @@ export class AppSession {
       await this.saves.putMany(fs);
       for (const [p, b] of fs) {
         const r = await this.saves.get(p);
-        if (!r || r.length !== b.length || !r.every((x, i) => x === b[i])) throw new Error(`запись ${p} не подтвердилась чтением`);
+        if (!r || r.length !== b.length || !r.every((x, i) => x === b[i])) throw new Error(`${p} could not be read back after writing`);
       }
     };
     try { await once(); } catch (e) {

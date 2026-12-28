@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { build } from 'vite';
 import { parseManifest, sha256Hex } from '../src/platform/files.ts';
+import { buildGameManifest } from '../src/platform/node/game-manifest.ts';
 import { manifestPath } from '../src/platform/node/gamedir.ts';
 import { GAME_MANIFEST_FILE, parseGameManifest } from '../src/platform/upload.ts';
 import { MUSIC_MANIFEST_FILE, parseMusicManifest } from '../src/platform/music.ts';
@@ -20,6 +21,7 @@ import { ALL_VIDEO_CLIPS as VIDEO_CLIPS } from '../src/platform/video/manifest.t
 import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
 import { allowedCover, COVER_BUILT } from './lib/cover.ts';
 import { privacyProblems } from './lib/privacy.ts';
+import { cyrillicIn } from './lib/cyrillic.ts';
 import { helpLeaks } from './lib/help96-leak.ts';
 import { creditsLeaks } from './lib/credits98-leak.ts';
 import { tutorialLeaks } from './lib/tutorial97-leak.ts';
@@ -50,7 +52,13 @@ describe.each(['server', 'user'] as const)('сборка VITE_GAME_FILES=%s', mo
     expect(readFileSync(join(out, 'play.html'), 'utf8')).toContain('<a id="privacy-link" href="privacy.html">');
     const music = await parseMusicManifest(readFileSync(musicManifestPath(), 'utf8'));
     expect([...music.byTrack.keys()]).toEqual([2, 3, 4, 5, 6, 7, 8]);
-    expect(readFileSync(join(out, MUSIC_MANIFEST_FILE), 'utf8')).toBe(readFileSync(musicManifestPath(), 'utf8'));
+    // этап 106: манифест уходит на сайт без русской пометки source, а id (версия хранилища игрока) — прежний, от исходного текста:
+    // иначе всё, что игроки принесли раньше, перестало бы подходить
+    const { source: _s, ...rest } = music.json;
+    const onSite = readFileSync(join(out, MUSIC_MANIFEST_FILE), 'utf8');
+    expect(JSON.parse(onSite)).toEqual({ id: music.id, ...rest });
+    expect((await parseMusicManifest(onSite)).id).toBe(await sha256Hex(new TextEncoder().encode(readFileSync(musicManifestPath(), 'utf8'))));
+    expect(cyrillicIn(out)).toEqual([]); // этап 106: сайт только на английском
     const game = new Set([...parseManifest(readFileSync(manifestPath(), 'utf8')).map(e => e.sha256), ...music.json.tracks.map(t => t.sha256), ...VIDEO_CLIPS.map(c => c.sha256)]);
     const leaked: string[] = [];
     for (const f of files) if (game.has(await sha256Hex(new Uint8Array(readFileSync(f))))) leaked.push(relative(out, f));
@@ -63,8 +71,9 @@ describe.each(['server', 'user'] as const)('сборка VITE_GAME_FILES=%s', mo
     expect(js).toContain(`VITE_GAME_FILES:\`${mode}\``);
     // этап 67: облако — боевой адрес (config.ts); локального сервера и отладочного входа (только дев-сервер) в сборке нет
     expect(js).toContain(CLOUD_DEFAULTS.api);
-    for (const bad of ['localhost:5192', 'VITE_CLOUD_DEV_IDP', 'Отладочный вход']) expect(js, bad).not.toContain(bad);
+    for (const bad of ['localhost:5192', 'VITE_CLOUD_DEV_IDP', 'Отладочный вход', 'Debug sign-in']) expect(js, bad).not.toContain(bad);
     const m = await parseGameManifest(readFileSync(join(out, GAME_MANIFEST_FILE), 'utf8'));
     expect(m.required.size).toBeGreaterThan(550);
+    expect(m.id).toBe(await sha256Hex(new TextEncoder().encode(JSON.stringify(buildGameManifest())))); // этап 106: id прежний
   });
 });

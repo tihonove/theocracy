@@ -1,6 +1,6 @@
 // Этап 105, замечание человека 70 (stages/105-sliders-commander/out/research.md): «если я открываю информацию о провинции с
 // окна Realm, то там невозможно управлять бегунками». Путь человека на /play.html: лаборатория built/econ-governor (наместник
-// включён) → «сохранить .tsg» → /play.html: Load → слот 1 → Realm → клавиша i → щелчок по городу → Province Info → мышью
+// включён) → «сохранить .tsg» → /play.html: Load → slot 1 → Realm → клавиша i → щелчок по городу → Province Info → мышью
 // вести ползунки работ. Классика, веб-режим, веб-режим в полном экране с захватом курсора; сохранение человека save02
 // (провинция 0 — семь ползунков), если файл есть. Веса — по крючку theo (только чтение) и снимкам.
 import { existsSync } from 'node:fs';
@@ -46,7 +46,7 @@ async function toRealm(page: Page, ti: TestInfo, web: boolean, tsg?: string) {
   await ready(page, 'menu');
   await expect(page.locator('#state')).toHaveAttribute('data-mode', web ? 'web' : 'classic');
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickPage(page, await picPt(page, 43, 291)); // Load
   await ready(page, 'load', 30_000);
   await clickPage(page, await picPt(page, 400, 156)); // слот 1

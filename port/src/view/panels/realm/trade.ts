@@ -332,7 +332,7 @@ export function tradePanel(u0: TradeUi): Panel {
   return {
     id: 'trade',
     rect: { ...TRADE_AT, ...TRADE_SIZE },
-    source: 'cTradeVOCore: FUN_08196c70 (построитель), Paint 0x82d4ab0, Process 0x82d48a0, Notify 0x82d4a80; cTradeVOTharm0/1/2; c1NumberVO 0x816c6f0; cVOSumLine 0x8086aa0; cVOSlider 0x82cef60; cVODragBox 0x82cf9a0; cClient 0x82d5390',
+    source: 'cTradeVOCore: FUN_08196c70 (builder), Paint 0x82d4ab0, Process 0x82d48a0, Notify 0x82d4a80; cTradeVOTharm0/1/2; c1NumberVO 0x816c6f0; cVOSumLine 0x8086aa0; cVOSlider 0x82cef60; cVODragBox 0x82cf9a0; cClient 0x82d5390',
     elements: (c0: PanelCtx) => {
       const u = { ...u0, ...tradeLive(c0.state, u0.unit, u0.strength) }; // Process ядра и Tharm — каждый кадр (событие 0x40)
       const out: Element[] = [{ kind: 'image', x: 0, y: 0, img: TRADE_BG, mode: 'key' }];

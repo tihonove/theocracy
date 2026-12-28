@@ -78,7 +78,7 @@ export class CloudApi {
     const headers: Record<string, string> = { ...opts.headers };
     if (opts.auth !== false) {
       const t = this.token();
-      if (!t) throw new CloudError(401, 'unauthorized', 'нет токена — запрос не отправлен');
+      if (!t) throw new CloudError(401, 'unauthorized', 'no token — the request was not sent');
       headers.Authorization = `Bearer ${t}`;
     }
     let r: Response;

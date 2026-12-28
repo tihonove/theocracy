@@ -2,7 +2,7 @@
 // человек): «построил школу строителей — в ней остались строившие; не могу выгнать людей — не работает кнопка выхода из
 // здания / уменьшения числа рабов». Крючок theo — только чтение (экран, камера, школа, люди).
 // 1) Лаборатория: built/fb37-school-built (школа достроена в Realm, 20 строителей внутри и сняты с работы) → «сохранить .tsg».
-//    /play.html: свой .tsg → Load → слот 1 → Realm; правый щелчок по 25 → провинция: школа пуста, строители у неё
+//    /play.html: свой .tsg → Load → slot 1 → Realm; правый щелчок по 25 → провинция: школа пуста, строители у неё
 //    (FUN_081ca040 ✅ эталон e37-school save00); щелчок по школе — её панель, кнопки выхода нет (внутри никого); «+» раба —
 //    первый свободный (794) из кучи у школы назначен, но зажат и стоит (✅ b39-boxed, этап 39).
 // 2) built/fb37-school-students (3 ученика внутри): Load → 25 → щелчок по школе → «−» раба (726, 283) — один вышел и снят с
@@ -38,7 +38,7 @@ const look = (page: Page) => page.evaluate(([type, slave]) => {
   return { index: b.index, x: b.x, y: b.y, workers: b.workers.filter(i => i !== 0), assigned: b.assignedMen[slave], view: t.shell.prov?.view ?? { x: 0, y: 0 }, sel: t.shell.prov?.selectedBuilding ?? null, men } as S;
 }, [SCHOOL1, SLAVE] as const);
 
-/** Лаборатория → .tsg → /play.html → Load → слот 1 → правый щелчок по 25. */
+/** Лаборатория → .tsg → /play.html → Load → slot 1 → правый щелчок по 25. */
 async function loadAndEnter(page: Page, info: TestInfo, state: string) {
   await page.goto(`/?view=play&state=built/${state}&modules=${ALL}`);
   await expect(page.locator('#status')).toContainText(`открыто: built/${state}`, { timeout: 180_000 });
@@ -48,7 +48,7 @@ async function loadAndEnter(page: Page, info: TestInfo, state: string) {
   await page.goto('/play.html?mute');
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
   await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await clickAt(page, 400, 156); // слот 1

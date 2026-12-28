@@ -1,6 +1,6 @@
 // Этап 78, замечание человека 49 (stages/78-feedback-16/out/research-49.md): «в просмотре зданий и юнитов Province Info
 // скроллинг не работает». Путь человека на /play.html, классика и веб-режим: лаборатория built/fb78-info-scroll (25: построек
-// и каст больше, чем видно) → «сохранить .tsg» → /play.html: Load → слот 1 → Realm → правый щелчок по 25 → клавиша i →
+// и каст больше, чем видно) → «сохранить .tsg» → /play.html: Load → slot 1 → Realm → правый щелчок по 25 → клавиша i →
 // мышью тащить бегунок списка построек и списка людей (как у оригинала: cVODragBox — нажать в бегунке, вести, отпустить);
 // веб-режим — ещё колесо над списками (модификация, out/differences-49.md); классика — колесо ничего не делает. Прокрутка —
 // по крючку theo (только чтение) и снимкам. В конце — сохранение человека save02 (провинция 25), если файл есть.
@@ -48,7 +48,7 @@ async function loadAndInfo(page: Page, info: TestInfo, web: boolean, tsg?: strin
   await ready(page, 'menu');
   await expect(page.locator('#state')).toHaveAttribute('data-mode', web ? 'web' : 'classic');
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickPage(page, await picPt(page, 43, 291)); // Load
   await ready(page, 'load', 30_000);
   await clickPage(page, await picPt(page, 400, 156)); // слот 1

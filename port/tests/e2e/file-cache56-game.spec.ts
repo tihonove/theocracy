@@ -73,7 +73,7 @@ test('локальная копия: холодный → повторный б�
   await play(page);
   expect(c.game.length).toBeGreaterThan(500); // меню + провинция — ~1000 файлов
   await stored(page, c);
-  await expect(page.locator('#cache-line')).toContainText(/локальная копия: [1-9]\d*\.\d МБ/);
+  await expect(page.locator('#cache-line')).toContainText(/local copy: [1-9]\d*\.\d MB/);
   const cold = new Set(c.game), coldMusic = new Set(c.music);
 
   // 2. повторный старт: тел /game/ нет; дорожки, что уже играли, — тоже из копии
@@ -81,7 +81,7 @@ test('локальная копия: холодный → повторный б�
   await play(page);
   expect(c.game).toEqual([]);
   expect(c.music.filter(p => coldMusic.has(p))).toEqual([]);
-  await expect(page.locator('#files-bar')).toContainText('сервер /game/');
+  await expect(page.locator('#files-bar')).toContainText('server /game/');
 
   // 3. подмена на сервере: в манифесте у data/selap.txt другой sha256 — качается только он (и не кладётся: байты не те)
   const text = await (await page.request.get(MANIFEST)).text();
@@ -109,7 +109,7 @@ test('локальная копия: холодный → повторный б�
   await page.locator('#cache-reset').click(); // обработчик выключает кнопку сразу, включает — когда сброс закончен
   await expect(page.locator('#cache-reset')).toBeEnabled({ timeout: 60_000 });
   await expect(page.locator('#cache-line')).toHaveAttribute('data-game-files', '0');
-  await expect(page.locator('#cache-line')).toContainText(/\(0 файлов игры, \d+ дорожек\)/);
+  await expect(page.locator('#cache-line')).toContainText(/\(0 game files, \d+ tracks\)/);
   await expect.poll(() => idbGameKeys(page), { timeout: 60_000 }).toEqual([]); // в базе IndexedDB — ни одного файла игры
   reset();
   await page.goto('/play.html?classic');

@@ -73,15 +73,15 @@ test('ролики из образа: фоном, переживают пере�
   const held = new Promise<void>(r => { release = r; });
   await page.route('**/transcode-worker*', async r => { await held; await r.continue(); });
   await page.locator('#pick-any').setInputFiles([file('THEO.iso', disc())]);
-  await expect(page.locator('#progress')).toContainText('готово: сверено 3 из 3', { timeout: 60_000 });
+  await expect(page.locator('#progress')).toContainText('done: 3 of 3 files checked', { timeout: 60_000 });
   await expect(page.locator('#continue')).toBeEnabled();
-  await expect(page.locator('#import-video')).toContainText('ролики: найдено 3 из 10', { timeout: 30_000 });
+  await expect(page.locator('#import-video')).toContainText('movies: 3 of 10 found', { timeout: 30_000 });
   await expect(page.locator('#import-video')).toHaveAttribute('data-done', '1', { timeout: 30_000 });
-  await expect(page.locator('#import-video')).toHaveText('ролики: найдено 3 из 10; уроков туториала: 1 из 7; скопировано 4 — перекодируются фоном, игра их не ждёт; другая версия 4');
-  await expect(line(page)).toHaveText(/^ролики: 1 из 4 — ubi_logo, \d+ %$/);
+  await expect(page.locator('#import-video')).toHaveText('movies: 3 of 10 found; tutorial lessons: 1 of 7; 4 copied — being converted in the background, no need to wait; 4 from another version');
+  await expect(line(page)).toHaveText(/^movies: 1 of 4 — ubi_logo, \d+%$/);
   await expect(line(page)).toHaveAttribute('data-ready', '0');
   await expect(page.locator('#continue')).toBeEnabled(); // игра не ждёт роликов
-  await expect(page.locator('#sets-line')).toContainText('ролики — файлов 4');
+  await expect(page.locator('#sets-line')).toContainText('movies — 4 files');
   await expect(page.locator('#sets-line')).toHaveAttribute('data-sets', 'game,video');
   expect(await rejections(page)).toEqual([]);
 
@@ -89,10 +89,10 @@ test('ролики из образа: фоном, переживают пере�
   await page.unroute('**/transcode-worker*');
   release();
   await page.reload();
-  await expect(page.locator('#files-bar')).toContainText('3 шт.', { timeout: 30_000 });
-  await expect(line(page)).toHaveText('ролики: готово 3 из 4, с ошибкой 1', { timeout: 60_000 });
-  await expect(page.locator('#sets-line')).toContainText('ролики — файлов 3');
-  await expect(page.locator('#sets-line')).toContainText('готово 3 из 3');
+  await expect(page.locator('#files-bar')).toContainText('3 files', { timeout: 30_000 });
+  await expect(line(page)).toHaveText('movies: 3 of 4 ready, 1 failed', { timeout: 60_000 });
+  await expect(page.locator('#sets-line')).toContainText('movies — 3 files');
+  await expect(page.locator('#sets-line')).toContainText('3 of 3 ready');
   const clip = await page.evaluate(async () => {
     const lib = (window as unknown as { __theoVideos: { get(n: string): Promise<Blob | undefined>; store: { list(): Promise<{ name: string; state: string; error?: string }[]> } } }).__theoVideos;
     const b = await lib.get('intro');
@@ -128,7 +128,7 @@ test('ролики из образа: фоном, переживают пере�
 
   // ещё раз — ролики на месте, без импорта
   await page.reload();
-  await expect(line(page)).toHaveText('ролики: готово 3 из 4, с ошибкой 1', { timeout: 30_000 });
+  await expect(line(page)).toHaveText('movies: 3 of 4 ready, 1 failed', { timeout: 30_000 });
   await expect(page.locator('#sets-line')).toHaveAttribute('data-sets', 'game,video');
   // «забыть ролики» — набор и хранилище пусты, игра остаётся
   await page.locator('#forget-video').click();
@@ -173,8 +173,8 @@ test('образ без movie/ — игра идёт без роликов: ме
   await page.goto('play.html');
   await expect(page.locator('#uploader')).toBeVisible({ timeout: 30_000 });
   await page.locator('#pick-any').setInputFiles(isoPath);
-  await expect(page.locator('#progress')).toContainText(`готово: сверено ${req.length} из`, { timeout: 300_000 });
-  await expect(page.locator('#import-video')).toHaveText('роликов в выбранном нет (нет movie/) — игра идёт без них');
+  await expect(page.locator('#progress')).toContainText(`done: ${req.length} of`, { timeout: 300_000 });
+  await expect(page.locator('#import-video')).toHaveText('no movies in your selection (no movie/ folder) — the game runs without them');
   await expect(page.locator('#video-hint')).toBeHidden();
   await page.locator('#continue').click();
   await expect(screenAttr(page)).toHaveAttribute('data-screen', 'menu', { timeout: 120_000 });
@@ -186,7 +186,7 @@ test('образ без movie/ — игра идёт без роликов: ме
   const v = await vinfo(page);
   expect(v === null || (v.outcomes.length === 0 && v.known.length === 0), JSON.stringify(v)).toBe(true);
   await expect(page.locator('#video-layer')).toHaveCount(0);
-  await expect(page.locator('#sets-line')).not.toContainText('ролики');
+  await expect(page.locator('#sets-line')).not.toContainText('movies');
   expect(errors).toEqual([]);
 });
 
@@ -209,9 +209,9 @@ test('полный путь: образ → импорт → меню → Prophe
   const held = new Promise<void>(r => { release = r; });
   await page.route('**/transcode-worker*', async r => { await held; await r.continue(); });
   await page.locator('#pick-any').setInputFiles(isoPath);
-  await expect(page.locator('#progress')).toContainText(`готово: сверено ${req.length} из`, { timeout: 300_000 });
+  await expect(page.locator('#progress')).toContainText(`done: ${req.length} of`, { timeout: 300_000 });
   await expect(page.locator('#import-video')).toHaveAttribute('data-done', '1', { timeout: 60_000 });
-  await expect(page.locator('#import-video')).toContainText('ролики: найдено 5 из 10; скопировано 5');
+  await expect(page.locator('#import-video')).toContainText('movies: 5 of 10 found; 5 copied');
   await expect(page.locator('#video-hint')).toBeVisible(); // заставки ещё не готовы — подсказка на экране импорта
   await expect(page.locator('#continue')).toBeEnabled();
   await page.locator('#continue').click();

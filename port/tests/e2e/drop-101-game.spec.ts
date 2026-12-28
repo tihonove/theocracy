@@ -1,6 +1,6 @@
 // Этап 101, замечание 61 (stages/101-artifact-drop/out/research.md): «лучники подобрали артефакты после боя и не могут их скинуть» —
 // путь человека на /play.html мышью, классика и веб-режим. Лаборатория built/fb101-archer-loot (новая партия, у лучника 791 на земле
-// лук 35 и топор 15 — как после боя) → «сохранить .tsg» → /play.html: Load → слот 1 → Realm → правый щелчок по 25; щелчок по
+// лук 35 и топор 15 — как после боя) → «сохранить .tsg» → /play.html: Load → slot 1 → Realm → правый щелчок по 25; щелчок по
 // лучнику — выделен; правый щелчок по луку — подобрал (надет), по топору — подобрал (несёт: лучнику не по касте); щелчок по кнопке
 // предмета 1 панели одного — топор на земле; по кнопке 0 — лук на земле, у лучника пусто. Крючок theo — только чтение.
 import type { TestInfo } from '@playwright/test';
@@ -61,7 +61,7 @@ for (const web of [false, true]) {
     await page.goto(`/play.html?mute&${web ? 'web' : 'classic'}`);
     await ready(page, 'menu');
     await page.locator('#open-tsg').setInputFiles(file);
-    await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+    await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
     await clickPic(page, 43, 291); // Load
     await ready(page, 'load', 30_000);
     await clickPic(page, 400, 156); // слот 1

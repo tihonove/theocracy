@@ -20,25 +20,25 @@ test('блок «Музыка»: WAV-дорожки и .bin+.cue → отчёт 
   await page.goto('/play.html');
   await expect(page.locator('#music-block')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#uploader')).toBeVisible(); // файлов игры нет — экран загрузки, блок музыки рядом
-  await expect(page.locator('#music-note')).toContainText('Музыки нет'); // ещё ничего не принесено — сказано один раз
-  await expect(page.locator('#music-summary')).toContainText('есть 0 из 7');
+  await expect(page.locator('#music-note')).toContainText('No music ('); // ещё ничего не принесено — сказано один раз
+  await expect(page.locator('#music-summary')).toContainText('tracks 2–8: 0 of 7');
   await page.locator('#music-pick').setInputFiles([
     { name: 'track02.wav', mimeType: 'audio/wav', buffer: wav(4410) }, // число: 0,1 с
     { name: '03 - Theocracy.wav', mimeType: 'audio/wav', buffer: wav(8820) }, // число: 0,2 с
   ]);
-  await expect(page.locator('#music-summary')).toContainText('есть 2 из 7', { timeout: 30_000 });
-  await expect(page.locator('#music-last')).toContainText('принято дорожек 2');
+  await expect(page.locator('#music-summary')).toContainText('tracks 2–8: 2 of 7', { timeout: 30_000 });
+  await expect(page.locator('#music-last')).toContainText('tracks added: 2');
   await expect(page.locator('#music-tracks tr[data-track="2"]')).toHaveAttribute('data-status', 'bad');
-  await expect(page.locator('#music-origin')).toContainText('дорожки: 2, 3');
+  await expect(page.locator('#music-origin')).toContainText('tracks: 2, 3');
   // образ .bin + .cue: две аудиодорожки (номера 4 и 5 по TOC)
   const cue = 'FILE "disc.bin" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\n  TRACK 04 AUDIO\n    INDEX 01 00:00:10\n  TRACK 05 AUDIO\n    INDEX 01 00:00:30\n';
   await page.locator('#music-pick').setInputFiles([
     { name: 'disc.cue', mimeType: 'text/plain', buffer: Buffer.from(cue) },
     { name: 'disc.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(2352 * 60) }, // число: 60 секторов
   ]);
-  await expect(page.locator('#music-progress')).toContainText(/готово|ошиб/, { timeout: 30_000 });
+  await expect(page.locator('#music-progress')).toContainText(/done|error/, { timeout: 30_000 });
   // сводка обновляется после записи — ждать её, а не читать сразу (было нестабильно): 2 дорожки + 4 и 5 из образа
-  await expect(page.locator('#music-summary')).toContainText('есть 4 из 7', { timeout: 30_000 });
+  await expect(page.locator('#music-summary')).toContainText('tracks 2–8: 4 of 7', { timeout: 30_000 });
   const afterImage = await page.locator('#music-summary').textContent();
   await page.waitForTimeout(500); // запись в IndexedDB
   await page.reload();
@@ -46,6 +46,6 @@ test('блок «Музыка»: WAV-дорожки и .bin+.cue → отчёт 
   await expect(page.locator('#music-tracks tr[data-track="3"]')).toHaveAttribute('data-status', 'bad');
   await expect(page.locator('#music-note')).toBeHidden(); // музыка есть — не говорит
   await page.locator('#music-forget').click();
-  await expect(page.locator('#music-summary')).toContainText('есть 0 из 7');
+  await expect(page.locator('#music-summary')).toContainText('tracks 2–8: 0 of 7');
   expect(errors).toEqual([]);
 });

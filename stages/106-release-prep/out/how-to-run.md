@@ -1,5 +1,14 @@
 # Что запустить и посмотреть
 
+## Сайт только на английском
+```
+npm run build:cloudflare -- --outDir dist-cf106 && npx vite preview --outDir dist-cf106 --port 5590    # из port/, затем http://localhost:5590/?lang=ru
+npx vitest run tests/build.test.ts tests/pages-build.test.ts tests/cloudflare-106.test.ts              # кириллицы нет ни в одной сборке
+E2E_PORT=5590 npx playwright test -c playwright.launcher102.config.ts -g "только на английском"        # русский браузер, ?lang=ru, сохранённый «ru»
+```
+Лаборатория — на дев-сервере (`/?lab`) или в сборке с `VITE_LAB=1`; в обычных сборках её теперь нет. Тексты и что с чего
+переведено — `english-only.md`.
+
 ## Cloudflare
 Локально: аккаунт не нужен, наружу ничего не уходит. Из `port/`:
 ```

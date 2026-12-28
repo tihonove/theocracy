@@ -78,7 +78,7 @@ async function play(page: Page, web: boolean, file: string | null, acts: Act[], 
   await ready(page, 'menu');
   if (file) { // сначала — в слот 1; дальше та же позиция из хранилища, как у человека
     await page.locator('#open-tsg').setInputFiles(file);
-    await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+    await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   }
   await click(page, 43, 291); await ready(page, 'load', 30_000); // число: Load
   await click(page, 400, 156); await ready(page, 'realm', 30_000); // число: слот 1

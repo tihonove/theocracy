@@ -56,7 +56,7 @@ const HUT = BUILDING_TYPES.indexOf('Hut'), BOATHOUSE = BUILDING_TYPES.indexOf('B
 /** Маска следа типа (+0x5c). */
 export function footprintOf(type: number): Footprint {
   const f = FOOTPRINTS[type];
-  if (!f) throw new Error(`экономика: нет следа типа ${type}`);
+  if (!f) throw new Error(`economy: no footprint for type ${type}`);
   return f;
 }
 

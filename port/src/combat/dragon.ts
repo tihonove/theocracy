@@ -378,7 +378,7 @@ export function freshDragons(list: readonly Ufo[]): Ufo[] {
 export function dragonCommand(s: GameState, c: Command, ctx: SimContext): boolean {
   if (isCommand(c, 'dragonSpawn')) {
     const p = s.save.game.realm.provinces.items[c.province];
-    if (!p) { ctx.emit({ type: 'unhandled', command: c, reason: `бой: нет провинции ${c.province}` }); return true; }
+    if (!p) { ctx.emit({ type: 'unhandled', command: c, reason: `battle: no province ${c.province}` }); return true; }
     const pc = provLive(p);
     // cMission_Dragon::Start: новый дракон в хвост ufoList (у оригинала список при входе пуст; прежний дракон — в списке
     // прошлого визита, который освобождён при выходе)
@@ -392,7 +392,7 @@ export function dragonCommand(s: GameState, c: Command, ctx: SimContext): boolea
   if (isCommand(c, 'dragonDie')) {
     const p = s.save.game.realm.provinces.items[c.province];
     const d = p ? (provLive(p).ufos ?? []).find((u): u is Dragon => isDragonUfo(u) && u.kind === 'dragon') : undefined;
-    if (!d) { ctx.emit({ type: 'unhandled', command: c, reason: 'бой: дракона нет (у оригинала — обращение по пустому указателю)' }); return true; }
+    if (!d) { ctx.emit({ type: 'unhandled', command: c, reason: 'battle: no dragon (the original dereferences a null pointer here)' }); return true; }
     d.dieX = c.x; d.dieY = c.y; d.dieDir = c.dir; d.dieReq = true;
     return true;
   }

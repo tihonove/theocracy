@@ -131,16 +131,16 @@ export function decodeC1(src: Uint8Array, start: number, width: number, height: 
  */
 function frameFrom(r: ByteReader, buf: Uint8Array, fileAt: number, off: number, len: number, w: number, h: number, compressed: boolean, what: string):
   Pick<SpriteFrame, 'compressed' | 'c1' | 'unusedTail' | 'borrowed' | 'exhausted' | 'encoded' | 'pixels' | 'length'> {
-  if (off + len > buf.length) throw new FormatError(`${what}: кадр за концом данных`, fileAt);
+  if (off + len > buf.length) throw new FormatError(`${what}: frame past the end of the data`, fileAt);
   const encoded = r.bytesAt(fileAt, len);
   if (!compressed) {
-    if (len !== w * h) throw new FormatError(`${what}: кадр без сжатия: длина ${len}, а w·h = ${w * h}`, fileAt);
+    if (len !== w * h) throw new FormatError(`${what}: uncompressed frame: length ${len}, but w·h = ${w * h}`, fileAt);
     return { compressed, encoded, pixels: encoded, length: len };
   }
   const d = decodeC1(buf, off, w, h, buf.length);
   if (d.consumed === len && !d.clipped && !d.exhausted) return { compressed, c1: 'exact', encoded, pixels: d.pixels, length: len };
   if (len !== w * h)
-    throw new FormatError(`${what}: поток C1 ${d.consumed} байт${d.clipped ? ' (серия за концом кадра)' : ''}, длина кадра ${len} ≠ w·h`, fileAt);
+    throw new FormatError(`${what}: C1 stream of ${d.consumed} bytes${d.clipped ? ' (a run goes past the end of the frame)' : ''}, frame length ${len} ≠ w·h`, fileAt);
   if (d.consumed <= len && !d.exhausted && !d.clipped)
     return { compressed, c1: 'padded', unusedTail: len - d.consumed, encoded, pixels: d.pixels, length: len };
   return { compressed, c1: 'truncated', borrowed: Math.max(0, d.consumed - len), exhausted: d.exhausted, encoded, pixels: d.pixels, length: len };
@@ -148,12 +148,12 @@ function frameFrom(r: ByteReader, buf: Uint8Array, fileAt: number, off: number, 
 
 function readSpn(r: ByteReader): Sprite {
   r.expectMagic('SPN');
-  if (r.u16() !== 0xc1b0) throw new FormatError('SPN: нет метки 0xC1B0', 3);
+  if (r.u16() !== 0xc1b0) throw new FormatError('SPN: no 0xC1B0 mark', 3);
   const spnSize = r.u32();
-  if (spnSize !== r.length) throw new FormatError(`SPN: размер в заголовке ${spnSize}, файла ${r.length}`, 5);
+  if (spnSize !== r.length) throw new FormatError(`SPN: header size ${spnSize}, file size ${r.length}`, 5);
   const spnCompressed = r.u8();
   const bmType: 2 | 8 = spnCompressed ? 8 : 2;
-  if (r.u16() !== 0xc2b0) throw new FormatError('SPN: нет метки 0xC2B0', 10);
+  if (r.u16() !== 0xc2b0) throw new FormatError('SPN: no 0xC2B0 mark', 10);
   const spnFramesBlock = r.u32();
   const n = r.u32();
   // проход 1: заголовки кадров и буфер данных (как его собирает LoadMP)
@@ -161,35 +161,35 @@ function readSpn(r: ByteReader): Sprite {
   let off = 0;
   for (let i = 0; i < n; i++) {
     const at = r.pos;
-    if (r.u8() !== 0xff) throw new FormatError(`SPN: кадр ${i} без метки 0xFF`, at);
+    if (r.u8() !== 0xff) throw new FormatError(`SPN: frame ${i} without the 0xFF mark`, at);
     const w = r.u16(), h = r.u16(), hx = r.i16(), hy = r.i16(), len = r.u32();
-    if (r.pos + len > r.length) throw new FormatError(`SPN: кадр ${i} за концом файла`, r.pos);
+    if (r.pos + len > r.length) throw new FormatError(`SPN: frame ${i} is past the end of the file`, r.pos);
     heads.push({ w, h, hx, hy, len, at: r.pos, off });
     off += len;
     r.seek(r.pos + len);
   }
-  if (spnFramesBlock !== r.pos - 10) throw new FormatError(`SPN: длина блока кадров ${spnFramesBlock}, по факту ${r.pos - 10}`, 12);
+  if (spnFramesBlock !== r.pos - 10) throw new FormatError(`SPN: frame block length ${spnFramesBlock}, actual ${r.pos - 10}`, 12);
   const nativeDataSize = spnFramesBlock - 10 - 9 * n;
   const data = new Uint8Array(off);
   for (const f of heads) data.set(r.bytes.subarray(f.at, f.at + f.len), f.off);
   // проход 2: кадры
   const frames: SpriteFrame[] = heads.map((f, i) => ({
     offset: f.off, x: 0 - f.hx, y: 0 - f.hy, width: f.w, height: f.h,
-    ...frameFrom(r, data, f.at, f.off, f.len, f.w, f.h, bmType === 8, `SPN, кадр ${i}`),
+    ...frameFrom(r, data, f.at, f.off, f.len, f.w, f.h, bmType === 8, `SPN, frame ${i}`),
   }));
   // палитры
   const palStart = r.pos;
-  if (r.u16() !== 0xc2b2) throw new FormatError('SPN: нет метки палитр 0xC2B2', palStart);
+  if (r.u16() !== 0xc2b2) throw new FormatError('SPN: no 0xC2B2 palette mark', palStart);
   const spnPaletteBlock = r.u32();
   const np = r.u32();
   const palettes: Uint8Array[] = [];
   for (let i = 0; i < np; i++) {
     const at = r.pos;
-    if (r.u8() !== 0xff) throw new FormatError(`SPN: палитра ${i} без метки 0xFF`, at);
+    if (r.u8() !== 0xff) throw new FormatError(`SPN: palette ${i} without the 0xFF mark`, at);
     const c = r.u16();
     palettes.push(r.take(c * 3));
   }
-  if (spnPaletteBlock !== r.pos - palStart) throw new FormatError(`SPN: длина блока палитр ${spnPaletteBlock}, по факту ${r.pos - palStart}`, palStart + 2);
+  if (spnPaletteBlock !== r.pos - palStart) throw new FormatError(`SPN: palette block length ${spnPaletteBlock}, actual ${r.pos - palStart}`, palStart + 2);
   r.expectEnd();
   return { kind: 'SPN', bmType, frames, data, nativeDataSize, palettes, spnSize, spnCompressed, spnFramesBlock, spnPaletteBlock };
 }
@@ -205,17 +205,17 @@ function readSpr0(r: ByteReader): Sprite {
   const a = r.u16(), b = r.u16();
   const n = a * b;
   const dataStart = 8 + 14 * n;
-  if (dataStart > r.length) throw new FormatError(`SPR\\0: таблица ${n} кадров за концом файла`, 4);
+  if (dataStart > r.length) throw new FormatError(`SPR\\0: the table of ${n} frames runs past the end of the file`, 4);
   const ents: { off: number; w: number; h: number; hx: number; hy: number; flags: number }[] = [];
   for (let i = 0; i < n; i++) ents.push({ off: r.u32(), w: r.u16(), h: r.u16(), hx: r.i16(), hy: r.i16(), flags: r.u16() });
   const flags0 = n ? ents[0].flags : 0;
-  if (n && ents[0].off !== 0) throw new FormatError(`SPR\\0: смещение кадра 0 = ${ents[0].off} (игра копирует данные с него до конца файла)`, 8);
+  if (n && ents[0].off !== 0) throw new FormatError(`SPR\\0: offset of frame 0 = ${ents[0].off} (the game copies data from there to the end of the file)`, 8);
   const bmType: 2 | 8 = flags0 & 1 ? 8 : 2;
   const data = r.bytes.subarray(dataStart);
   const len = spans(ents.map(e => e.off), data.length);
   const frames = ents.map((e, i): SpriteFrame => {
     const rect = flags0 & 2 ? { x: 0, y: 0 } : { x: 0 - e.hx, y: 0 - e.hy };
-    const f = frameFrom(r, data, dataStart + e.off, e.off, len[i], e.w, e.h, (e.flags & 1) === 1, `SPR\\0, кадр ${i}`);
+    const f = frameFrom(r, data, dataStart + e.off, e.off, len[i], e.w, e.h, (e.flags & 1) === 1, `SPR\\0, frame ${i}`);
     return { offset: e.off, ...rect, width: e.w, height: e.h, flags: e.flags, ...(e.flags !== flags0 ? { ownFlagsDiffer: true } : {}), ...f };
   });
   return { kind: 'SPR0', bmType, frames, data, nativeDataSize: data.length, palettes: [], sprGrid: [a, b] };
@@ -226,19 +226,19 @@ function readSpr1(r: ByteReader, kind: 'SPR1' | 'SPR2' | 'SPR3' | 'TER1'): Sprit
   const n = r.u32();
   const dataStart = 8 + 20 * n;
   const dataEnd = r.length - (kind === 'SPR3' ? 768 : 0);
-  if (dataStart > dataEnd) throw new FormatError(`${kind}: таблица ${n} кадров за концом файла`, 4);
+  if (dataStart > dataEnd) throw new FormatError(`${kind}: the table of ${n} frames runs past the end of the file`, 4);
   const bmType: 2 | 8 = kind === 'SPR2' ? 2 : 8;
   const ents: { off: number; x: number; y: number; w: number; h: number }[] = [];
   for (let i = 0; i < n; i++) {
     const e = { off: r.u32(), x: r.i32(), y: r.i32(), w: r.i32(), h: r.i32() };
-    if (e.w < 0 || e.h < 0) throw new FormatError(`${kind}: кадр ${i} отрицательного размера`, r.pos - 8);
+    if (e.w < 0 || e.h < 0) throw new FormatError(`${kind}: frame ${i} has a negative size`, r.pos - 8);
     ents.push(e);
   }
   const data = r.bytes.subarray(dataStart, dataEnd);
   const len = spans(ents.map(e => e.off), data.length);
   const frames = ents.map((e, i): SpriteFrame => ({
     offset: e.off, x: e.x, y: e.y, width: e.w, height: e.h,
-    ...frameFrom(r, data, dataStart + e.off, e.off, len[i], e.w, e.h, bmType === 8, `${kind}, кадр ${i}`),
+    ...frameFrom(r, data, dataStart + e.off, e.off, len[i], e.w, e.h, bmType === 8, `${kind}, frame ${i}`),
   }));
   const palettes = kind === 'SPR3' ? [r.bytesAt(dataEnd, 768)] : [];
   return { kind, bmType, frames, data, nativeDataSize: data.length, palettes };
@@ -259,11 +259,11 @@ export function readSprite(r: ByteReader): Sprite {
     case 'SPN': return readSpn(r);
     case 'SPR0': return readSpr0(r);
     case 'SPR1': case 'SPR2': case 'SPR3': case 'TER1': return readSpr1(r, k);
-    default: throw new FormatError(`спрайт: неизвестная сигнатура ${JSON.stringify(String.fromCharCode(...r.bytes.subarray(0, 4)))}`, 0);
+    default: throw new FormatError(`sprite: unknown signature ${JSON.stringify(String.fromCharCode(...r.bytes.subarray(0, 4)))}`, 0);
   }
 }
 
 /** Разобрать .spn/.sp0/.sp1; бросает FormatError, если формат не тот или хоть один байт не учтён. */
 export function parseSprite(bytes: Uint8Array): Sprite {
-  return parseStrict(bytes, readSprite, 'спрайт');
+  return parseStrict(bytes, readSprite, 'sprite');
 }

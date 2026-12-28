@@ -111,7 +111,7 @@ export function webMusicPlayer(o: WebMusicOptions): WebMusicPlayer {
     if (el) return el;
     const e = o.media();
     e.onended = () => { if (status === 'playing' && track !== null) { status = 'completed'; o.onEnded?.(track); } };
-    e.onerror = () => { if (track !== null && (status === 'playing' || status === 'paused')) { release(); fail(track, `${source.origin}: дорожка не играется`); } };
+    e.onerror = () => { if (track !== null && (status === 'playing' || status === 'paused')) { release(); fail(track, `${source.origin}: the track does not play`); } };
     if (o.context) {
       const c = o.context();
       gain = c.createGain();

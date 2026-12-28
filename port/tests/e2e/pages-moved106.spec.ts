@@ -51,13 +51,13 @@ test('архив «все сохранения» → другой браузер
   await put(other, 4, named('Q')); // слот 5 уже занят другой партией
   await other.locator('#ln-sec-saves').evaluate(e => { (e as HTMLDetailsElement).open = true; });
   await other.locator('#ln-open-tsg').setInputFiles({ name: dl.suggestedFilename(), mimeType: 'application/zip', buffer: zip });
-  await expect(other.locator('#ln-open-status')).toContainText('положено — 2', { timeout: 30_000 });
+  await expect(other.locator('#ln-open-status')).toContainText('saves added: 2', { timeout: 30_000 });
   const after = await slots(other);
   expect(after['save/save00.tsg']).toBe(before['save/save00.tsg']);
   expect(after['save/save01.tsg']).toBe(before['save/save04.tsg']); // свой слот занят — первый свободный
   expect(after['save/save04.tsg']).not.toBe(before['save/save04.tsg']);
   expect(Object.keys(after)).toHaveLength(3);
   await other.locator('#ln-open-tsg').setInputFiles({ name: 'again.zip', mimeType: 'application/zip', buffer: zip });
-  await expect(other.locator('#ln-open-status')).toContainText('again.zip: сохранений положено — 0, уже были — 2');
+  await expect(other.locator('#ln-open-status')).toContainText('again.zip — saves added: 0, already here: 2');
   await other.context().close();
 });

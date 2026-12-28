@@ -38,10 +38,10 @@ export function buildVlc(codes: readonly (readonly [string, number])[], bits?: n
   const max = bits ?? Math.max(...list.map(([c]) => c.length));
   const table = new Int32Array(1 << max);
   for (const [c, v] of list) {
-    if (c.length > max) throw new Error(`код ${c} длиннее таблицы`);
+    if (c.length > max) throw new Error(`code ${c} is longer than the table`);
     const base = parseInt(c, 2) << (max - c.length), n = 1 << (max - c.length);
     for (let i = 0; i < n; i++) {
-      if (table[base + i] !== 0) throw new Error(`коды пересекаются: ${c}`);
+      if (table[base + i] !== 0) throw new Error(`codes overlap: ${c}`);
       table[base + i] = (v << 8) | c.length;
     }
   }

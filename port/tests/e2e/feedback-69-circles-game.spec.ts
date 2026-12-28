@@ -1,7 +1,7 @@
 // Этап 69, замечание человека 37 (stages/69-hotkeys/out/research-circles.md) — вводом на /play.html (мышь, как играет человек),
 // классика и веб-режим: «когда выделяешь командира отряда, более тусклым кругляшком подсвечиваются члены его отряда».
 // Лаборатория: built/fb69-squad (отряд A как у эталона: командир 1612 и члены — после G и сбора) → «сохранить .tsg» →
-// /play.html: Load → слот 1 → Realm → правый щелчок по 25 → провинция; левый щелчок по командиру. Проверка — пикселями кадра
+// /play.html: Load → slot 1 → Realm → правый щелчок по 25 → провинция; левый щелчок по командиру. Проверка — пикселями кадра
 // приложения (theo.frame, RGB565): в рамке select.raw под каждым членом (центр − (12, 24)) кадр = (до + цвет select.raw) >> 1
 // (cGD +0x20 PutBitmapAlfa_I, cMan::Paint 0x8099c00), под командиром — сам цвет; у не-членов рядом — ни того, ни другого.
 // Крючок theo — только чтение (кадр, камера, люди, select.raw из Resources).
@@ -128,7 +128,7 @@ async function loadAndEnter(page: Page, info: TestInfo, web: boolean) {
   await ready(page, 'menu');
   await expect(page.locator('#state')).toHaveAttribute('data-mode', web ? 'web' : 'classic');
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickPic(page, 43, 291); // Load
   await ready(page, 'load', 30_000);
   await clickPic(page, 400, 156); // слот 1

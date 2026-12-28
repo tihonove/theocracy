@@ -1,9 +1,9 @@
-// Этап 102: лаунчер без DOM — автомат главного блока (state.ts), адреса первой страницы и «Играть» (route.ts), словарь ru/en
-// (i18n.ts). Идёт без файлов игры (CI-набор).
+// Этап 102: лаунчер без DOM — автомат главного блока (state.ts), адреса первой страницы и «Играть» (route.ts), тексты
+// (text.ts). Идёт без файлов игры (CI-набор).
 import { describe, expect, it } from 'vitest';
 import { continueOf, initialState, primaryOf, progressFraction, reduce, type LauncherEvent, type LauncherState } from '../src/app/launcher/state.ts';
-import { cleanTitle, continueSlot, exitToLauncher, LAB_PARAMS, LAUNCHER_HREF, loadSlotOf, playHref, readLastSlot, routeOf, trackLastSlot, writeLastSlot, type Kv } from '../src/app/launcher/route.ts';
-import { bytesText, DICT, langOf, t } from '../src/app/launcher/i18n.ts';
+import { cleanTitle, continueSlot, exitToLauncher, LAB_PARAMS, LAUNCHER_HREF, LAUNCHER_KEYS, loadSlotOf, playHref, readLastSlot, routeOf, trackLastSlot, writeLastSlot, type Kv } from '../src/app/launcher/route.ts';
+import { t, TEXT } from '../src/app/launcher/text.ts';
 import { slotPath } from '../src/app/session.ts';
 import { memoryStore } from '../src/platform/store.ts';
 
@@ -147,29 +147,14 @@ describe('Exit стартового экрана игры → лаунчер (з
   });
 });
 
-describe('словарь ru/en (i18n.ts)', () => {
-  it('оба языка — одни ключи, без пустых строк, те же подстановки', () => {
-    const ru = DICT.ru, en = DICT.en;
-    expect(Object.keys(en).sort()).toEqual(Object.keys(ru).sort());
-    const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
-    for (const k of Object.keys(ru) as (keyof typeof ru)[]) {
-      expect(ru[k].trim(), k).not.toBe('');
-      expect(en[k].trim(), k).not.toBe('');
-      expect(vars(en[k]), k).toEqual(vars(ru[k]));
-    }
-    expect(Object.values(en).filter(s => /[а-яё]/i.test(s))).toEqual([]); // в английском нет кириллицы
+describe('тексты (text.ts)', () => {
+  it('без пустых строк и без кириллицы; подстановки', () => {
+    for (const [k, s] of Object.entries(TEXT)) { expect(s.trim(), k).not.toBe(''); expect(s, k).not.toMatch(/[\u0400-\u04FF]/); }
+    expect(t('imp.count', { done: 3, total: 10 })).toBe('3 of 10');
   });
-  it('подстановки, язык, размер', () => {
-    expect(t('ru', 'imp.count', { done: 3, total: 10 })).toBe('3 из 10');
-    expect(t('en', 'imp.count', { done: 3, total: 10 })).toBe('3 of 10');
-    expect(langOf(null, '', ['ru-RU', 'en'])).toBe('ru');
-    expect(langOf(null, '', ['de-DE', 'en-US'])).toBe('en');
-    expect(langOf(null, '', ['de-DE'])).toBe('en');
-    expect(langOf('ru', '', ['en-US'])).toBe('ru');
-    expect(langOf('ru', '?lang=en', ['ru'])).toBe('en');
-    expect(langOf('xx', '?lang=zz', ['ru'])).toBe('ru');
-    expect(bytesText('ru', 512)).toBe('512 Б');
-    expect(bytesText('ru', 1536)).toBe('1,5 КБ');
-    expect(bytesText('en', 300 * 1024 * 1024)).toBe('300 MB');
+  it('этап 106: сайт только на английском — ?lang=ru старых ссылок открывает лаунчер, прочие параметры целы; языка в настройках нет', () => {
+    expect(routeOf('?lang=ru', false)).toEqual({ kind: 'launcher' });
+    expect(routeOf('?lang=ru&load=3', false)).toEqual({ kind: 'redirect', to: 'play.html?lang=ru&load=3' });
+    expect(Object.values(LAUNCHER_KEYS)).not.toContain('theocracy.lang');
   });
 });

@@ -4,6 +4,7 @@
 //   build-user   — сборка «принеси свои» (VITE_GAME_FILES=user, dist-user/) + vite preview: build-user.spec.ts, music-user.spec.ts,
 //                  build-user-image59.spec.ts (этап 59, образ диска на собранных в тесте образах; настоящие — playwright.image59.config.ts),
 //                  build-user-video61.spec.ts (этап 61, ролики из собранного образа; замер на настоящих — playwright.video61.config.ts).
+// Этап 106: в сборках сайта лаборатории нет; здесь она включена (VITE_LAB=1) — эти спеки ходят и в неё.
 // Этап 52: все три сервера — VITE_PLAY_MODE=classic: /play.html без параметра — классический режим (как до этапа), прежние
 // спеки не меняются; веб-режим спеки просят явно — /play.html?web (scroll-web-game.spec.ts).
 import { defineConfig } from '@playwright/test';
@@ -27,11 +28,11 @@ export default defineConfig({
     { command: `npx vite --port ${port} --strictPort`, url: url(port), reuseExistingServer: false, env: { VITE_PLAY_MODE: 'classic' } },
     {
       command: `npx vite build --outDir dist && npx vite preview --outDir dist --port ${port + 1} --strictPort`,
-      url: url(port + 1), reuseExistingServer: false, env: { VITE_GAME_FILES: 'server', VITE_PLAY_MODE: 'classic' },
+      url: url(port + 1), reuseExistingServer: false, env: { VITE_GAME_FILES: 'server', VITE_PLAY_MODE: 'classic', VITE_LAB: '1' },
     },
     {
       command: `npx vite build --outDir dist-user && npx vite preview --outDir dist-user --port ${port + 2} --strictPort`,
-      url: url(port + 2), reuseExistingServer: false, env: { VITE_GAME_FILES: 'user', VITE_PLAY_MODE: 'classic' },
+      url: url(port + 2), reuseExistingServer: false, env: { VITE_GAME_FILES: 'user', VITE_PLAY_MODE: 'classic', VITE_LAB: '1' },
     },
   ],
 });

@@ -42,7 +42,7 @@ export function memoryStore(): FileStore {
   const files = new Map<string, Uint8Array>();
   let meta: StoreMeta | undefined;
   return {
-    kind: 'память',
+    kind: 'memory',
     get: async p => files.get(p),
     async putMany(fs) { for (const [p, b] of fs) files.set(p, b); },
     async putIf(p, expected, b) { // без await внутри: сравнение и запись неделимы

@@ -87,9 +87,9 @@ describe('спрайты (.spn/.sp0/.sp1)', () => {
   });
 
   test('ошибки: чужая сигнатура, порча размера SPN', () => {
-    expect(() => parseSprite(new TextEncoder().encode('XXXX0000'))).toThrow(/сигнатура/);
+    expect(() => parseSprite(new TextEncoder().encode('XXXX0000'))).toThrow(/signature/);
     const b = new Uint8Array(readGameFile('data/pointer/arrow.spn'));
     b[5] ^= 1;
-    expect(() => parseSprite(b)).toThrow(/размер/);
+    expect(() => parseSprite(b)).toThrow(/size/);
   });
 });

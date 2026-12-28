@@ -41,7 +41,7 @@ async function toRealm(page: Page, info: TestInfo, web: boolean, state: string) 
   await page.goto(`/play.html?mute&${web ? 'web' : 'classic'}`);
   await ready(page, 'menu');
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await click(page, await picPt(page, { x: 43, y: 291 })); // число: Load
   await ready(page, 'load', 30_000);
   await click(page, await picPt(page, { x: 400, y: 156 })); // число: слот 1

@@ -1,6 +1,6 @@
 // Этап 103, замечание 63 (stages/103-dragon/out/research-63.md): «дракон какой-то чёрный, как будто прозрачность пропала» — путь
 // человека на /play.html, классика и веб-режим. Лаборатория built/dragon-m6-over (М6 идёт, 43 у игрока, камера у цели атаки) →
-// «сохранить .tsg» → /play.html: Load → слот 1 → Realm → правый щелчок по 43 → дракон прилетает в кадр. Смотрим сам canvas:
+// «сохранить .tsg» → /play.html: Load → slot 1 → Realm → правый щелчок по 43 → дракон прилетает в кадр. Смотрим сам canvas:
 // до прилёта — фон, затем кадр с драконом. Сложение цветов только осветляет: в месте дракона много светлее фона и почти
 // ничего темнее (чёрный силуэт дал бы тысячи тёмных пикселей). Крючок theo — только чтение.
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
@@ -65,7 +65,7 @@ for (const web of [false, true]) {
     await page.goto(`/play.html?mute&${web ? 'web' : 'classic'}`);
     await ready(page, 'menu');
     await page.locator('#open-tsg').setInputFiles(file);
-    await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+    await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
     await clickPic(page, 43, 291); // Load
     await ready(page, 'load', 30_000);
     await clickPic(page, 400, 156); // слот 1

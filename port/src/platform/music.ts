@@ -28,7 +28,9 @@ export interface MusicManifestTrack {
 
 export interface MusicManifestJson {
   format: 1;
-  source: string;
+  /** Версия манифеста в сборке (node/site-manifest.ts); нет — sha256 текста. */
+  id?: string;
+  source?: string;
   /** Чем сжато для сервера. */
   codec: { name: string; container: string; bitrateKbps: number; encoder: string };
   pcm: { rate: number; channels: number; bits: number };
@@ -38,7 +40,7 @@ export interface MusicManifestJson {
 }
 
 export interface MusicManifest {
-  /** sha256 текста — версия; хранилище с другой версией считается пустым. */
+  /** Версия (sha256 исходного текста); хранилище с другой версией считается пустым. */
   readonly id: string;
   readonly json: MusicManifestJson;
   readonly byTrack: ReadonlyMap<number, MusicManifestTrack>;
@@ -50,10 +52,10 @@ export const MUSIC_URL = '/music/';
 
 export async function parseMusicManifest(text: string): Promise<MusicManifest> {
   const json = JSON.parse(text) as MusicManifestJson;
-  if (json.format !== 1 || !Array.isArray(json.tracks)) throw new Error('манифест музыки: неизвестный формат');
+  if (json.format !== 1 || !Array.isArray(json.tracks)) throw new Error('music list: unknown format');
   const byTrack = new Map(json.tracks.map(t => [t.track, t]));
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
-  return { id: [...d].map(b => b.toString(16).padStart(2, '0')).join(''), json, byTrack };
+  return { id: json.id ?? [...d].map(b => b.toString(16).padStart(2, '0')).join(''), json, byTrack };
 }
 
 // ---------------------------------------------------------------- источник
@@ -76,14 +78,14 @@ export interface MusicSource {
 export class MusicTrackMissing extends Error {
   readonly track: number;
   constructor(track: number, origin: string) {
-    super(`Нет дорожки музыки ${track} (${origin})`);
+    super(`No music track ${track} (${origin})`);
     this.name = 'MusicTrackMissing';
     this.track = track;
   }
 }
 
 /** Пустой источник: музыки нет (`why` — почему, для отчёта). */
-export function noMusic(why = 'музыки нет'): MusicSource {
+export function noMusic(why = 'no music'): MusicSource {
   return {
     origin: why,
     tracks: () => [],
@@ -100,7 +102,7 @@ export function blobRef(b: Blob, type: string): MusicTrackRef {
 }
 
 /** Источник в памяти (тесты, node): номер → данные и тип. */
-export function memoryMusic(tracks: Record<number, { data: Uint8Array | Blob; type?: string }>, origin = 'память'): MusicSource {
+export function memoryMusic(tracks: Record<number, { data: Uint8Array | Blob; type?: string }>, origin = 'memory'): MusicSource {
   const map = new Map(Object.entries(tracks).map(([k, v]) => [Number(k), v]));
   const list = [...map.keys()].sort((a, b) => a - b);
   const get = (t: number) => {
@@ -142,12 +144,12 @@ export async function serverMusic(opts: MusicServerOptions): Promise<{ source: M
   let manifest: MusicManifest;
   try {
     const res = await f(base + MUSIC_MANIFEST_FILE, opts.cache ? { cache: 'no-cache' } : undefined);
-    if (!res.ok) return { source: noMusic(`музыки нет: ${base}${MUSIC_MANIFEST_FILE} — HTTP ${res.status}`), manifest: null };
+    if (!res.ok) return { source: noMusic(`cannot load ${base}${MUSIC_MANIFEST_FILE} — HTTP ${res.status}`), manifest: null };
     manifest = await parseMusicManifest(await res.text());
   } catch (e) {
-    return { source: noMusic(`музыки нет: ${e instanceof Error ? e.message : String(e)}`), manifest: null };
+    return { source: noMusic(`cannot load the music: ${e instanceof Error ? e.message : String(e)}`), manifest: null };
   }
-  const origin = `сервер ${base}`;
+  const origin = `server ${base}`;
   const list = [...manifest.byTrack.keys()].sort((a, b) => a - b);
   const url = (t: number) => {
     const e = manifest.byTrack.get(t);

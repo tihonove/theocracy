@@ -437,8 +437,8 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/magic/cast.ts` — `// Команда cast (приказ игрока/ИИ) — проверка и приказ жрецу через тело (SpellBody.order). Пометки: ✅ эталон, 📖 код, ❓.`
 - `port/src/magic/cast.ts` — `*  +4 объекта ❓ раскладка по коду, эталоном не сверена). */`
 - `port/src/magic/cast.ts` — `// Кнопка панели «выбрать заклинание» без заклинателя — выбор, а не приказ; вид — кусок Д ❓`
-- `port/src/magic/commands.ts` — `if (b.underConstruction) return reject('пирамида строится'); // панель пирамиды — у готового здания ❓`
-- `port/src/magic/commands.ts` — `if (!canSacrifice(p, b)) return reject('некого принести в жертву'); // FUN_081b9d20 — доступность кнопки ❓`
+- `port/src/magic/commands.ts` — `if (b.underConstruction) return reject('the pyramid is still being built'); // панель пирамиды — у готового здания ❓`
+- `port/src/magic/commands.ts` — `if (!canSacrifice(p, b)) return reject('no one to sacrifice'); // FUN_081b9d20 — доступность кнопки ❓`
 - `port/src/magic/mana.ts` — `// Пометки: ✅ эталон, 📖 код, ❓ предположение.`
 - `port/src/magic/mana.ts` — `/** Tribe_GetMana 0x815a080: mana[s] 📖. Сфера ≥ 5 — 0 ❓ (у оригинала — чтение за массивом). */`
 - `port/src/magic/mana.ts` — `*  Сфера ≥ 5 — ничего ❓ (оригинал пишет за массив; пирамиды и жертвы дают только 0…4). */`

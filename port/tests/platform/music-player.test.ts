@@ -86,11 +86,11 @@ describe('проигрыватель музыки', () => {
     p.unlock();
     p.play(5, true);
     expect(p.state()).toMatchObject({ status: 'error', track: 5, missing: [5] });
-    expect(missing).toEqual(['5: память']);
+    expect(missing).toEqual(['5: memory']);
     p.play(2, true); await p.settled();
     media[0].onerror!();
     expect(p.state().status).toBe('error');
-    expect(missing[1]).toMatch(/^2: память: дорожка не играется/);
+    expect(missing[1]).toMatch(/^2: memory: the track does not play/);
     media[0].onerror!(); // уже не играет — молча
     expect(missing.length).toBe(2);
     media[0].reject = new Error('NotSupportedError');
@@ -152,7 +152,7 @@ describe('проигрыватель музыки', () => {
     p.unlock(); p.play(2, true);
     expect(p.state().missing).toEqual([2]);
     p.setSource(src());
-    expect(p.state()).toMatchObject({ status: 'stopped', missing: [], origin: 'память' });
+    expect(p.state()).toMatchObject({ status: 'stopped', missing: [], origin: 'memory' });
     p.play(2, true); await p.settled();
     expect(media[0].log.at(-1)).toBe('play blob: loop=true');
   });

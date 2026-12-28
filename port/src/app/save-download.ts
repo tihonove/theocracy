@@ -23,7 +23,7 @@ export async function slotOptionLabels(store: Pick<FileStore, 'get'>): Promise<s
   const out: string[] = [];
   for (let i = 0; i < SAVE_SLOTS; i++) {
     const b = await store.get(slotPath(i));
-    out.push(`${i + 1} — ${b && b.length > 0 ? (cleanTitle(slotTitle(b) ?? '') || '(без имени)') : 'пусто'}`);
+    out.push(`${i + 1} — ${b && b.length > 0 ? (cleanTitle(slotTitle(b) ?? '') || '(untitled)') : 'empty'}`);
   }
   return out;
 }

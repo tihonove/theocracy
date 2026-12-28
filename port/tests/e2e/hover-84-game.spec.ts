@@ -94,7 +94,7 @@ async function newGame(page: Page, web: boolean) {
   await entered(page, HOME);
   await untilFrames(page, 6);
 }
-/** Состояние лаборатории → .tsg → /play.html Load → слот 1 → правый щелчок по 25. */
+/** Состояние лаборатории → .tsg → /play.html Load → slot 1 → правый щелчок по 25. */
 async function loadState(page: Page, info: TestInfo, id: string, web: boolean) {
   await page.goto(`/?view=play&state=built/${id}&modules=${ALL}`);
   await expect(page.locator('#status')).toContainText(`открыто: built/${id}`, { timeout: 180_000 });
@@ -105,7 +105,7 @@ async function loadState(page: Page, info: TestInfo, id: string, web: boolean) {
   await page.goto(`/play.html?mute&${web ? 'web' : 'classic'}`);
   await ready(page, 'menu');
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickPic(page, 43, 291); // Load
   await ready(page, 'load', 30_000);
   await clickPic(page, 400, 156); // слот 1

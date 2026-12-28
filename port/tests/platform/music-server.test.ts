@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { PassThrough } from 'node:stream';
 import { buildMusicManifest, formatMusicManifest, musicManifestPath, rawTracks, wavPcmSums } from '../../src/platform/node/music-manifest.ts';
 import { musicHandler, musicPlugin, servedMusicManifest } from '../../src/platform/node/music-plugin.ts';
+import { siteManifest } from '../../src/platform/node/site-manifest.ts';
 import { MUSIC_MANIFEST_FILE, parseMusicManifest, type MusicManifestJson } from '../../src/platform/music.ts';
 import { wavHeader } from '../../src/platform/music-formats.ts';
 import { has, hex, manifestJson, pcm, REAL } from './music-lib.ts';
@@ -136,7 +137,7 @@ describe('плагин /music/', () => {
     process.env.THEO_MUSIC_MANIFEST = mpath;
     const r = call(route, '/');
     expect(r.headers['content-type']).toMatch(/json/);
-    expect((await r.body).toString()).toBe(readFileSync(mpath, 'utf8'));
+    expect((await r.body).toString()).toBe(siteManifest(readFileSync(mpath, 'utf8')));
     process.env.THEO_MUSIC_MANIFEST = join(tmp, 'nope.json');
     expect(call(route, '/').statusCode).toBe(404);
   });

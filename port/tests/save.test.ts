@@ -191,23 +191,23 @@ describe('ошибки формата и состояния', () => {
   it('обрезанный файл', () => { expect(() => readSave(b.subarray(0, 1000))).toThrow(SaveFormatError); });
   it('лишние байты в конце', () => {
     const x = new Uint8Array(b.length + 3); x.set(b);
-    expect(() => readSave(x)).toThrow(/осталось 3 байт/);
+    expect(() => readSave(x)).toThrow(/3 bytes left/);
   });
   it('нет сигнатуры', () => { const x = b.slice(); x[0x40] = 0x58; expect(() => readSave(x)).toThrow(/theosg42/); });
   it('неизвестный scenarioId', () => { const x = b.slice(); x[0x48] = 99; expect(() => readSave(x)).toThrow(/scenarioId 99/); });
   it('запись: значение вне типа поля, не то число племён, нет поля', () => {
     const s = readSave(b);
     const bad1 = structuredClone(s); bad1.game.tribes[0].relation[0] = 300;
-    expect(() => writeSave(bad1)).toThrow(/вне \[0, 255\]/);
+    expect(() => writeSave(bad1)).toThrow(/outside \[0, 255\]/);
     const bad2 = structuredClone(s); bad2.game.tribes.pop();
-    expect(() => writeSave(bad2)).toThrow(/племён/);
+    expect(() => writeSave(bad2)).toThrow(/tribes/);
     const bad3 = structuredClone(s); (bad3.game.tribes[0] as { jewel?: number }).jewel = undefined;
-    expect(() => writeSave(bad3)).toThrow(/нет значения/);
+    expect(() => writeSave(bad3)).toThrow(/missing field value/);
     const bad4 = structuredClone(s); bad4.game.realm.spellStat.pop();
-    expect(() => writeSave(bad4)).toThrow(/ожидалось 2992 байт/);
+    expect(() => writeSave(bad4)).toThrow(/expected 2992 bytes/);
     const bad5 = structuredClone(s); bad5.game.realm.campaignDir = 'Ж';
     expect(() => writeSave(bad5)).toThrow(/latin1/);
     const bad6 = structuredClone(s); bad6.game.tribes[0].unkRect.push(1);
-    expect(() => writeSave(bad6)).toThrow(/ожидалось 4 чисел/);
+    expect(() => writeSave(bad6)).toThrow(/expected 4 numbers/);
   });
 });

@@ -323,7 +323,7 @@ describe('выход с флагом снимает с работы (Man_Process
     const n0 = unhandled(app).length;
     app.game!.runner.send({ type: 'leaveBuilding', tribe: 0, province: HOME, building: b.index });
     app.game!.runner.stepBy(0);
-    expect(unhandled(app).slice(n0).map(e => (e as { reason?: string }).reason)).toEqual(['бой: провинция не открыта']);
+    expect(unhandled(app).slice(n0).map(e => (e as { reason?: string }).reason)).toEqual(['battle: the province is not open']);
     expect(b.workers.length).toBe(FB37_STUDENTS);
   }, 600_000);
   it('выход с флагом (manLeave, кнопка человека в панели людей cVOBldMen) — вышел и снят с работы', async () => {

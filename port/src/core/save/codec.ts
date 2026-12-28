@@ -31,23 +31,23 @@ const fixed = (io: Io, n: number, v: readonly number[] | undefined, f: (io: Io, 
 /** cMsgString::Load FUN_08196b50: u32 len, len байт, \0. */
 function msgString(io: Io, v: string | undefined): string {
   const n = io.u32(v?.length, S);
-  io.check(n < 0x100000, `длина строки ${n}`);
+  io.check(n < 0x100000, `string length ${n}`);
   const s = io.latin1(n, v);
-  io.check(io.u8(0, S) === 0, 'строка без \\0 в конце');
+  io.check(io.u8(0, S) === 0, 'string without a trailing \\0');
   return s;
 }
 
 /** Метка зарегистрированного объекта (FUN_08073f50): u32 len (<100), имя класса с \0. */
 function label(io: Io, cls: string | undefined): string {
   const n = io.u32(cls === undefined ? undefined : cls.length + 1, S);
-  io.check(n > 0 && n < 100, `метка объекта: длина ${n}`);
+  io.check(n > 0 && n < 100, `object label: length ${n}`);
   const s = io.latin1(n - 1, cls, S);
-  io.check(io.u8(0, S) === 0, `метка «${s}» без \\0`);
+  io.check(io.u8(0, S) === 0, `label “${s}” without \\0`);
   return s;
 }
 function expectLabel(io: Io, want: readonly string[], cls?: string): string {
   const s = label(io, cls ?? (io.reading ? undefined : want[0]));
-  io.check(want.includes(s), `ожидался объект ${want.join('|')}, есть «${s}»`);
+  io.check(want.includes(s), `expected object ${want.join('|')}, got “${s}”`);
   return s;
 }
 
@@ -67,7 +67,7 @@ type Shape = (typeof MISSION_HANDLERS)[number];
 
 function missionHandler(io: Io, h: Shape, v?: MissionHandler): MissionHandler {
   const day = io.u32(v?.day);
-  if (!io.reading) io.check(v!.timers.length === h.timers.length && v!.missions.length === h.missions.length, `${h.cls}: число таймеров/миссий`);
+  if (!io.reading) io.check(v!.timers.length === h.timers.length && v!.missions.length === h.missions.length, `${h.cls}: number of timers/missions`);
   const timers = list(io, h.timers.length, v?.timers, (t, i): MissionTimer => ({
     day: io.u32(t?.day), flags: fixed(io, 3, t?.flags, u8(X)), extra: fixed(io, h.timers[i], t?.extra, u8(X)),
   }));
@@ -85,7 +85,7 @@ const MSG_EXTRA: Record<number, number[]> = { 1: [1, 4, 4, 4, 1], 2: [1, 4] }; /
 
 function barMsg(io: Io, v?: BarMsg): BarMsg {
   const type = io.u8(v?.type);
-  io.check(type <= 5, `неизвестный тип сообщения ${type}`);
+  io.check(type <= 5, `unknown message type ${type}`);
   const flag = type !== 0 ? io.u8(v?.flag, X) : 0;
   const left = io.u32(v?.left);
   const history = io.u8(v?.history, X);
@@ -114,13 +114,13 @@ export const isWorkerCaste = (caste: number): boolean => MAN_EXTRA[caste] === 'w
 
 function magicItem(io: Io, v?: MagicItem): MagicItem {
   const type = io.u8(v?.type);
-  io.check(type >= 1 && type <= 0x32, `магический предмет: тип ${type}`);
+  io.check(type >= 1 && type <= 0x32, `magic item: type ${type}`);
   return { type, flag: io.u8(v?.flag, X), handle: io.u16(v?.handle) };
 }
 
 function grids(io: Io, v?: ManGrids): ManGrids {
   const w = io.u32(v?.w, S), h = io.u32(v?.h, S);
-  io.check(w * h <= 0x10000, `сетка человека ${w}×${h}`);
+  io.check(w * h <= 0x10000, `man grid ${w}×${h}`);
   const cells: number[][] = [], tail: number[] = [];
   // FUN_08190160 / FUN_08190270: обход x (внешний, < w), y (внутренний, < h), клетка (x, y) — data[x + y·w] (FUN_0818fda0) —
   // в файле клетки по столбцам (x·h + y), в памяти (и у порта, cells) — по строкам (x + y·w). Этап 32 ✅ team.tsg = память эталона.
@@ -136,7 +136,7 @@ function grids(io: Io, v?: ManGrids): ManGrids {
 
 export function man(io: Io, v?: Man): Man {
   const caste = io.u8(v?.caste);
-  io.check(!!CASTES[caste], `неизвестная каста ${caste}`);
+  io.check(!!CASTES[caste], `unknown caste ${caste}`);
   const m: Man = {
     caste,
     voidPosReason: io.u8(v?.voidPosReason, X),
@@ -167,7 +167,7 @@ export function man(io: Io, v?: Man): Man {
     unk1be: [], unk28: 0, unk1fe: [], grids: null,
   };
   const ni = io.u16(v?.items.length, S);
-  io.check(ni <= 2, `человек: предметов ${ni}`);
+  io.check(ni <= 2, `man: ${ni} items`);
   m.items = list(io, ni, v?.items, x => magicItem(io, x));
   m.unkDa = io.u16(v?.unkDa, X); m.unkDc = io.u16(v?.unkDc, X);
   m.poisoned = io.u8(v?.poisoned); m.poisonImmune = io.u8(v?.poisonImmune);
@@ -195,15 +195,15 @@ export function man(io: Io, v?: Man): Man {
 
 export function manList(io: Io, v?: ManList): ManList {
   const n = io.u32(v?.groups.length, S);
-  io.check(n < 100000, `manList: отрядов ${n}`);
+  io.check(n < 100000, `manList: ${n} teams`);
   const groups = list(io, n, v?.groups, g => {
     const leader = man(io, g?.leader);
     const k = io.u32(g?.members.length, S);
-    io.check(k < 100000, `manList: членов ${k}`);
+    io.check(k < 100000, `manList: ${k} members`);
     return { leader, members: list(io, k, g?.members, x => man(io, x)) };
   });
   const k = io.u32(v?.singles.length, S);
-  io.check(k < 100000, `manList: одиночек ${k}`);
+  io.check(k < 100000, `manList: ${k} singles`);
   return { groups, singles: list(io, k, v?.singles, x => man(io, x)) };
 }
 
@@ -226,7 +226,7 @@ function school(io: Io, v?: Building['school']): NonNullable<Building['school']>
 
 export function building(io: Io, v?: Building): Building {
   const type = io.u8(v?.type);
-  io.check(!!BUILDING_TYPES[type], `неизвестный тип постройки ${type}`);
+  io.check(!!BUILDING_TYPES[type], `unknown building type ${type}`);
   const index = io.u16(v?.index), tribeId = io.u16(v?.tribe);
   const x = io.u32(v?.x), y = io.u32(v?.y), w = io.u32(v?.w), h = io.u32(v?.h);
   const stage = io.u16(v?.stage), unkC = io.u32(v?.unkC, X), unk19 = io.u8(v?.unk19, X);
@@ -244,7 +244,7 @@ export function building(io: Io, v?: Building): Building {
   // слоты с дырами (этап 50, п. 16): пишутся только занятые по порядку слотов — как у оригинала (0x81b5900…: n — ненулевых)
   const inside = v ? v.workers.filter(i => i !== 0) : undefined;
   const n = io.u32(inside?.length, S);
-  io.check(n < 1000, `постройка: людей ${n}`);
+  io.check(n < 1000, `building: ${n} men`);
   b.workers = list(io, n, inside, z => io.u16(z));
   b.underConstruction = io.u8(v?.underConstruction);
   b.unkB9 = io.u8(v?.unkB9, X);
@@ -305,7 +305,7 @@ export function province(io: Io, v?: Province): Province {
   p.emptyDays = io.u32(v?.emptyDays);
   p.town = io.u32(v?.town);
   p.puntChecked = io.u8(v?.puntChecked);
-  if (!io.reading) io.check(v!.men.length === TRIBES, 'провинция: списков людей ≠ 11');
+  if (!io.reading) io.check(v!.men.length === TRIBES, 'province: number of man lists ≠ 11');
   return p as Province;
 }
 
@@ -322,7 +322,7 @@ const sized = (io: Io, sizes: number[], v: readonly number[] | undefined) =>
 function objColl<T>(io: Io, v: Coll<T> | undefined, item: (x: T | undefined) => T): Coll<T> {
   const n = io.u32(v?.items.length, S);
   const step = io.u32(v?.step, X);
-  io.check(n < 30000 && step !== 0, `коллекция: count ${n}, step ${step}`);
+  io.check(n < 30000 && step !== 0, `collection: count ${n}, step ${step}`);
   return { step, items: list(io, n, v?.items, item) };
 }
 
@@ -365,7 +365,7 @@ function road(io: Io, v?: Road): Road {
 function cross(io: Io, cls: 'cCross' | 'cTown', v?: Cross): Cross {
   const n = io.u32(v?.units.ids.length, S);
   const step = io.u32(v?.units.step, X);
-  io.check(n < 30000 && step !== 0, `коллекция id: count ${n}, step ${step}`);
+  io.check(n < 30000 && step !== 0, `id collection: count ${n}, step ${step}`);
   const ids = fixed(io, n, v?.units.ids, u32());
   return { cls, units: { step, ids }, longs: asRay(io, 4, v?.longs), province: io.u32(v?.province), fields: fixed(io, 2, v?.fields, u32(X)) };
 }
@@ -374,7 +374,7 @@ function cross(io: Io, cls: 'cCross' | 'cTown', v?: Cross): Cross {
 function realmColl<T>(io: Io, want: readonly string[], v: Coll<T> | undefined, item: (cls: string, x: T | undefined) => T, clsOf?: (x: T) => string): Coll<T> {
   const n = io.u32(v?.items.length, S);
   const step = io.u32(v?.step, X);
-  io.check(n < 100000, `коллекция: count ${n}`);
+  io.check(n < 100000, `collection: count ${n}`);
   return { step, items: list(io, n, v?.items, x => { const cls = expectLabel(io, want, x && clsOf ? clsOf(x) : undefined); return item(cls, x); }) };
 }
 
@@ -415,7 +415,7 @@ function aiProvince(io: Io, v?: AIProvince): AIProvince {
 function empireAI(io: Io, provinceCount: number, v: EmpireAI | null | undefined): EmpireAI | null {
   if (!io.u8(v === undefined ? undefined : v ? 1 : 0, S)) return null;
   const e = v ?? undefined;
-  if (!io.reading) io.check(e!.provinces.length === provinceCount, 'cEmpireAI: cAIProvince не на каждую провинцию');
+  if (!io.reading) io.check(e!.provinces.length === provinceCount, 'cEmpireAI: not every province has a cAIProvince');
   return {
     provListTribe: io.u8(e?.provListTribe, X),
     provinces: list(io, provinceCount, e?.provinces, x => aiProvince(io, x)),
@@ -429,9 +429,9 @@ function empireAI(io: Io, provinceCount: number, v: EmpireAI | null | undefined)
 function gameInfo(io: Io, v?: GameInfo): GameInfo {
   const scenarioId = io.u32(v?.scenarioId);
   const h = MISSION_HANDLERS[scenarioId];
-  io.check(h !== undefined, `неизвестный scenarioId ${scenarioId}`);
+  io.check(h !== undefined, `unknown scenarioId ${scenarioId}`);
   const playerTribe = io.u8(v?.playerTribe);
-  if (!io.reading) io.check(v!.tribes.length === TRIBES && v!.empireAI.length === TRIBES, 'племён ≠ 11');
+  if (!io.reading) io.check(v!.tribes.length === TRIBES && v!.empireAI.length === TRIBES, 'number of tribes ≠ 11');
   const tribes = list(io, TRIBES, v?.tribes, x => tribe(io, x));
   const settings51 = io.u32(v?.settings51);
   const scenarioFlag = io.u8(v?.scenarioFlag, X);
@@ -443,6 +443,6 @@ function gameInfo(io: Io, v?: GameInfo): GameInfo {
 
 export function saveData(io: Io, v?: SaveData): SaveData {
   const title = io.bytes(TITLE_SIZE, v?.title);
-  io.check(io.latin1(SAVE_MAGIC.length, SAVE_MAGIC, S) === SAVE_MAGIC, `нет сигнатуры ${SAVE_MAGIC}`);
+  io.check(io.latin1(SAVE_MAGIC.length, SAVE_MAGIC, S) === SAVE_MAGIC, `no ${SAVE_MAGIC} signature`);
   return { title, game: gameInfo(io, v?.game) };
 }

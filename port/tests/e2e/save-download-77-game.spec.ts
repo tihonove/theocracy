@@ -1,5 +1,5 @@
 // Этап 77, критерий 4: «скачать сохранение» на /play.html (блок #dl вне кадра, src/app/save-download.ts) — путём человека в
-// классике: Prophecy → Ok → провинция → Escape → Realm → Save → слот 4 → Ok; затем в списке «скачать сохранение из слота» —
+// классике: Prophecy → Ok → провинция → Escape → Realm → Save → slot 4 → Ok; затем в списке «скачать сохранение из слота» —
 // слот 4 с именем позиции, кнопка «скачать .tsg» → файл save03.tsg, байты которого равны байтам слота в хранилище
 // (крючок __theo.slot — только чтение). Пустой слот — сообщение «слот N пуст», файла нет.
 //   E2E_PORT=5303 npx playwright test -c playwright.dl77.config.ts
@@ -28,7 +28,7 @@ test('сохранить в слот 4 → «скачать .tsg» → байт�
   // пустой слот: сообщение, файла нет
   await page.locator('#dl-slot').selectOption({ value: '3' });
   await page.locator('#dl-btn').click();
-  await expect(page.locator('#dl-status')).toHaveText('слот 4 пуст');
+  await expect(page.locator('#dl-status')).toHaveText('slot 4 is empty');
 
   await clickAt(page, 60, 261); // Prophecy
   await ready(page, 'intro', 30_000);
@@ -60,6 +60,6 @@ test('сохранить в слот 4 → «скачать .tsg» → байт�
   const got = readFileSync((await file.path())!);
   expect(got.length).toBe(want.length);
   expect(got.equals(want)).toBe(true);
-  await expect(page.locator('#dl-status')).toHaveText(`слот 4 → save03.tsg (${want.length} байт)`);
+  await expect(page.locator('#dl-status')).toHaveText(`slot 4 → save03.tsg (${want.length} bytes)`);
   expect(errors).toEqual([]);
 });

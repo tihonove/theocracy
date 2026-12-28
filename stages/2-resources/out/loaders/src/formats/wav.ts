@@ -43,8 +43,8 @@ function zstr(r: ByteReader, n: number, what: string): string {
   const at = r.pos;
   const s = r.str(n, false);
   const z = s.indexOf('\0');
-  if (z < 0) throw new FormatError(`${what}: строка без \\0`, at);
-  if (/[^\0]/.test(s.slice(z))) throw new FormatError(`${what}: мусор после \\0`, at + z);
+  if (z < 0) throw new FormatError(`${what}: string without \\0`, at);
+  if (/[^\0]/.test(s.slice(z))) throw new FormatError(`${what}: garbage after \\0`, at + z);
   return s.slice(0, z);
 }
 
@@ -52,9 +52,9 @@ function readListItems(r: ByteReader, end: number, type: string): WavListItem[] 
   const items: WavListItem[] = [];
   while (r.pos < end) {
     const at = r.pos;
-    if (end - r.pos < 8) throw new FormatError('обрывок подчанка LIST', at);
+    if (end - r.pos < 8) throw new FormatError('truncated LIST subchunk', at);
     const id = fourcc(r); const size = r.u32();
-    if (r.pos + size > end) throw new FormatError(`подчанк ${id} выходит за LIST`, at);
+    if (r.pos + size > end) throw new FormatError(`subchunk ${id} runs past LIST`, at);
     const stop = r.pos + size;
     if (type === 'INFO') items.push({ id, text: zstr(r, size, id) });
     else if (id === 'labl' || id === 'note') { const cueId = r.u32(); items.push({ id, cueId, text: zstr(r, size - 4, id) }); }
@@ -62,8 +62,8 @@ function readListItems(r: ByteReader, end: number, type: string): WavListItem[] 
       const it: WavListItem = { id, cueId: r.u32(), sampleLength: r.u32(), purpose: fourcc(r), country: r.u16(), language: r.u16(), dialect: r.u16(), codePage: r.u16() };
       it.text = zstr(r, size - 20, id);
       items.push(it);
-    } else throw new FormatError(`неизвестный подчанк ${type}/${id}`, at);
-    if (r.pos !== stop) throw new FormatError(`подчанк ${id}: разобрано ${r.pos - at - 8} из ${size}`, at);
+    } else throw new FormatError(`unknown subchunk ${type}/${id}`, at);
+    if (r.pos !== stop) throw new FormatError(`subchunk ${id}: parsed ${r.pos - at - 8} of ${size}`, at);
     if (size & 1) r.zeros(1);
   }
   return items;
@@ -72,42 +72,42 @@ function readListItems(r: ByteReader, end: number, type: string): WavListItem[] 
 export function readWav(r: ByteReader): Wav {
   r.expectMagic('RIFF');
   const riffSize = r.u32();
-  if (riffSize + 8 !== r.length) throw new FormatError(`размер RIFF ${riffSize} + 8 ≠ длине файла ${r.length}`, 4);
+  if (riffSize + 8 !== r.length) throw new FormatError(`RIFF size ${riffSize} + 8 ≠ file length ${r.length}`, 4);
   r.expectMagic('WAVE');
   let fmt: WavFmt | undefined, samples: Uint8Array | undefined;
   const info: WavListItem[] = [], adtl: WavListItem[] = [], cues: WavCue[] = [], chunks: WavChunk[] = [];
   while (!r.eof) {
     const offset = r.pos;
-    if (r.remaining < 8) throw new FormatError('обрывок заголовка чанка', offset);
+    if (r.remaining < 8) throw new FormatError('truncated chunk header', offset);
     const id = fourcc(r); const size = r.u32();
-    if (size > r.remaining) throw new FormatError(`чанк ${id}: размер ${size} больше остатка ${r.remaining}`, offset);
+    if (size > r.remaining) throw new FormatError(`chunk ${id}: size ${size} exceeds the remaining ${r.remaining}`, offset);
     const end = r.pos + size;
     if (id === 'fmt ') {
-      if (size !== 16) throw new FormatError(`fmt длиной ${size}, ожидалось 16`, offset);
+      if (size !== 16) throw new FormatError(`fmt is ${size} bytes long, expected 16`, offset);
       fmt = { format: r.u16(), channels: r.u16(), sampleRate: r.u32(), byteRate: r.u32(), blockAlign: r.u16(), bitsPerSample: r.u16() };
-      if (fmt.format !== 1) throw new FormatError(`формат ${fmt.format} — не PCM`, offset + 8);
+      if (fmt.format !== 1) throw new FormatError(`format ${fmt.format} is not PCM`, offset + 8);
       if (fmt.blockAlign !== fmt.channels * fmt.bitsPerSample / 8 || fmt.byteRate !== fmt.blockAlign * fmt.sampleRate)
-        throw new FormatError('fmt: blockAlign/byteRate не сходятся с каналами/битностью/частотой', offset + 8);
+        throw new FormatError('fmt: blockAlign/byteRate do not match the channels/bit depth/sample rate', offset + 8);
     } else if (id === 'data') {
       samples = r.take(size);
     } else if (id === 'LIST') {
       const type = fourcc(r);
       if (type === 'INFO') info.push(...readListItems(r, end, type));
       else if (type === 'adtl') adtl.push(...readListItems(r, end, type));
-      else throw new FormatError(`неизвестный LIST/${type}`, offset);
+      else throw new FormatError(`unknown LIST/${type}`, offset);
     } else if (id === 'cue ') {
       const n = r.u32();
-      if (4 + n * 24 !== size) throw new FormatError(`cue: ${n} точек не сходятся с размером ${size}`, offset);
+      if (4 + n * 24 !== size) throw new FormatError(`cue: ${n} points do not match size ${size}`, offset);
       for (let i = 0; i < n; i++) cues.push({ id: r.u32(), position: r.u32(), chunk: fourcc(r), chunkStart: r.u32(), blockStart: r.u32(), sampleOffset: r.u32() });
-    } else throw new FormatError(`неизвестный чанк ${JSON.stringify(id)}`, offset);
-    if (r.pos !== end) throw new FormatError(`чанк ${id}: разобрано ${r.pos - offset - 8} из ${size}`, offset);
+    } else throw new FormatError(`unknown chunk ${JSON.stringify(id)}`, offset);
+    if (r.pos !== end) throw new FormatError(`chunk ${id}: parsed ${r.pos - offset - 8} of ${size}`, offset);
     const padded = (size & 1) === 1;
     if (padded) r.zeros(1);
     chunks.push({ id, offset, size, padded });
   }
-  if (!fmt) throw new FormatError('нет чанка fmt');
-  if (!samples) throw new FormatError('нет чанка data');
-  if (samples.length % fmt.blockAlign) throw new FormatError(`data ${samples.length} байт не кратно blockAlign ${fmt.blockAlign}`);
+  if (!fmt) throw new FormatError('no fmt chunk');
+  if (!samples) throw new FormatError('no data chunk');
+  if (samples.length % fmt.blockAlign) throw new FormatError(`data: ${samples.length} bytes is not a multiple of blockAlign ${fmt.blockAlign}`);
   const engineLayout = chunks[0]?.id === 'fmt ' && chunks[0].offset === 12 && chunks[1]?.id === 'data' && chunks[1].offset === 36;
   return { fmt, samples, frames: samples.length / fmt.blockAlign, info, adtl, cues, chunks, engineLayout };
 }

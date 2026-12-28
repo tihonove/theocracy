@@ -401,7 +401,7 @@ describe('кнопки панелей → команды экономики (eco
     expect(unhandled(app).map(e => e.command.type)).toEqual(['closeProvinceInfo']);
     // чужая провинция — отказ экономики
     app.game!.runner.send({ type: 'provinceInfo', tribe: 3, province: PROV }); app.tick(0); // число: чужое племя
-    expect(unhandled(app).at(-1)!.reason).toMatch(/не своя/);
+    expect(unhandled(app).at(-1)!.reason).toMatch(/not your/);
   });
 
   it('Realm: Info → своя провинция (сохранение s3-built) → provinceInfo: догон и числа экономики на Province Info', async () => {

@@ -71,7 +71,7 @@ describe('вёрстка', () => {
     expect(el(['bitmap pic.raw center', 'bitmap pic.raw 33'])).toEqual([['bitmap', 151, 0, 100], ['bitmap', 33, 40, 100]]);
     expect(helpPageLayout(res, parseHelpPage(['space 400']).commands, new Map()).h).toBe(400);
     const miss = helpPageLayout(res, parseHelpPage(['text no.txt', 'space 5']).commands, new Map());
-    expect([miss.h, miss.elements.length, miss.errors]).toEqual([HELP_FIELD.h, 1, ['нет файла T/no.txt']]);
+    expect([miss.h, miss.elements.length, miss.errors]).toEqual([HELP_FIELD.h, 1, ['no file T/no.txt']]);
   });
 });
 

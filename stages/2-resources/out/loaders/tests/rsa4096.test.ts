@@ -62,7 +62,7 @@ describe('содержимое текстов Prophecy', () => {
     expect([f[19], e[19], s[19]]).toEqual([18, 1, 1]);
     expect(parseIdx(readGameFile('data/mananim/archer_die.idx')).frames[0]).toMatchObject({ frame: 0, event: 2, sound: 0 });
     expect(() => parseIdx(rsa('0 0\n1 0\n'))).toThrow(/-1/);
-    expect(() => parseIdx(rsa('0 0\n\n-1 -1\n'))).toThrow(/пустая/);
+    expect(() => parseIdx(rsa('0 0\n\n-1 -1\n'))).toThrow(/empty line/);
   });
 
   test('tdanim: «id [ from - to ]»', () => {

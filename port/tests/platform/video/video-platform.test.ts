@@ -136,10 +136,10 @@ describe('очередь перекодирования', () => {
     expect((await st.list()).every(r => r.state === 'ready')).toBe(true);
     expect(await (await st.ready('intro'))!.text()).toBe('webm:intro:9');
     expect(await st.source('intro')).toBeUndefined();
-    expect(lines).toContain('ролики: 1 из 5 — ubi_logo, 0 %');
-    expect(lines).toContain('ролики: 1 из 5 — ubi_logo, 50 %');
-    expect(lines).toContain('ролики: 5 из 5 — end, 50 %');
-    expect(lines.at(-1)).toBe('ролики: готово 5 из 5');
+    expect(lines).toContain('movies: 1 of 5 — ubi_logo, 0%');
+    expect(lines).toContain('movies: 1 of 5 — ubi_logo, 50%');
+    expect(lines).toContain('movies: 5 of 5 — end, 50%');
+    expect(lines.at(-1)).toBe('movies: 5 of 5 ready');
     expect(q.progress()).toMatchObject({ encoder: 'yes', total: 5, ready: 5, pending: 0, errors: 0 });
   });
 
@@ -166,12 +166,12 @@ describe('очередь перекодирования', () => {
     expect(log).toEqual(['ubi_logo', 'logo', 'intro']);
     expect(await st.get('logo')).toMatchObject({ state: 'error', error: 'битый поток logo' });
     expect(settled).toEqual(['ubi_logo:ready', 'logo:error', 'intro:ready']);
-    expect(videoProgressLine(q.progress())).toBe('ролики: готово 2 из 3, с ошибкой 1');
-    // исходника нет в хранилище — тоже ошибка ролика
+    expect(videoProgressLine(q.progress())).toBe('movies: 2 of 3 ready, 1 failed');
+    // the source file is not in storage — тоже ошибка ролика
     await st.putSource(rec('end'), new Blob(['s']));
     const broken: VideoStore = { ...st, source: async () => undefined };
     await new VideoQueue(broken, fakeTranscoder()).kick();
-    expect(await st.get('end')).toMatchObject({ state: 'error', error: 'исходника нет в хранилище' });
+    expect(await st.get('end')).toMatchObject({ state: 'error', error: 'the source file is not in storage' });
   });
 
   it('временная ошибка (воркер не загрузился, страница уходит) — ролик не error, ждёт следующего открытия', async () => {
@@ -224,11 +224,11 @@ describe('очередь перекодирования', () => {
     await q.kick();
     expect((await st.get('intro'))?.state).toBe('source');
     expect(q.progress().encoder).toBe('no');
-    expect(videoProgressLine(q.progress())).toBe('ролики: браузер не умеет кодировать — игра идёт без них');
+    expect(videoProgressLine(q.progress())).toBe('movies: this browser cannot encode video — the game runs without them');
     expect(videoProgressLine({ encoder: 'yes', total: 0, ready: 0, errors: 0, pending: 0 })).toBe('');
-    expect(videoProgressLine({ encoder: 'yes', total: 2, ready: 1, errors: 0, pending: 1 })).toBe('ролики: готово 1 из 2, остальные ждут');
+    expect(videoProgressLine({ encoder: 'yes', total: 2, ready: 1, errors: 0, pending: 1 })).toBe('movies: 1 of 2 ready, the rest are waiting');
     expect(videoProgressLine({ encoder: 'yes', total: 2, ready: 0, errors: 0, pending: 0, copying: { done: 1, total: 10, name: 'logo' } }))
-      .toBe('ролики: копирую 2 из 10 — logo');
+      .toBe('movies: copying 2 of 10 — logo');
   });
 });
 
@@ -244,7 +244,7 @@ describe('набор «ролики» в реестре', () => {
     const r = videoSetRecord(VIDEO_MANIFEST_ID, 10, recs, { kind: 'mdf+mds (D.mdf) → iso9660 (D.iso)', name: 'movie/' }, 'T')!;
     expect(r).toEqual({ id: VIDEO_SET_ID, kind: 'video', source: { kind: 'mdf+mds (D.mdf) → iso9660 (D.iso)', name: 'movie/' }, manifestId: VIDEO_MANIFEST_ID,
       files: 2, bytes: 11_000_000, match: { same: 1, other: 1, missing: 8 }, complete: false, ready: 1, date: 'T' });
-    expect(setsLine([r], formatBytes)).toBe('наборы: ролики — файлов 2, 10 МБ (как эталон 1, другая версия 1, нет 8, готово 1 из 2; mdf+mds (D.mdf) → iso9660 (D.iso))');
+    expect(setsLine([r], formatBytes)).toBe('stored: movies — 2 files, 10 MB (1 exact, 1 from another version, 8 missing, 1 of 2 ready; mdf+mds (D.mdf) → iso9660 (D.iso))');
     const cleared: string[] = [];
     const reg = setRegistry(memorySetIndex(), { video: { clear: async () => { cleared.push('video'); } } });
     await reg.record(r);
@@ -288,10 +288,10 @@ describe('импорт роликов тем же действием', () => {
     expect(r.game?.complete).toBe(true);
     expect(r.videoSources.map(v => v.name)).toEqual(['ubi_logo', 'intro', 'end']);
     expect(r.videoSources[0]).toMatchObject({ path: 'movie/ubi_logo.mpg', size: SYNTH.length, origin: 'iso9660 (THEO.iso)' });
-    expect(r.videoNote).toBe('ролики: найдено 3 из 10 — копирую в хранилище фоном, игра их не ждёт');
+    expect(r.videoNote).toBe('movies: 3 of 10 found — copying to browser storage in the background, no need to wait');
     const rep = await r.videos!;
     expect(rep).toMatchObject({ copied: ['ubi_logo', 'intro', 'end'], kept: [], same: [], errors: [] });
-    expect(videoCopyLine(rep, 3)).toBe('ролики: найдено 3 из 10; скопировано 3 — перекодируются фоном, игра их не ждёт; другая версия 3');
+    expect(videoCopyLine(rep, 3)).toBe('movies: 3 of 10 found; 3 copied — being converted in the background, no need to wait; 3 from another version');
     await lib.settled();
     const b = await lib.get('intro');
     expect(await b!.text()).toBe(`webm:intro:${SYNTH.length}`);
@@ -315,7 +315,7 @@ describe('импорт роликов тем же действием', () => {
     const i = disc(['logo']);
     const mds = makeMds([{ audio: false, sectors: i.length / 2048 }]); // число: сектор ISO
     const r = await importAny(files({ 'D.mdf': rawData(i), 'D.mds': mds }), { manifest, store: memoryStore(), sets, videos: lib });
-    expect(r.videoSources.map(v => [v.name, v.origin])).toEqual([['logo', 'mdf+mds (D.mdf) → iso9660 (D (дорожка данных).iso)']]);
+    expect(r.videoSources.map(v => [v.name, v.origin])).toEqual([['logo', 'mdf+mds (D.mdf) → iso9660 (D (data track).iso)']]);
     await r.videos;
     await lib.settled();
     expect(await (await lib.get('logo'))!.text()).toBe(`webm:logo:${SYNTH.length}`);
@@ -325,7 +325,7 @@ describe('импорт роликов тем же действием', () => {
     const folder = { ...Object.fromEntries(Object.entries(GAME).map(([p, b]) => [`Theo/${p}`, b])), 'Theo/movie/josda.mpg': SYNTH };
     const a = await setupLib();
     const r = await importAny(files(folder), { manifest: a.manifest, store: memoryStore(), sets: a.sets, videos: a.lib });
-    expect(r.videoSources.map(v => [v.name, v.origin])).toEqual([['josda', 'файлы']]);
+    expect(r.videoSources.map(v => [v.name, v.origin])).toEqual([['josda', 'files']]);
     await r.videos; await a.lib.settled();
     expect(await a.lib.get('josda')).toBeDefined();
 
@@ -343,13 +343,13 @@ describe('импорт роликов тем же действием', () => {
     expect(r.game?.complete).toBe(true);
     expect(r.videoSources).toEqual([]);
     expect(r.videos).toBeNull();
-    expect(r.videoNote).toBe('роликов в выбранном нет (нет movie/) — игра идёт без них');
+    expect(r.videoNote).toBe('no movies in your selection (no movie/ folder) — the game runs without them');
     expect(await a.sets.get(VIDEO_SET_ID)).toBeUndefined();
 
     const n = await setupLib({ transcoder: null });
     const r2 = await importAny(files({ 'THEO.iso': disc() }), { manifest: n.manifest, store: memoryStore(), sets: n.sets, videos: n.lib });
     expect(r2.videos).toBeNull();
-    expect(r2.videoNote).toBe('ролики: браузер не умеет кодировать — игра идёт без них');
+    expect(r2.videoNote).toBe('movies: this browser cannot encode video — the game runs without them');
     expect(await n.store.list()).toEqual([]);
     expect(await n.lib.importSources(r2.videoSources)).toMatchObject({ copied: [] });
     // без библиотеки роликов — молча
@@ -372,8 +372,8 @@ describe('импорт роликов тем же действием', () => {
     const short: VideoSource = { name: 'josda', path: 'movie/josda.mpg', size: 10, origin: 'x',
       entry: { path: 'movie/josda.mpg', size: 10, read: async () => new Uint8Array(4), access: () => ({ size: 10, read: async () => new Uint8Array(4) }) } };
     const rep = await copyVideoSources([bad, short], a.store);
-    expect(rep.errors).toEqual(['logo: сектор не читается', 'josda: прочитано 4 из 10 байт']);
-    expect(videoCopyLine(rep, 2)).toBe('ролики: найдено 2 из 10; ошибки: logo: сектор не читается; josda: прочитано 4 из 10 байт');
+    expect(rep.errors).toEqual(['logo: сектор не читается', 'josda: read 4 of 10 bytes']);
+    expect(videoCopyLine(rep, 2)).toBe('movies: 2 of 10 found; errors: logo: сектор не читается; josda: read 4 of 10 bytes');
   });
 
   it('место: заранее не хватает — не копируется, понятная строка; при записи кончилось — стоп', async () => {
@@ -381,13 +381,13 @@ describe('импорт роликов тем же действием', () => {
     const r = await importAny(files({ 'THEO.iso': disc() }), { manifest: a.manifest, store: memoryStore(), videos: a.lib, storage: probe(1000) });
     const rep = await r.videos!;
     expect(rep.copied).toEqual([]);
-    expect(rep.quota).toMatch(/Не хватает места в хранилище браузера для роликов \(3\)/);
-    expect(videoCopyLine(rep, 3)).toMatch(/^ролики: найдено 3 из 10; Не хватает места/);
+    expect(rep.quota).toMatch(/Not enough browser storage for the movies \(3\)/);
+    expect(videoCopyLine(rep, 3)).toMatch(/^movies: 3 of 10 found; Not enough browser storage/);
     const st = memoryVideoStore();
     const full: VideoStore = { ...st, putSource: async () => { throw Object.assign(new Error('quota'), { name: 'QuotaExceededError' }); } };
-    const srcs = findVideoSources([{ entries: files({ 'movie/intro.mpg': SYNTH, 'movie/end.mpg': SYNTH }), origin: 'файлы' }]);
+    const srcs = findVideoSources([{ entries: files({ 'movie/intro.mpg': SYNTH, 'movie/end.mpg': SYNTH }), origin: 'files' }]);
     const rep2 = await copyVideoSources(srcs, full);
-    expect(rep2).toMatchObject({ copied: [], quota: 'не хватило места в хранилище браузера на ролик intro' });
+    expect(rep2).toMatchObject({ copied: [], quota: 'not enough browser storage for the movie intro' });
   });
 
   it('findVideoSources: один ролик — первая находка; размер без size — по манифесту', () => {
@@ -467,7 +467,7 @@ describe('библиотека роликов', () => {
     const lib = createVideoLibrary({ store: st, transcoder: fakeTranscoder(), server: { base: '/video/', fetch: fake(clips) } });
     await lib.settled();
     expect(got).toEqual(['/video/manifest.json', '/video/ubi_logo.mpg', '/video/intro.mpg']);
-    expect((await st.get('intro'))).toMatchObject({ state: 'ready', origin: 'сервер' });
+    expect((await st.get('intro'))).toMatchObject({ state: 'ready', origin: 'server' });
     got.length = 0;
     const again = createVideoLibrary({ store: st, transcoder: fakeTranscoder(), server: { base: '/video/', fetch: fake(clips) } });
     await again.settled();

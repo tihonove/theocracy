@@ -28,7 +28,7 @@ export function workerTranscoder(): Transcoder {
     const chunks: Uint8Array<ArrayBuffer>[] = [];
     let codec = '';
     const end = () => { w.terminate(); job.signal.removeEventListener('abort', onAbort); };
-    const onAbort = () => { end(); fail(new Error('прервано')); };
+    const onAbort = () => { end(); fail(new Error('aborted')); };
     if (job.signal.aborted) { onAbort(); return; }
     job.signal.addEventListener('abort', onAbort);
     w.onmessage = (e: MessageEvent<Msg>) => {
@@ -44,12 +44,12 @@ export function workerTranscoder(): Transcoder {
             durationMs: r.durationMs, width: r.width, height: r.height, codec });
           break;
         }
-        case 'unsupported': end(); fail(new TransientError('браузер не умеет кодировать')); break;
-        case 'error': end(); fail(new Error(String(m.message ?? 'ошибка воркера').split('\n')[0])); break;
+        case 'unsupported': end(); fail(new TransientError('this browser cannot encode video')); break;
+        case 'error': end(); fail(new Error(String(m.message ?? 'worker error').split('\n')[0])); break;
       }
     };
     // ошибка самого воркера (скрипт не загрузился, страница уходит) — не беда ролика: он подождёт следующего раза
-    w.onerror = e => { e.preventDefault(); end(); fail(new TransientError(e.message || 'воркер не запустился')); };
+    w.onerror = e => { e.preventDefault(); end(); fail(new TransientError(e.message || 'the worker did not start')); };
     w.postMessage({ file: job.source });
   });
 }

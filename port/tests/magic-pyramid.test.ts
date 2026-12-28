@@ -241,15 +241,15 @@ describe('команды пирамиды (sacrifice, ceremony) через мо�
     const s = start(), p = hall(s), i = hallIndex(s), b = addPyramid(p, 'Pyramc2');
     const m = manInside(s, p, b, 'JudasPriest', { xp: 1000, sphere: SUN, assign: false });
     expect(run(s, { type: 'ceremony', tribe: 0, province: i, building: b.index }).ev).toEqual([{ type: 'highPriest', province: i, building: b.index, man: m.index, sphere: SUN }]);
-    expect(run(s, { type: 'ceremony', tribe: 0, province: i, building: b.index }).ev[0]).toMatchObject({ type: 'unhandled', reason: 'магия: церемония недоступна' });
+    expect(run(s, { type: 'ceremony', tribe: 0, province: i, building: b.index }).ev[0]).toMatchObject({ type: 'unhandled', reason: 'magic: the ceremony is not available' });
   });
   it('нет пирамиды / чужое племя / стройка / не команда магии', () => {
     const s = start(), p = hall(s), i = hallIndex(s), b = addPyramid(p, 'Pyramc2');
-    expect(run(s, { type: 'sacrifice', tribe: 0, province: i, building: 9999 }).ev[0]).toMatchObject({ reason: 'магия: нет пирамиды' });
-    expect(run(s, { type: 'sacrifice', tribe: 2, province: i, building: b.index }).ev[0]).toMatchObject({ reason: 'магия: нет пирамиды' });
-    expect(run(s, { type: 'ceremony', tribe: 0, province: 9999, building: b.index }).ev[0]).toMatchObject({ reason: 'магия: нет пирамиды' });
+    expect(run(s, { type: 'sacrifice', tribe: 0, province: i, building: 9999 }).ev[0]).toMatchObject({ reason: 'magic: no pyramid' });
+    expect(run(s, { type: 'sacrifice', tribe: 2, province: i, building: b.index }).ev[0]).toMatchObject({ reason: 'magic: no pyramid' });
+    expect(run(s, { type: 'ceremony', tribe: 0, province: 9999, building: b.index }).ev[0]).toMatchObject({ reason: 'magic: no pyramid' });
     b.underConstruction = 1;
-    expect(run(s, { type: 'ceremony', tribe: 0, province: i, building: b.index }).ev[0]).toMatchObject({ reason: 'магия: пирамида строится' });
+    expect(run(s, { type: 'ceremony', tribe: 0, province: i, building: b.index }).ev[0]).toMatchObject({ reason: 'magic: the pyramid is still being built' });
     expect(run(s, { type: 'pause' }).ok).toBe(false);
   });
   it('High-пирамида Soul: по изменённому selap (BIGPYRAMID_DAYS_TO_ONE_MANA 3) — +1 раз в 3 суток', () => {

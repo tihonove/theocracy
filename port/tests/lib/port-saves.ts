@@ -56,7 +56,7 @@ export async function newGame(app: AppSession): Promise<void> {
 }
 export async function toRealm(app: AppSession): Promise<void> { key(app, ESC); await app.settled(); app.tick(0); }
 
-/** Realm → Save → слот → (имя) → Ok. Возвращает байты слота. */
+/** Realm → Save → slot → (имя) → Ok. Возвращает байты слота. */
 export async function saveVia(app: AppSession, slot: number, typed?: string): Promise<Uint8Array> {
   click(app, center(realmBtn(app, 'save').rect));
   await app.settled();
@@ -73,7 +73,7 @@ export async function saveVia(app: AppSession, slot: number, typed?: string): Pr
   return b;
 }
 
-/** Сохранение каталога этапа 5 (oracle/<состояние>@X) → слот 1 → меню Load → Realm. */
+/** Сохранение каталога этапа 5 (oracle/<состояние>@X) → slot 1 → меню Load → Realm. */
 async function loadedFrom(state: string): Promise<AppSession> {
   const saves = memoryStore();
   await saves.putMany([[slotPath(0), workFile(`5-core/saves/${state}/X.tsg`)]]);

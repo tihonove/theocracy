@@ -47,7 +47,7 @@ export function memoryMusicStore(): MusicStore {
   const blobs = new Map<number, Blob>();
   let meta: MusicStoreMeta | undefined;
   return {
-    kind: 'память',
+    kind: 'memory',
     get: async t => blobs.get(t),
     async put(t, b) { blobs.set(t, b); },
     getMeta: async () => meta && structuredClone(meta),
@@ -111,8 +111,8 @@ const named = (m: MusicManifest, name: string) => { const n = trackFromName(name
 
 /** PCM CD-DA → вердикт по sha256. */
 async function verifyPcm(pcm: Blob, e: MusicManifestTrack): Promise<Verdict> {
-  if (pcm.size !== e.samples * CDDA_FRAME) return { status: 'bad', method: 'sha256', why: `длина ${pcm.size / CDDA_FRAME} отсчётов, ждали ${e.samples}` };
-  return await sha256Blob(pcm) === e.pcmSha256 ? { status: 'ok', method: 'sha256' } : { status: 'bad', method: 'sha256', why: 'sha256 PCM не совпал' };
+  if (pcm.size !== e.samples * CDDA_FRAME) return { status: 'bad', method: 'sha256', why: `length ${pcm.size / CDDA_FRAME} samples, expected ${e.samples}` };
+  return await sha256Blob(pcm) === e.pcmSha256 ? { status: 'ok', method: 'sha256' } : { status: 'bad', method: 'sha256', why: 'PCM sha256 mismatch' };
 }
 
 async function wavCandidate(f: MusicFile, m: MusicManifest): Promise<Candidate> {
@@ -121,8 +121,8 @@ async function wavCandidate(f: MusicFile, m: MusicManifest): Promise<Candidate> 
   const pcm = w ? f.blob.slice(w.dataOffset, w.dataOffset + w.dataSize) : null;
   return {
     track: (cd ? byLength(m, w.dataSize / CDDA_FRAME, null) : null) ?? named(m, f.name), name: f.name, data: f.blob, type: 'audio/wav',
-    verify: async e => !w ? { status: 'bad', method: 'none', why: 'не разобран заголовок WAV' }
-      : !cd ? { status: 'bad', method: 'none', why: `не CD-DA: ${w.rate} Гц, ${w.bits} бит, каналов ${w.channels}` } : verifyPcm(pcm!, e),
+    verify: async e => !w ? { status: 'bad', method: 'none', why: 'could not parse the WAV header' }
+      : !cd ? { status: 'bad', method: 'none', why: `not CD-DA: ${w.rate} Hz, ${w.bits} bits, ${w.channels} channels` } : verifyPcm(pcm!, e),
   };
 }
 
@@ -132,11 +132,11 @@ async function flacCandidate(f: MusicFile, m: MusicManifest): Promise<Candidate>
   return {
     track: (cd ? byLength(m, fl.samples, null) : null) ?? named(m, f.name), name: f.name, data: f.blob, type: 'audio/flac',
     async verify(e) {
-      if (!fl) return { status: 'bad', method: 'none', why: 'не разобран STREAMINFO FLAC' };
-      if (!cd) return { status: 'bad', method: 'none', why: `не CD-DA: ${fl.rate} Гц, ${fl.bits} бит, каналов ${fl.channels}` };
-      if (fl.samples !== e.samples) return { status: 'bad', method: 'md5', why: `длина ${fl.samples} отсчётов, ждали ${e.samples}` };
-      if (/^0+$/.test(fl.md5)) return { status: 'approx', method: 'duration', why: 'в FLAC нет MD5 — совпала только длина' };
-      return fl.md5 === e.pcmMd5 ? { status: 'ok', method: 'md5' } : { status: 'bad', method: 'md5', why: 'MD5 PCM (STREAMINFO) не совпал' };
+      if (!fl) return { status: 'bad', method: 'none', why: 'could not parse the FLAC STREAMINFO' };
+      if (!cd) return { status: 'bad', method: 'none', why: `not CD-DA: ${fl.rate} Hz, ${fl.bits} bits, ${fl.channels} channels` };
+      if (fl.samples !== e.samples) return { status: 'bad', method: 'md5', why: `length ${fl.samples} samples, expected ${e.samples}` };
+      if (/^0+$/.test(fl.md5)) return { status: 'approx', method: 'duration', why: 'the FLAC has no MD5 — only the length matches' };
+      return fl.md5 === e.pcmMd5 ? { status: 'ok', method: 'md5' } : { status: 'bad', method: 'md5', why: 'PCM MD5 (STREAMINFO) mismatch' };
     },
   };
 }
@@ -146,11 +146,11 @@ async function oggCandidate(f: MusicFile, m: MusicManifest): Promise<Candidate> 
   return {
     track: (o ? byLength(m, null, o.seconds) : null) ?? named(m, f.name), name: f.name, data: f.blob, type: 'audio/ogg',
     async verify(e) {
-      if (!o) return { status: 'bad', method: 'none', why: 'не Ogg Opus/Vorbis' };
+      if (!o) return { status: 'bad', method: 'none', why: 'not Ogg Opus/Vorbis' };
       const want = e.samples / m.json.pcm.rate, d = o.seconds - want;
       return Math.abs(d) <= OGG_TOLERANCE_S
-        ? { status: 'approx', method: 'duration', why: `${o.codec}, с потерями — не сверено побитно` }
-        : { status: 'bad', method: 'duration', why: `длительность ${o.seconds.toFixed(2)} с, ждали ${want.toFixed(2)} с` };
+        ? { status: 'approx', method: 'duration', why: `${o.codec}, lossy — not compared bit by bit` }
+        : { status: 'bad', method: 'duration', why: `duration ${o.seconds.toFixed(2)} s, expected ${want.toFixed(2)} s` };
     },
   };
 }
@@ -158,7 +158,7 @@ async function oggCandidate(f: MusicFile, m: MusicManifest): Promise<Candidate> 
 function imageCandidates(image: MusicFile, tracks: readonly ImageTrack[], m: MusicManifest, via: string): Candidate[] {
   return tracks.filter(t => t.audio && m.byTrack.has(t.track)).map(t => {
     const pcm = trackPcm(image.blob, t);
-    return { track: t.track, name: `${image.name} (${via}, дорожка ${t.track})`, data: new Blob([wavHeader(pcm.size) as Uint8Array<ArrayBuffer>, pcm], { type: 'audio/wav' }),
+    return { track: t.track, name: `${image.name} (${via}, track ${t.track})`, data: new Blob([wavHeader(pcm.size) as Uint8Array<ArrayBuffer>, pcm], { type: 'audio/wav' }),
       type: 'audio/wav', verify: e => verifyPcm(pcm, e) };
   });
 }
@@ -193,11 +193,14 @@ export interface MusicImportReport extends MusicReport {
   errors: string[];
 }
 
+/** «, дорожка N)» в имени источника — записано до этапа 106 (сайт был по-русски). */
+const OLD_TRACK = /, \u0434\u043e\u0440\u043e\u0436\u043a\u0430 (?=\d+\)$)/;
+
 export function musicReport(m: MusicManifest, meta?: MusicStoreMeta): MusicReport {
   const have = meta && meta.manifestId === m.id ? meta.tracks : {};
   const tracks: TrackReport[] = m.json.tracks.map(t => {
     const s = have[t.track];
-    return s ? { track: t.track, status: s.status, method: s.method, from: s.from, why: s.why } : { track: t.track, status: 'missing' };
+    return s ? { track: t.track, status: s.status, method: s.method, from: s.from.replace(OLD_TRACK, ', track '), why: s.why } : { track: t.track, status: 'missing' };
   });
   const of = (st: TrackReport['status']) => tracks.filter(t => t.status === st).map(t => t.track);
   const r = { tracks, ok: of('ok'), approx: of('approx'), mismatched: of('bad'), missing: of('missing') };
@@ -235,7 +238,7 @@ export async function importMusic(files: readonly MusicFile[], m: MusicManifest,
   for (const lay of files.filter(f => LAYOUT_EXT.has(ext(f.name)))) await guard(lay.name, async () => {
     if (ext(lay.name) === 'mds') {
       const img = pickImage(stem(lay.name) + '.mdf', ['mdf']);
-      if (!img) { rejected.push({ name: lay.name, why: 'нет .mdf к этой разметке' }); return; }
+      if (!img) { rejected.push({ name: lay.name, why: 'the .mdf that goes with this file is missing' }); return; }
       used.add(img);
       cands.push(...imageCandidates(img, parseMds(await bytes(lay.blob), img.name, img.blob.size), m, base(lay.name)));
     } else {
@@ -243,7 +246,7 @@ export async function importMusic(files: readonly MusicFile[], m: MusicManifest,
       const named2 = new Map<string, MusicFile>();
       for (const fn of new Set(cue.map(t => t.file))) {
         const img = pickImage(base(fn), ['bin', 'img']);
-        if (!img) throw new ImageError(`нет файла образа «${fn}»`);
+        if (!img) throw new ImageError(`image file “${fn}” is missing`);
         used.add(img); named2.set(fn, img);
       }
       const layout = cueLayout(cue, new Map([...named2].map(([k, v]) => [k, v.blob.size])));
@@ -251,8 +254,8 @@ export async function importMusic(files: readonly MusicFile[], m: MusicManifest,
     }
   });
   for (const img of images.filter(f => !used.has(f))) {
-    if (m.json.image && img.blob.size === m.json.image.size) cands.push(...imageCandidates(img, knownLayout(m, img.name), m, 'таблица манифеста'));
-    else rejected.push({ name: img.name, why: 'образ без разметки (.mds/.cue) и другого размера, чем известный диск' });
+    if (m.json.image && img.blob.size === m.json.image.size) cands.push(...imageCandidates(img, knownLayout(m, img.name), m, 'track list'));
+    else rejected.push({ name: img.name, why: 'an image without .mds/.cue, and its size does not match the known disc' });
   }
   // отдельные файлы дорожек
   for (const f of files) {
@@ -266,7 +269,7 @@ export async function importMusic(files: readonly MusicFile[], m: MusicManifest,
   let done = 0;
   for (const c of cands) {
     onProgress?.({ done: done++, total: cands.length, name: c.name });
-    if (c.track === null) { rejected.push({ name: c.name, why: 'не узнана дорожка: ни длина, ни номер в имени не подходят к дорожкам 2–8' }); continue; }
+    if (c.track === null) { rejected.push({ name: c.name, why: 'unrecognised track: neither its length nor the number in its name matches tracks 2–8' }); continue; }
     const e = m.byTrack.get(c.track)!;
     await guard(c.name, async () => {
       const v = await c.verify(e);
@@ -287,7 +290,7 @@ export async function importMusic(files: readonly MusicFile[], m: MusicManifest,
 /** Музыка из хранилища как MusicSource (все сохранённые дорожки, в т. ч. несовпавшие — играют). */
 export function storedMusic(store: MusicStore, meta: MusicStoreMeta): MusicSource {
   const list = Object.keys(meta.tracks).map(Number).sort((a, b) => a - b);
-  const origin = `принесённая музыка (${store.kind})`;
+  const origin = `your music (${store.kind})`;
   const get = async (t: number) => {
     const b = meta.tracks[t] ? await store.get(t) : undefined;
     if (!b) throw new MusicTrackMissing(t, origin);

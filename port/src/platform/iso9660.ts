@@ -62,17 +62,17 @@ export async function readIso(src: RandomAccess, limits: IsoLimits = {}): Promis
     const d = await src.read(i * LOGICAL, LOGICAL);
     if (d.length < LOGICAL || ascii(d.subarray(1, 6)) !== 'CD001') {
       if (i === 16) throw new IsoError(d.length < LOGICAL
-        ? 'не образ ISO 9660: файл короче 17 секторов'
-        : 'не образ ISO 9660: нет описателя тома в секторе 16');
+        ? 'not an ISO 9660 image: the file is shorter than 17 sectors'
+        : 'not an ISO 9660 image: no volume descriptor in sector 16');
       break;
     }
     if (d[0] === 1 && !pvd) pvd = d;
     else if (d[0] === 2 && !svd && ['%/@', '%/C', '%/E'].includes(ascii(d.subarray(88, 91)))) svd = d;
     else if (d[0] === 255) break;
   }
-  if (!pvd) throw new IsoError('образ ISO 9660 без первичного описателя тома');
+  if (!pvd) throw new IsoError('ISO 9660 image without a primary volume descriptor');
   const pv = dv(pvd);
-  if (pv.getUint16(128, true) !== LOGICAL) throw new IsoError(`ISO 9660: длина блока ${pv.getUint16(128, true)} не поддерживается (только 2048)`);
+  if (pv.getUint16(128, true) !== LOGICAL) throw new IsoError(`ISO 9660: block length ${pv.getUint16(128, true)} is not supported (only 2048 is)`);
   const blocks = pv.getUint32(80, true);
   const vd = svd ?? pvd, joliet = !!svd;
   const label = (joliet ? ucs2be(vd.subarray(40, 72)) : ascii(vd.subarray(40, 72))).replace(/[\s\0]+$/, '');
@@ -86,7 +86,7 @@ export async function readIso(src: RandomAccess, limits: IsoLimits = {}): Promis
     const size = ext.reduce((a, e) => a + e.size, 0);
     const beyond = ext.some(e => extentEnd(e.lba, e.size) > src.size);
     const access = () => {
-      if (beyond) throw new IsoError(`«${path}» за концом образа — образ обрезан`);
+      if (beyond) throw new IsoError(`“${path}” lies past the end of the image — the image is truncated`);
       return ext.length === 1 ? sliceSource(src, ext[0].lba * LOGICAL, size) : concatSource(ext.map(e => sliceSource(src, e.lba * LOGICAL, e.size)));
     };
     return {
@@ -94,19 +94,19 @@ export async function readIso(src: RandomAccess, limits: IsoLimits = {}): Promis
       async read() {
         const a = access();
         const b = await a.read(0, size);
-        if (b.length !== size) throw new IsoError(`«${path}»: прочитано ${b.length} из ${size} байт — образ обрезан`);
+        if (b.length !== size) throw new IsoError(`“${path}”: read ${b.length} of ${size} bytes — the image is truncated`);
         return b;
       },
     };
   };
 
   const walk = async (lba: number, size: number, dir: string, depth: number): Promise<void> => {
-    if (depth > lim.maxDepth) throw new IsoError(`ISO 9660: каталоги вложены глубже ${lim.maxDepth} — битый образ`);
+    if (depth > lim.maxDepth) throw new IsoError(`ISO 9660: directories nested deeper than ${lim.maxDepth} — damaged image`);
     if (seen.has(lba)) return; // петля в каталогах битого образа
     seen.add(lba);
-    if (size > lim.maxDirBytes) throw new IsoError(`ISO 9660: каталог «${dir || '/'}» больше ${lim.maxDirBytes} байт — битый образ`);
-    if (extentEnd(lba, size) > src.size) throw new IsoError(`ISO 9660: каталог «${dir || '/'}» за концом образа — образ обрезан`);
-    if ((dirBytes += size) > lim.maxTotalDirBytes) throw new IsoError(`ISO 9660: каталоги вместе больше ${lim.maxTotalDirBytes} байт — битый образ`);
+    if (size > lim.maxDirBytes) throw new IsoError(`ISO 9660: directory “${dir || '/'}” is larger than ${lim.maxDirBytes} bytes — damaged image`);
+    if (extentEnd(lba, size) > src.size) throw new IsoError(`ISO 9660: directory “${dir || '/'}” lies past the end of the image — the image is truncated`);
+    if ((dirBytes += size) > lim.maxTotalDirBytes) throw new IsoError(`ISO 9660: directories exceed ${lim.maxTotalDirBytes} bytes in total — damaged image`);
     const d = await src.read(lba * LOGICAL, size);
     const v = dv(d);
     const subdirs: [number, number, string][] = [];
@@ -114,24 +114,24 @@ export async function readIso(src: RandomAccess, limits: IsoLimits = {}): Promis
     for (let p = 0; p < d.length;) {
       const n = d[p];
       if (n === 0) { p = (Math.floor(p / LOGICAL) + 1) * LOGICAL; continue; }
-      if (n < 34 || p + n > d.length) throw new IsoError(`ISO 9660: битая запись каталога «${dir || '/'}» (длина ${n})`);
-      if (++entries > lim.maxEntries) throw new IsoError(`ISO 9660: больше ${lim.maxEntries} записей — битый образ`);
+      if (n < 34 || p + n > d.length) throw new IsoError(`ISO 9660: damaged record in directory “${dir || '/'}” (length ${n})`);
+      if (++entries > lim.maxEntries) throw new IsoError(`ISO 9660: more than ${lim.maxEntries} records — damaged image`);
       const elba = v.getUint32(p + 2, true), esize = v.getUint32(p + 10, true), flags = d[p + 25], nl = d[p + 32];
-      if (33 + nl > n) throw new IsoError(`ISO 9660: имя за концом записи каталога «${dir || '/'}»`);
+      if (33 + nl > n) throw new IsoError(`ISO 9660: a name runs past the end of its record in directory “${dir || '/'}”`);
       const rawName = d.subarray(p + 33, p + 33 + nl);
       p += n;
       if (nl === 1 && rawName[0] <= 1) continue; // «.» и «..»
       let name = joliet ? ucs2be(rawName) : ascii(rawName);
-      if (name.includes('/') || name === '.' || name === '..') throw new IsoError(`ISO 9660: недопустимое имя «${name}»`);
+      if (name.includes('/') || name === '.' || name === '..') throw new IsoError(`ISO 9660: invalid name “${name}”`);
       if (flags & 2) { subdirs.push([elba, esize, dir + name + '/']); continue; }
       name = name.replace(/;\d*$/, '').replace(/\.$/, '');
-      if (multi && multi.name !== name) throw new IsoError(`ISO 9660: многоэкстентный файл «${dir}${multi.name}» не закончен`);
+      if (multi && multi.name !== name) throw new IsoError(`ISO 9660: multi-extent file “${dir}${multi.name}” is incomplete`);
       const ext: { lba: number; size: number }[] = [...(multi ? multi.ext : []), { lba: elba, size: esize }];
       if (flags & 0x80) { multi = { name, ext }; continue; }
       multi = null;
       files.push(mkFile(dir + name, ext));
     }
-    if (multi) throw new IsoError(`ISO 9660: многоэкстентный файл «${dir}${multi.name}» не закончен`);
+    if (multi) throw new IsoError(`ISO 9660: multi-extent file “${dir}${multi.name}” is incomplete`);
     for (const [l, s, sub] of subdirs) await walk(l, s, sub, depth + 1);
   };
   await walk(root.getUint32(2, true), root.getUint32(10, true), '', 0);

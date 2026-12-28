@@ -13,7 +13,7 @@ async function device(browser: Browser, baseURL: string, slot3?: number[]) {
   const page = await ctx.newPage();
   page.on('request', r => { if (new URL(r.url()).pathname.startsWith('/v1/')) hosts.add(new URL(r.url()).origin); });
   page.on('response', r => { if (r.url().includes('/v1/') && r.status() >= 400) bad.push(`${r.status()} ${r.url()}`); });
-  await page.goto('/?lang=ru');
+  await page.goto('/');
   await expect(page.locator('#ln-stage')).toHaveAttribute('data-phase', 'need-files', { timeout: 30_000 });
   if (slot3) await page.evaluate(b => (window as never as Ln).__ln.putSlot(3, new Uint8Array(b)), slot3);
   await page.locator('#ln-sec-saves').evaluate(e => { (e as HTMLDetailsElement).open = true; });

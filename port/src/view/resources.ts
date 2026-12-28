@@ -66,8 +66,8 @@ export class Resources {
   }
 
   private get<T>(path: string, kind: Kind): T {
-    if (!this.cache.has(path)) throw new Error(`ресурс не загружен: ${path}`);
-    if (kindOf(path) !== kind) throw new Error(`${path}: не ${kind}`);
+    if (!this.cache.has(path)) throw new Error(`resource not loaded: ${path}`);
+    if (kindOf(path) !== kind) throw new Error(`${path}: not a ${kind}`);
     return this.cache.get(path) as T;
   }
 
@@ -87,7 +87,7 @@ export class Resources {
   /** Строка .sdb, как cLocaleEntry::GetText (хвостовые пробелы/табы срезаны, этап 2); нет — ошибка. */
   str(key: string): string {
     const e = this.sdb().entries.find(x => x.key === key);
-    if (!e) throw new Error(`нет строки «${key}» в ${LOCALE_SDB}`);
+    if (!e) throw new Error(`no string “${key}” in ${LOCALE_SDB}`);
     return e.text.replace(/[ \t]+$/, '');
   }
   /** Строки текстового файла, как их читает игра «CountLines + ReadLine» (этап 2, gameLines). */

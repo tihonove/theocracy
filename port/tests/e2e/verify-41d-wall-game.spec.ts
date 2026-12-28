@@ -128,7 +128,7 @@ test('кр. 11, d-wall: стена М11 рушится на экране, пра
   await page.goto('/play.html?mute');
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
   await settled(page); // этап 54: подписи слотов читаются из IndexedDB в очереди страницы — щелчок по пустому слоту пропадает
   await clickAt(page, 400, 156); // слот 1

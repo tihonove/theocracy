@@ -13,7 +13,7 @@ function req<T>(r: IDBRequest<T>): Promise<T> {
   return new Promise((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
 }
 function done(tx: IDBTransaction): Promise<void> {
-  const why = () => tx.error ?? new Error('IndexedDB: транзакция прервана');
+  const why = () => tx.error ?? new Error('IndexedDB: transaction aborted');
   return new Promise((ok, fail) => { tx.oncomplete = () => ok(); tx.onerror = () => fail(why()); tx.onabort = () => fail(why()); });
 }
 const SRC = (n: string) => `src:${n}`, WEBM = (n: string) => `webm:${n}`;
@@ -58,7 +58,7 @@ export async function idbVideoStore(name = 'theocracy-video', idb: IDBFactory = 
     return !!r;
   };
   return {
-    kind: `IndexedDB ${name}${asBlob ? '' : ' (байтами)'}`,
+    kind: `IndexedDB ${name}${asBlob ? '' : ' (as bytes)'}`,
     list: async () => await req(tx('readonly').objectStore(CLIPS).getAll()) as ClipRecord[],
     get: async n => await req(tx('readonly').objectStore(CLIPS).get(n)) as ClipRecord | undefined,
     async putSource(rec, blob) {

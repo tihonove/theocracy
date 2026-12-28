@@ -114,6 +114,6 @@ describe('проверки прогона ловят нарушения', () => 
     }
     const u = structuredClone(s); u.save.game.tribes[0].jewel = 2 ** 33; // число: вне u32 — кодек не вернёт то же
     const e = serializes(u);
-    expect('error' in e ? e.error : '').toMatch(/saveGame: .*вне/);
+    expect('error' in e ? e.error : '').toMatch(/saveGame: .*outside/);
   });
 });

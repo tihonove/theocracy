@@ -34,9 +34,9 @@ describe('importSave: мостик «свой .tsg в слот»', () => {
     expect(await app.importSave(bytes, 7)).toBe(7); // число: слот 8
     await expect(app.importSave(new Uint8Array([1, 2, 3]))).rejects.toThrow(); // число: не сохранение
     expect(await saves.get(slotPath(2))).toBeUndefined();
-    await expect(app.importSave(bytes, 10)).rejects.toThrow(/нет слота/); // число: за последним
+    await expect(app.importSave(bytes, 10)).rejects.toThrow(/no slot/); // число: за последним
     for (let i = 0; i < 10; i++) await app.importSave(bytes, i); // число: все слоты
-    await expect(app.importSave(bytes)).rejects.toThrow(/заняты/);
+    await expect(app.importSave(bytes)).rejects.toThrow(/are in use/);
   });
 });
 

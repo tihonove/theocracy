@@ -53,7 +53,7 @@ async function loadToRealm(page: Page, info: TestInfo, state: string) {
   await page.goto('/play.html?classic&mute');
   await ready(page);
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
   await clickAt(page, 400, 156); // слот 1
   await ready(page, 'realm', 30_000);

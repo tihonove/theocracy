@@ -50,54 +50,54 @@ const two = (n: number) => String(n).padStart(2, '0'); // число: две ц�
 
 /** Время для игрока: «2026-12-17 13:05» (местное). */
 export function shortTime(iso: string | null): string {
-  if (!iso) return 'неизвестно';
+  if (!iso) return 'unknown';
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return 'неизвестно';
+  if (Number.isNaN(d.getTime())) return 'unknown';
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
 const btn = (act: string, text: string, slot?: number) => `<button type="button" data-act="${act}"${slot === undefined ? '' : ` data-slot="${slot}"`}>${text}</button>`;
 // размер — несжатый (как файл .tsg): у конфликта версия облака скачана и распакована для сравнения (sync.ts)
 const version = (v: { label: string | null; size: number }, when: string | null) =>
-  `«${esc(v.label ?? 'без имени')}», ${formatBytes(v.size)}, ${shortTime(when)}`;
+  `“${esc(v.label ?? 'untitled')}”, ${formatBytes(v.size)}, ${shortTime(when)}`;
 
 function issueHtml(i: SlotIssue): string {
-  const n = i.slot + 1, here = i.local ? version(i.local, i.local.savedAt) : 'нет';
+  const n = i.slot + 1, here = i.local ? version(i.local, i.local.savedAt) : 'none';
   if (i.kind === 'conflict') {
-    return `<li data-slot="${i.slot}" class="cloud-conflict">Слот ${n}: <b>конфликт</b> — сохранение изменилось и здесь, и на другом устройстве. ` +
-      `Здесь: ${here}; в облаке: ${i.cloud ? version(i.cloud, i.cloud.updatedAt) : 'нет'}. ` +
-      `${btn('keep', 'Оставить мою', i.slot)} ${btn('take', 'Взять из облака', i.slot)} (заменённая копия сохранится в резерв)</li>`;
+    return `<li data-slot="${i.slot}" class="cloud-conflict">Slot ${n}: <b>conflict</b> — this save was changed both here and on another device. ` +
+      `This device: ${here}; cloud: ${i.cloud ? version(i.cloud, i.cloud.updatedAt) : 'none'}. ` +
+      `${btn('keep', 'Keep mine', i.slot)} ${btn('take', 'Use the cloud version', i.slot)} (the replaced copy is kept as a backup)</li>`;
   }
   if (i.kind === 'deleted') {
-    return `<li data-slot="${i.slot}" class="cloud-deleted">Слот ${n}: <b>удалён в облаке</b> (на другом устройстве); здесь он остался: ${here}. ` +
-      `${btn('keep', 'Отправить заново', i.slot)}</li>`;
+    return `<li data-slot="${i.slot}" class="cloud-deleted">Slot ${n}: <b>deleted from the cloud</b> on another device, but still here: ${here}. ` +
+      `${btn('keep', 'Upload again', i.slot)}</li>`;
   }
   if (i.kind === 'broken') {
-    return `<li data-slot="${i.slot}" class="cloud-broken">Слот ${n}: <b>в облаке повреждён</b> (не распаковывается); здесь: ${here}. ` +
-      `${btn('keep', 'Заменить моей', i.slot)}</li>`;
+    return `<li data-slot="${i.slot}" class="cloud-broken">Slot ${n}: <b>the cloud copy is damaged</b> (it cannot be unpacked); this device: ${here}. ` +
+      `${btn('keep', 'Replace with mine', i.slot)}</li>`;
   }
-  return `<li data-slot="${i.slot}" class="cloud-big">Слот ${n}: сохранение даже сжатым больше предела облака — хранится только здесь (${here}).</li>`;
+  return `<li data-slot="${i.slot}" class="cloud-big">Slot ${n}: too large for the cloud even when compressed — stored on this device only (${here}).</li>`;
 }
 
 /** Разметка блока «Облачные сохранения» по состоянию синхронизации; gis — что с кнопкой Google (идёт загрузка, ошибка). */
 export function cloudPanelHtml(s: CloudStatus, gis: GisState): string {
-  const head = '<b>Облачные сохранения</b>';
+  const head = '<b>Cloud saves</b>';
   if (!s.signedIn) {
-    const why = s.needLogin ? `<span class="err" id="cloud-error">${esc(s.error ?? 'войдите снова')}</span> ` : s.error ? `<span class="err" id="cloud-error">${esc(s.error)}</span> ` : '';
-    const gisLine = gis.error ? ` <span class="err" id="cloud-gis-error">не удалось загрузить вход Google: ${esc(gis.error)} — игра работает и без облака</span>`
-      : gis.blocked ? ' <span class="err" id="cloud-gis-error">браузер не дал открыть окно Google — нажмите ещё раз</span>'
-      : gis.loading ? ' загружается вход Google…' : '';
-    return `${head} (необязательно; без входа сохранения — только в этом браузере): ${why}` +
-      `${googleButton('Войти через Google', gis.loading)}${gisLine}`;
+    const why = s.needLogin ? `<span class="err" id="cloud-error">${esc(s.error ?? 'please sign in again')}</span> ` : s.error ? `<span class="err" id="cloud-error">${esc(s.error)}</span> ` : '';
+    const gisLine = gis.error ? ` <span class="err" id="cloud-gis-error">could not load Google sign-in: ${esc(gis.error)}. The game works without the cloud.</span>`
+      : gis.blocked ? ' <span class="err" id="cloud-gis-error">The browser blocked the Google window. Press the button again.</span>'
+      : gis.loading ? ' loading Google sign-in…' : '';
+    return `${head} (optional; without signing in, your saves stay in this browser only): ${why}` +
+      `${googleButton('Sign in with Google', gis.loading)}${gisLine}`;
   }
-  const sync = s.busy ? 'синхронизация…' : `синхронизировано: ${s.lastSync ? shortTime(s.lastSync) : 'ещё нет'}`;
+  const sync = s.busy ? 'syncing…' : `synced: ${s.lastSync ? shortTime(s.lastSync) : 'not yet'}`;
   const err = s.error ? ` <span class="err" id="cloud-error">${esc(s.error)}</span>` : '';
   const issues = s.issues.length ? `<ul id="cloud-issues">${s.issues.map(issueHtml).join('')}</ul>` : '';
-  const backups = s.backups.length ? `<p id="cloud-backups">Резерв (копия, заменённая версией из облака): ${s.backups.map(b =>
-    `${btn('backup', `слот ${b.slot + 1} (${shortTime(b.savedAt)}) — скачать .tsg`, b.slot)}`).join(' ')}</p>` : '';
-  return `${head}: <span id="cloud-state">вход выполнен</span> · <span id="cloud-sync">${sync}</span>${err} ` +
-    `${btn('sync', 'Синхронизировать')} ${btn('signout', 'Выйти')} ${btn('delete', 'Удалить аккаунт и сохранения на сервере')}${issues}${backups}`;
+  const backups = s.backups.length ? `<p id="cloud-backups">Backups of saves replaced by the cloud version: ${s.backups.map(b =>
+    `${btn('backup', `slot ${b.slot + 1} (${shortTime(b.savedAt)}) — download .tsg`, b.slot)}`).join(' ')}</p>` : '';
+  return `${head}: <span id="cloud-state">signed in</span> · <span id="cloud-sync">${sync}</span>${err} ` +
+    `${btn('sync', 'Sync now')} ${btn('signout', 'Sign out')} ${btn('delete', 'Delete account and cloud saves')}${issues}${backups}`;
 }
 
 /** Текст подтверждения удаления аккаунта. */
-export const DELETE_CONFIRM = 'Удалить аккаунт и все сохранения на сервере облака? Это необратимо. Сохранения в этом браузере останутся.';
+export const DELETE_CONFIRM = 'Delete your account and all saves on the cloud server? This cannot be undone. The saves in this browser will be kept.';

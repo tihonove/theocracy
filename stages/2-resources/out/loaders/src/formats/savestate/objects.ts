@@ -15,10 +15,10 @@ export const REG_CLASSES: Record<string, ObjReader> = {};
 export function readRegObject(s: SaveReader): RegObject {
   const at = s.pos;
   const n = s.u32();
-  s.check(n > 0 && n < 100, `метка объекта: длина ${n}`);
+  s.check(n > 0 && n < 100, `object label: length ${n}`);
   const label = s.str(n);
   const rd = REG_CLASSES[label];
-  if (!rd) throw new FormatError(`savestate: незарегистрированный объект «${label}»`, at);
+  if (!rd) throw new FormatError(`savestate: unregistered object “${label}”`, at);
   return { label, data: s.sec(label, undefined, () => rd(s)) };
 }
 
@@ -35,7 +35,7 @@ export function readPlayerTail(s: SaveReader): PlayerTail | null {
   if (!has) return null;
   const unknown4c = s.x8();
   const n = s.ctx.provinceCount;
-  s.check(n !== undefined, 'хвост игрока до коллекции провинций');
+  s.check(n !== undefined, 'player tail before the province collection');
   const aiProvinces = s.arr('aiProvinces', '0x80537b0', n!, () => ({ a: s.x32(), b: s.x32(), c: [s.x16(), s.x16(), s.x16()], unit: s.u32(), d: s.x32() }));
   const men = s.sec('men', '0x8147540', () => readManList(s));
   return { unknown4c, aiProvinces, men, unknown0: s.x8(), tribe: s.u8(), unknown22: s.x32() };
@@ -46,15 +46,15 @@ export function readPlayerTail(s: SaveReader): PlayerTail | null {
 /** cCollection<T>(stream) (082ccc50 / 082ccf10): u32 count, u32 step (≠0), count × зарегистрированный объект. */
 function readObjColl(s: SaveReader, expect: string[]): RegObject[] {
   const n = s.u32(); const step = s.x32();
-  s.check(n < 30000 && step !== 0, `коллекция: count ${n}, step ${step}`);
+  s.check(n < 30000 && step !== 0, `collection: count ${n}, step ${step}`);
   const a: RegObject[] = [];
-  for (let i = 0; i < n; i++) { const o = readRegObject(s); s.check(expect.includes(o.label), `коллекция: ожидался ${expect.join('|')}, есть ${o.label}`); a.push(o); }
+  for (let i = 0; i < n; i++) { const o = readRegObject(s); s.check(expect.includes(o.label), `collection: expected ${expect.join('|')}, got ${o.label}`); a.push(o); }
   return a;
 }
 /** cCollection<cRealmUnit>(stream) 082cc060: u32 count, u32 step, count × u32 id отряда. */
 function readIdColl(s: SaveReader): number[] {
   const n = s.u32(); const step = s.x32();
-  s.check(n < 30000 && step !== 0, `коллекция id: count ${n}, step ${step}`);
+  s.check(n < 30000 && step !== 0, `id collection: count ${n}, step ${step}`);
   const a: number[] = []; for (let i = 0; i < n; i++) a.push(s.u32()); return a;
 }
 /** cAsRay<T>(stream) (082cca50 / 082d0da0): u32 count, u32 step, count·size байт одним блоком. */

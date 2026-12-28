@@ -40,17 +40,17 @@ function xorStr(b: Uint8Array): string {
 export function readSdb(r: ByteReader): Sdb {
   const count = r.u32();
   // Сходимость: каждая запись не короче 6 байт.
-  if (count * 6 > r.remaining) throw new FormatError(`count=${count} не помещается в файл`, 0);
+  if (count * 6 > r.remaining) throw new FormatError(`count=${count} does not fit in the file`, 0);
   const entries: SdbEntry[] = [];
   for (let i = 0; i < count; i++) {
     const offset = r.pos;
     const key = xorStr(r.take(r.u8()));
     const flags = r.u8();
-    if (flags & ~1) throw new FormatError(`запись ${i} «${key}»: неизвестные флаги ${flags}`, offset);
+    if (flags & ~1) throw new FormatError(`record ${i} “${key}”: unknown flags ${flags}`, offset);
     const len = r.u32();
-    if (len > r.remaining) throw new FormatError(`запись ${i} «${key}»: длина текста ${len} больше остатка ${r.remaining}`, offset);
+    if (len > r.remaining) throw new FormatError(`record ${i} “${key}”: text length ${len} exceeds the remaining ${r.remaining}`, offset);
     const text = xorStr(r.take(len));
-    if (text.includes('\0')) throw new FormatError(`запись ${i} «${key}»: \\0 внутри текста`, offset);
+    if (text.includes('\0')) throw new FormatError(`record ${i} “${key}”: \\0 inside the text`, offset);
     entries.push({ key, flags, isFileName: (flags & 1) === 1, text, offset });
   }
   r.expectEnd();

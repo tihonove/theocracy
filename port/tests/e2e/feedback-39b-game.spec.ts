@@ -140,7 +140,7 @@ test('п. 13г, 13а, 13в: «+» ×8 — те же люди, что у этал
   expect(errors).toEqual([]);
 });
 
-/** Лаборатория → .tsg → /play.html → Load → слот 1 → правый щелчок по 25. */
+/** Лаборатория → .tsg → /play.html → Load → slot 1 → правый щелчок по 25. */
 async function loadAndEnter(page: Page, info: TestInfo, state: string) {
   await page.goto(`/?view=play&state=built/${state}&modules=${ALL}`);
   await expect(page.locator('#status')).toContainText(`открыто: built/${state}`, { timeout: 180_000 });
@@ -150,7 +150,7 @@ async function loadAndEnter(page: Page, info: TestInfo, state: string) {
   await page.goto('/play.html?mute');
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
   await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await clickAt(page, 400, 156); // слот 1

@@ -57,12 +57,12 @@ const u32 = (b: Uint8Array, o: number) => dv(b).getUint32(o, true);
 /** Начало оверлея: конец самой дальней секции PE. Не PE — WiseError. */
 export async function peOverlay(src: RandomAccess): Promise<number> {
   const h = await src.read(0, 4096);
-  if (h.length < 64 || h[0] !== 0x4d || h[1] !== 0x5a) throw new WiseError('не программа Windows (нет «MZ»)');
+  if (h.length < 64 || h[0] !== 0x4d || h[1] !== 0x5a) throw new WiseError('not a Windows program (no “MZ”)');
   const pe = u32(h, 0x3c);
-  if (pe + 24 > h.length || u32(h, pe) !== 0x00004550) throw new WiseError('не программа Windows (нет заголовка PE)');
+  if (pe + 24 > h.length || u32(h, pe) !== 0x00004550) throw new WiseError('not a Windows program (no PE header)');
   const v = dv(h);
   const nsec = v.getUint16(pe + 6, true), sec0 = pe + 24 + v.getUint16(pe + 20, true);
-  if (sec0 + 40 * nsec > h.length) throw new WiseError('битый заголовок PE: таблица секций за пределом');
+  if (sec0 + 40 * nsec > h.length) throw new WiseError('damaged PE header: section table out of range');
   let end = 0;
   for (let i = 0; i < nsec; i++) {
     const s = sec0 + 40 * i;
@@ -81,13 +81,13 @@ async function streamAt(src: RandomAccess, at: number, max: number, strict: bool
     const b = await src.read(at, Math.min(win, max + 8));
     try {
       const r = inflateRawSync(b, { maxSize: max });
-      if (r.used + 4 > b.length) throw new InflateError('нет CRC32 за потоком', true);
-      if (crc32(r.out) !== u32(b, r.used)) { if (strict) throw new WiseError(`поток @${at}: CRC32 не совпал`); return null; }
+      if (r.used + 4 > b.length) throw new InflateError('no CRC32 after the stream', true);
+      if (crc32(r.out) !== u32(b, r.used)) { if (strict) throw new WiseError(`stream @${at}: CRC32 mismatch`); return null; }
       return { out: r.out, next: at + r.used + 4 };
     } catch (e) {
       const more = e instanceof InflateError && e.truncated && b.length === Math.min(win, max + 8) && win < max + 8;
       if (more) continue;
-      if (strict) throw e instanceof WiseError ? e : new WiseError(`поток @${at}: ${(e as Error).message}`);
+      if (strict) throw e instanceof WiseError ? e : new WiseError(`stream @${at}: ${(e as Error).message}`);
       return null;
     }
   }
@@ -122,7 +122,7 @@ export function installPath(target: string): string {
 export async function readWise(src: RandomAccess, limits: WiseLimits = {}): Promise<WiseArchive> {
   const lim = { ...DEFAULTS, ...limits };
   const overlay = await peOverlay(src);
-  if (overlay + 64 > src.size) throw new WiseError('за программой нет архива — не инсталлятор Wise');
+  if (overlay + 64 > src.size) throw new WiseError('nothing follows the program — not a Wise installer');
   const data: RandomAccess = { size: src.size - overlay, read: (o, n) => src.read(overlay + o, n) };
 
   // первый поток: перебор смещения в начале оверлея
@@ -138,12 +138,12 @@ export async function readWise(src: RandomAccess, limits: WiseLimits = {}): Prom
     }
     if (r && r.out.length > 16) { first = p; afterFirst = r.next; break; }
   }
-  if (first < 0) throw new WiseError(`в начале архива (${lim.firstSearch} байт) нет потока deflate с CRC32 — не инсталлятор Wise или неизвестный вариант`);
+  if (first < 0) throw new WiseError(`no deflate stream with a CRC32 at the start of the archive (${lim.firstSearch} bytes) — not a Wise installer, or an unknown variant`);
 
   const sc = (await streamAt(data, afterFirst, lim.maxStream, true))!;
   const script = sc.out;
   const recs = scriptRecords(script);
-  if (!recs.length) throw new WiseError('в сценарии установки нет записей файлов — неизвестный вариант Wise');
+  if (!recs.length) throw new WiseError('no file records in the installation script — unknown Wise variant');
 
   // база: поток за сценарием, который распаковывается в первый по смещению файл
   const r0 = recs.reduce((a, r) => (r.start < a.start ? r : a));
@@ -154,7 +154,7 @@ export async function readWise(src: RandomAccess, limits: WiseLimits = {}): Prom
     if (s.out.length === r0.size && crc32(s.out) === r0.crc) { base = at - r0.start; break; }
     at = s.next;
   }
-  if (base < 0) throw new WiseError(`не найдено начало данных файлов (поток размером ${r0.size} с CRC32 ${r0.crc.toString(16)}) — неизвестный вариант Wise`);
+  if (base < 0) throw new WiseError(`could not find the start of the file data (a stream of size ${r0.size} with CRC32 ${r0.crc.toString(16)}) — unknown Wise variant`);
 
   const seen = new Map<string, number>();
   const files: WiseFile[] = [];
@@ -170,12 +170,12 @@ export async function readWise(src: RandomAccess, limits: WiseLimits = {}): Prom
     files.push({
       path, target: r.target, size: r.size, crc32: r.crc, compressed: n,
       async read() {
-        if (at + n > data.size) throw new WiseError(`«${path}»: данные за концом инсталлятора — файл обрезан`);
+        if (at + n > data.size) throw new WiseError(`“${path}”: data past the end of the installer — the file is truncated`);
         const b = await data.read(at, n);
-        if (b.length < n) throw new WiseError(`«${path}»: данные за концом инсталлятора — файл обрезан`);
+        if (b.length < n) throw new WiseError(`“${path}”: data past the end of the installer — the file is truncated`);
         let out: Uint8Array;
-        try { out = inflateRawSync(b, { size: r.size }).out; } catch (e) { throw new WiseError(`«${path}»: не распаковать (${(e as Error).message})`); }
-        if (crc32(out) !== r.crc) throw new WiseError(`«${path}»: CRC32 не совпал — файл инсталлятора испорчен`);
+        try { out = inflateRawSync(b, { size: r.size }).out; } catch (e) { throw new WiseError(`“${path}”: could not unpack (${(e as Error).message})`); }
+        if (crc32(out) !== r.crc) throw new WiseError(`“${path}”: CRC32 mismatch — the installer file is damaged`);
         return out;
       },
     });

@@ -85,7 +85,7 @@ test('окна выхода и строка ввода имени открыва
   await clickAt(page, 433, 332); // No
   expect((await shell(page)).realmPanels?.exit).toBe(false);
 
-  // строка ввода имени: Save → слот → End, BackSpace ×3, набор; Cancel
+  // строка ввода имени: Save → slot → End, BackSpace ×3, набор; Cancel
   await clickAt(page, 120, 13);
   await expect(screen(page)).toHaveAttribute('data-screen', 'save');
   await clickAt(page, 400, 156);

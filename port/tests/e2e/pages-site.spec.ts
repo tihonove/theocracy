@@ -14,7 +14,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { requiredPaths } from '../../src/platform/node/game-manifest.ts';
 import { REPO_URL } from '../../src/platform/site.ts';
-import { INTRO_SOURCES_EN } from '../../src/app/intro.ts';
+import { INTRO_SOURCES } from '../../src/app/intro.ts';
 
 const N = requiredPaths().size;
 /** Папка установленной игры (в ней data/). Только обязательные файлы — мало: порт читает и другие файлы data/ (см. журнал этапа 58). */
@@ -83,7 +83,7 @@ test('страница игры: вводный блок, выбор файло�
   await expect(intro).toBeVisible({ timeout: 30_000 });
   await expect(intro).toContainText('unofficial web port');
   await expect(intro).toContainText('Prophecy');
-  await expect(intro.locator('#intro-sources li')).toHaveCount(INTRO_SOURCES_EN.length); // этап 59: + образ диска
+  await expect(intro.locator('#intro-sources li')).toHaveCount(INTRO_SOURCES.length); // этап 59: + образ диска
   await expect(intro).toContainText('Nothing is uploaded');
   await expect(intro.locator(`a[href="${REPO_URL}"]`)).toBeVisible();
   // выбор файлов
@@ -91,7 +91,7 @@ test('страница игры: вводный блок, выбор файло�
   await expect(page.locator('#pick-dir')).toBeVisible();
   await expect(page.locator('#pick-zip')).toBeVisible();
   await expect(page.locator('#drop')).toBeVisible();
-  await expect(page.locator('#report-required')).toContainText(`0 из ${N} совпали`);
+  await expect(page.locator('#report-required')).toContainText(`0 of ${N} match`);
   // ссылки «лаборатория» нет — вместо неё репозиторий
   await expect(page.locator('#lab-link')).toHaveCount(0);
   await expect(page.locator('#repo-link')).toHaveAttribute('href', REPO_URL);
@@ -111,7 +111,7 @@ test('privacy.html под подпутём: только сама страниц
   await page.setViewportSize({ width: 360, height: 740 }); // число: ширина телефона
   await page.goto('privacy.html');
   await expect(page.locator('#en h1')).toHaveText('Privacy Policy — Theocracy web port');
-  await expect(page.locator('#ru h1')).toHaveText('Политика конфиденциальности — веб-порт Theocracy');
+  await expect(page.locator('#ru')).toHaveCount(0); // этап 106: сайт только на английском
   await expect(page.locator('#game-link')).toHaveAttribute('href', 'play.html'); // этап 102: корень — лаунчер, игра — play.html
   await page.waitForTimeout(300); // число: дать дойти поздним запросам, если бы они были
   const sc = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
@@ -159,21 +159,21 @@ test.describe('с папкой установленной игры', () => {
     await page.goto('play.html?classic'); // классический кадр 800×600 — щелчки по меню в координатах оригинала (этап 102: игра — play.html)
     await expect(page.locator('#uploader')).toBeVisible({ timeout: 30_000 });
     await page.locator('#pick-dir').setInputFiles(FOLDER);
-    await expect(page.locator('#progress')).toContainText('готово', { timeout: 120_000 });
-    await expect(page.locator('#report-required')).toHaveText(`обязательные для Prophecy: ${N} из ${N} совпали`);
+    await expect(page.locator('#progress')).toContainText('done', { timeout: 120_000 });
+    await expect(page.locator('#report-required')).toHaveText(`required for Prophecy: ${N} of ${N} match`);
     await page.locator('#continue').click();
     await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
     await expect(page.locator('#intro')).toBeHidden();
     await expect(page.locator('#uploader')).toHaveCount(0);
     // этап 67: блок облачных сохранений под кадром, кнопка входа; без входа к облаку и к Google не ходит (проверка — в конце)
-    await expect(page.locator('#cloud button[data-act="signin"]')).toHaveText('Войти через Google');
+    await expect(page.locator('#cloud button[data-act="signin"]')).toHaveText('Sign in with Google');
     await clickAt(page, 60, 261); // Prophecy
     await clickAt(page, 464, 537); // Ok → провинция 25
     await expect(page.locator('#state')).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
     await page.reload();
     await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
     await expect(page.locator('#uploader')).toHaveCount(0);
-    await expect(page.locator('#files-bar')).toContainText('загруженные пользователем (IndexedDB');
+    await expect(page.locator('#files-bar')).toContainText('your files (IndexedDB');
     await expect(page.locator('#cloud')).toBeVisible(); // этап 67
     // этап 102: файлы есть — лаунчер (корень) в «готово»; «Играть» → страница игры → меню
     await page.goto('./');

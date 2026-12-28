@@ -1,6 +1,6 @@
 // Этап 71, замечание человека 39 (stages/71-feedback-15/out/research-39.md) — вводом на /play.html (мышь, как играет человек),
 // классика и веб-режим: «юнитов „ювелир“ невозможно выделить». Лаборатория: built/<состояние> → «сохранить .tsg» → /play.html:
-// Load → слот 1 → Realm → правый щелчок по 25 → провинция; левый щелчок по ювелиру (середина его рамки касты) — выделен он один
+// Load → slot 1 → Realm → правый щелчок по 25 → провинция; левый щелчок по ювелиру (середина его рамки касты) — выделен он один
 // (у оригинала так же ✅ запись x39-jeweler). Все касты рабочих и мастеров щелчком и рамкой — tests/feedback-71-jeweler.test.ts.
 // В конце — сохранение человека save01 (провинция 43, 15 ювелиров без работы), если файл есть. Крючок theo — только чтение.
 import { existsSync } from 'node:fs';
@@ -59,7 +59,7 @@ async function loadAndEnter(page: Page, info: TestInfo, id: string, web: boolean
   await ready(page, 'menu');
   await expect(page.locator('#state')).toHaveAttribute('data-mode', web ? 'web' : 'classic');
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickPic(page, 43, 291); // Load
   await ready(page, 'load', 30_000);
   await clickPic(page, 400, 156); // слот 1

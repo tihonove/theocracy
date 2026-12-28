@@ -19,7 +19,7 @@ export interface GameFiles {
 export class GameFileMissing extends Error {
   readonly path: string;
   constructor(path: string, origin: string) {
-    super(`Нет файла игры «${path}» (${origin})`);
+    super(`Game file “${path}” is missing (${origin})`);
     this.name = 'GameFileMissing';
     this.path = path;
   }
@@ -71,7 +71,7 @@ export async function verifyAgainstManifest(files: GameFiles, manifest: readonly
 
 // ---------------------------------------------------------------- память
 
-export function memoryFiles(entries: Record<string, Uint8Array>, origin = 'память'): GameFiles {
+export function memoryFiles(entries: Record<string, Uint8Array>, origin = 'memory'): GameFiles {
   const map = new Map(Object.entries(entries).map(([k, v]) => [normPath(k), v]));
   const paths = [...map.keys()].sort();
   return {
@@ -108,11 +108,11 @@ export async function serverFiles(opts: ServerOptions): Promise<GameFiles> {
   const base = opts.base.endsWith('/') ? opts.base : opts.base + '/';
   // манифест — всегда с сервера, мимо HTTP-кэша: он и есть проверка актуальности локальной копии (этап 56)
   const mres = await f(base + (opts.manifest ?? SERVER_MANIFEST), opts.cache ? { cache: 'no-cache' } : undefined);
-  if (!mres.ok) throw new Error(`Нет манифеста файлов игры: ${base}${opts.manifest ?? SERVER_MANIFEST} (${mres.status})`);
+  if (!mres.ok) throw new Error(`No game file list: ${base}${opts.manifest ?? SERVER_MANIFEST} (${mres.status})`);
   const manifest = parseManifest(await mres.text());
   const sums = new Map(manifest.map(e => [e.path, e.sha256]));
   const paths = [...sums.keys()].sort();
-  const origin = `сервер ${base}`;
+  const origin = `server ${base}`;
   const cache = opts.cache;
   cache?.prune(base, sums);
   return {
@@ -128,7 +128,7 @@ export async function serverFiles(opts: ServerOptions): Promise<GameFiles> {
       const res = await f(base + path.split('/').map(encodeURIComponent).join('/'));
       if (!res.ok) throw new GameFileMissing(path, `${origin}, HTTP ${res.status}`);
       const bytes = new Uint8Array(await res.arrayBuffer());
-      if (opts.verify && await sha256Hex(bytes) !== sum) throw new Error(`sha256 файла «${path}» не совпал с манифестом (${origin})`);
+      if (opts.verify && await sha256Hex(bytes) !== sum) throw new Error(`sha256 of “${path}” does not match the file list (${origin})`);
       cache?.put(base + path, sum, bytes);
       return bytes;
     },

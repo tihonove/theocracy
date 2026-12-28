@@ -69,17 +69,17 @@ describe('zip', () => {
   describe('битые и неподдерживаемые', () => {
     const good = () => makeZip([{ path: 'a.txt', data: big(), method: 8 }]);
     it('не zip', async () => {
-      await expect(readZip(bytesSource(enc('hello')))).rejects.toThrow(/короче/);
+      await expect(readZip(bytesSource(enc('hello')))).rejects.toThrow(/shorter/);
       await expect(readZip(bytesSource(new Uint8Array(1000)))).rejects.toBeInstanceOf(ZipError);
     });
     it('обрезанный архив (нет конца)', async () => {
-      await expect(readZip(bytesSource(good().subarray(0, good().length - 30)))).rejects.toThrow(/нет записи конца/);
+      await expect(readZip(bytesSource(good().subarray(0, good().length - 30)))).rejects.toThrow(/no end-of-central/);
     });
     it('центральный каталог за концом файла', async () => {
       const z = good().slice();
       const v = new DataView(z.buffer);
       v.setUint32(z.length - 22 + 16, z.length, true);
-      await expect(readZip(bytesSource(z))).rejects.toThrow(/за концом/);
+      await expect(readZip(bytesSource(z))).rejects.toThrow(/past the end/);
     });
     it('испорченные сжатые данные — ошибка при чтении записи', async () => {
       const z = good().slice();
@@ -97,33 +97,33 @@ describe('zip', () => {
       const z = good().slice();
       z[0] = 0;
       const [e] = await readZip(bytesSource(z));
-      await expect(e.read()).rejects.toThrow(/локального заголовка/);
+      await expect(e.read()).rejects.toThrow(/local header/);
     });
     it('шифрование, неизвестный метод', async () => {
       const [e1] = await readZip(bytesSource(makeZip([{ path: 's.txt', data: enc('s'), method: 0, encrypted: true }])));
-      await expect(e1.read()).rejects.toThrow(/зашифрованные/);
+      await expect(e1.read()).rejects.toThrow(/encrypted/);
       const z = makeZip([{ path: 'm.txt', data: enc('m'), method: 0 }]).slice();
       const v = new DataView(z.buffer);
       const cd = v.getUint32(z.length - 22 + 16, true);
       v.setUint16(cd + 10, 14, true); // LZMA
       const [e2] = await readZip(bytesSource(z));
-      await expect(e2.read()).rejects.toThrow(/метод сжатия 14/);
+      await expect(e2.read()).rejects.toThrow(/compression method 14/);
     });
     it('многотомный', async () => {
       const z = good().slice();
       new DataView(z.buffer).setUint16(z.length - 22 + 4, 1, true);
-      await expect(readZip(bytesSource(z))).rejects.toThrow(/многотомный/);
+      await expect(readZip(bytesSource(z))).rejects.toThrow(/multi-volume/);
     });
     it('запись каталога не на месте', async () => {
       const z = good().slice();
       const v = new DataView(z.buffer);
       v.setUint32(v.getUint32(z.length - 22 + 16, true), 0, true);
-      await expect(readZip(bytesSource(z))).rejects.toThrow(/не на месте/);
+      await expect(readZip(bytesSource(z))).rejects.toThrow(/misplaced/);
     });
     it('zip64 без локатора', async () => {
       const z = good().slice();
       new DataView(z.buffer).setUint32(z.length - 22 + 16, 0xffffffff, true);
-      await expect(readZip(bytesSource(z))).rejects.toThrow(/локатора/);
+      await expect(readZip(bytesSource(z))).rejects.toThrow(/locator/);
     });
   });
 });

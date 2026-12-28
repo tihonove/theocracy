@@ -132,7 +132,7 @@ export function diplomacyPanel(u: DiplomacyUi): Panel {
   return {
     id: 'diplomacy',
     rect: { ...DIP_AT, ...DIP_SIZE },
-    source: 'cVODiplomacy: FUN_08162220, конструктор 0x815bf30, Paint 0x815efe0, Notify 0x815d870, FUN_0815f450; cVOTribeButton, cVOHead, cDButton',
+    source: 'cVODiplomacy: FUN_08162220, constructor 0x815bf30, Paint 0x815efe0, Notify 0x815d870, FUN_0815f450; cVOTribeButton, cVOHead, cDButton',
     elements: (c: PanelCtx) => {
       const out: Element[] = [{ kind: 'image', x: 0, y: 0, img: DIP_BG, mode: 'key' }];
       // Paint панели: статус каждой видимой строки (перечитывается каждый кадр)

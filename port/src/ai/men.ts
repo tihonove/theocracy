@@ -87,7 +87,7 @@ export function indexAllocator(s: GameState): () => number {
  *  конструктор класса + Man_RecalcStats; без места (x = y = 0xffff), ни в какой список не входит 📖. */
 export function newMan(s: GameState, c: number, tribe: number, index: number, ctx: SimContext): Man {
   const props = CASTE_PROPS[c];
-  if (!props) throw new Error(`ИИ: касты ${c} нет (CreateMan : Unknown caste)`);
+  if (!props) throw new Error(`AI: no caste ${c} (CreateMan : Unknown caste)`);
   const P = ctx.params;
   const dir = Number(extTrunc(extMul(rnd(ctx.rng), extFromInt(DIRS))));
   const low = FOOD_MAX - Math.max(P.CORNSTRENGTH, P.MEATSTRENGTH);

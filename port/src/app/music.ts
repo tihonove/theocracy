@@ -64,22 +64,22 @@ export class MusicNotice {
   /** true — сказано сейчас; false — уже говорили. */
   say(why: string): boolean {
     if (this.said !== null) return false;
-    this.said = `Музыки нет (${why}) — игра идёт без неё.`;
+    this.said = `No music (${why}). The game runs without it.`;
     this.out(this.said);
     return true;
   }
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const STATUS: Record<string, string> = { ok: 'совпала побитно', approx: 'узнана по длине (не сверено побитно)', bad: 'не совпала с манифестом (играет)', missing: 'нет' };
+const STATUS: Record<string, string> = { ok: 'exact match', approx: 'recognised by length (not compared bit by bit)', bad: 'does not match (still plays)', missing: 'missing' };
 
 /** Отчёт о принесённой музыке (блок «Музыка» страницы): дорожки 2–8 — статус, откуда; последняя загрузка — принято/отвергнуто. */
 export function musicReportHtml(r: MusicReport & Partial<Pick<MusicImportReport, 'accepted' | 'rejected' | 'errors'>>): string {
   const rows = r.tracks.map(t => `<tr data-track="${t.track}" data-status="${t.status}"><td>${t.track}</td><td>${esc(STATUS[t.status] ?? t.status)}</td><td>${esc(t.from ?? '')}</td></tr>`).join('');
-  const last = r.accepted ? `<p id="music-last">последняя загрузка: принято дорожек ${r.accepted.length}` +
-    `${r.rejected?.length ? `, отвергнуто файлов ${r.rejected.length} (${esc(r.rejected.map(x => `${x.name}: ${x.why}`).join('; '))})` : ''}` +
-    `${r.errors?.length ? `, ошибки: ${esc(r.errors.join('; '))}` : ''}</p>` : '';
-  return `${last}<p id="music-summary" class="${r.complete ? 'ok' : ''}">дорожки 2–8: есть ${r.ok.length + r.approx.length + r.mismatched.length} из ${r.tracks.length}` +
-    ` (побитно ${r.ok.length}, по длине ${r.approx.length}, не совпали ${r.mismatched.length}), не хватает ${r.missing.length}</p>` +
-    `<table id="music-tracks"><tr><th>дорожка</th><th>статус</th><th>файл</th></tr>${rows}</table>`;
+  const last = r.accepted ? `<p id="music-last">last import: tracks added: ${r.accepted.length}` +
+    `${r.rejected?.length ? `, files rejected: ${r.rejected.length} (${esc(r.rejected.map(x => `${x.name}: ${x.why}`).join('; '))})` : ''}` +
+    `${r.errors?.length ? `, errors: ${esc(r.errors.join('; '))}` : ''}</p>` : '';
+  return `${last}<p id="music-summary" class="${r.complete ? 'ok' : ''}">tracks 2–8: ${r.ok.length + r.approx.length + r.mismatched.length} of ${r.tracks.length}` +
+    ` (exact: ${r.ok.length}, by length: ${r.approx.length}, different: ${r.mismatched.length}), missing: ${r.missing.length}</p>` +
+    `<table id="music-tracks"><tr><th>track</th><th>status</th><th>file</th></tr>${rows}</table>`;
 }

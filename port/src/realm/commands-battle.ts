@@ -11,7 +11,7 @@ export function autobattleCommand(rc: RealmCtx, c: Command): boolean {
   if (c.type !== 'provinceEmulate' && c.type !== 'provinceEscape') return false;
   const p = rc.s.save.game.realm.provinces.items[c.province];
   if (!p || c.tribe !== rc.s.save.game.playerTribe) {
-    rc.ctx.emit({ type: 'unhandled', command: c, reason: 'realm: не та провинция или не игрок' });
+    rc.ctx.emit({ type: 'unhandled', command: c, reason: 'realm: wrong province or not the player' });
     return true;
   }
   if (c.type === 'provinceEmulate') emulatedBattle(rc, c.province); else emulatedEscape(rc, c.province);

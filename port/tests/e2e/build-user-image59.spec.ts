@@ -51,9 +51,9 @@ async function open(page: Page): Promise<string[]> {
 test.describe('этап 59: образ диска на стартовой странице (собранные в тесте образы)', () => {
   test('.mdf + .mds одним действием → файлы игры + музыка; ход; место и наборы; повторный заход без импорта; «забыть» через реестр', async ({ page }) => {
     const errors = await open(page);
-    await expect(page.locator('#uploader')).toContainText('образ диска');
+    await expect(page.locator('#uploader')).toContainText('disc image');
     await expect(page.locator('#pick-any')).toHaveAttribute('multiple', '');
-    await expect(page.locator('#storage-line')).toContainText('хранилище: занято');
+    await expect(page.locator('#storage-line')).toContainText('storage: ');
     await expect(page.locator('#continue-anyway')).toHaveCount(0); // страница игры: без обязательных не стартует
     await page.evaluate(() => { // ход импорта: все тексты #progress
       const w = window as unknown as { __seen: string[] }, el = document.getElementById('progress')!;
@@ -65,53 +65,53 @@ test.describe('этап 59: образ диска на стартовой стр
     });
     const { mdf, mds } = mdfDisc();
     await page.locator('#pick-any').setInputFiles([file('DISC.mdf', mdf), file('DISC.mds', mds)]);
-    await expect(page.locator('#progress')).toContainText('готово: сверено 5 из 5 (mdf+mds (DISC.mdf) → iso9660', { timeout: 60_000 });
+    await expect(page.locator('#progress')).toContainText('done: 5 of 5 files checked (mdf+mds (DISC.mdf) → iso9660', { timeout: 60_000 });
     const seen = await page.evaluate(() => (window as unknown as { __seen: string[] }).__seen);
     expect(seen).toContain('заперто: забыть true, выбор true');
     await expect(page.locator('#forget')).toBeEnabled();
     await expect(page.locator('#pick-any')).toBeEnabled();
-    for (const re of [/^раскрываю: Wise: открываю/, /^файлы игры: \d из 5/, /^музыка: \d из 3/]) expect(seen.some(t => re.test(t)), seen.join(' | ')).toBe(true);
-    await expect(page.locator('#report-required')).toHaveText('обязательные для Prophecy: 3 из 3 совпали');
-    await expect(page.locator('#report-origin')).toHaveText('mdf+mds (DISC.mdf) → iso9660 (DISC (дорожка данных).iso) → Wise (setup.EXE)');
+    for (const re of [/^unpacking: Wise: opening/, /^game files: \d of 5/, /^music: \d of 3/]) expect(seen.some(t => re.test(t)), seen.join(' | ')).toBe(true);
+    await expect(page.locator('#report-required')).toHaveText('required for Prophecy: 3 of 3 match');
+    await expect(page.locator('#report-origin')).toHaveText('mdf+mds (DISC.mdf) → iso9660 (DISC (data track).iso) → Wise (setup.EXE)');
     await expect(page.locator('#report-version')).toHaveCount(0);
-    await expect(page.locator('#import-music')).toContainText('принято дорожек 3 (2, 3, 4), совпали побитно 3');
-    await expect(page.locator('#music-summary')).toContainText('есть 3 из 3'); // блок «Музыка» обновился тем же действием
+    await expect(page.locator('#import-music')).toContainText('imported: tracks 2, 3, 4; exact matches: 3');
+    await expect(page.locator('#music-summary')).toContainText('tracks 2–8: 3 of 3'); // блок «Музыка» обновился тем же действием
     await expect(page.locator('#sets-line')).toHaveAttribute('data-sets', 'game,music');
-    await expect(page.locator('#sets-line')).toContainText('игра — файлов 5');
-    await expect(page.locator('#sets-line')).toContainText('музыка — файлов 3');
+    await expect(page.locator('#sets-line')).toContainText('game — 5 files');
+    await expect(page.locator('#sets-line')).toContainText('music — 3 files');
     await expect(page.locator('#continue')).toBeEnabled();
     await page.locator('#continue').click();
-    await expect(page.locator('#files-bar')).toContainText('загруженные пользователем (IndexedDB');
+    await expect(page.locator('#files-bar')).toContainText('your files (IndexedDB');
     expect(errors).toEqual([]);
 
     await page.reload(); // повторный заход — без импорта
-    await expect(page.locator('#files-bar')).toContainText('5 шт.', { timeout: 30_000 });
+    await expect(page.locator('#files-bar')).toContainText('5 files', { timeout: 30_000 });
     await expect(page.locator('#uploader')).toHaveCount(0);
-    await expect(page.locator('#sets-line')).toContainText('игра — файлов 5');
-    await expect(page.locator('#music-summary')).toContainText('есть 3 из 3');
+    await expect(page.locator('#sets-line')).toContainText('game — 5 files');
+    await expect(page.locator('#music-summary')).toContainText('tracks 2–8: 3 of 3');
     await page.locator('#forget').click(); // реестр: удалить набор «игра» — файлы и запись; музыка остаётся
     await expect(page.locator('#uploader')).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('#report-required')).toContainText('0 из 3 совпали');
+    await expect(page.locator('#report-required')).toContainText('0 of 3 match');
     await expect(page.locator('#sets-line')).toHaveAttribute('data-sets', 'music');
   });
 
   test('.iso: музыки в образе нет — без ошибки; другая версия файла — предупреждение, игра не блокируется', async ({ page }) => {
     const errors = await open(page);
     await page.locator('#pick-any').setInputFiles([file('THEO.iso', isoOf({ ...GAME, 'data/selap.txt': enc('SELAP 1.1') }))]);
-    await expect(page.locator('#progress')).toContainText('готово', { timeout: 60_000 });
-    await expect(page.locator('#import-music')).toContainText('музыки в образе нет');
-    await expect(page.locator('#report-required')).toHaveText('обязательные для Prophecy: 2 из 3 совпали, отличаются 1');
+    await expect(page.locator('#progress')).toContainText('done', { timeout: 60_000 });
+    await expect(page.locator('#import-music')).toContainText('no music in the image');
+    await expect(page.locator('#report-required')).toHaveText('required for Prophecy: 2 of 3 match, 1 different');
     await expect(page.locator('#report-required')).toHaveClass('ok');
-    await expect(page.locator('#report-version')).toContainText('другая версия: 1');
+    await expect(page.locator('#report-version')).toContainText('reference copy (sha256): 1');
     await expect(page.locator('#mismatched-required')).toContainText('data/selap.txt');
     await expect(page.locator('#continue')).toBeEnabled();
-    await expect(page.locator('#music-summary')).toContainText('есть 0 из 3');
+    await expect(page.locator('#music-summary')).toContainText('tracks 2–8: 0 of 3');
     // затем битый диск (setup.EXE — мусор, рядом Addon/data): набор не тронут
     const sets = await page.locator('#sets-line').textContent();
     const broken = makeIso([{ path: 'setup.EXE', data: cat(peStub(), rnd(5000, 9)) }, { path: 'Addon/data/selap.txt', data: enc('другая версия') }], { joliet: true });
     await page.locator('#pick-any').setInputFiles([file('BROKEN.iso', broken)]);
-    await expect(page.locator('#progress .err')).toContainText('Ничего не записано', { timeout: 30_000 });
-    await expect(page.locator('#report-required')).toHaveText('обязательные для Prophecy: 2 из 3 совпали, отличаются 1');
+    await expect(page.locator('#progress .err')).toContainText('Nothing was saved', { timeout: 30_000 });
+    await expect(page.locator('#report-required')).toHaveText('required for Prophecy: 2 of 3 match, 1 different');
     await expect(page.locator('#sets-line')).toHaveText(sets!);
     await expect(page.locator('#continue')).toBeEnabled();
     expect(errors).toEqual([]);
@@ -121,8 +121,8 @@ test.describe('этап 59: образ диска на стартовой стр
     await open(page);
     const { ['data/8/Map.raw']: _, ...noMap } = GAME;
     await page.locator('#pick-any').setInputFiles([file('cut.iso', isoOf(noMap))]);
-    await expect(page.locator('#progress')).toContainText('готово', { timeout: 60_000 });
-    await expect(page.locator('#report-blocked')).toContainText('Игра не запустится: нет обязательных файлов — 1');
+    await expect(page.locator('#progress')).toContainText('done', { timeout: 60_000 });
+    await expect(page.locator('#report-blocked')).toContainText('The game will not start: required files missing: 1');
     await page.locator('#missing-required summary').click();
     await expect(page.locator('#missing-required')).toContainText('data/8/Map.raw');
     await expect(page.locator('#continue')).toBeDisabled();
@@ -132,8 +132,8 @@ test.describe('этап 59: образ диска на стартовой стр
     const errors = await open(page);
     const { mdf, mds } = mdfDisc();
     await page.locator('#pick-any').setInputFiles([file('DISC.mdf', mdf.subarray(0, 20 * 2352)), file('DISC.mds', mds)]); // число: 20 секторов
-    await expect(page.locator('#progress .err')).toContainText('В выбранном не нашлось файлов игры Theocracy', { timeout: 30_000 });
-    await expect(page.locator('#progress .err')).toContainText('обрезан');
+    await expect(page.locator('#progress .err')).toContainText('No Theocracy game files were found in your selection', { timeout: 30_000 });
+    await expect(page.locator('#progress .err')).toContainText('truncated');
     const foreign = makeIso([{ path: 'photos/cat.jpg', data: rnd(5000, 1) }, { path: 'tool.exe', data: peStub() }]);
     await page.locator('#pick-any').setInputFiles([file('other.iso', foreign)]);
     await expect(page.locator('#progress .err')).toContainText('Wise (TOOL.EXE)', { timeout: 30_000 });
@@ -144,7 +144,7 @@ test.describe('этап 59: образ диска на стартовой стр
     await page.locator('#pick-any').setInputFiles([file('setup.exe', cat(peStub(), rnd(5000, 9)))]);
     await expect(page.locator('#progress .err')).toContainText('Wise (setup.exe)', { timeout: 30_000 });
     await expect(page.locator('#uploader')).toBeVisible();
-    await expect(page.locator('#sets-line')).toContainText('наборы: нет');
+    await expect(page.locator('#sets-line')).toContainText('stored: nothing');
     expect(errors).toEqual([]);
   });
 });

@@ -162,7 +162,7 @@ export class WebmMuxer {
     const tail = el(ID.Cues, ...this.cues.map(c => el(ID.CuePoint, u(ID.CueTime, c.ts),
       el(ID.CueTrackPositions, u(ID.CueTrack, this.vTrack || this.aTrack), u(ID.CueClusterPosition, c.pos)))));
     const head = this.segmentHead(dur, this.dataOff + this.written, tail.length);
-    if (head.length !== this.headSize) throw new Error('webm: размер заголовка изменился');
+    if (head.length !== this.headSize) throw new Error('webm: header size changed');
     return { head: join([ebmlHeader(), head]), tail, durationMs: dur };
   }
 

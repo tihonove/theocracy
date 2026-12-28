@@ -30,7 +30,7 @@ export function userMusic(manifest: MusicManifest, store: MusicStore): UserMusic
     add: (files, onProgress) => importMusic(files, manifest, store, onProgress),
     async source() {
       const meta = withoutGameSounds(await store.getMeta());
-      if (!meta || meta.manifestId !== manifest.id || !Object.keys(meta.tracks).length) return noMusic('музыки нет: дорожки не загружены');
+      if (!meta || meta.manifestId !== manifest.id || !Object.keys(meta.tracks).length) return noMusic('no tracks imported');
       return storedMusic(store, meta);
     },
     forget: () => store.clear(),
@@ -50,10 +50,10 @@ export async function openMusic(cfg: MusicConfig): Promise<OpenedMusic> {
   let manifest: MusicManifest;
   try {
     const res = await f(cfg.manifestUrl);
-    if (!res.ok) return { source: noMusic(`музыки нет: ${cfg.manifestUrl} — HTTP ${res.status}`), manifest: null };
+    if (!res.ok) return { source: noMusic(`cannot load ${cfg.manifestUrl} — HTTP ${res.status}`), manifest: null };
     manifest = await parseMusicManifest(await res.text());
   } catch (e) {
-    return { source: noMusic(`музыки нет: ${e instanceof Error ? e.message : String(e)}`), manifest: null };
+    return { source: noMusic(`cannot load the music: ${e instanceof Error ? e.message : String(e)}`), manifest: null };
   }
   const user = userMusic(manifest, cfg.store);
   return { source: await user.source(), manifest, user };

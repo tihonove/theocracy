@@ -197,7 +197,7 @@ describe('проигрыватель страницы → шов логики; �
     expect(app.music.player.actualTrack()).toBe(3);
     for (let i = 0; i < 4; i++) app.tick(5 * SEC); // число: 4 опроса
     expect(app.music.log.filter(l => l.ev === 'play').length).toBe(1); // перевыбора нет
-    expect(out).toEqual(['Музыки нет (музыки нет: проверка) — игра идёт без неё.']);
+    expect(out).toEqual(['No music (музыки нет: проверка). The game runs without it.']);
     expect(notice.say('ещё раз')).toBe(false);
     expect(out.length).toBe(1);
   }, 60000);
@@ -205,12 +205,12 @@ describe('проигрыватель страницы → шов логики; �
   it('отчёт о принесённой музыке', () => {
     const html = musicReportHtml({
       tracks: [{ track: 2, status: 'ok', from: 'a.wav' }, { track: 3, status: 'missing' }], ok: [2], approx: [], mismatched: [], missing: [3], complete: false,
-      accepted: [{ track: 2, status: 'ok', method: 'sha256', from: 'a.wav' }], rejected: [{ name: 'x.ogg', why: 'не узнана' }], errors: ['e<'],
+      accepted: [{ track: 2, status: 'ok', method: 'sha256', from: 'a.wav' }], rejected: [{ name: 'x.ogg', why: 'unrecognised' }], errors: ['e<'],
     });
-    expect(html).toContain('принято дорожек 1');
-    expect(html).toContain('x.ogg: не узнана');
+    expect(html).toContain('tracks added: 1');
+    expect(html).toContain('x.ogg: unrecognised');
     expect(html).toContain('e&lt;');
-    expect(html).toContain('есть 1 из 2');
+    expect(html).toContain('tracks 2–8: 1 of 2');
     expect(html).toContain('data-track="3" data-status="missing"');
   });
 });

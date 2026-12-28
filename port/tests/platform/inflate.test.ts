@@ -64,7 +64,7 @@ describe('inflateRawSync против node:zlib', () => {
         expect((err as InflateError).truncated).toBe(true);
       }
     }
-    expect(() => inflateRawSync(new Uint8Array(0))).toThrow(/оборван/);
+    expect(() => inflateRawSync(new Uint8Array(0))).toThrow(/cut off/);
   });
 
   it('битый поток — InflateError (не truncated)', () => {
@@ -75,13 +75,13 @@ describe('inflateRawSync против node:zlib', () => {
       expect((err as InflateError).truncated).toBe(false);
       expect((err as Error).message).toMatch(re);
     };
-    bad(Uint8Array.of(0b111), /тип блока 3/);
+    bad(Uint8Array.of(0b111), /unknown block type 3/);
     bad(Uint8Array.of(0b001, 0x00, 0x00, 0x00, 0x00), /stored/); // LEN 0, NLEN 0 — не дополнение
     // фиксированный блок: сразу длина (символ 257, код 0000001) и расстояние 1 (код 00000) — до начала данных
-    bad(bitsOf([1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]), /за началом/);
+    bad(bitsOf([1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]), /before the start/);
     // фиксированный блок: символ длины 286 (код 11000110) и расстояния 30 (11110) — запрещены
-    bad(bitsOf([1, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0]), /код длины/);
-    bad(bitsOf([1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0]), /код расстояния/);
+    bad(bitsOf([1, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0]), /length code/);
+    bad(bitsOf([1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0]), /distance code/);
     // испорченная середина динамического потока
     const big = u8(deflateRawSync(text(5000)));
     let failed = 0;
@@ -98,15 +98,15 @@ describe('inflateRawSync против node:zlib', () => {
     // переполненный код длин: все 19 длин = 1
     const bits: number[] = [1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]; // BFINAL, BTYPE=2, HLIT=0, HDIST=0, HCLEN=15 (19)
     for (let i = 0; i < 19; i++) bits.push(1, 0, 0);
-    expect(() => inflateRawSync(bitsOf(bits))).toThrow(/переполнен/);
+    expect(() => inflateRawSync(bitsOf(bits))).toThrow(/over-subscribed/);
   });
 
   it('предел размера и точный размер', () => {
     const data = new Uint8Array(100_000);
     const c = u8(deflateRawSync(data));
-    expect(() => inflateRawSync(c, { maxSize: 1000 })).toThrow(/предела/);
-    expect(() => inflateRawSync(c, { size: 99_999 })).toThrow(/ожидаемого/);
-    expect(() => inflateRawSync(c, { size: 100_001 })).toThrow(/короче/);
-    expect(() => inflateRawSync(u8(deflateRawSync(rnd(5000, 1), { level: 0 })), { size: 10 })).toThrow(/ожидаемого/);
+    expect(() => inflateRawSync(c, { maxSize: 1000 })).toThrow(/the limit/);
+    expect(() => inflateRawSync(c, { size: 99_999 })).toThrow(/expected/);
+    expect(() => inflateRawSync(c, { size: 100_001 })).toThrow(/shorter/);
+    expect(() => inflateRawSync(u8(deflateRawSync(rnd(5000, 1), { level: 0 })), { size: 10 })).toThrow(/expected/);
   });
 });

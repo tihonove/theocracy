@@ -152,7 +152,7 @@ export class VideoQueue {
     let settled: boolean;
     try {
       const source = await this.store.source(r.name);
-      if (!source) throw new Error('исходника нет в хранилище');
+      if (!source) throw new Error('the source file is not in storage');
       const out = await transcoder({
         name: r.name, source, seconds: this.opts.seconds?.(r.name), signal: ctl.signal,
         onProgress: f => {
@@ -161,7 +161,7 @@ export class VideoQueue {
         },
       });
       if (ctl.signal.aborted) return;
-      try { await ensureSpace(this.opts.storage, `ролик ${r.name} (с запасом под сохранения)`, out.webm.size + SAVES_RESERVE_BYTES); } catch (e) {
+      try { await ensureSpace(this.opts.storage, `the movie ${r.name} (leaving room for saves)`, out.webm.size + SAVES_RESERVE_BYTES); } catch (e) {
         if (!isQuotaError(e)) throw e;
         this.stuck.add(r.name); this.stopped = true; this.lowSpace = true; return; // места мало: сохранениям — в первую очередь
       }
@@ -186,11 +186,11 @@ export class VideoQueue {
 
 /** Строка хода для страницы: «ролики: 3 из 10 — josda, 42 %», «ролики: готово 10 из 10», «…браузер не умеет кодировать…». */
 export function videoProgressLine(p: VideoProgress): string {
-  if (p.encoder === 'no') return 'ролики: браузер не умеет кодировать — игра идёт без них';
-  if (p.copying) return `ролики: копирую ${p.copying.done + 1} из ${p.copying.total} — ${p.copying.name}`;
+  if (p.encoder === 'no') return 'movies: this browser cannot encode video — the game runs without them';
+  if (p.copying) return `movies: copying ${p.copying.done + 1} of ${p.copying.total} — ${p.copying.name}`;
   if (!p.total) return '';
-  if (p.current) return `ролики: ${p.ready + p.errors + 1} из ${p.total} — ${p.current.name}, ${p.current.percent} %`;
-  const err = p.errors ? `, с ошибкой ${p.errors}` : '';
-  if (p.pending) return `ролики: готово ${p.ready} из ${p.total}${err}, остальные ждут`;
-  return `ролики: готово ${p.ready} из ${p.total}${err}`;
+  if (p.current) return `movies: ${p.ready + p.errors + 1} of ${p.total} — ${p.current.name}, ${p.current.percent}%`;
+  const err = p.errors ? `, ${p.errors} failed` : '';
+  if (p.pending) return `movies: ${p.ready} of ${p.total} ready${err}, the rest are waiting`;
+  return `movies: ${p.ready} of ${p.total} ready${err}`;
 }

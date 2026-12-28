@@ -62,7 +62,7 @@ async function open(page: Page, file: string, web: boolean, throttle = 1) {
   await page.goto(`/play.html?mute&${web ? 'web' : 'classic'}`);
   await ready(page, 'menu');
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   const x0 = await cx(page);
   await clickFrame(page, { x: x0 + 43, y: 291 }); // Load
   await ready(page, 'load', 60_000);

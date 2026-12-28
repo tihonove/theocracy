@@ -25,9 +25,9 @@ export function loadGis(url: string, timeoutMs: number, doc: DocLike = document,
   loading ??= new Promise<GisId>((ok, fail) => {
     const s = doc.createElement('script');
     s.src = url; s.async = true;
-    const t = setTimeout(() => fail(new Error('нет ответа')), timeoutMs);
-    s.onload = () => { clearTimeout(t); const id = ready(); if (id) ok(id); else fail(new Error('скрипт Google не дал google.accounts.id')); };
-    s.onerror = () => { clearTimeout(t); fail(new Error('скрипт Google не загрузился (нет сети или заблокирован)')); };
+    const t = setTimeout(() => fail(new Error('no response')), timeoutMs);
+    s.onload = () => { clearTimeout(t); const id = ready(); if (id) ok(id); else fail(new Error('the Google script did not provide google.accounts.id')); };
+    s.onerror = () => { clearTimeout(t); fail(new Error('the Google script did not load (offline or blocked)')); };
     doc.head.append(s);
   }).finally(() => { loading = null; }); // готов — дальше берётся из window; сбой — следующий вызов грузит заново
   return loading;
@@ -49,9 +49,9 @@ type OpenWindow = { open: (...a: never[]) => unknown };
  *  она нажимается отсюда; renderButton ставит её (div role=button) в страницу синхронно, до своего iframe ✅ (живой GIS).
  *  opened — окно открыто; blocked — браузер не дал (скрипт грузился дольше, чем браузер помнит щелчок): следующий щелчок откроет,
  *  скрипт уже есть; no-button — GIS рисует иначе: показать `box`, игрок нажмёт родную кнопку. */
-export function openGisWindow(id: GisId, box: HTMLElement, locale: string, win: OpenWindow = window as unknown as OpenWindow): 'opened' | 'blocked' | 'no-button' {
+export function openGisWindow(id: GisId, box: HTMLElement, win: OpenWindow = window as unknown as OpenWindow): 'opened' | 'blocked' | 'no-button' {
   box.replaceChildren(); // каждый раз заново: показанную кнопку GIS вскоре заменяет своим iframe, его отсюда не нажать
-  id.renderButton(box, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', locale });
+  id.renderButton(box, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', locale: 'en' });
   const b = box.querySelector<HTMLElement>('[role="button"]');
   if (!b) return 'no-button';
   const open = win.open;
