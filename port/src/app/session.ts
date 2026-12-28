@@ -543,7 +543,7 @@ export class AppSession {
   /** Партию из байтов .tsg — как загрузка слота (Realm на паузе). */
   startGame(bytes: Uint8Array, settings: Uint8Array | null = null): void {
     const state = loadGame(bytes, settings);
-    const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
+    const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state), this.mode.rules);
     runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
     this.game = { state, runner };
     this.dropPipe();
@@ -828,7 +828,7 @@ export class AppSession {
           // старт кампании как у оригинала (FUN_081457e0(2) и далее — core/newgame.ts): init.dat + playerTribe 0 и др.
           const state = newGame(await this.files.read(INIT_DAT), (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
           await this.res.load(TRIBE_DSC_FILES).catch(() => {}); // этап 10: tribe%d.dsc для ответа ИИ в Diplomacy
-          const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
+          const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state), this.mode.rules);
           runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
           this.game = { state, runner };
           this.dropPipe();

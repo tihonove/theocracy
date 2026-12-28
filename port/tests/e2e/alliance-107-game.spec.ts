@@ -1,6 +1,7 @@
 // Этап 107, замечание человека 76 (stages/107-alliance-random/out/research.md §7): путь человека на /play.html — .tsg → Load →
 // слот 1 → Realm → скорость клавишей или ползунком. Одна скорость дважды — один ход; 1 → 100 (клавиша m, ползунок мышью) — другой:
 // до 10 суток одним кадром (Realm_AdvanceTime 0x81f97e0). Состояние — built/ally-annex из лаборатории (файлов человека не нужно);
+// Классика — война союзника, как у оригинала; веб-режим — вариант А (research.md §5): ход тот же, но войны нет и перешли все.
 // save09.tsg человека против записей эталона tests/data/alliance-107.json — если файл есть.
 // Часы страницы — свои: requestAnimationFrame и performance.now подменены, кадры по 16 667 мкс даёт тест, поэтому ход не
 // зависит от загрузки машины. Ввод — настоящие клавиши и мышь.
@@ -120,12 +121,13 @@ for (const web of [true, false]) {
     expect({ ...b, state: '' }).toEqual({ ...a, state: '' });
     expect({ ...a, state: '' }).toEqual({ order: [20, 21, 34, 17, 14], war: null, multi: [], state: '' });
     const key = await play(page, web, null, SLOW_FAST({ key: 'm' }), 45), slide = await play(page, web, null, SLOW_FAST({ drag: 100 }), 45);
-    expect({ ...key, state: '' }).toEqual({ order: [20, 17, 14], war: 18, multi: ['3×10'], state: '' });
+    expect({ ...key, order: key.order.slice(0, 3), state: '' }).toEqual({ order: [20, 17, 14], war: web ? null : 18, multi: ['3×10'], state: '' });
+    expect([...key.order].sort()).toEqual(web ? [14, 17, 20, 21, 34] : [14, 17, 20]); // число: веб — все провинции союзника
     expect({ ...slide, state: '' }).toEqual({ ...key, state: '' });
     expect(key.state === a.state).toBe(false);
   });
 
-  test(`${web ? 'веб' : 'классика'}: save09 человека — исходы эталона`, async ({ page }) => {
+  test(`${web ? 'веб' : 'классика'}: save09 человека — ${web ? 'ход эталона, но без войны: перешли все семь' : 'исходы эталона'}`, async ({ page }) => {
     test.skip(!existsSync(HUMAN), 'нет сохранения человека');
     test.setTimeout(400_000);
     await page.addInitScript(clock);
@@ -133,7 +135,9 @@ for (const web of [true, false]) {
     const cases: [string, Act[]][] = [['r1', [{ key: 'm' }]], ['drag22', [{ pause: true }, { drag: 100 }]], ['sw8', [{ key: 'b' }, { day: 8 }, { key: 'm' }]], ['flick15', [{ key: 'b' }, { day: 15 }, { drag: 100 }]]];
     for (const [i, [name, acts]] of cases.entries()) {
       const r = await play(page, web, i ? null : HUMAN, acts, 60), want = REC[name]!; // число: суток — все передачи save09
-      expect({ order: r.order, war: r.war }, name).toEqual({ order: want.order, war: want.war?.day ?? null });
+      if (!web) { expect({ order: r.order, war: r.war }, name).toEqual({ order: want.order, war: want.war?.day ?? null }); continue; }
+      expect({ order: r.order.slice(0, want.order.length), war: r.war }, name).toEqual({ order: want.order, war: null });
+      expect([...r.order].sort(), name).toEqual([14, 17, 20, 21, 30, 34, 38]); // число: все провинции Iztahuacan save09
     }
   });
 }

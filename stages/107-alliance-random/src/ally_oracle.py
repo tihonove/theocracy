@@ -251,20 +251,27 @@ def table(names):
         print('  передачи:', ' '.join(ann), '\n  прочие смены:', ' '.join(other), '\n  войны:', ' '.join(war), '\n  >1 суток за кадр:', same)
 
 
+EDITS = {'edit-20-5.tsg': [20, 5], 'edit-20-7.tsg': [20, 7]}  # правки save09 (edit-tsg.ts): провинция → новый владелец (Teotitlan, нейтралы)
+
+
 def records(dst):
     """Записи для тестов порта: порядок передач, сутки письма о войне (игра стоит на нём) и расход ГСЧ в этот миг."""
     out = {}
     for n in sorted(p.name for p in OUT.iterdir() if (p / 'meta.json').exists()):
         R, m = rows(n), json.loads((OUT / n / 'meta.json').read_text())
-        if Path(m['save']).name != 'save09.tsg' or m['pre'].startswith('prov') or m.get('slow') or m.get('stalls'):
+        sv = Path(m['save']).name
+        if sv not in ('save09.tsg', *EDITS) or m['pre'].startswith('prov') or m.get('slow') or m.get('stalls'):
             continue
         a, d0, order, war = m['ally'], m['day0'], [], None
         for p, q in zip(R, R[1:]):
             order += [i for i, (x, y) in enumerate(zip(p['own'], q['own'])) if x == a and y == 0]
             if war is None and p['rel'][0][a] != 1 and q['rel'][0][a] == 1:
-                war = {'day': m['stops'][0] - d0, 'rng': q['rng'][0]}
+                # письмо — последняя остановка до смены отношений (она видна, когда письмо закрыто); раньше бывает стоянка на старте (slow12)
+                war = {'day': max(x for x in m['stops'] if x <= q['day']) - d0, 'rng': q['rng'][0]}
         out[n] = {'key': m['key'], 'switch': m.get('switch', ''), 'acts': [x['act'] for x in m.get('acts', [])], 'order': order, 'war': war}
-    src = 'эталон, stages/107-alliance-random/src/ally_oracle.py records; сохранение человека save09.tsg'
+        if sv in EDITS:
+            out[n]['owner'] = EDITS[sv]
+    src = 'эталон, stages/107-alliance-random/src/ally_oracle.py records; сохранение человека save09.tsg (owner — его правка: [провинция, владелец])'
     Path(dst).write_text('{\n "source": ' + json.dumps(src, ensure_ascii=False) + ',\n "runs": {\n' + ',\n'.join(f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in out.items()) + '\n }\n}\n')
 
 
