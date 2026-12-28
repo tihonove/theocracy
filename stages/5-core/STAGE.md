@@ -372,3 +372,4 @@
   `this.dv` вычисляется до `room()`, а `room()` при росте буфера (1 → 2 → 4 МБ) подменяет `this.dv`; число на границе роста
   пишется в старый DataView → `RangeError`. `writeSave(readSave(b))` бросает на сохранениях человека 2 457 598 и 2 663 479 байт
   (`work/0-oracle/runs/x39-human/save/`); сохранение в игре может упасть. Правка: `const at = this.room(n); this.dv.setX(at, …)`.
+- 2026-12-28, от этапа 108: `core/seams.ts` — `BattleOps.toEmuMode?`; `core/save/codec.ts` — предел людей в постройке 50001 вместо 1000 (`MAX_INSIDE`). `stages/108-big-unit/out/research.md` §6.

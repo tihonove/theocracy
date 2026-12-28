@@ -10,15 +10,16 @@ const W = join(homedir(), 'workspace/theocracy/work/108-big-unit/scenarios');
 const OUT = resolve(import.meta.dirname, '../out/records');
 mkdirSync(OUT, { recursive: true });
 const json = (p: string): any => JSON.parse(readFileSync(p, 'utf8'));
-const STAT = ['index', 'tribe', 'caste', 'hp', 'st', 'att', 'def', 'mhp', 'mst', 'matt', 'mdef', 'xp', 'food', 'doing', 'building', 'sphere', 'nitems'];
+const STAT = ['index', 'tribe', 'caste', 'hp', 'st', 'att', 'def', 'mhp', 'mst', 'matt', 'mdef', 'xp', 'food', 'doing', 'building', 'sphere', 'nitems', 'x', 'y'];
 const pre = (m: any): unknown[] => [...STAT.map(k => m[k]), ...(m.bonus.some((x: number) => x) || m.lead.some((x: number) => x !== 100) ? [m.bonus, m.lead] : [])];
 const post = (m: any): unknown[] => [m.index, m.cur[0], m.doing, m.items.length, m.cur.slice(1), m.max, m.building, m.voidPosReason, m.unk100, m.workBuilding ?? 0, m.unk1a0, m.food, m.x, m.y, m.unkB1];
 
 for (const id of process.argv.slice(2)) {
   const D = join(W, id), meta = json(join(D, 'meta.json')), rng = json(join(D, 'rng.json')) as number[][];
   const frames = json(join(D, 'frames.json')) as any[];
-  const total = (f: any): number => { const l = f.men['0']; return l ? l.singles.length + l.groups.reduce((n: number, g: any) => n + 1 + g[1].length, 0) : 0; };
-  const F = frames.filter(f => total(f) > 100).at(-1); // последний снимок с людьми игрока — до автобоя
+  // последний снимок до автобоя: больше всего живых игрока (следующие сняты уже посреди хода — игра идёт, пока мы читаем)
+  const alive0 = (f: any): number => (f.men['0'] ? [...f.men['0'].singles, ...f.men['0'].groups.flatMap((g: any) => [g[0], ...g[1]])] : []).filter((m: any) => m.hp > 0 && m.doing !== 2 && m.doing !== 10).length;
+  const most = Math.max(...frames.map(alive0)), F = frames.filter(f => alive0(f) === most).at(-1);
   const last = rng.at(-1)!;
   const num = (l: string): number[] => /Player : (\d+)\s+Enemy : (\d+)/.exec(l)!.slice(1).map(Number);
   const s = readSave(new Uint8Array(readFileSync(join(D, 'after.tsg')))), realm = s.game.realm;

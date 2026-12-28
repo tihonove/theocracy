@@ -11,6 +11,7 @@ import { CMD, pushAside } from './orders.ts';
 import { DOING, fightOf, liveOf, MODE, provLive, type UserCmd } from './live.ts';
 import { bodyOf } from './cast.ts';
 import { battleEndFlag } from './battle.ts';
+import { manToEmu } from './enter.ts';
 import { buildingAccepts } from './stay.ts';
 import { animOf, enterBuilding as enterInFrame } from './move.ts';
 import { canRetaliate, isCaster } from './fight.ts';
@@ -131,6 +132,7 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
     changeOwnerMen: (to: number, chain: boolean) => changeOwnerMen(c, to, chain),
     ruinMen: ruinMenOf(c),
     transferTribeMen: (from: number, to: number, chain: boolean) => transferTribe(c, from, to, chain),
+    toEmuMode: manToEmu(c, s, ctx),
     endFlag: () => battleEndFlag(c),
     addInferior: (leader: Man, m: Man) => addInferior(c, leader, m, true),
     removeFromTeam: (m: Man) => removeFromTeam(c, m),

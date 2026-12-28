@@ -134,7 +134,7 @@ export function emuModeAll(s: GameState, prov: number, ctx?: SimContext): void {
   if (!p) return;
   const g = ctx ? gridFor(s, prov, ctx.terrain) : null;
   const c = g && ctx ? moveCtx(s, prov, g, ctx) : null;
-  const addMan = ctx?.addMan ? (b: Building, m: Man) => ctx.addMan!(s, prov, b, m) : null; // cBuilding::vslot7 — шов экономики
+  const addMan = addManOf(s, prov, ctx);
   // FUN_081c9da0: каждому — ChangeToEmuMode, затем, если место есть, ReplaceToSmallMap FUN_081c98d0 (этап 39, строка 11)
   const one = (m: Man, leader: Man | null) => {
     if (g) removeFromGrid(g, m); // ChangeToEmuMode: posFlags & 0x80 → prov vtbl+0xc4 — с матрицы людей до всего прочего 📖
@@ -146,6 +146,16 @@ export function emuModeAll(s: GameState, prov: number, ctx?: SimContext): void {
     for (const gr of [...l.groups]) { one(gr.leader, null); for (const m of [...gr.members]) one(m, gr.leader); }
     for (const m of [...l.singles]) one(m, null);
   }
+}
+
+/** cBuilding::vslot7 — шов экономики. */
+const addManOf = (s: GameState, prov: number, ctx?: SimContext): AddMan => (ctx?.addMan ? (b, m) => ctx.addMan!(s, prov, b, m) : null);
+
+/** Шов BattleOps.toEmuMode: ChangeToEmuMode одному человеку — при уходе в отряд из окна выхода (FUN_081e9d90, этап 108); без
+ *  ReplaceToSmallMap (его зовёт только FUN_081c9da0). */
+export function manToEmu(c: MoveCtx, s: GameState, ctx: SimContext): (m: Man, leader: Man | null) => void {
+  const addMan = addManOf(s, c.province, ctx);
+  return (m, leader) => { removeFromGrid(c.g, m); emuMode(c, m, leader, addMan); };
 }
 
 const SMALL_X = 0x14, SMALL_Y = 0x28; // число: FUN_081c98d0 — рамка «малой карты»: x ∈ [0x14, W − 0x14), y ∈ [0x28, H − 0x28)

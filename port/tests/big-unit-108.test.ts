@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadGame, menOf, readSave, writeSave, type GameEvent, type GameState, type Man, type ManList } from '../src/core/index.ts';
 import { C, CMD, cullUnit, dieInUnit, emulatedEscape, enterOwn, F, liveMen, newCmd, newUnit, pickExtra, realmCtx } from '../src/realm/index.ts';
+import { emuOf, takeIntoUnit } from '../src/realm/units.ts';
 import { REALM_STATES } from '../states/built/realm.ts';
 import { gameFile } from './lib/data.ts';
 import { ctxOf, man, selap, start } from './lib/realm.ts';
@@ -117,6 +118,23 @@ describe('Escape: отряд', () => {
     expect(after.player).toBeGreaterThan(500);
     expect([liveMen(u.men), menOf(u.men).length]).toEqual([500, 640]);
     expect(u.cmds.items[0].cls).toBe(CMD.goTown);
+  });
+});
+
+describe('уход из провинции в отряд: takeIntoUnit (FUN_081e9d90)', () => {
+  it('слот постройки и место работы освобождены, выносливость полная; мёртвому её не дают', () => {
+    const s = start(), p = s.save.game.realm.provinces.items[HOME], b = p.buildings[0], l: ManList = { groups: [], singles: [] };
+    const inside = b.menInside, slots = b.workers.length, jobs = b.assignedMen[C.swordsman];
+    const L = comm(), a = sw({ building: b.index, workBuilding: b.index, cur: [80, 100, 25, 10], max: [80, 8000, 25, 10] });
+    const dead = sw({ ...DEAD, max: [80, 8000, 25, 10] });
+    b.workers.push(a.index); b.menInside++; b.assignedMen[C.swordsman]++;
+    l.groups.push({ leader: L, members: [a] }); l.singles.push(dead);
+    const u = newUnit(0, newCmd(CMD.wait, -1)), rc = rcOf(s), emu = emuOf(rc, HOME);
+    takeIntoUnit(u, p, l, L, rc.params, emu); takeIntoUnit(u, p, l, dead, rc.params, emu);
+    expect([b.menInside, b.workers.length, b.assignedMen[C.swordsman]]).toEqual([inside, slots, jobs]);
+    expect([a.building, a.workBuilding, a.voidPosReason, a.unk100, a.cur[1]]).toEqual([0, 0, 2, b.index, 8000]); // число: +0xfc = 2 — вышел из постройки
+    expect(dead.cur[1]).toBe(0);
+    expect([u.men.groups.length, u.men.groups[0].members, u.men.singles, l]).toEqual([1, [a], [dead], { groups: [], singles: [] }]);
   });
 });
 

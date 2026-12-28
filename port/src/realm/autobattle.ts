@@ -11,7 +11,7 @@ import { isFighter, isHighPriest, isPriestLike, C } from './castes.ts';
 import { alive, CMD, newCmd, newUnit } from './model.ts';
 import { NEUTRAL } from './route.ts';
 import { changeOwner, leaveBuildingClosed, transferTribeFlag } from './province.ts';
-import { park, takeIntoUnit, type RealmCtx } from './units.ts';
+import { emuOf, park, takeIntoUnit, type RealmCtx } from './units.ts';
 import { TRIBE_ITEMS } from './diplomacy.ts';
 
 /** Константы автобоя (.data, имена ❓ по месту чтения — names/globals.combat.tsv) 📖. */
@@ -212,8 +212,9 @@ function menToUnit(rc: RealmCtx, p: Province, tribe: number) {
   if (liveMen(l) === 0) return null; // FUN_08147e70 — живых нет: отряда нет (✅ эталон Е2); есть — уходят все, и мёртвые (А4)
   const u = newUnit(tribe, newCmd(CMD.wait, -1));
   rc.s.save.game.realm.realmUnits.items.push(u);
-  while (l.groups.length) takeIntoUnit(u, p, l, l.groups[0].leader, rc.params);
-  while (l.singles.length) takeIntoUnit(u, p, l, l.singles[0], rc.params);
+  const emu = emuOf(rc, rc.s.save.game.realm.provinces.items.indexOf(p));
+  while (l.groups.length) takeIntoUnit(u, p, l, l.groups[0].leader, rc.params, emu);
+  while (l.singles.length) takeIntoUnit(u, p, l, l.singles[0], rc.params, emu);
   cullUnit(rc, u.men);
   return u;
 }
