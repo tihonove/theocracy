@@ -4,12 +4,13 @@
 import { describe, expect, it } from 'vitest';
 import { freshRuntime, newGameRng, rngInit, rngNext, type GameState } from '../src/core/index.ts';
 import { diplomacy, type AiEnv } from '../src/ai/index.ts';
+import { MODES } from '../src/app/web-mode.ts';
 
 const ME = 4, ENEMY = 5, SPAIN = 6, NEUTRAL = 7, TRIBES = 8; // число: Iztahuacan, Teotitlan, испанцы, нейтралы
 const REL = { unknown: 0, war: 1, neutral: 3, allied: 5 } as const; // число: cTribe::RelationName 0x815a600
 const TODAY = 100_000, YEAR = 365; // число: сегодня (своё), сутки года
 const FOUR_YEARS = 4 * YEAR; // число: порог CalculateDiplomacy
-const EXPANSION = 2, PEACE = 1; // число: diplomacyType tribe%d.dsc
+const WAR_ALL = 0, EXPANSION = 2, PEACE = 1; // число: diplomacyType tribe%d.dsc
 
 const FROM = 6; // число: первый номер линии — 6…10 не миссионные (MISSION_PROVINCES 0x8053b70: 2, 5, 11…)
 
@@ -62,6 +63,47 @@ describe('война союзника (CalculateDiplomacy 0x8052ae0, тип 2)',
   it('тип 1 «мир» (Axocopan, Huatepec) не объявляет никогда', () => {
     const w = world([ME, 0], { 0: TEN }); w.d = { diplomacyType: PEACE } as AiEnv['d'];
     expect(run(w)).toEqual({ war: [], rnd: 0 });
+  });
+});
+
+// Вариант А (слово человека 2026-12-28): отступление веб-режима, research.md §5. Порог — параметр ALLIED_JOIN_YEARS: здесь он свой, чтобы
+// видно было, что число берётся из параметров.
+describe('правило веб-режима cedingAllyKeepsPeace: союзник, отдающий провинции, игроку войну не объявляет', () => {
+  const JOIN = 7, T = JOIN * YEAR; // число: порог передач в этом мире, лет (не 10 игры)
+  const OLD: [number, number] = [REL.allied, T];
+  /** Тот же мир с порогом JOIN; on — правило включено. */
+  const w = (line: number[], rel: Record<number, [number, number]>, on: boolean, seed?: number, type = EXPANSION) => {
+    const x = world(line, rel, seed);
+    x.ctx = { ...x.ctx, params: { ALLIED_JOIN_YEARS: JOIN }, ...(on ? { rules: { cedingAllyKeepsPeace: true } } : {}) } as AiEnv['ctx'];
+    x.d = { diplomacyType: type } as AiEnv['d'];
+    return x;
+  };
+  it('сосед только игрок — войны нет при любом зерне, ГСЧ не тронут; без правила — война', () => {
+    for (const k of seeds) expect(run(w([ME, 0], { 0: OLD }, true, k))).toEqual({ war: [], rnd: 0 });
+    expect(run(w([ME, 0], { 0: OLD }, false))).toEqual({ war: [0], rnd: 1 });
+  });
+  it('есть другой подходящий — война ему, одно число ГСЧ; из нескольких — любому, кроме игрока', () => {
+    const N: [number, number] = [REL.neutral, 10 * YEAR];
+    for (const k of seeds) expect(run(w([0, ME, 1], { 0: OLD, 1: N }, true, k))).toEqual({ war: [1], rnd: 1 });
+    const got = seeds.map(k => run(w([0, ME, 1, ME, 2], { 0: OLD, 1: N, 2: N }, true, k)).war);
+    expect([...new Set(got.map(g => g.join()))].sort()).toEqual(['1', '2']);
+  });
+  it('действует с порога передач: союз на сутки младше — как без правила; ровно порог — уже действует', () => {
+    for (const on of [true, false]) expect(run(w([ME, 0], { 0: [REL.allied, T - 1] }, on))).toEqual({ war: [0], rnd: 1 });
+    expect(run(w([ME, 0], { 0: [REL.allied, T] }, true)).war).toEqual([]);
+  });
+  it('только союзник: нейтралитет того же возраста — как без правила; чужой союз не в счёт', () => {
+    expect(run(w([ME, 0], { 0: [REL.neutral, T] }, true)).war).toEqual([0]);
+    expect(run(w([ME, 1], { 0: OLD, 1: OLD }, true)).war).toEqual([1]);
+  });
+  it('тип 0 «война всем» (Yaxuna): игрок пропущен, остальным — как прежде', () => {
+    const rel = { 0: OLD, 1: [REL.neutral, 10 * YEAR] as [number, number] };
+    expect(run(w([0, ME, 1], rel, true, undefined, WAR_ALL))).toEqual({ war: [1], rnd: 0 });
+    expect(run(w([0, ME, 1], rel, false, undefined, WAR_ALL))).toEqual({ war: [0, 1], rnd: 0 });
+  });
+  it('включает его только веб-режим', () => {
+    expect(MODES.web.rules).toEqual({ cedingAllyKeepsPeace: true });
+    expect(MODES.classic.rules).toEqual({});
   });
 });
 

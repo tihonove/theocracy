@@ -1,6 +1,8 @@
 // Этап 107, замечание 76 (stages/107-alliance-random/out/research.md): союзник отдаёт провинции и объявляет войну; тот же ввод
 // после загрузки — тот же ход, переход с медленной скорости на быструю — другой (Realm_AdvanceTime 0x81f97e0: до 10 суток одним
 // кадром). Страница без браузера (AppSession, шаг времени страницы app/realm-pace.ts, 60 Гц): слот → Load → клавиши и ползунок.
+//   Сверки с оригиналом идут на его правилах и в веб-режиме (play: rule = false — app.mode без rules); правило веб-режима
+//   cedingAllyKeepsPeace (вариант А, research.md §5) — отдельными тестами, с настоящими настройками режима (rule = true).
 //   built/ally-annex* — без файлов человека; save09.tsg человека против записей эталона tests/data/alliance-107.json — если есть.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -45,10 +47,11 @@ function busy(s: GameState): boolean {
     return o !== ALLY && o !== g.playerTribe && !isMissionLocked(s, n, ANY_TRIBE) && (o === SPAIN || o === NEUTRAL || g.tribes[ALLY]!.relation[o] === 1); })); // число: война
 }
 
-async function play(bytes: Uint8Array, acts: Act[], days: number, web = true): Promise<Result> {
+async function play(bytes: Uint8Array, acts: Act[], days: number, web = true, rule = false): Promise<Result> {
   const saves = memoryStore();
   await saves.putMany([[slotPath(0), bytes]]);
   const app = await AppSession.open(files, PLAY_MODULES, REGISTRY, saves, undefined, { mode: web ? 'web' : 'classic', paceClock: () => 0 });
+  if (!rule) app.mode = { ...app.mode, rules: {} };
   if (web) app.resize(WEB_W);
   const key = (k: string, shift = false) => app.input({ kind: 'key', code: keyCodeOf(k), qualifier: qualifierOf({ shiftKey: shift }) });
   await app.loadAtStart(0); await app.settled(); await app.settled(); // второй раз — файлы, поставленные в очередь самой загрузкой (tribe%d.dsc: без них ИИ молчит)
@@ -140,6 +143,23 @@ describe('built/ally-annex: союзник отдаёт провинции, гр
   }, 120_000);
 });
 
+describe('вариант А: веб-режим (правило cedingAllyKeepsPeace) — built/ally-annex', () => {
+  const acts: Act[] = [{ key: 'b' }, { day: 3, ms: 600 }, { key: 'm' }];
+  it('тот же .tsg и ввод: классика — война, веб — все пять перешли и войны нет; до войны ход один; дважды — один ход; в .tsg правила нет', async () => {
+    const b = await built('ally-annex');
+    const classic = await play(b, acts, 45, false, true), web = await play(b, acts, 45, true, true);
+    expect(classic.war).not.toBeNull(); // настройки классики — как у оригинала
+    expect(slim(classic)).toEqual(slim(await play(b, acts, 45)));
+    expect(web.war).toBeNull();
+    expect(web.order.slice(0, classic.order.length)).toEqual(classic.order);
+    expect([...web.order].sort()).toEqual([14, 17, 20, 21, 34]); // число: все провинции Iztahuacan состояния
+    expect(web.state.save.game.tribes[ALLY]!.relation[0]).toBe(5); // число: союз цел
+    expect(full(await play(b, acts, 45, true, true))).toEqual(full(web));
+    expect(JSON.stringify(loadGame(saveGame(web.state)))).not.toContain('cedingAlly');
+    expect(JSON.stringify(web.state)).not.toContain('cedingAlly');
+  }, 120_000);
+});
+
 describe('правила на файлах игры', () => {
   it('загрузка сохранения: ГСЧ = {0, 0x2a} независимо от прежней партии; состояния ГСЧ в .tsg нет', async () => {
     const s = loadGame(await built('ally-annex')), before = saveGame(s);
@@ -188,6 +208,14 @@ describe.skipIf(!HAS)('save09.tsg человека: исходы = записи 
       expect(r.war?.day ?? null).toBe(want.war?.day ?? null);
       if (want.war && r.war) expect(Math.abs(r.war.rng - want.war.rng)).toBeLessThanOrEqual(1); // число: снимок памяти эталона — до или после последнего числа суток
       if (r.war) expect(r.busyWar).toBe(false);
+    }, 120_000);
+  }
+  for (const name of ['r1', 'r6', 'sw3', 'sw8', 'sw12', 'sw15a']) {
+    it(`вариант А, веб ${name}: до войны эталона ход тот же, перешли все семь, войны нет`, async () => {
+      const r = await play(save, CASES.find(c => c[0] === name)![1], DAYS, true, true), want = REC[name]!;
+      expect(r.war).toBeNull();
+      expect(r.order.slice(0, want.order.length)).toEqual(want.order);
+      expect([...r.order].sort()).toEqual([14, 17, 20, 21, 30, 34, 38]); // число: все провинции Iztahuacan save09
     }, 120_000);
   }
 });
