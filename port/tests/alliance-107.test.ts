@@ -23,7 +23,7 @@ import { SLIDER } from '../src/view/index.ts';
 import { BUILT_STATES } from '../states/built/index.ts';
 import { ctxOf, selap, start } from './lib/realm.ts';
 
-type Run = { order: number[]; war: { day: number; rng: number } | null };
+type Run = { order: number[]; war: { day: number; rng: number } | null; /** правка save09: [провинция, владелец] */ owner?: [number, number] };
 const REC = (JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'data/alliance-107.json'), 'utf8')) as { runs: Record<string, Run> }).runs;
 const HUMAN = `${process.env.HOME}/workspace/theocracy/work/human-saves/save09.tsg`;
 const HAS = existsSync(HUMAN);
@@ -195,10 +195,11 @@ describe.skipIf(!HAS)('save09.tsg человека: исходы = записи 
     ['r1', [{ key: 'm' }]], ['r6', [{ key: 'n' }]], ['drag22', [{ pause: true }, { drag: 100, steps: 18 }]],
     ['sw3', sw(3)], ['sw8', sw(8)], ['sw12', sw(12)], ['sw15a', sw(15)],
     ['flick15', [{ key: 'b' }, { day: 15, ms: 600 }, { drag: 100, steps: 1 }]],
+    ['drag8', [{ key: 'b' }, { day: 8, ms: 600 }, { drag: 100, steps: 18 }]],
     ['pause8', [{ key: 'b' }, { day: 8, ms: 600 }, { pause: true }, { drag: 100, steps: 18 }, { pause: true }]],
   ];
   it('эталон сам себе равен: пять прогонов на 100, две смены на сутках 15', () => {
-    for (const n of ['r2', 'r3', 'r4', 'r5', 'wait1', 'mouse1']) expect(REC[n], n).toMatchObject(slim(REC.r1!));
+    for (const n of ['r2', 'r3', 'r4', 'r5', 'wait1', 'mouse1', 'slow12']) expect(REC[n], n).toMatchObject(slim(REC.r1!));
     expect(REC.sw15b).toMatchObject(slim(REC.sw15a!));
   });
   for (const web of [true, false]) for (const [name, acts] of CASES) {
@@ -208,6 +209,26 @@ describe.skipIf(!HAS)('save09.tsg человека: исходы = записи 
       expect(r.war?.day ?? null).toBe(want.war?.day ?? null);
       if (want.war && r.war) expect(Math.abs(r.war.rng - want.war.rng)).toBeLessThanOrEqual(1); // число: снимок памяти эталона — до или после последнего числа суток
       if (r.war) expect(r.busyWar).toBe(false);
+    }, 120_000);
+  }
+  for (const web of [true, false]) it(`${web ? 'веб' : 'классика'} help100: справка на сутках 22 — 10 суток одним кадром, 21 и 20 перешли в нём; порядок и война — как в записи`, async () => {
+    const r = await play(save, [{ key: 'm' }, { day: 22 }, { help: 3000 }], DAYS, web), want = REC.help100!; // число: запись — открыта на сутках 22, стояла 3,4 с
+    expect(r.multi).toEqual([expect.stringMatching(/^2[23]×10$/)]);
+    const at = (p: number) => r.days.find(d => d.endsWith(`:${p}`))!.split(':')[0];
+    expect(at(21)).toBe(at(20)); // число: провинции, перешедшие в одном кадре
+    expect(r.order.slice().sort()).toEqual(want.order.slice().sort()); // внутри кадра список событий порта — по номерам или по суткам
+    expect(r.war?.day).toBe(want.war!.day);
+  }, 120_000);
+  // Обратный случай: провинция 20 правкой сохранения у нейтралов (ctrl-neutral) или Teotitlan (ctrl-enemy) — «занят» и после потери 14.
+  for (const name of ['ctrl-neutral', 'ctrl-enemy']) for (const web of [true, false]) {
+    it(`${web ? 'веб' : 'классика'} ${name}: порядок передач эталона, войны нет`, async () => {
+      const want = REC[name]!, s = loadGame(save), [p, owner] = want.owner!;
+      s.save.game.realm.provinces.items[p]!.owner = owner;
+      const r = await play(saveGame(s), [{ key: 'm' }], DAYS, web);
+      expect(r.order).toEqual(want.order);
+      expect(r.order.indexOf(14)).toBeLessThan(r.order.length - 1); // число: 14 — граница с врагом, ушла не последней
+      expect(r.war).toBeNull();
+      expect(want.war).toBeNull();
     }, 120_000);
   }
   for (const name of ['r1', 'r6', 'sw3', 'sw8', 'sw12', 'sw15a']) {
