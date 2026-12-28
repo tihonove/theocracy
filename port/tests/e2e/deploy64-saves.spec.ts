@@ -37,7 +37,7 @@ async function importAndPlay(page: Page, url: string) {
   expect(existsSync(join(FOLDER, 'data')), `нет папки игры ${FOLDER}`).toBe(true);
   await page.goto(url);
   await page.locator('#pick-dir').setInputFiles(FOLDER);
-  await expect(page.locator('#progress')).toContainText('done', { timeout: 240_000 });
+  await expect(page.locator('#progress')).toContainText(/готово|done/, { timeout: 240_000 }); // первая выкладка — старый коммит, он ещё по-русски (этап 106)
   await page.locator('#continue').click();
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 90_000 });
   await clickAt(page, 60, 261); // Prophecy

@@ -37,7 +37,7 @@ test.describe('сборка «принеси свои»', () => {
 
     await page.goto(START);
     await expect(page.locator('#uploader')).toBeVisible();
-    await expect(page.locator('#report-required')).toContainText(`0 of ${N} match, missing ${N}`);
+    await expect(page.locator('#report-required')).toContainText(`0 of ${N} match, ${N} missing`);
     await expect(page.locator('#continue')).toBeDisabled();
 
     await page.locator('#pick-dir').setInputFiles(join(tmp, 'Мои игры'));
@@ -73,7 +73,7 @@ test.describe('сборка «принеси свои»', () => {
     await page.goto(START);
     await page.locator('#pick-zip').setInputFiles({ name: 'Theocracy.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) });
     await expect(page.locator('#progress')).toContainText('done', { timeout: 30_000 });
-    await expect(page.locator('#report-required')).toHaveText(`required for Prophecy: 3 of ${N} match, missing ${N - 4}, different 1`);
+    await expect(page.locator('#report-required')).toHaveText(`required for Prophecy: 3 of ${N} match, ${N - 4} missing, 1 different`);
     await expect(page.locator('#mismatched-required')).toContainText('data/8/bird1.sp1');
     await page.locator('#missing-required summary').click();
     await expect(page.locator('#missing-required')).toContainText('data/8/bird2.sp1');

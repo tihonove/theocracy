@@ -218,7 +218,7 @@ for (const [name, vp] of [['широкий экран', null], ['телефон'
       return [...s.querySelectorAll('select, button, input')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < b.left || r.right > b.right); }).map(e => e.id); }));
     expect(out).toEqual([]);
     await page.locator('#dl-all-btn').click();
-    await expect(page.locator('#dl-all-status')).toHaveText('no saves in this browser');
+    await expect(page.locator('#dl-all-status')).toHaveText('no saves');
     await page.locator('#launcher-link').click();
     await expect(stage(page)).toHaveAttribute('data-phase', 'ready', { timeout: 30_000 });
     expect(errors).toEqual([]);

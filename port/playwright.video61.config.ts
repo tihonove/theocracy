@@ -44,7 +44,7 @@ export default defineConfig({
   }] : [
     {
       command: `npx vite build --outDir dist-video61 && npx vite preview --outDir dist-video61 --port ${port} --strictPort`,
-      url: url(port), reuseExistingServer: !!process.env.E2E_REUSE, timeout: 300_000, env: { VITE_GAME_FILES: 'user', VITE_PLAY_MODE: 'classic' },
+      url: url(port), reuseExistingServer: !!process.env.E2E_REUSE, timeout: 300_000, env: { VITE_GAME_FILES: 'user', VITE_PLAY_MODE: 'classic', VITE_LAB: '1' },
     },
     { command: `npx vite --port ${port + 1} --strictPort`, url: url(port + 1), reuseExistingServer: !!process.env.E2E_REUSE, timeout: 120_000 },
   ],

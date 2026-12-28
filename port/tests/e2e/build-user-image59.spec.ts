@@ -100,7 +100,7 @@ test.describe('этап 59: образ диска на стартовой стр
     await page.locator('#pick-any').setInputFiles([file('THEO.iso', isoOf({ ...GAME, 'data/selap.txt': enc('SELAP 1.1') }))]);
     await expect(page.locator('#progress')).toContainText('done', { timeout: 60_000 });
     await expect(page.locator('#import-music')).toContainText('no music in the image');
-    await expect(page.locator('#report-required')).toHaveText('required for Prophecy: 2 of 3 match, different 1');
+    await expect(page.locator('#report-required')).toHaveText('required for Prophecy: 2 of 3 match, 1 different');
     await expect(page.locator('#report-required')).toHaveClass('ok');
     await expect(page.locator('#report-version')).toContainText('reference copy (sha256): 1');
     await expect(page.locator('#mismatched-required')).toContainText('data/selap.txt');
@@ -111,7 +111,7 @@ test.describe('этап 59: образ диска на стартовой стр
     const broken = makeIso([{ path: 'setup.EXE', data: cat(peStub(), rnd(5000, 9)) }, { path: 'Addon/data/selap.txt', data: enc('другая версия') }], { joliet: true });
     await page.locator('#pick-any').setInputFiles([file('BROKEN.iso', broken)]);
     await expect(page.locator('#progress .err')).toContainText('Nothing was saved', { timeout: 30_000 });
-    await expect(page.locator('#report-required')).toHaveText('required for Prophecy: 2 of 3 match, different 1');
+    await expect(page.locator('#report-required')).toHaveText('required for Prophecy: 2 of 3 match, 1 different');
     await expect(page.locator('#sets-line')).toHaveText(sets!);
     await expect(page.locator('#continue')).toBeEnabled();
     expect(errors).toEqual([]);
