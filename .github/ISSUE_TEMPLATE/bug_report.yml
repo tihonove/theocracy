@@ -1,0 +1,81 @@
+name: Bug report
+description: Something in the port is broken, or behaves differently from the original game
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. Issues are public, so please don't include personal data.
+
+        **Please don't attach any game files** (disc images, anything from `data/`, music or movies). Saves and screenshots are fine.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: If you saw an error message, please copy its text here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Load the attached save
+        2. Open province …
+        3. Click …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+      description: If you know how the original game behaves here, please say so.
+    validations:
+      required: true
+  - type: textarea
+    id: save
+    attributes:
+      label: Save file
+      description: |
+        If the problem happened during a game, please attach a save made just before it. On the start page, open “Saves” and press “Download” next to the slot. GitHub does not accept `.tsg` files, so zip the file first, then drag the zip here. “Download all saves (.zip)” also works.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: Chrome 143, Windows 11
+    validations:
+      required: true
+  - type: input
+    id: site
+    attributes:
+      label: Site address and date
+      description: The site does not show a version number. The address and the date and time of the problem (with your time zone) tell us which version you had. If you run the port locally, give the commit instead.
+      placeholder: https://theocracy.tihonove.dev, 28 December 2026, about 18:30 UTC
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      description: You can see the mode on the start page, under “Display & controls”. Web mode is the default.
+      options:
+        - Web
+        - Classic
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: copy
+    attributes:
+      label: Where is your copy of the game from?
+      options:
+        - Original CD or a disc image
+        - Steam
+        - Other (please say which under “Anything else?”)
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Screenshots, or anything else that might help.
