@@ -93,7 +93,7 @@ gh repo edit tihonove/theocracy --description "Unofficial browser port of Theocr
 | Сайт только на английском | `text.ts:1–2`; `english-only.md`; тест на кириллицу в сборках прошёл в `check:ci` |
 | Chromium — партия, Firefox — только страницы и выбор файлов, Safari не пробовали | `checklist:33–35` |
 | Нужны мышь и клавиатура, телефоны не подходят | `checklist:36` |
-| Веб-режим по умолчанию: во всё окно, плавно, Alt+Enter | `web-mode.ts:12, 42`; `text.ts:113, 121`; `page-keys.ts:18` |
+| Веб-режим по умолчанию: во всё окно, плавно, Alt+Enter | `web-mode.ts:8, 42`; `text.ts:113, 121`; `page-keys.ts:18` |
 | Веб-режим исправляет огрехи картинки | `web-mode.ts:20–27, 42` (чёрные клетки карты, фон развалин) |
 | Веб-режим: союзник, отдающий провинции, войну не объявляет | `web-mode.ts:43`; `stages/107-alliance-random/out/differences.md`; `CLAUDE.md`, «Модификации для веба» |
 | Классика — 800×600, как оригинал | `web-mode.ts:36, 40`; `text.ts:115` |
