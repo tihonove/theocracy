@@ -1,99 +1,87 @@
-# Переезд сайта на https://theocracy.tihonove.dev
+# Сайт на https://theocracy.tihonove.dev
 
-Сайт и сервер облачных сохранений — **на одном адресе**: страницы отдаёт Cloudflare, пути сервера (`/v1/*`, `/healthz`) идут мимо сайта на
-прежний сервер. Сервер никуда не переезжает. Push в `main` сам ничего не выкладывает.
-Документация прочитана в сети 2026-12-27, ссылки у утверждений. Метки: ✅ проверено, 📖 по документации, ❓ не проверено.
+**Переезд сделан 2026-12-27.** Сайт и сервер облачных сохранений — на одном адресе: страницы отдаёт Cloudflare, пути сервера (`/v1/*`,
+`/healthz`) идут мимо сайта на прежний сервер. **Каждый push в `main` сам выкладывает сайт.**
+Метки: ✅ проверено, 📖 по документации (прочитана в сети 2026-12-27), ❓ не проверено.
 
-## Что сделать человеку
-Сделано ✅: токен и секреты GitHub, origin в Google, первая выкладка (run 52148885928). Сервер облака работает как раньше.
-
-> **Осталось два шага в https://dash.cloudflare.com → `tihonove.dev`.** Cloudflare пока держит только DNS: адрес ведёт прямо на ваш сервер
-> 204.168.129.65, сертификат — Let's Encrypt, заголовков `server: cloudflare` и `cf-ray` нет ✅. Поэтому выложенный сайт ещё не виден.
-
-1. **SSL/TLS → Overview → Full (strict).** Обязательно до шага 2: в режиме Flexible сервер уйдёт в бесконечную пересылку.
-   **Режим действует на всю зону.** Сначала откройте DNS → Records и посмотрите колонку Proxy status:
-   - оранжевых облаков нет (`tihonove.dev`, `www`, `ttm`, `tg-mcp`, `mijn-feed` идут мимо Cloudflare ✅) — ничего не изменится, смело включайте;
-   - есть оранжевые, и они ведут на 204.168.129.65 — тоже безопасно: там годный сертификат на все `*.tihonove.dev`;
-   - есть оранжевые на другие серверы — без годного сертификата они сломаются (ошибка 526). Тогда режим зоны не менять, а задать только для
-     нашего адреса: Rules → Configuration Rules → Create rule → Hostname equals `theocracy.tihonove.dev` → SSL → **Strict**
-     ([есть на бесплатном тарифе](https://developers.cloudflare.com/rules/configuration-rules/), до 10 правил 📖).
-2. **DNS → Records → Add record** — это и есть включение сайта: Type `A`, Name `theocracy`, IPv4 `204.168.129.65`, Proxy status **Proxied**
-   (оранжевое облако) → Save. Отдельной записи `theocracy` сейчас нет, адрес работает через общую `*` ✅ (как узнали — ниже). Запись `*` не трогать.
-   Проверка минут через пять: `/` — лаунчер игры, `/healthz` — `{"status":"ok"}`. Не так — переключить запись на DNS only и написать нам.
-3. **Перенести сохранения:** на старом сайте «Скачать все сохранения (.zip)», на новом — «Сохранения» → «Положить свой .tsg или .zip». Копию
-   игры выбрать заново.
-4. **Войти через Google** на новом адресе и проверить слоты. Ждёт одной строки на сервере, её добавляет агент (ниже).
-
-*Как узнали про DNS:* имя `x.theocracy.tihonove.dev` тоже отвечает адресом сервера. Будь у `theocracy` своя запись, общая `*` под ней
-[не действовала бы](https://developers.cloudflare.com/dns/manage-dns-records/reference/wildcard-dns-records/) 📖.
-
-## Вход на новом адресе: что будет с сервером
-Коммит в `deploy/deployment.yaml` добавляет `https://theocracy.tihonove.dev` в `CORS_ORIGINS`, прежние адреса остаются. После push в `main`:
-1. **Flux** на платформе проверяет репозиторий раз в минуту и сам применит новый `Deployment`. Образ прежний, его никто не пересобирает:
-   `server.yml` прогонит проверки, сборку пропустит — `server/` не менялся.
-2. **Сервер перезапустится, облако недоступно несколько секунд** (по плану до минуты): копия одна, стратегия Recreate — старый под закрывает
-   базу, потом стартует новый. Игра в это время работает, облако повторит само.
-3. **Слоты и входы сохранятся:** они в базе на отдельном диске (PVC `data`), он перезапуск переживает. Обнулятся только счётчики частоты.
-
-Проверить через 1–3 минуты (от шагов человека не зависит):
-```
-curl -si -H 'Origin: https://theocracy.tihonove.dev' https://theocracy.tihonove.dev/v1/me | grep -iE '^HTTP|allow-origin'
-   # до: 403;  после: 401 и access-control-allow-origin: https://theocracy.tihonove.dev
-curl -si -X OPTIONS -H 'Origin: https://theocracy.tihonove.dev' -H 'Access-Control-Request-Method: PUT' https://theocracy.tihonove.dev/v1/slots/0 | head -1
-   # до: 403;  после: 204
-curl -s -o /dev/null -w '%{http_code}\n' -H 'Origin: https://tihonove.github.io' https://theocracy.tihonove.dev/v1/me      # 401, старый сайт пускают
-```
-Откат — `git revert <коммит>` и push: такой же перезапуск.
-
-## Первая выкладка: точный порядок и проверка (менеджер спринта)
-Сделаны пункты 1 и 2 (2026-12-27, run 52148885928): Worker залит, маршруты сервера созданы. Дальше — с пункта 3.
-
-**1. Влить и запушить.** Запустится workflow `cloudflare`, задача `deploy` будет пропущена: переменной `CLOUDFLARE_DEPLOY` нет.
-
-**2. Выложить** (≈ 5 минут; на живой сервер не влияет, пока человек не включил облако в DNS):
-```
-gh workflow run cloudflare.yml --ref main
-sleep 5; gh run watch $(gh run list -w cloudflare.yml -e workflow_dispatch -L1 --json databaseId -q '.[0].databaseId') --exit-status
-```
-В журнале — `…/v1/* → сервер, мимо Worker` и `…/healthz* → сервер, мимо Worker` до выкладки и с пометкой «уже было» после.
-Упало на этом шаге — ничего не выложено.
-
-**3. Позвать человека** на шаги 1 и 2. Включение видно по `cf-ray` в `curl -sI https://theocracy.tihonove.dev/healthz`.
-
-**4. Сразу проверить сервер** — ответы те же, что до выкладки:
-```
-for p in /healthz /v1/me /v1/slots /v1/slots/0 /v1/auth/google /v1/auth/logout; do
-  curl -s -w ' %{http_code}\n' https://theocracy.tihonove.dev$p; done
-curl -s -o /dev/null -w '%{http_code}\n' -H 'Origin: https://tihonove.github.io' https://theocracy.tihonove.dev/v1/me
-```
-| Путь | До выкладки ✅ |
+## Что сделано ✅
+| Что | Как |
 |---|---|
-| `/healthz` | 200 `{"status":"ok"}` |
-| `/v1/me`, `/v1/slots`, `/v1/slots/0` | 401, `unauthorized` |
-| `/v1/auth/google`, `/v1/auth/logout` (GET) | 405, `method_not_allowed` |
-| `/v1/me` с Origin `https://tihonove.github.io` | 401 (не 403) |
+| Токен и секреты GitHub, origin в Google | человек |
+| Проксирование через Cloudflare: запись `A theocracy` Proxied, SSL strict | человек, через Tofu |
+| Сервер пускает новый адрес (`CORS_ORIGINS`) | коммит `f0a188bf`; перезапуск — около 15 секунд недоступности |
+| Первая выкладка / текущий `main` | run 52148885928 / run 52175183577 |
+| Автовыкладка: переменная `CLOUDFLARE_DEPLOY=on` | первый push с ней — run 52175360069, успешно |
+| Вход Google и слоты на новом адресе | человек вошёл, сохранения подтянулись |
+| e2e живого сайта | 19 прошли, 5 пропущены, 0 упали |
+| Сервер за Cloudflare | `/healthz` 200, `/v1/me` 401, `/v1/auth/google` (GET) 405 — как до переезда |
+| Вставок Cloudflare нет | аналитики и `Set-Cookie` нет |
 
-Код 301–308 или 5xx вместо этого — откат. Ещё лучше — открыть старый сайт со входом и нажать «Синхронизировать».
+Пропуски e2e: партия с файлами игры идёт только в Chromium; «404 вне подпути» в корне домена не имеет смысла.
 
-**5. Проверить сайт:**
+## Что осталось
+1. **Старый адрес** https://tihonove.github.io/theocracy/ — пересылка на новый. Готова отдельным коммитом, **ждёт слова человека**: после неё
+   сохранения, лежащие только в браузере на старом адресе, через сайт уже не достать. Сначала скачать их там: «Скачать все сохранения
+   (.zip)». Откат — убрать `VITE_MOVED_TO` из `pages.yml`: данные из браузера не стираются.
+2. **Предел входов за Cloudflare** — правка сервера выложена 2026-12-28 (образ `98d80c7f`, сервер отвечает); не проверено, что сервер видит узел Cloudflare: нужна строка лога `first request via cloudflare` (доступ к логу — у человека). Порядок — ниже, «Предел частоты по игроку».
+3. **Отчёты о сбоях сети (NEL)** — выключить через Tofu, фрагмент ниже. `privacy.html` о них уже предупреждает, так что это не срочно.
+
+## Выключить NEL через Tofu
+Cloudflare добавляет заголовки `nel` и `report-to` ✅: при сбое связи браузер может отправить отчёт на `b.nel.cloudflare.com`. Вставить рядом
+с `cloudflare_zone_setting.ssl`; действует **на всю зону** `tihonove.dev`:
+```hcl
+resource "cloudflare_zone_setting" "nel" {
+  zone_id    = local.zone_id
+  setting_id = "nel"
+  value      = { enabled = false }
+}
 ```
-curl -sI https://theocracy.tihonove.dev/play.html      # 200, cache-control: no-cache, no-transform; нет Set-Cookie
-curl -s https://theocracy.tihonove.dev/ | grep -c beacon.min.js      # 0
-cd port && CF_URL=https://theocracy.tihonove.dev/ npx playwright test -c playwright.cf106.config.ts --project 'root-*'
-```
-**6. Автовыкладка:** `gh variable set CLOUDFLARE_DEPLOY --body on` — дальше сайт выкладывается при каждом push в `main`.
+- Настройка `nel` со значением-объектом есть в [документации провайдера 5.x](https://github.com/cloudflare/terraform-provider-cloudflare/blob/v5.27.0/docs/resources/zone_setting.md) 📖;
+  `tofu plan` не запускался ❓. В провайдере 4.x то же — `settings { nel { enabled = false } }` в `cloudflare_zone_settings_override`.
+- Если Tofu откажет — тот же вызов [API](https://developers.cloudflare.com/network-error-logging/): `PATCH /zones/{zone_id}/settings/nel`, тело `{"value":{"enabled":false}}`.
+- Проверка: `curl -sI https://theocracy.tihonove.dev/ | grep -i '^nel'` — пусто. Браузеры, уже получившие заголовок, помнят его до срока из `max_age`.
+- Откат: `enabled = true`.
 
-### Откат одной командой
+## Предел частоты по игроку
+Сервер считает запросы и входы по адресу. За Cloudflare последним в `X-Forwarded-For` стоит узел Cloudflare, и предел был общим для всех,
+кто пришёл через него. Теперь (`server/src/clientip.ts`):
+- последний адрес `X-Forwarded-For` — из [диапазонов Cloudflare](https://www.cloudflare.com/ips/) → игрок берётся из `CF-Connecting-IP`; для IPv6 — его сеть /64;
+- иначе заголовку не верим, адрес — как раньше. Прямой заход с поддельным `CF-Connecting-IP` предел не обходит ✅ (тесты);
+- список диапазонов зашит в `server/src/config.ts` (прочитан 2026-12-27); переменная `CLOUDFLARE_RANGES` заменяет его, `none` — не верить никому.
+
+**Чего не закрывает.** Адрес из диапазонов доказывает, что запрос пришёл от Cloudflare, но не что через нашу зону
+([предупреждение Cloudflare](https://developers.cloudflare.com/fundamentals/reference/http-headers/)) 📖. Цена — обход предела частоты, не
+доступ к сохранениям. Надёжнее — клиентский сертификат (Authenticated Origin Pulls) или секретный заголовок, но оба требуют настройки
+платформы или зоны; для предела частоты хватает списка.
+
+**Не проверено ❓:** что Traefik видит настоящий адрес узла Cloudflare. Если кластер подменяет его своим внутренним, сервер работает как
+раньше, с общим пределом, и нужна настройка платформы (`externalTrafficPolicy: Local` или то же для её ingress).
+
+**Выкладка — два шага.** Слияние только собирает образ (`server.yml`), живой сервер не меняется.
+1. Дождаться зелёного `server.yml` на `main`; тег образа — первые 8 знаков коммита слияния.
+2. В `deploy/kustomization.yaml` вписать его в `newTag`, коммит в `main`, push. Flux подхватит за минуту или две; перезапуск — секунды
+   недоступности облака (в прошлый раз около 15 с). База не меняется, входы и сохранения остаются.
+
+**Проверка:** `/healthz` 200, `/v1/me` 401. Узнаёт ли сервер Cloudflare, видно только в логе: `kubectl logs deploy/web | grep 'first request'`.
+Зайти на сайт и ждать `first request via cloudflare`. Если после этого есть только `via direct` — подменённый адрес, см. выше. Адресов в логе нет.
+
+**Откат:** вернуть прежний `newTag` (`git revert` коммита шага 2) и push.
+
+## Проверить живой сайт
+Из `port/`, только чтение, без входа Google:
+```
+CF_URL=https://theocracy.tihonove.dev/ npx playwright test -c playwright.cf106.config.ts --project 'root-*'
+for p in healthz v1/me v1/slots v1/auth/google; do curl -s -o /dev/null -w "$p %{http_code}\n" https://theocracy.tihonove.dev/$p; done   # 200 401 401 405
+```
+Выложить руками, не дожидаясь push: `gh workflow run cloudflare.yml --ref main`.
+
+## Откат одной командой
 ```
 gh workflow run cloudflare.yml --ref main -f action=off
 ```
-Снимает маршрут сайта; через минуту весь адрес снова у сервера, как сейчас. Если включена автовыкладка — ещё `gh variable delete CLOUDFLARE_DEPLOY`.
-Беда не в сайте, а в самом проксировании (пересылки по кругу, 52x) — это лечит только человек: облако записи `theocracy` в DNS → DNS only.
-
-## Потом
-- **Старый адрес** (после шага 3 человека): в `pages.yml`, шаг `build:pages`, рядом с `VITE_BASE` — `VITE_MOVED_TO: https://theocracy.tihonove.dev/` и
-  строка в `port/tests/cloudflare-106.test.ts`, которая это пока запрещает. Старый сайт станет сразу пересылать на новый.
-- Адрес в `README.md` и в поле Website репозитория.
+Снимает маршрут сайта: весь адрес снова у сервера, облако работает ❓ (не запускался). Перед этим — `gh variable delete CLOUDFLARE_DEPLOY`, иначе
+следующий push вернёт сайт. Плохая выкладка, а не сам сайт, — `git revert` и push.
+Беда не в сайте, а в самом проксировании (пересылки по кругу, 52x) — это лечит только человек: запись `theocracy` → DNS only (в Tofu, иначе он вернёт как было).
 
 ## Как разведены пути
 | Путь | Маршрут Cloudflare | Кто отвечает |
@@ -106,10 +94,10 @@ gh workflow run cloudflare.yml --ref main -f action=off
 - **Других путей у сервера нет** ✅: по коду `server/src/app.ts` это `/healthz`, `/v1/auth/google`, `/v1/auth/logout`, `/v1/me`, `/v1/slots`, `/v1/slots/<n>`.
   Тест сверяет список с кодом и с файлами сайта — не пересекаются.
 - Более точный маршрут побеждает, маршрут без Worker обходит его совсем
-  ([Routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)) 📖.
+  ([Routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)) 📖; снаружи не отличить, отвечает сервер верно ✅.
 - Маршруты сервера ставит `port/cloudflare/routes.ts` до выкладки. Если их вдруг не окажется, те же пути перешлёт Worker — проверено локально
   настоящим сервером ✅.
-- **`wrangler deploy` не трогает ни DNS, ни ingress**: в `wrangler.jsonc` обычный маршрут. Custom Domain
+- **`wrangler deploy` не трогает ни DNS, ни ingress** ✅: в `wrangler.jsonc` обычный маршрут. Custom Domain
   [забрал бы запись DNS](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) 📖 — не используем.
 - **Прав токена хватает** ✅ (первая выкладка): в шаблоне Edit Cloudflare Workers есть
   [Workers Routes Write и Workers Scripts Write](https://developers.cloudflare.com/fundamentals/api/reference/template/), их принимают и маршруты, и
@@ -118,9 +106,7 @@ gh workflow run cloudflare.yml --ref main -f action=off
 ## Что это меняет
 - **Клиент игры** — ничего. Адрес облака `https://theocracy.tihonove.dev` совпал с адресом сайта, для браузера это уже «свой» сервер. Для
   старого сайта адрес тот же.
-- **Частота запросов — слабое место.** Сервер ограничивает по IP: 5 входов в минуту. За Cloudflare он, скорее всего, увидит IP
-  Cloudflare вместо игрока ❓, и предел станет общим для многих. Пока игроков нет — терпимо; исправить до раздачи
-  (`release-checklist.md`, п. 5).
+- **Частота запросов** считается по игроку, а не по узлу Cloudflare, — после выкладки правки сервера, см. выше.
 - **Сертификаты.** Для посетителей — Cloudflare, он покрывает `*.tihonove.dev` ([Universal SSL](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/)) 📖.
   Между Cloudflare и сервером — нынешний Let's Encrypt `*.tihonove.dev`, годен до 2027-03-10 ✅. Общий сертификат выпускают только через
   DNS ([DNS-01](https://letsencrypt.org/docs/challenge-types/)) 📖, поэтому проксирование его продлению не мешает; продлевает платформа.
@@ -145,4 +131,4 @@ ETag. `immutable` не ставим: `wrangler dev` показал, что пр�
 Запросы к файлам сайта бесплатны и без ограничения, запросы облака идут мимо Worker и в предел не входят 📖.
 
 ## Вопрос человеку
-**Старый адрес на GitHub Pages:** оставить пересылку навсегда? По умолчанию — да, она ничего не стоит.
+**Включать ли пересылку со старого адреса?** По умолчанию — да, как только сохранения со старого адреса скачаны. Дальше оставить навсегда.

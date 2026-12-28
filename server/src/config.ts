@@ -18,6 +18,8 @@ export interface Config {
   corsOrigins: string[];
   /** Сколько доверенных прокси перед сервисом (0 — адрес сокета). */
   trustedProxyHops: number;
+  /** Диапазоны узлов Cloudflare: от них берём адрес игрока из CF-Connecting-IP (clientip.ts). Пусто — не верим никому. */
+  cloudflareRanges: string[];
   /** Общий потолок суммы размеров всех сохранений, байт. */
   maxTotalBytes: number;
   limits: Limits;
@@ -71,6 +73,12 @@ export const DEFAULT_GOOGLE_CLIENT_ID =
 export const DEFAULT_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 export const DEFAULT_CORS_ORIGINS = 'https://tihonove.github.io,http://localhost:*,http://127.0.0.1:*';
 
+/** https://www.cloudflare.com/ips-v4 и /ips-v6, прочитано 2026-12-27. Меняются редко; новый узел вне списка — предел по узлу, не отказ. */
+export const DEFAULT_CLOUDFLARE_RANGES =
+  '173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,' +
+  '188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22,' +
+  '2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,2a06:98c0::/29,2c0f:f248::/32';
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const DEFAULT_LIMITS: Limits = {
@@ -122,10 +130,9 @@ function rate(env: Env, prefix: string, def: RateRule): RateRule {
 
 /** Читает настройки из окружения. Неверное значение — исключение при старте. */
 export function loadConfig(env: Env): Config {
-  const corsOrigins = str(env, 'CORS_ORIGINS', DEFAULT_CORS_ORIGINS)
-    .split(',')
-    .map((s) => s.trim())
-    .filter((s) => s !== '');
+  const list = (raw: string): string[] => raw.split(',').map((s) => s.trim()).filter((s) => s !== '');
+  const corsOrigins = list(str(env, 'CORS_ORIGINS', DEFAULT_CORS_ORIGINS));
+  const ranges = str(env, 'CLOUDFLARE_RANGES', DEFAULT_CLOUDFLARE_RANGES);
   return {
     port: int(env, 'PORT', 8080, 0),
     host: str(env, 'HOST', '0.0.0.0'),
@@ -134,6 +141,7 @@ export function loadConfig(env: Env): Config {
     googleJwksUrl: str(env, 'GOOGLE_JWKS_URL', DEFAULT_JWKS_URL),
     corsOrigins,
     trustedProxyHops: int(env, 'TRUSTED_PROXY_HOPS', 0, 0),
+    cloudflareRanges: ranges === 'none' ? [] : list(ranges),
     maxTotalBytes: int(env, 'MAX_TOTAL_BYTES', 4 * 1024 * 1024 * 1024, 1),
     limits: {
       ...DEFAULT_LIMITS,

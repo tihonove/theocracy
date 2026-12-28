@@ -1,5 +1,7 @@
 # Этап 58 — сайт на GitHub Pages: как работает, как проверить, как откатить
 
+> С 2026-12-27 основной адрес сайта — https://theocracy.tihonove.dev/ (`stages/106-release-prep/out/cloudflare.md`); ниже — прежний, на GitHub Pages.
+
 ## Адрес
 **https://tihonove.github.io/theocracy/** — сборка «принеси свои файлы» (`VITE_GAME_FILES=user`). Корень сайта — страница игры
 (`play.html`, выдана как `index.html`); лаборатория не публикуется. Наверху — вводный блок для чужого человека

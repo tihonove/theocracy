@@ -37,7 +37,8 @@ const OWN_BUILD = new Set([...OWN, host(CLOUD_DEFAULTS.api), host(CLOUD_DEFAULTS
 const LOOPBACK = /^https?:\/\/(localhost|127\.0\.0\.1)[:/]/;
 /** Страница конфиденциальности этапа 64 (до этапа 102) обязана ссылаться на сам сайт и политики Google/GitHub — ссылки <a>, не загрузки. */
 const PAGE_LINKS: Record<string, readonly string[]> = {
-  'privacy.html': ['tihonove.github.io', 'docs.github.com', 'policies.google.com', 'myaccount.google.com'],
+  // Этап 106: сайт идёт через Cloudflare — страница ссылается и на его политику (тоже ссылка <a>).
+  'privacy.html': ['tihonove.github.io', 'docs.github.com', 'policies.google.com', 'myaccount.google.com', 'www.cloudflare.com'],
 };
 
 /** Нарушения в одном текстовом файле. */
