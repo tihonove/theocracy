@@ -1,0 +1,966 @@
+разряд	файл	строка	текст
+а	port/index.html	5	<!-- этап 102: первая страница — лаунчер (src/app/launcher/); с параметрами лаборатории или ?lab — лаборатория (src/lab/page.ts),
+а	port/index.html	6	с параметрами страницы игры — пересылка на play.html (src/app/launcher/route.ts) -->
+а	port/index.html	9	<body><noscript>Theocracy web port needs JavaScript. · Нужен JavaScript.</noscript>
+а	port/play.html	4	<link rel="stylesheet" href="/src/app/play.css"><!-- кадр и управление под ним; общий стиль с лаунчером — launcher/theme.css (этап 102) -->
+а	port/play.html	7	<!-- этап 102, замечание 68: управление по смыслу — полоса главного, затем плиты «Сохранения», «Файлы игры и музыка», «Клавиши» -->
+а	port/play.html	8	<nav id="bar" aria-label="Управление"><a id="launcher-link" class="ln-btn" href="./">← Лаунчер</a>
+а	port/play.html	9	<span id="page-buttons" hidden><button type="button" class="ln-btn" id="btn-fs">Полный экран (Alt+Enter)</button> <button type="button" class="ln-btn" id="btn-lock">Захват курсора: выкл</button></span>
+а	port/play.html	10	<div id="account" class="acc" role="group" aria-label="Вход и облачные сохранения"></div></nav>
+а	port/play.html	12	<section id="p-saves" class="ln-slab"><h2 class="ln-plate">Сохранения</h2>
+а	port/play.html	13	<p id="dl"><label for="dl-slot">Скачать слот</label> <select id="dl-slot"></select> <button type="button" class="ln-btn ln-btn-sm" id="dl-btn">скачать .tsg</button> <button type="button" class="ln-btn ln-btn-sm" id="dl-all-btn" title="все слоты и резервы облака из хранилища браузера; работает и без файлов игры">все сохранения (.zip)</button> <span id="dl-status"></span> <span id="dl-all-status"></span></p>
+а	port/play.html	14	<p id="open"><label for="open-slot">Свой .tsg в слот</label> <select id="open-slot"><option value="">первый пустой</option></select> <input type="file" id="open-tsg" accept=".tsg" aria-label="файл сохранения .tsg"> <span id="open-status"></span> <small>дальше — Load в главном меню игры</small></p>
+а	port/play.html	16	<section id="p-files" class="ln-slab"><h2 class="ln-plate">Файлы игры и музыка</h2><div id="files-slot"></div><p id="music-note" hidden></p><div id="music"></div></section>
+а	port/play.html	17	<section id="p-keys" class="ln-slab"><h2 class="ln-plate">Клавиши</h2>
+а	port/play.html	18	<p id="keys-short">Полный экран — иконка в правом нижнем углу кадра или <kbd>Alt</kbd>+<kbd>Enter</kbd> (веб-режим), <kbd>Esc</kbd> — отпустить мышь. Раскладка не важна: клавиши берутся по месту, как на английской.</p>
+а	port/play.html	19	<details id="keys-note"><summary>Группы, захват курсора, полный экран</summary><p>Клавиши — по месту, как на английской (i, l, t, Alt+f …).<br>
+а	port/play.html	20	Группы: Ctrl+цифра — запомнить, цифра — выделить группу, Alt+цифра — добавить к выделению. Если браузер забирает Ctrl/Alt+цифру себе
+а	port/play.html	21	(вкладки), жмите с Shift: Ctrl+Shift+цифра, Alt+Shift+цифра — то же действие (обработчик игры Shift при Ctrl/Alt + цифре не проверяет).<br>
+а	port/play.html	22	Alt+Enter — полный экран (вход и выход; игре это нажатие не идёт). В полном экране включается захват курсора (и кнопкой «Захват курсора»
+а	port/play.html	23	под экраном): мышь ходит только в окне игры, прокрутка у края работает. Esc при захвате: в Chrome/Edge в полном экране — обычный
+а	port/play.html	24	Escape игры (выйти — Alt+Enter или удержать Esc); иначе Esc браузера отпускает мышь и одновременно доходит до игры как Escape.
+а	port/play.html	25	Вернуть захват — щелчок по экрану (этот щелчок игре не идёт).</p></details></section>
+а	port/play.html	27	<footer id="foot" class="ln-text"><span id="state" data-screen="">загрузка…</span> · <a id="lab-link" href="./?lab">лаборатория</a> · <a id="privacy-link" href="privacy.html">privacy</a></footer></div>
+а	port/privacy.html	3	<title>Theocracy web port — Privacy Policy / Политика конфиденциальности</title>
+а	port/privacy.html	19	<nav><a id="game-link" href="play.html">← back to the game / в игру</a> · <a href="#ru" lang="ru">по-русски</a></nav>
+а	port/privacy.html	33	and sets no cookies. Until you press “Войти через Google” (sign in with Google), the game makes no requests to other sites:
+а	port/privacy.html	56	<li><b>How to delete it.</b> The buttons “забыть файлы” (forget files), “забыть музыку” (forget music) and “забыть ролики”
+а	port/privacy.html	74	<li><b>Signing in.</b> Pressing “Sign in with Google” (“Войти через Google”) on the start page or the game page loads Google's
+а	port/privacy.html	94	<li><b>Signing out and deleting data:</b> “Sign out” (“Выйти”) on the start page or the game page signs out this browser (the sign-in token is
+а	port/privacy.html	95	revoked on the server). “Удалить аккаунт и сохранения на сервере” (delete account and saves on the server) deletes your
+а	port/privacy.html	113	<h1>Политика конфиденциальности — веб-порт Theocracy</h1>
+а	port/privacy.html	114	<p class="meta">Редакция от 2026-12-27</p>
+а	port/privacy.html	115	<p>Сайт <b>https://tihonove.github.io/theocracy/</b> — неофициальный фанатский веб-порт режима Prophecy игры Theocracy (2000).
+а	port/privacy.html	116	С авторами и издателями оригинала не связан. Исходный код открыт:
+а	port/privacy.html	117	<a href="https://github.com/tihonove/theocracy">github.com/tihonove/theocracy</a>. Коротко: <b>без входа сайт ничего не
+а	port/privacy.html	118	собирает и никуда не отправляет</b>. Если вы войдёте ради облачных сохранений, ваши сохранения копируются на наш сервер
+а	port/privacy.html	119	(см. «Облачные сохранения» ниже).</p>
+а	port/privacy.html	121	<h2>Что делает сайт</h2>
+а	port/privacy.html	123	<li><b>Данные не собираются</b>, пока вы не вошли ради облачных сохранений. Нет аналитики, рекламы, слежки; сайт не ставит
+а	port/privacy.html	124	cookie. Пока вы не нажали «Войти через Google», игра не обращается к другим сайтам: загружает только свои страницы, скрипты и
+а	port/privacy.html	125	два небольших списка контрольных сумм файлов (<code>game-manifest.json</code>, <code>music-manifest.json</code>) с этого же сайта.</li>
+а	port/privacy.html	126	<li><b>Файлов игры на сайте нет.</b> Вы приносите свою копию игры (образ диска, папку установленной игры, zip-архив с ней или
+а	port/privacy.html	127	<code>setup.exe</code> с диска игры).
+а	port/privacy.html	128	Файлы читаются <b>в вашем браузере</b>, сверяются со списком контрольных сумм и хранятся в хранилище браузера. На сервер
+а	port/privacy.html	129	они не отправляются.</li>
+а	port/privacy.html	130	<li><b>Всё остаётся в вашем браузере</b>, в хранилище этого сайта на вашем устройстве:
+а	port/privacy.html	132	<li>IndexedDB <code>theocracy-game-files</code> — принесённые файлы игры;</li>
+а	port/privacy.html	133	<li>IndexedDB <code>theocracy-music</code> — музыка (из образа диска или выбранных вами звуковых файлов);</li>
+а	port/privacy.html	134	<li>IndexedDB <code>theocracy-video</code> — ролики игры, перекодированные в браузере из ваших файлов;</li>
+а	port/privacy.html	135	<li>IndexedDB <code>theocracy-sets</code> — короткая запись о том, что хранится (вид, имя источника, число файлов, размер, дата);</li>
+а	port/privacy.html	136	<li>IndexedDB <code>theocracy-saves</code> — ваши сохранения (и, если вы пользуетесь облаком, резервная копия сохранения,
+а	port/privacy.html	137	которое по вашему выбору заменено версией из облака);</li>
+а	port/privacy.html	138	<li>localStorage <code>theocracy.scale</code> и <code>theocracy.realmfill</code> — две настройки вида;</li>
+а	port/privacy.html	139	<li>localStorage <code>theocracy.lang</code>, <code>theocracy.launcher.mode</code>, <code>theocracy.launcher.mute</code> и
+а	port/privacy.html	140	<code>theocracy.lastSlot</code> — язык, режим и звук, выбранные на стартовой странице, и номер слота последнего сохранения
+а	port/privacy.html	141	(для «Продолжить»);</li>
+а	port/privacy.html	142	<li>localStorage <code>theocracy.cloud.session</code> и <code>theocracy.cloud.sync</code> — только если вы вошли ради облачных
+а	port/privacy.html	143	сохранений: токен входа нашего сервера с нашим номером пользователя и почта (нет её — имя) вашего аккаунта Google, чтобы показать,
+а	port/privacy.html	144	кто вошёл; и какая версия каждого сохранения сверена последней.</li>
+а	port/privacy.html	146	Сайт может попросить браузер сделать хранилище постоянным (чтобы браузер сам не стёр большие файлы игры).</li>
+а	port/privacy.html	147	<li><b>Как удалить.</b> Кнопки «забыть файлы», «забыть музыку» и «забыть ролики» на странице игры, «Удалить файлы игры» и «Удалить
+а	port/privacy.html	148	ролики» на стартовой странице удаляют файлы игры, музыку и ролики. Удалить всё, включая сохранения и настройки, — очистить данные сайта <code>tihonove.github.io</code> в настройках
+а	port/privacy.html	149	браузера. Адрес <code>tihonove.github.io</code> общий для всех сайтов GitHub Pages этого владельца: очистка удалит и их данные.</li>
+а	port/privacy.html	152	<h2>Хостинг</h2>
+а	port/privacy.html	153	<p>Сайт размещён на <b>GitHub Pages</b>. Как любой хостинг, GitHub при открытии сайта получает ваш IP-адрес и технические
+а	port/privacy.html	154	данные запроса (тип браузера, запрошенный адрес) и может хранить журналы для безопасности и работы сервиса. Это регулирует
+а	port/privacy.html	155	<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">политика конфиденциальности GitHub</a>.
+а	port/privacy.html	156	У авторов порта доступа к этим журналам нет.</p>
+а	port/privacy.html	158	<h2>Облачные сохранения (необязательные)</h2>
+а	port/privacy.html	159	<p class="note"><b>Облачные сохранения необязательны.</b> Без входа игра работает как раньше, сохранения — только в браузере.
+а	port/privacy.html	160	После входа 10 слотов сохранений копируются на наш сервер и появляются на любом устройстве, где вы вошли.</p>
+а	port/privacy.html	162	<li><b>Вход.</b> Кнопка «Войти через Google» на стартовой странице и на странице игры загружает скрипт входа Google с
+а	port/privacy.html	163	<code>accounts.google.com</code> (только тогда, не раньше) и открывает окно входа Google; с этого момента Google получает ваш
+а	port/privacy.html	164	IP-адрес и данные запроса и проводит вход по <a href="https://policies.google.com/privacy">политике конфиденциальности Google</a>.
+а	port/privacy.html	165	Google отдаёт странице короткоживущий токен входа. Страница отправляет его только нашему серверу, который меняет его на свой токен
+а	port/privacy.html	166	входа, и берёт из него одно: вашу почту (нет её — имя), чтобы показать на странице, кто вошёл. Токен нашего сервера и почта хранятся
+а	port/privacy.html	167	в браузере (localStorage, см. выше) до выхода; больше почту страница никуда не отправляет.</li>
+а	port/privacy.html	168	<li><b>Что хранит наш сервер</b> (<code>theocracy.tihonove.dev</code>): идентификатор аккаунта Google (номер, а не почта, имя
+а	port/privacy.html	169	или картинка — их сервер не читает и не хранит); загруженные вами сохранения с их названиями, как в игре; и минимальные
+а	port/privacy.html	170	технические записи: хэш каждого токена входа (не сам токен), когда созданы и когда последний раз использованы аккаунт и каждый
+а	port/privacy.html	171	вход, когда записано каждое сохранение, и журнал запросов (время, метод, адрес, результат, длительность — без IP-адресов и
+а	port/privacy.html	172	токенов). Чтобы ограничить частоту запросов, сервер ненадолго держит в памяти счётчики запросов по IP-адресам; на диск они не
+а	port/privacy.html	173	пишутся.</li>
+а	port/privacy.html	174	<li><b>Cloudflare посередине.</b> Запросы к нашему серверу идут через <b>Cloudflare</b>, это наш прокси: он получает ваш IP-адрес и сами
+а	port/privacy.html	175	запросы, включая токен входа и сохранения, и передаёт их дальше
+а	port/privacy.html	176	(<a href="https://www.cloudflare.com/privacypolicy/">политика конфиденциальности Cloudflare</a>). Cloudflare может также попросить браузер
+а	port/privacy.html	177	сообщать о сбоях связи на <code>b.nel.cloudflare.com</code> (Network Error Logging). Такие отчёты браузер отправляет сам; они о
+а	port/privacy.html	178	соединении, а не об игре и не о ваших сохранениях.</li>
+а	port/privacy.html	179	<li>Эти данные нужны <b>только чтобы вернуть вам ваши сохранения</b> на любом устройстве, где вы вошли. Они не продаются,
+а	port/privacy.html	180	не передаются третьим лицам (кроме прохода через Cloudflare, см. выше) и не используются для рекламы. Резервных копий на сервере нет: главная копия — в вашем браузере.</li>
+а	port/privacy.html	181	<li><b>Выход и удаление данных:</b> «Выйти» на стартовой странице или на странице игры выходит в этом браузере (токен входа отзывается на сервере).
+а	port/privacy.html	182	«Удалить аккаунт и сохранения на сервере» сразу удаляет с сервера ваш аккаунт, все его входы и все облачные сохранения;
+а	port/privacy.html	183	сохранения в браузере остаются. Также можно отозвать доступ сайта в настройках аккаунта Google
+а	port/privacy.html	184	(<a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>) или попросить удалить данные через
+а	port/privacy.html	185	issue (см. «Связь»).</li>
+а	port/privacy.html	188	<h2>Связь</h2>
+а	port/privacy.html	189	<p>Вопросы и просьбы об удалении данных — issue в репозитории:
+а	port/privacy.html	190	<a href="https://github.com/tihonove/theocracy/issues">github.com/tihonove/theocracy/issues</a>. Не публикуйте там личные данные.</p>
+а	port/privacy.html	192	<h2>Изменения</h2>
+а	port/privacy.html	193	<p>При изменении политики обновляется дата выше. Вся история этой страницы открыта в репозитории.</p>
+а	port/privacy.html	195	<p><a href="#en">↑ English</a> · <a id="game-link-bottom" href="play.html">в игру / back to the game</a></p>
+а	port/cloudflare/_headers	1	# Этап 106: заголовки сайта на Cloudflare (Workers со статикой). Кладёт в сборку src/platform/node/site-plugin.ts — только в
+а	port/cloudflare/_headers	2	# `npm run build:cloudflare`; в сборке для GitHub Pages этого файла нет. Формат и пределы — stages/106-release-prep/out/cloudflare.md.
+а	port/cloudflare/_headers	3	# Страницы — всегда спрашивать сервер (выкладка видна сразу); no-transform — Cloudflare не вставит в страницу свой скрипт
+а	port/cloudflare/_headers	4	# аналитики (privacy.html обещает: аналитики нет).
+а	port/cloudflare/_headers	5	# assets/ (имена с хешем) намеренно без immutable: правило применилось бы и к ответу 404 (проверено `wrangler dev`), а во время
+а	port/cloudflare/_headers	6	# выкладки новая страница на секунды может попасть на старую версию без нового файла — браузер запомнил бы 404 на год. Остаётся
+а	port/cloudflare/_headers	7	# заголовок Cloudflare по умолчанию: max-age=0, must-revalidate + ETag (повторный заход — короткие ответы 304).
+а	port/cloudflare/_headers	8	# COOP/COEP нет намеренно: SharedArrayBuffer порт не использует, а COOP same-origin сломал бы окно входа Google.
+а	port/cloudflare/_redirects	1	# Этап 106: корень — лаунчер. html_handling "none" (wrangler.jsonc) оставляет адреса play.html и privacy.html как есть, но корень
+а	port/cloudflare/_redirects	2	# сам не находит index.html — отдаём его без пересылки.
+б	port/src/ai/men.ts	90	`ИИ: касты ${c} нет (CreateMan : Unknown caste)`
+б	port/src/ai/tactics/teams.ts	98	'cAITeam::SetupFormation : нет типа или командира'
+а	port/src/app/cloud-page.ts	81	'Отладочный вход (дев-сервер, подставной Google): sub аккаунта'
+а	port/src/app/cloud-saves.ts	53	'неизвестно'
+а	port/src/app/cloud-saves.ts	55	'неизвестно'
+а	port/src/app/cloud-saves.ts	62	`«${esc(v.label ?? 'без имени')}», ${formatBytes(v.size)}, ${shortTime(when)}`
+а	port/src/app/cloud-saves.ts	65	'нет'
+а	port/src/app/cloud-saves.ts	67	`<li data-slot="${i.slot}" class="cloud-conflict">Слот ${n}: <b>конфликт</b> — сохранение изменилось и здесь, и на другом устройстве. `
+а	port/src/app/cloud-saves.ts	68	`Здесь: ${here}; в облаке: ${i.cloud ? version(i.cloud, i.cloud.updatedAt) : 'нет'}. `
+а	port/src/app/cloud-saves.ts	69	`${btn('keep', 'Оставить мою', i.slot)} ${btn('take', 'Взять из облака', i.slot)} (заменённая копия сохранится в резерв)</li>`
+а	port/src/app/cloud-saves.ts	72	`<li data-slot="${i.slot}" class="cloud-deleted">Слот ${n}: <b>удалён в облаке</b> (на другом устройстве); здесь он остался: ${here}. `
+а	port/src/app/cloud-saves.ts	73	`${btn('keep', 'Отправить заново', i.slot)}</li>`
+а	port/src/app/cloud-saves.ts	76	`<li data-slot="${i.slot}" class="cloud-broken">Слот ${n}: <b>в облаке повреждён</b> (не распаковывается); здесь: ${here}. `
+а	port/src/app/cloud-saves.ts	77	`${btn('keep', 'Заменить моей', i.slot)}</li>`
+а	port/src/app/cloud-saves.ts	79	`<li data-slot="${i.slot}" class="cloud-big">Слот ${n}: сохранение даже сжатым больше предела облака — хранится только здесь (${here}).</li>`
+а	port/src/app/cloud-saves.ts	84	'<b>Облачные сохранения</b>'
+а	port/src/app/cloud-saves.ts	86	`<span class="err" id="cloud-error">${esc(s.error ?? 'войдите снова')}</span> `
+а	port/src/app/cloud-saves.ts	87	` <span class="err" id="cloud-gis-error">не удалось загрузить вход Google: ${esc(gis.error)} — игра работает и без облака</span>`
+а	port/src/app/cloud-saves.ts	88	' <span class="err" id="cloud-gis-error">браузер не дал открыть окно Google — нажмите ещё раз</span>'
+а	port/src/app/cloud-saves.ts	89	' загружается вход Google…'
+а	port/src/app/cloud-saves.ts	90	`${head} (необязательно; без входа сохранения — только в этом браузере): ${why}`
+а	port/src/app/cloud-saves.ts	91	`${googleButton('Войти через Google', gis.loading)}${gisLine}`
+а	port/src/app/cloud-saves.ts	93	'синхронизация…'
+а	port/src/app/cloud-saves.ts	93	`синхронизировано: ${s.lastSync ? shortTime(s.lastSync) : 'ещё нет'}`
+а	port/src/app/cloud-saves.ts	96	`<p id="cloud-backups">Резерв (копия, заменённая версией из облака): ${s.backups.map(b => ⏎ `${btn('backup', `слот ${b.slot + 1} (${shortTime(b.savedAt)}) — скачать .tsg`, b.slot)}`).join(' ')}</p>`
+а	port/src/app/cloud-saves.ts	98	`${head}: <span id="cloud-state">вход выполнен</span> · <span id="cloud-sync">${sync}</span>${err} `
+а	port/src/app/cloud-saves.ts	99	`${btn('sync', 'Синхронизировать')} ${btn('signout', 'Выйти')} ${btn('delete', 'Удалить аккаунт и сохранения на сервере')}${issues}${backups}`
+а	port/src/app/cloud-saves.ts	103	'Удалить аккаунт и все сохранения на сервере облака? Это необратимо. Сохранения в этом браузере останутся.'
+а	port/src/app/intro.ts	14	'образ диска (.iso, .mdf + .mds, .bin + .cue)'
+а	port/src/app/intro.ts	14	'папка установленной игры'
+а	port/src/app/intro.ts	14	'zip-архив с ней'
+а	port/src/app/intro.ts	18	`<h1>Theocracy (2000) — unofficial web port</h1> ⏎ <p>The <b>Prophecy</b> mode of Theocracy (Philos Laboratories, 2000) in the browser: a fan reimplementation, not affiliated ⏎ with the original authors. Source code and notes: ${repo}.</p> ⏎ <p>The game files are <b>not</b> on this site. Bring your own copy of the game:</p> ⏎ <ul id="intro-sources">${INTRO_SOURCES_EN.map(s => `<li>${s}</li>`).join('')}</ul> ⏎ <p>Your files stay on your computer: they are checked against a list of sha256 sums and kept in this browser's storage ⏎ (IndexedDB). Nothing is uploaded anywhere.</p> ⏎ <p lang="ru">Неофициальный порт Theocracy (2000) в браузер, режим Prophecy. Файлов игры на сайте нет — нужна своя копия: ⏎ ${INTRO_SOURCES_RU.join(' или ')}. Файлы остаются в этом браузере и никуда не отправляются.</p>`
+а	port/src/app/launcher/blocks.ts	29	/^сервер облака недоступен/
+а	port/src/app/launcher/blocks.ts	30	/^Google не подтвердил/
+а	port/src/app/launcher/blocks.ts	31	/^вход истёк|^войдите снова/
+а	port/src/app/launcher/blocks.ts	32	/^сервер облака не достучался/
+а	port/src/app/launcher/blocks.ts	33	/^слишком частые/
+а	port/src/app/launcher/blocks.ts	34	/^облако переполнено/
+а	port/src/app/launcher/blocks.ts	35	/^ошибка сервера облака/
+а	port/src/app/launcher/blocks.ts	36	/^сервер облака не принимает/
+а	port/src/app/launcher/i18n.ts	6	'Theocracy — веб-порт'
+а	port/src/app/launcher/i18n.ts	7	'Язык'
+а	port/src/app/launcher/i18n.ts	8	'Prophecy · веб-порт'
+а	port/src/app/launcher/i18n.ts	9	'Неофициальный порт стратегии Theocracy (2000) в браузер — режим Prophecy: двенадцать миссий, испанцы, туториал.'
+а	port/src/app/launcher/i18n.ts	10	'Проверяю хранилище браузера…'
+а	port/src/app/launcher/i18n.ts	11	'На весь экран'
+а	port/src/app/launcher/i18n.ts	12	'Выйти из полного экрана'
+а	port/src/app/launcher/i18n.ts	13	' или '
+а	port/src/app/launcher/i18n.ts	15	'удерживать Esc'
+а	port/src/app/launcher/i18n.ts	16	'Нужны файлы игры'
+а	port/src/app/launcher/i18n.ts	17	'Файлов игры на сайте нет: принесите свою копию Theocracy — подойдёт любой из трёх видов.'
+а	port/src/app/launcher/i18n.ts	18	'Принести файлы игры'
+а	port/src/app/launcher/i18n.ts	19	'Образ диска'
+а	port/src/app/launcher/i18n.ts	20	'.iso, .mdf + .mds или .bin + .cue — установщик распакуется прямо здесь, музыка возьмётся с дорожек CD'
+а	port/src/app/launcher/i18n.ts	21	'Папка игры'
+а	port/src/app/launcher/i18n.ts	22	'установленная игра — та папка, в которой лежит data/'
+а	port/src/app/launcher/i18n.ts	23	'Zip-архив'
+а	port/src/app/launcher/i18n.ts	24	'архив этой папки'
+а	port/src/app/launcher/i18n.ts	25	'или перетащите файлы прямо на страницу'
+а	port/src/app/launcher/i18n.ts	26	'Файлы остаются в этом браузере: сверяются по sha256 и хранятся в IndexedDB. На сервер ничего не уходит.'
+а	port/src/app/launcher/i18n.ts	27	'Отпустите — приму файлы'
+а	port/src/app/launcher/i18n.ts	28	'Принимаю файлы'
+а	port/src/app/launcher/i18n.ts	29	'Читаю выбранное'
+а	port/src/app/launcher/i18n.ts	30	'Раскрываю образ и установщик'
+а	port/src/app/launcher/i18n.ts	31	'Сверяю файлы игры'
+а	port/src/app/launcher/i18n.ts	32	'Беру музыку с дорожек CD'
+а	port/src/app/launcher/i18n.ts	33	'Копирую ролики'
+а	port/src/app/launcher/i18n.ts	34	'{done} из {total}'
+а	port/src/app/launcher/i18n.ts	35	'Не закрывайте страницу, пока идёт импорт.'
+а	port/src/app/launcher/i18n.ts	36	'Всё готово'
+а	port/src/app/launcher/i18n.ts	37	'Играть'
+а	port/src/app/launcher/i18n.ts	38	'Продолжить'
+а	port/src/app/launcher/i18n.ts	39	'«{title}» · слот {n}'
+а	port/src/app/launcher/i18n.ts	40	'веб-режим, во всё окно'
+а	port/src/app/launcher/i18n.ts	41	'классика, 800×600'
+а	port/src/app/launcher/i18n.ts	42	'без звука'
+а	port/src/app/launcher/i18n.ts	43	'Это не файлы Theocracy'
+а	port/src/app/launcher/i18n.ts	44	'В выбранном не нашлось файлов игры. Подойдёт образ диска, папка установленной игры (с data/ внутри) или zip с ней.'
+а	port/src/app/launcher/i18n.ts	45	'Не хватает файлов игры'
+а	port/src/app/launcher/i18n.ts	46	'Нашлось {ok} из {total} обязательных файлов, не хватает {missing}. Принесите папку целиком или образ диска — уже принятое останется.'
+а	port/src/app/launcher/i18n.ts	47	'Не хватило места'
+а	port/src/app/launcher/i18n.ts	48	'Браузеру не хватило места для файлов. Освободите место на диске или удалите ролики и музыку в разделе «Файлы игры» — и попробуйте снова.'
+а	port/src/app/launcher/i18n.ts	49	'Хранилище браузера недоступно'
+а	port/src/app/launcher/i18n.ts	50	'Браузер не даёт сайту хранить файлы (IndexedDB) — так бывает в приватном окне. Откройте сайт в обычном окне.'
+а	port/src/app/launcher/i18n.ts	51	'Импорт не удался'
+а	port/src/app/launcher/i18n.ts	52	'Что-то пошло не так при чтении файлов. Попробуйте ещё раз или другой источник.'
+а	port/src/app/launcher/i18n.ts	53	'Принести файлы ещё раз'
+а	port/src/app/launcher/i18n.ts	54	'Подробности'
+а	port/src/app/launcher/i18n.ts	55	'Файлы игры'
+а	port/src/app/launcher/i18n.ts	56	'что загружено, музыка, ролики, место'
+а	port/src/app/launcher/i18n.ts	57	'Сохранения'
+а	port/src/app/launcher/i18n.ts	58	'слоты, свои .tsg, облако'
+а	port/src/app/launcher/i18n.ts	59	'Экран и управление'
+а	port/src/app/launcher/i18n.ts	60	'режим, масштаб, звук, клавиши'
+а	port/src/app/launcher/i18n.ts	61	'О проекте'
+а	port/src/app/launcher/i18n.ts	62	'что это и откуда'
+а	port/src/app/launcher/i18n.ts	63	'Файлы игры'
+а	port/src/app/launcher/i18n.ts	64	'ещё не принесены'
+а	port/src/app/launcher/i18n.ts	65	'с сервера разработки (дев-сервер раздаёт копию игры)'
+а	port/src/app/launcher/i18n.ts	66	'обязательных {ok} из {total}'
+а	port/src/app/launcher/i18n.ts	67	'другая версия: отличаются {n}'
+а	port/src/app/launcher/i18n.ts	68	'файлов {n}, {size}'
+а	port/src/app/launcher/i18n.ts	69	'файлов: {n}'
+а	port/src/app/launcher/i18n.ts	70	'источник: {s}'
+а	port/src/app/launcher/i18n.ts	71	'локальная копия: {size}, файлов {n}'
+а	port/src/app/launcher/i18n.ts	72	'Сбросить копию'
+а	port/src/app/launcher/i18n.ts	73	'Заменить файлы'
+а	port/src/app/launcher/i18n.ts	74	'Удалить файлы игры'
+а	port/src/app/launcher/i18n.ts	75	'Удалить файлы игры из этого браузера? Сохранения, музыка и ролики останутся.'
+а	port/src/app/launcher/i18n.ts	76	'Музыка — дорожки CD 2–8'
+а	port/src/app/launcher/i18n.ts	77	'необязательно: без музыки игра тоже идёт'
+а	port/src/app/launcher/i18n.ts	78	'Ролики'
+а	port/src/app/launcher/i18n.ts	79	'готово {ready} из {total}'
+а	port/src/app/launcher/i18n.ts	80	'перекодирую «{name}» — {p} %'
+а	port/src/app/launcher/i18n.ts	81	'ждут перекодирования: {n}'
+а	port/src/app/launcher/i18n.ts	82	'копирую {done} из {total} — {name}'
+а	port/src/app/launcher/i18n.ts	83	'нет — придут вместе с образом диска; игра идёт и без них'
+а	port/src/app/launcher/i18n.ts	84	'браузер не умеет кодировать видео — игра идёт без роликов'
+а	port/src/app/launcher/i18n.ts	85	'с ошибкой: {n}'
+а	port/src/app/launcher/i18n.ts	86	'Удалить ролики'
+а	port/src/app/launcher/i18n.ts	87	'Хранилище'
+а	port/src/app/launcher/i18n.ts	88	'занято {used} из {quota}'
+а	port/src/app/launcher/i18n.ts	89	'сколько занято — браузер не сообщает'
+а	port/src/app/launcher/i18n.ts	90	'постоянное: браузер не сотрёт сам'
+а	port/src/app/launcher/i18n.ts	91	'не постоянное: браузер может стереть при нехватке места'
+а	port/src/app/launcher/i18n.ts	92	'пусто'
+а	port/src/app/launcher/i18n.ts	93	'без имени'
+а	port/src/app/launcher/i18n.ts	94	'Сохранений пока нет — они появятся, когда вы сохраните партию в игре (или положите свой .tsg или .zip).'
+а	port/src/app/launcher/i18n.ts	95	'Слот {n}'
+а	port/src/app/launcher/i18n.ts	96	'Продолжить'
+а	port/src/app/launcher/i18n.ts	97	'Скачать'
+а	port/src/app/launcher/i18n.ts	98	'Положить свой .tsg или .zip'
+а	port/src/app/launcher/i18n.ts	99	'в слот'
+а	port/src/app/launcher/i18n.ts	100	'первый пустой'
+а	port/src/app/launcher/i18n.ts	101	'{file} → слот {n}'
+а	port/src/app/launcher/i18n.ts	102	'все слоты заняты — выберите слот'
+а	port/src/app/launcher/i18n.ts	103	'{file}: это не сохранение Theocracy'
+а	port/src/app/launcher/i18n.ts	104	'{file}: сохранений положено — {n}, уже были — {same}'
+а	port/src/app/launcher/i18n.ts	105	'; не хватило слотов — {left}'
+а	port/src/app/launcher/i18n.ts	106	'; не прочитаны — {bad}'
+а	port/src/app/launcher/i18n.ts	107	'Скачать все сохранения (.zip)'
+а	port/src/app/launcher/i18n.ts	108	'скачано файлов: {n}'
+а	port/src/app/launcher/i18n.ts	109	'сохранений в этом браузере нет'
+а	port/src/app/launcher/i18n.ts	110	'Хранилище браузера не открылось — сохранения НЕ сохраняются в этом браузере (приватное окно или запрет хранения данных). Откройте сайт в обычном окне.'
+а	port/src/app/launcher/i18n.ts	111	'Облако'
+а	port/src/app/launcher/i18n.ts	112	'необязательно: вход Google — те же сохранения на другом устройстве; без входа сохранения только в этом браузере'
+а	port/src/app/launcher/i18n.ts	113	'Режим'
+а	port/src/app/launcher/i18n.ts	114	'Веб'
+а	port/src/app/launcher/i18n.ts	115	'кадр во всё окно, плавная прокрутка'
+а	port/src/app/launcher/i18n.ts	116	'Классика'
+а	port/src/app/launcher/i18n.ts	117	'кадр 800×600, как у оригинала'
+а	port/src/app/launcher/i18n.ts	118	'Масштабирование кадра (веб)'
+а	port/src/app/launcher/i18n.ts	119	'Фон по бокам (веб)'
+а	port/src/app/launcher/i18n.ts	120	'Звук'
+а	port/src/app/launcher/i18n.ts	121	'Без звука и музыки'
+а	port/src/app/launcher/i18n.ts	122	'Полный экран'
+а	port/src/app/launcher/i18n.ts	123	'Alt+Enter в игре — вход и выход. В полном экране мышь захватывается окном игры: прокрутка у края работает; Esc отпускает мышь, вернуть — щелчок по экрану.'
+а	port/src/app/launcher/i18n.ts	124	'Клавиши'
+а	port/src/app/launcher/i18n.ts	125	'Раскладка не важна: клавиши берутся по месту, как на английской (i, l, t, Alt+f …). Группы: Ctrl+цифра — запомнить, цифра — выделить, Alt+цифра — добавить к выделению; если браузер забирает Ctrl/Alt+цифру, жмите с Shift.'
+а	port/src/app/launcher/i18n.ts	126	'Кнопки полного экрана и захвата курсора — под кадром на странице игры:'
+а	port/src/app/launcher/i18n.ts	127	'Сглаживание: ровные пиксели'
+а	port/src/app/launcher/i18n.ts	128	'Сглаживание: линейное'
+а	port/src/app/launcher/i18n.ts	129	'Сглаживание: бикубическое'
+а	port/src/app/launcher/i18n.ts	130	'Без сглаживания: ближайший сосед'
+а	port/src/app/launcher/i18n.ts	131	'Чёткие пиксели (как раньше)'
+а	port/src/app/launcher/i18n.ts	132	'Камень во всё окно'
+а	port/src/app/launcher/i18n.ts	133	'Чёрные поля'
+а	port/src/app/launcher/i18n.ts	134	'Фанатская реконструкция режима Prophecy игры Theocracy (Philos Laboratories, 2000) — не связана с авторами оригинала. Файлов игры на сайте нет: играть можно только со своей копией.'
+а	port/src/app/launcher/i18n.ts	135	'Исходный код и заметки'
+а	port/src/app/launcher/i18n.ts	136	'Конфиденциальность'
+а	port/src/app/launcher/i18n.ts	137	'Лаборатория (дев-сервер)'
+а	port/src/app/launcher/i18n.ts	138	'Страница игры напрямую'
+а	port/src/app/launcher/i18n.ts	139	'Неофициальный веб-порт · не связан с авторами оригинала'
+а	port/src/app/launcher/i18n.ts	140	'с сервера разработки'
+а	port/src/app/launcher/i18n.ts	141	'дорожки: {list}'
+а	port/src/app/launcher/i18n.ts	142	'дорожек пока нет'
+а	port/src/app/launcher/i18n.ts	143	'есть {n} из {total}'
+а	port/src/app/launcher/i18n.ts	144	'все дорожки на месте'
+а	port/src/app/launcher/i18n.ts	145	'Дорожки CD 2–8: файлы WAV, FLAC, OGG или образ диска (.mdf + .mds, .bin + .cue). Сверяются и хранятся только в этом браузере. Образ, принесённый как файлы игры, отдаёт музыку сам.'
+а	port/src/app/launcher/i18n.ts	146	'Выбрать дорожки или образ'
+а	port/src/app/launcher/i18n.ts	147	'Удалить музыку'
+а	port/src/app/launcher/i18n.ts	148	'читаю {done} из {total}: {name}'
+а	port/src/app/launcher/i18n.ts	149	'готово'
+а	port/src/app/launcher/i18n.ts	150	'музыка удалена'
+а	port/src/app/launcher/i18n.ts	151	'последняя загрузка: принято дорожек {n}'
+а	port/src/app/launcher/i18n.ts	152	'не подошли файлы: {n}'
+а	port/src/app/launcher/i18n.ts	153	'совпала побитно'
+а	port/src/app/launcher/i18n.ts	154	'узнана по длине'
+а	port/src/app/launcher/i18n.ts	155	'не совпала (играет)'
+а	port/src/app/launcher/i18n.ts	156	'нет'
+а	port/src/app/launcher/i18n.ts	157	'Войти через Google'
+а	port/src/app/launcher/i18n.ts	158	'загружается вход Google…'
+а	port/src/app/launcher/i18n.ts	159	'не удалось загрузить вход Google — игра работает и без облака'
+а	port/src/app/launcher/i18n.ts	160	'браузер не дал открыть окно Google — нажмите ещё раз'
+а	port/src/app/launcher/i18n.ts	161	'Вход и облачные сохранения'
+а	port/src/app/launcher/i18n.ts	162	'Вы не вошли'
+а	port/src/app/launcher/i18n.ts	163	'Google не ответил'
+а	port/src/app/launcher/i18n.ts	164	'Окно не открылось'
+а	port/src/app/launcher/i18n.ts	165	'Вход истёк'
+а	port/src/app/launcher/i18n.ts	166	'Вход не удался'
+а	port/src/app/launcher/i18n.ts	167	'сохранения без облака'
+а	port/src/app/launcher/i18n.ts	168	'открываю Google…'
+а	port/src/app/launcher/i18n.ts	169	'нажмите ещё раз'
+а	port/src/app/launcher/i18n.ts	170	'нажмите ещё раз'
+а	port/src/app/launcher/i18n.ts	171	'нажмите кнопку'
+а	port/src/app/launcher/i18n.ts	172	'войдите снова'
+а	port/src/app/launcher/i18n.ts	173	'ещё раз —'
+а	port/src/app/launcher/i18n.ts	174	'сохранения синхронизируются…'
+а	port/src/app/launcher/i18n.ts	175	'не синхронизировано —'
+а	port/src/app/launcher/i18n.ts	176	'требуют внимания: {n} —'
+а	port/src/app/launcher/i18n.ts	177	'сохранения в облаке · {when}'
+а	port/src/app/launcher/i18n.ts	178	'сохранения ещё не в облаке'
+а	port/src/app/launcher/i18n.ts	179	'подробнее'
+а	port/src/app/launcher/i18n.ts	180	'вход выполнен'
+а	port/src/app/launcher/i18n.ts	181	'синхронизация…'
+а	port/src/app/launcher/i18n.ts	182	'синхронизировано: {when}'
+а	port/src/app/launcher/i18n.ts	183	'ещё не было'
+а	port/src/app/launcher/i18n.ts	184	'Синхронизировать'
+а	port/src/app/launcher/i18n.ts	185	'Выйти'
+а	port/src/app/launcher/i18n.ts	186	'Удалить аккаунт'
+а	port/src/app/launcher/i18n.ts	187	'Удалить аккаунт и все сохранения на сервере облака? Это необратимо. Сохранения в этом браузере останутся.'
+а	port/src/app/launcher/i18n.ts	188	'здесь'
+а	port/src/app/launcher/i18n.ts	189	'в облаке'
+а	port/src/app/launcher/i18n.ts	190	'нет'
+а	port/src/app/launcher/i18n.ts	191	'без имени'
+а	port/src/app/launcher/i18n.ts	192	'Слот {n}: конфликт — сохранение изменилось и здесь, и на другом устройстве'
+а	port/src/app/launcher/i18n.ts	193	'Оставить мою'
+а	port/src/app/launcher/i18n.ts	194	'Взять из облака'
+а	port/src/app/launcher/i18n.ts	195	'заменённая копия сохранится в резерв'
+а	port/src/app/launcher/i18n.ts	196	'Слот {n}: удалён в облаке (на другом устройстве), здесь остался'
+а	port/src/app/launcher/i18n.ts	197	'Отправить заново'
+а	port/src/app/launcher/i18n.ts	198	'Слот {n}: в облаке повреждён'
+а	port/src/app/launcher/i18n.ts	199	'Заменить моей'
+а	port/src/app/launcher/i18n.ts	200	'Слот {n}: больше предела облака — хранится только здесь'
+а	port/src/app/launcher/i18n.ts	201	'Резерв — копии, заменённые версией из облака:'
+а	port/src/app/launcher/i18n.ts	202	'слот {n} · {when} — скачать'
+а	port/src/app/launcher/i18n.ts	203	'сервер облака недоступен (нет сети?) — повтор позже'
+а	port/src/app/launcher/i18n.ts	204	'Google не подтвердил вход — попробуйте ещё раз'
+а	port/src/app/launcher/i18n.ts	205	'вход истёк — войдите снова (сохранения здесь на месте)'
+а	port/src/app/launcher/i18n.ts	206	'сервер облака не достучался до Google — попробуйте позже'
+а	port/src/app/launcher/i18n.ts	207	'слишком частые запросы — повтор позже'
+а	port/src/app/launcher/i18n.ts	208	'облако переполнено — сохранения остаются здесь'
+а	port/src/app/launcher/i18n.ts	209	'ошибка сервера облака — повтор позже'
+а	port/src/app/launcher/i18n.ts	210	'сервер облака не принимает запросы с этого адреса'
+а	port/src/app/launcher/i18n.ts	211	'ошибка облака'
+а	port/src/app/launcher/i18n.ts	452	'Б'
+а	port/src/app/launcher/i18n.ts	452	'КБ'
+а	port/src/app/launcher/i18n.ts	452	'МБ'
+а	port/src/app/launcher/i18n.ts	452	'ГБ'
+а	port/src/app/launcher/i18n.ts	452	'ТБ'
+а	port/src/app/main.ts	63	`файлов: ${n}`
+а	port/src/app/main.ts	63	'сохранений нет'
+а	port/src/app/main.ts	63	`не вышло: ${e instanceof Error ? e.message : String(e)}`
+а	port/src/app/main.ts	191	`Захват курсора: ${lk.wanted ? 'вкл' : 'выкл'}`
+а	port/src/app/main.ts	276	`${f.name} → слот ${i + 1}`
+а	port/src/app/main.ts	300	`слот ${i + 1} пуст`
+а	port/src/app/main.ts	302	`слот ${i + 1} → ${f.name} (${f.bytes.length} байт)`
+а	port/src/app/main.ts	389	`экран: ${s.screen}${s.province !== null ? `, провинция ${s.province}` : ''}`
+а	port/src/app/music-page.ts	82	`<details id="music-block" open><summary>Музыка (необязательно)</summary> ⏎ <p id="music-origin"></p> ⏎ <p>Дорожки CD 2–8 Theocracy: файлы WAV / FLAC / OGG или образ диска <code>.mdf</code> (+ <code>.mds</code>), <code>.bin</code> + <code>.cue</code>. ⏎ Сверяются с манифестом и хранятся только в этом браузере (IndexedDB).</p> ⏎ <p><label>файлы: <input type="file" id="music-pick" multiple accept="${MUSIC_ACCEPT}"></label> <button id="music-forget">забыть музыку</button></p> ⏎ <p id="music-progress"></p><div id="music-report"></div></details>`
+а	port/src/app/music-page.ts	87	`<details id="music-block"><summary>Музыка</summary><p id="music-origin">${esc(origin)}</p></details>`
+а	port/src/app/music-page.ts	88	`музыка: ${origin}; дорожки: ${tracks.join(', ') || 'нет'}`
+а	port/src/app/music-page.ts	90	`читаю ${p.done}/${p.total}: ${p.name}`
+а	port/src/app/music-page.ts	91	'готово'
+а	port/src/app/music-page.ts	92	'музыка забыта'
+а	port/src/app/music-page.ts	94	`${origin}; принести — блок «Музыка» под игрой`
+а	port/src/app/music-page.ts	115	'файлы'
+а	port/src/app/music-page.ts	161	'выкл. (адрес mute)'
+а	port/src/app/music-page.ts	161	`играет (${web.state().status})`
+а	port/src/app/music-page.ts	161	'щёлкните по странице, чтобы включить (autoplay)'
+а	port/src/app/music.ts	67	`Музыки нет (${why}) — игра идёт без неё.`
+а	port/src/app/music.ts	74	'совпала побитно'
+а	port/src/app/music.ts	74	'узнана по длине (не сверено побитно)'
+а	port/src/app/music.ts	74	'не совпала с манифестом (играет)'
+а	port/src/app/music.ts	74	'нет'
+а	port/src/app/music.ts	79	`<p id="music-last">последняя загрузка: принято дорожек ${r.accepted.length}`
+а	port/src/app/music.ts	80	`${r.rejected?.length ? `, отвергнуто файлов ${r.rejected.length} (${esc(r.rejected.map(x => `${x.name}: ${x.why}`).join('; '))})` : ''}`
+а	port/src/app/music.ts	81	`${r.errors?.length ? `, ошибки: ${esc(r.errors.join('; '))}` : ''}</p>`
+а	port/src/app/music.ts	82	`${last}<p id="music-summary" class="${r.complete ? 'ok' : ''}">дорожки 2–8: есть ${r.ok.length + r.approx.length + r.mismatched.length} из ${r.tracks.length}`
+а	port/src/app/music.ts	83	` (побитно ${r.ok.length}, по длине ${r.approx.length}, не совпали ${r.mismatched.length}), не хватает ${r.missing.length}</p>`
+а	port/src/app/music.ts	84	`<table id="music-tracks"><tr><th>дорожка</th><th>статус</th><th>файл</th></tr>${rows}</table>`
+б	port/src/app/present.ts	24	`#version 300 es ⏎ precision highp float; ⏎ uniform sampler2D tex; ⏎ uniform vec4 rect;   // x0, y0, x1, y1 — физ. пикс. от левого верхнего угла #out ⏎ uniform vec2 src;    // W, 600 ⏎ uniform float outH; ⏎ out vec4 color; ⏎ vec2 texelPos() { ⏎ vec2 p = vec2(gl_FragCoord.x, outH - gl_FragCoord.y) - rect.xy; ⏎ return p * src / (rect.zw - rect.xy); ⏎ } ⏎ `
+б	port/src/app/present.ts	94	'present: шейдер'
+б	port/src/app/present.ts	105	'present: программа'
+а	port/src/app/save-alert.ts	20	` в слот ${a.slot + 1}`
+а	port/src/app/save-alert.ts	21	'Сохранения НЕ сохраняются в этом браузере'
+а	port/src/app/save-alert.ts	21	'Хранилище браузера (IndexedDB) не открылось — так бывает в приватном окне или при запрете хранения данных сайта. Партию можно скачать файлом и потом положить в слот («свой .tsg в слот»).'
+а	port/src/app/save-alert.ts	22	'Ошибка страницы'
+а	port/src/app/save-alert.ts	22	'Если игра дальше не отвечает — скачайте партию файлом, затем перезагрузите страницу.'
+а	port/src/app/save-alert.ts	25	`Сохранение${where}${named} НЕ записано: партию не удалось записать (ошибка формата: ${a.message})`
+а	port/src/app/save-alert.ts	26	'Это ошибка игры, а не браузера и не места: сообщите о ней (приложите текст причины). Прежние сохранения целы — их копия: «Скачать все сохранения (.zip)». Игра идёт; сохранить можно ещё раз — если ошибка повторится, полоса скажет снова.'
+а	port/src/app/save-alert.ts	28	`Сохранение${where} НЕ записано`
+а	port/src/app/save-alert.ts	28	'Настройки НЕ записаны'
+а	port/src/app/save-alert.ts	30	'Не хватает места в хранилище браузера. Освободите место: «забыть ролики» под кадром или раздел «Файлы игры» лаунчера (ролики, музыка), — и сохраните ещё раз. Партию можно сразу скачать файлом.'
+а	port/src/app/save-alert.ts	31	'Хранилище браузера отказало. Сохраните ещё раз; если не выходит — скачайте партию файлом и перезагрузите страницу.'
+а	port/src/app/save-alert.ts	61	`текущую партию записать нельзя: ${err instanceof Error ? err.message : String(err)}`
+а	port/src/app/save-alert.ts	64	'Скачать все сохранения (.zip) — прежние слоты целы'
+а	port/src/app/save-alert.ts	67	'партии нет'
+а	port/src/app/save-alert.ts	73	`скачано файлов: ${k}`
+а	port/src/app/save-alert.ts	73	'в хранилище сохранений нет'
+а	port/src/app/save-alert.ts	73	'хранилище не читается'
+а	port/src/app/save-alert.ts	83	`<br><small class="save-alert-why">причина: ${esc(a.message)}</small>`
+а	port/src/app/save-alert.ts	90	`<button type="button" data-act="game" class="ln-btn ln-btn-sm">Скачать текущую партию (.tsg)</button>`
+а	port/src/app/save-alert.ts	91	`<button type="button" data-act="all" class="ln-btn ln-btn-sm">Скачать все сохранения (.zip)</button>`
+а	port/src/app/save-alert.ts	92	`<button type="button" data-act="close" class="ln-btn ln-btn-sm">Понятно, скрыть</button>`
+а	port/src/app/save-download.ts	26	`${i + 1} — ${b && b.length > 0 ? (cleanTitle(slotTitle(b) ?? '') || '(без имени)') : 'пусто'}`
+а	port/src/app/session.ts	574	`все ${SAVE_SLOTS} слотов заняты — выбери слот`
+а	port/src/app/session.ts	576	`нет слота ${i}`
+а	port/src/app/session.ts	794	'шаг очереди страницы не выполнен:'
+а	port/src/app/session.ts	805	`запись ${p} не подтвердилась чтением`
+б	port/src/app/warnings.ts	110	'cSelectedMen::Group: не все вступили в отряд'
+а	port/src/app/web-mode.ts	192	'Сглаживание: ровные пиксели'
+а	port/src/app/web-mode.ts	193	'Сглаживание: линейное'
+а	port/src/app/web-mode.ts	194	'Сглаживание: бикубическое'
+а	port/src/app/web-mode.ts	195	'Без сглаживания: ближайший сосед'
+а	port/src/app/web-mode.ts	196	'Чёткие пиксели (как раньше)'
+а	port/src/app/web-mode.ts	252	'Фон во всё окно (Realm — во всю ширину)'
+а	port/src/app/web-mode.ts	253	'Чёрные поля (картинка 800×600)'
+б	port/src/combat/dragon.ts	381	`бой: нет провинции ${c.province}`
+б	port/src/combat/dragon.ts	395	'бой: дракона нет (у оригинала — обращение по пустому указателю)'
+б	port/src/combat/orders.ts	92	`бой: ${why}`
+б	port/src/combat/orders.ts	98	'провинция не открыта'
+б	port/src/combat/orders.ts	121	'провинция не открыта'
+б	port/src/combat/orders.ts	123	`нет здания ${c.building}`
+б	port/src/combat/orders.ts	129	'провинция не открыта'
+б	port/src/combat/orders.ts	136	'провинция не открыта'
+б	port/src/combat/orders.ts	139	`нет здания ${c.building}`
+б	port/src/combat/orders.ts	145	'провинция не открыта'
+б	port/src/combat/orders.ts	156	'провинция не открыта'
+б	port/src/combat/orders.ts	158	`нет человека ${c.target}`
+б	port/src/combat/orders.ts	164	'провинция не открыта'
+б	port/src/combat/orders.ts	173	'нет людей племени'
+б	port/src/combat/orders.ts	179	'провинция не открыта'
+б	port/src/combat/orders.ts	181	'нет карты провинции'
+б	port/src/combat/orders.ts	186	'провинция не открыта'
+б	port/src/combat/orders.ts	188	'нет карты провинции'
+б	port/src/combat/orders.ts	193	'провинция не открыта'
+б	port/src/combat/orders.ts	196	`нет предмета ${c.item}`
+б	port/src/combat/orders.ts	202	'провинция не открыта'
+б	port/src/combat/orders.ts	204	'нет карты провинции'
+б	port/src/combat/orders.ts	206	`нет человека ${c.man}`
+б	port/src/combat/orders.ts	207	`нет предмета в слоте ${c.slot}`
+б	port/src/combat/orders.ts	212	'провинция не открыта'
+б	port/src/combat/orders.ts	214	'нет карты провинции'
+б	port/src/combat/orders.ts	216	`нет человека ${c.man}`
+б	port/src/combat/orders.ts	217	`нет предмета в слоте ${c.slot}`
+б	port/src/combat/orders.ts	222	'провинция не открыта'
+б	port/src/combat/orders.ts	224	'нет карты провинции'
+б	port/src/combat/orders.ts	228	`GROUP: лидеров ${leaders.length} (нужен один)`
+б	port/src/combat/orders.ts	232	'cSelectedMen::Group: не все вступили в отряд'
+б	port/src/combat/orders.ts	244	'провинция не открыта'
+б	port/src/combat/orders.ts	246	'нет карты провинции'
+б	port/src/combat/orders.ts	252	'провинция не открыта'
+б	port/src/combat/orders.ts	254	'нет карты провинции'
+б	port/src/combat/orders.ts	259	'провинция не открыта'
+б	port/src/combat/team.ts	182	`отряд: ${why}`
+б	port/src/combat/team.ts	183	'провинция не открыта'
+б	port/src/combat/team.ts	186	'нет карты провинции'
+б	port/src/combat/team.ts	192	`набор ${c.set}`
+б	port/src/combat/team.ts	209	'нет командира'
+б	port/src/core/save/codec.ts	34	`длина строки ${n}`
+б	port/src/core/save/codec.ts	36	'строка без \\0 в конце'
+б	port/src/core/save/codec.ts	43	`метка объекта: длина ${n}`
+б	port/src/core/save/codec.ts	45	`метка «${s}» без \\0`
+б	port/src/core/save/codec.ts	50	`ожидался объект ${want.join('|')}, есть «${s}»`
+б	port/src/core/save/codec.ts	70	`${h.cls}: число таймеров/миссий`
+б	port/src/core/save/codec.ts	88	`неизвестный тип сообщения ${type}`
+б	port/src/core/save/codec.ts	117	`магический предмет: тип ${type}`
+б	port/src/core/save/codec.ts	123	`сетка человека ${w}×${h}`
+б	port/src/core/save/codec.ts	139	`неизвестная каста ${caste}`
+б	port/src/core/save/codec.ts	170	`человек: предметов ${ni}`
+б	port/src/core/save/codec.ts	198	`manList: отрядов ${n}`
+б	port/src/core/save/codec.ts	202	`manList: членов ${k}`
+б	port/src/core/save/codec.ts	206	`manList: одиночек ${k}`
+б	port/src/core/save/codec.ts	229	`неизвестный тип постройки ${type}`
+б	port/src/core/save/codec.ts	247	`постройка: людей ${n}`
+б	port/src/core/save/codec.ts	308	'провинция: списков людей ≠ 11'
+б	port/src/core/save/codec.ts	325	`коллекция: count ${n}, step ${step}`
+б	port/src/core/save/codec.ts	368	`коллекция id: count ${n}, step ${step}`
+б	port/src/core/save/codec.ts	377	`коллекция: count ${n}`
+б	port/src/core/save/codec.ts	418	'cEmpireAI: cAIProvince не на каждую провинцию'
+б	port/src/core/save/codec.ts	432	`неизвестный scenarioId ${scenarioId}`
+б	port/src/core/save/codec.ts	434	'племён ≠ 11'
+б	port/src/core/save/codec.ts	446	`нет сигнатуры ${SAVE_MAGIC}`
+б	port/src/core/save/gamesettings.ts	33	`.gamesettings: ${bytes.length} байт, ожидалось ${GAMESETTINGS_SIZE}`
+б	port/src/core/save/index.ts	21	`разбор кончился, а осталось ${io.remaining} байт`
+б	port/src/core/save/io.ts	16	`${message} (смещение 0x${offset.toString(16)})`
+б	port/src/core/save/io.ts	53	`чтение ${n} байт за концом файла (${this.buf.byteLength})`
+б	port/src/core/save/io.ts	75	`сохранение: ${what}`
+б	port/src/core/save/io.ts	99	'запись: нет значения поля'
+б	port/src/core/save/io.ts	104	`запись: значение ${x} вне [${lo}, ${hi}]`
+б	port/src/core/save/io.ts	116	`запись: ожидалось ${n} байт, есть ${a.length}`
+б	port/src/core/save/io.ts	120	`запись: байт ${x}`
+б	port/src/core/save/io.ts	127	`запись: строка длины ${s.length}, ожидалось ${n}`
+б	port/src/core/save/io.ts	131	`запись: символ вне latin1 (${c})`
+б	port/src/core/save/io.ts	136	`состояние: ${what}`
+б	port/src/core/save/io.ts	149	`ожидалось ${n} чисел, есть ${v?.length}`
+б	port/src/core/seams.ts	620	`набор модулей: не понял «${part}» (нужно аспект=реализация)`
+б	port/src/core/seams.ts	621	`набор модулей: нет аспекта «${m[1]}» (${ASPECTS.join(', ')})`
+б	port/src/core/seams.ts	641	`набор модулей: у «${a}» нет реализации «${name}» (есть: ${Object.keys(impls).join(', ')})`
+б	port/src/core/step.ts	154	'в провинции время Realm заперто'
+б	port/src/core/step.ts	155	'осада: кнопка времени не действует'
+б	port/src/core/step.ts	176	'уже в провинции'
+б	port/src/core/step.ts	178	`нет провинции ${c.province}`
+б	port/src/core/step.ts	231	'не в провинции'
+б	port/src/core/step.ts	258	'ни один модуль не исполнил'
+б	port/src/core/x87.ts	52	`x87: не конечное ${d}`
+б	port/src/core/x87.ts	66	'x87: деление на 0'
+б	port/src/economy/buildings.ts	138	`экономика: нет типа постройки ${type}`
+б	port/src/economy/commands.ts	155	`экономика: ${why}`
+б	port/src/economy/commands.ts	159	'не своя провинция'
+б	port/src/economy/commands.ts	161	`тип ${c.building} не строится`
+б	port/src/economy/commands.ts	180	'нет здания'
+б	port/src/economy/commands.ts	181	'это здание не сносится'
+б	port/src/economy/commands.ts	188	'нет здания'
+б	port/src/economy/commands.ts	196	'нет школы'
+б	port/src/economy/commands.ts	197	`здесь не учат касту ${c.caste}`
+б	port/src/economy/commands.ts	204	'нет пирамиды'
+б	port/src/economy/commands.ts	212	'не своя провинция'
+б	port/src/economy/commands.ts	213	'наместника купить нельзя'
+б	port/src/economy/commands.ts	218	'не своя провинция'
+б	port/src/economy/commands.ts	219	'дворец не улучшить (уже Education Centre или мало драгоценностей)'
+б	port/src/economy/commands.ts	224	'нет такой работы или вес > 10000'
+б	port/src/economy/commands.ts	229	'не своя провинция'
+б	port/src/economy/commands.ts	235	'не своя провинция'
+б	port/src/economy/commands.ts	236	`ресурс ${c.resource}`
+б	port/src/economy/commands.ts	242	'ползунок не двигается'
+б	port/src/economy/commands.ts	249	'не своя провинция'
+б	port/src/economy/commands.ts	255	'не своя провинция'
+б	port/src/economy/commands.ts	268	'не своя провинция'
+б	port/src/economy/commands.ts	274	'нет касты'
+б	port/src/economy/emulate.ts	121	'экономика: строят только из дерева, камня и драгоценностей («Csak fat, kovet es jewelt epitunk be»)'
+б	port/src/economy/ids.ts	8	`нет касты ${n}`
+б	port/src/economy/men.ts	203	`экономика: касты ${caste} нет (CreateMan : Unknown caste)`
+б	port/src/economy/place.ts	59	`экономика: нет следа типа ${type}`
+а	port/src/lab/boot.ts	54	`<ul>${xs.slice(0, LIST_MAX).map(x => `<li>${esc(x)}</li>`).join('')}${xs.length > LIST_MAX ? `<li>… и ещё ${xs.length - LIST_MAX}</li>` : ''}</ul>`
+а	port/src/lab/boot.ts	58	`<p>последняя загрузка: файлов ${r.uploaded}, из них файлов игры ${r.matched}`
+а	port/src/lab/boot.ts	59	`${r.caseFixed ? ` (регистр имён исправлен у ${r.caseFixed})` : ''}, лишних ${r.ignored}; `
+а	port/src/lab/boot.ts	60	`корень игры: ${r.root === null ? '<b>не найден</b>' : `«${esc(r.root || '.')}»`}`
+а	port/src/lab/boot.ts	61	`${r.origin && r.origin !== 'файлы' ? `; источник: <span id="report-origin">${esc(r.origin)}</span>` : ''}</p>`
+а	port/src/lab/boot.ts	63	`${last} ⏎ <p id="report-required" class="${r.complete ? 'ok' : 'err'}">обязательные для Prophecy: ${rq.ok} из ${rq.total} совпали`
+а	port/src/lab/boot.ts	65	`${rq.missing.length ? `, не хватает ${rq.missing.length}` : ''}${rq.mismatched.length ? `, отличаются ${rq.mismatched.length}` : ''}</p> ⏎ ${!r.complete && any ? `<p id="report-blocked" class="err">Игра не запустится: нет обязательных файлов — ${rq.missing.length} (список ниже).</p>` : ''} ⏎ ${r.differs.length ? `<p id="report-version" class="warn">другая версия: ${r.differs.length} файл(ов) отличаются от эталона (sha256) — игра запускается, но может вести себя иначе, чем оригинал.</p>` : ''} ⏎ ${rq.missing.length ? `<details id="missing-required"><summary>не хватает (${rq.missing.length})</summary>${list(rq.missing)}</details>` : ''} ⏎ ${rq.mismatched.length ? `<details id="mismatched-required" open><summary>отличаются от манифеста (${rq.mismatched.length})</summary>${list(rq.mismatched)}</details>` : ''} ⏎ <p id="report-other">остальные файлы data/: ${ot.ok} из ${ot.total} совпали`
+а	port/src/lab/boot.ts	71	`${ot.mismatched.length ? `, отличаются ${ot.mismatched.length}` : ''}</p> ⏎ ${r.errors.length ? `<details id="report-errors" open><summary class="err">ошибки чтения (${r.errors.length})</summary>${list(r.errors)}</details>` : ''}`
+а	port/src/lab/boot.ts	152	`<div id="uploader"> ⏎ <h2>Принесите свои файлы игры</h2> ⏎ <p>Нужна своя копия Theocracy — подойдёт:</p> ⏎ <ul id="upload-sources"><li><b>образ диска</b> — <code>.iso</code>, <code>.mdf</code> + <code>.mds</code> или <code>.bin</code> + <code>.cue</code> ⏎ (порт сам распакует <code>setup.exe</code> с диска и возьмёт музыку из звуковых дорожек);</li><li>папка установленной игры (в ней <code>data/</code>);</li><li>zip-архив с ней;</li><li><code>setup.exe</code> с диска.</li></ul> ⏎ <p>Файлы сверяются с манифестом (sha256) и хранятся только в этом браузере (IndexedDB); на сервер ничего не уходит.</p> ⏎ <p><label>образ диска или файлы: <input type="file" id="pick-any" multiple></label> ⏎ <label>папка игры: <input type="file" id="pick-dir" webkitdirectory multiple></label> ⏎ <label>zip: <input type="file" id="pick-zip" accept=".zip,application/zip"></label> ⏎ ${canPickDirectory() ? '<button id="pick-fsa">выбрать папку…</button>' : ''}</p> ⏎ <div id="drop" class="drop">или перетащите сюда образ диска (оба файла .mdf и .mds), папку игры или zip</div> ⏎ <p id="progress"></p> ⏎ <p id="import-music"></p> ⏎ <p id="import-video"></p> ⏎ <div id="report"></div> ⏎ <p><button id="continue" disabled>продолжить</button>${allowPartial ? ' <button id="continue-anyway" hidden>продолжить с неполным набором</button>' : ''} ⏎ <button id="forget">забыть файлы</button></p> ⏎ <p id="video-line"></p> ⏎ <p id="video-hint" hidden>заставки при старте (ubi_logo, logo, intro — первые в очереди) покажутся, если нажать «продолжить» после ⏎ того, как они перекодируются; не дождались — со следующего открытия страницы. Игра роликов не ждёт.</p> ⏎ <p id="storage-line"></p><p id="sets-line"></p><p><button id="forget-video" hidden>забыть ролики</button></p></div>`
+а	port/src/lab/boot.ts	199	'читаю…'
+а	port/src/lab/boot.ts	206	`раскрываю: ${p.message}`
+а	port/src/lab/boot.ts	211	`готово: сверено ${g.matched} из ${g.uploaded}${res.expand.chain.length ? ` (${res.expand.origin})` : ''}`
+а	port/src/lab/boot.ts	251	'файлы забыты'
+а	port/src/lab/boot.ts	266	`<p id="files-bar">файлы игры: ${esc(files.origin)}, ${files.list().length} шт.`
+а	port/src/lab/boot.ts	267	`${user ? ' <button id="forget">забыть файлы</button>' : ''}`
+а	port/src/lab/boot.ts	268	`${local ? ' · <span id="cache-line"></span> <button type="button" id="cache-reset">сбросить</button>' : ''}</p>`
+а	port/src/lab/boot.ts	269	`${d ? '<p id="video-line"></p><p id="storage-line"></p><p id="sets-line"></p><p><button id="forget-video" hidden>забыть ролики</button></p>' : ''}`
+а	port/src/lab/boot.ts	342	'недостижимо'
+б	port/src/magic/cast.ts	241	`магия: ${why}`
+б	port/src/magic/cast.ts	244	'нет провинции'
+б	port/src/magic/cast.ts	246	`нет заклинания ${c.spell} (1…33)`
+б	port/src/magic/cast.ts	249	'нет заклинателя'
+б	port/src/magic/cast.ts	250	`${sp.name} не знает`
+б	port/src/magic/cast.ts	253	'нет боя (тела людей) в провинции'
+б	port/src/magic/cast.ts	257	`${sp.name}: нужна клетка x, y`
+б	port/src/magic/cast.ts	262	`${sp.name}: нужен человек-цель`
+б	port/src/magic/commands.ts	27	`магия: ${why}`
+б	port/src/magic/commands.ts	30	'нет пирамиды'
+б	port/src/magic/commands.ts	31	'пирамида строится'
+б	port/src/magic/commands.ts	33	'некого принести в жертву'
+б	port/src/magic/commands.ts	38	'церемония недоступна'
+б	port/src/magic/geometry.ts	73	`магия: нет анимации ${name}`
+а	port/src/platform/cache-idb.ts	74	`локальная копия недоступна: ${e instanceof Error ? e.message : String(e)}`
+а	port/src/platform/cache.ts	45	'память'
+а	port/src/platform/cache.ts	50	'нет места'
+а	port/src/platform/cache.ts	165	`локальная копия: ${mb} МБ (${s.files - s.tracks} файлов игры, ${s.tracks} дорожек)${s.off ? `; выключена — ${s.off}, файлы идут с сервера` : ''}`
+б	port/src/platform/cd-sectors.ts	31	`${where}: нет синхрогруппы в начале сектора — не дорожка данных`
+б	port/src/platform/cd-sectors.ts	35	`${where}: Mode 2 Form 2 (видео/звук XA) — не файловая система`
+б	port/src/platform/cd-sectors.ts	38	`${where}: режим сектора ${mode} — не дорожка данных`
+б	port/src/platform/cd-sectors.ts	43	`${where}: дорожка ${t.track} — звук, а не данные`
+б	port/src/platform/cd-sectors.ts	47	`${where}: длина сектора ${ss} не поддерживается`
+б	port/src/platform/cd-sectors.ts	49	`${where}: образ обрезан — нет первого сектора дорожки ${t.track}`
+б	port/src/platform/cd-sectors.ts	61	`${where}: слишком короткий для образа диска (${raw.size} байт)`
+б	port/src/platform/cd-sectors.ts	82	`образ обрезан: нет сектора ${first + Math.floor(b.length / t.sectorSize)} (в файле ${raw.size} байт)`
+б	port/src/platform/cd-sectors.ts	133	'образ обрезан: кусок файла за концом образа'
+б	port/src/platform/cloud/api.ts	81	'нет токена — запрос не отправлен'
+а	port/src/platform/cloud/gis.ts	28	'нет ответа'
+а	port/src/platform/cloud/gis.ts	29	'скрипт Google не дал google.accounts.id'
+а	port/src/platform/cloud/gis.ts	30	'скрипт Google не загрузился (нет сети или заблокирован)'
+б	port/src/platform/cloud/pack.ts	31	`после распаковки больше ${max} байт`
+б	port/src/platform/cloud/pack.ts	52	'браузер не умеет распаковывать gzip (нет DecompressionStream)'
+б	port/src/platform/cloud/pack.ts	57	`битый gzip: ${e instanceof Error ? e.message : String(e)}`
+а	port/src/platform/cloud/sync.ts	115	`ошибка облака: ${e instanceof Error ? e.message : String(e)}`
+а	port/src/platform/cloud/sync.ts	116	'сервер облака недоступен (нет сети?) — повтор позже'
+а	port/src/platform/cloud/sync.ts	117	'Google не подтвердил вход — попробуйте войти ещё раз'
+а	port/src/platform/cloud/sync.ts	118	'вход истёк — войдите снова (сохранения на этом устройстве на месте)'
+а	port/src/platform/cloud/sync.ts	119	'сервер облака не достучался до Google — попробуйте войти позже'
+а	port/src/platform/cloud/sync.ts	120	`слишком частые запросы к облаку — повтор через ${e.retryAfter ?? '…'} с`
+а	port/src/platform/cloud/sync.ts	121	'облако переполнено — сохранения остаются на этом устройстве; повтор позже'
+а	port/src/platform/cloud/sync.ts	122	`ошибка сервера облака (HTTP ${e.status}) — повтор позже`
+а	port/src/platform/cloud/sync.ts	123	'сервер облака не принимает запросы с этого адреса страницы'
+а	port/src/platform/cloud/sync.ts	124	`ошибка облака: ${e.code} (HTTP ${e.status})`
+а	port/src/platform/files.ts	22	`Нет файла игры «${path}» (${origin})`
+а	port/src/platform/files.ts	74	'память'
+а	port/src/platform/files.ts	111	`Нет манифеста файлов игры: ${base}${opts.manifest ?? SERVER_MANIFEST} (${mres.status})`
+а	port/src/platform/files.ts	115	`сервер ${base}`
+а	port/src/platform/files.ts	131	`sha256 файла «${path}» не совпал с манифестом (${origin})`
+б	port/src/platform/idb.ts	11	'транзакция IndexedDB прервана'
+а	port/src/platform/import-any.ts	63	`${tops.slice(0, 3).join(', ')} и ещё ${tops.length - 3}`
+а	port/src/platform/import-any.ts	69	'В выбранном не нашлось файлов игры Theocracy. Подойдёт папка установленной игры (в ней data/), zip с ней, '
+а	port/src/platform/import-any.ts	70	'образ диска (.iso, .mdf + .mds, .bin + .cue) или setup.exe с диска.'
+а	port/src/platform/import-any.ts	70	` Не удалось открыть: ${why.join('; ')}.`
+а	port/src/platform/import-any.ts	79	`Нашлась только часть файлов игры (${p.origin === 'файлы как есть' ? 'среди выбранного' : p.origin}${p.root ? `, «${p.root}»` : ''}): `
+а	port/src/platform/import-any.ts	80	`обязательных ${m.required.size - missing.length} из ${m.required.size}; не хватает, например: ${missing.slice(0, SHOW).join(', ')}`
+а	port/src/platform/import-any.ts	81	`${missing.length > SHOW ? ` и ещё ${missing.length - SHOW}` : ''}. Ничего не записано — загруженное раньше не тронуто.`
+а	port/src/platform/import-any.ts	99	`музыка не подхватилась: ${[...rep.rejected.map(x => `${x.name}: ${x.why}`), ...rep.errors].join('; ') || 'дорожек не нашлось'}`
+а	port/src/platform/import-any.ts	101	`музыка: принято дорожек ${took.length} (${took.map(a => a.track).join(', ')}), совпали побитно ${ok}`
+а	port/src/platform/import-any.ts	102	`; ошибки: ${rep.errors.join('; ')}`
+а	port/src/platform/import-any.ts	109	'файлы'
+а	port/src/platform/import-any.ts	118	'файлы как есть'
+а	port/src/platform/import-any.ts	118	'файлы'
+а	port/src/platform/import-any.ts	121	`файлы игры: ${p.done} из ${p.total} — ${p.path}`
+а	port/src/platform/import-any.ts	121	`файлы игры: ${p.done} из ${p.total}`
+а	port/src/platform/import-any.ts	150	'музыка: манифеста музыки нет в сборке — не импортируется'
+а	port/src/platform/import-any.ts	153	`музыка не прочиталась: ${unread.join('; ')}`
+а	port/src/platform/import-any.ts	153	'музыки в образе нет (в .iso только дорожка данных) — игра идёт без неё; дорожки 2–8 можно принести отдельно, блок «Музыка»'
+а	port/src/platform/import-any.ts	156	'музыки'
+а	port/src/platform/import-any.ts	157	`музыка: ${p.done} из ${p.total} — ${p.name}`
+а	port/src/platform/import-any.ts	157	`музыка: ${p.done} из ${p.total}`
+а	port/src/platform/import-any.ts	159	`; не прочиталось: ${unread.join('; ')}`
+а	port/src/platform/import-any.ts	160	' — не хватило места в хранилище браузера'
+а	port/src/platform/import-any.ts	163	`музыка не записана: ${(e as Error).message}`
+а	port/src/platform/import-any.ts	166	'файлы'
+а	port/src/platform/import-any.ts	173	'роликов в выбранном нет (нет movie/) — игра идёт без них'
+а	port/src/platform/import-any.ts	175	'ролики: браузер не умеет кодировать — игра идёт без них'
+а	port/src/platform/import-any.ts	177	`ролики: ${videoFoundText(videoSources)} — копирую в хранилище фоном, игра их не ждёт`
+б	port/src/platform/inflate.ts	43	`битый поток deflate: переполнен код ${what}`
+б	port/src/platform/inflate.ts	64	'литералов'
+б	port/src/platform/inflate.ts	65	'расстояний'
+б	port/src/platform/inflate.ts	82	'поток deflate оборван: вход кончился'
+б	port/src/platform/inflate.ts	97	'битый поток deflate: неизвестный код'
+б	port/src/platform/inflate.ts	103	`поток deflate длиннее ${exact !== undefined ? 'ожидаемого' : 'предела'} (${limit} байт)`
+б	port/src/platform/inflate.ts	115	'поток deflate оборван: вход кончился'
+б	port/src/platform/inflate.ts	127	'битый поток deflate: длина stored-блока не сходится'
+б	port/src/platform/inflate.ts	128	'поток deflate оборван: вход кончился'
+б	port/src/platform/inflate.ts	138	'битый поток deflate: слишком много кодов'
+б	port/src/platform/inflate.ts	141	'длин'
+б	port/src/platform/inflate.ts	148	'битый поток deflate: повтор длины без предыдущей'
+б	port/src/platform/inflate.ts	151	'битый поток deflate: длины кодов за пределом'
+б	port/src/platform/inflate.ts	154	'битый поток deflate: нет кода конца блока'
+б	port/src/platform/inflate.ts	155	'литералов'
+б	port/src/platform/inflate.ts	156	'расстояний'
+б	port/src/platform/inflate.ts	157	'битый поток deflate: неизвестный тип блока 3'
+б	port/src/platform/inflate.ts	164	'битый поток deflate: неверный код длины'
+б	port/src/platform/inflate.ts	167	'битый поток deflate: неверный код расстояния'
+б	port/src/platform/inflate.ts	169	'битый поток deflate: расстояние за началом данных'
+б	port/src/platform/inflate.ts	177	'поток deflate оборван: вход кончился'
+б	port/src/platform/inflate.ts	178	`поток deflate короче ожидаемого: ${op} из ${exact} байт`
+б	port/src/platform/iso9660.ts	65	'не образ ISO 9660: файл короче 17 секторов'
+б	port/src/platform/iso9660.ts	66	'не образ ISO 9660: нет описателя тома в секторе 16'
+б	port/src/platform/iso9660.ts	73	'образ ISO 9660 без первичного описателя тома'
+б	port/src/platform/iso9660.ts	75	`ISO 9660: длина блока ${pv.getUint16(128, true)} не поддерживается (только 2048)`
+б	port/src/platform/iso9660.ts	89	`«${path}» за концом образа — образ обрезан`
+б	port/src/platform/iso9660.ts	97	`«${path}»: прочитано ${b.length} из ${size} байт — образ обрезан`
+б	port/src/platform/iso9660.ts	104	`ISO 9660: каталоги вложены глубже ${lim.maxDepth} — битый образ`
+б	port/src/platform/iso9660.ts	107	`ISO 9660: каталог «${dir || '/'}» больше ${lim.maxDirBytes} байт — битый образ`
+б	port/src/platform/iso9660.ts	108	`ISO 9660: каталог «${dir || '/'}» за концом образа — образ обрезан`
+б	port/src/platform/iso9660.ts	109	`ISO 9660: каталоги вместе больше ${lim.maxTotalDirBytes} байт — битый образ`
+б	port/src/platform/iso9660.ts	117	`ISO 9660: битая запись каталога «${dir || '/'}» (длина ${n})`
+б	port/src/platform/iso9660.ts	118	`ISO 9660: больше ${lim.maxEntries} записей — битый образ`
+б	port/src/platform/iso9660.ts	120	`ISO 9660: имя за концом записи каталога «${dir || '/'}»`
+б	port/src/platform/iso9660.ts	125	`ISO 9660: недопустимое имя «${name}»`
+б	port/src/platform/iso9660.ts	128	`ISO 9660: многоэкстентный файл «${dir}${multi.name}» не закончен`
+б	port/src/platform/iso9660.ts	134	`ISO 9660: многоэкстентный файл «${dir}${multi.name}» не закончен`
+а	port/src/platform/music-image.ts	38	'.mds: нет сигнатуры MEDIA DESCRIPTOR'
+а	port/src/platform/music-image.ts	44	'.mds: обрезан блок сессии'
+а	port/src/platform/music-image.ts	48	'.mds: обрезан блок дорожки'
+а	port/src/platform/music-image.ts	76	`.cue: неверное время ${s}`
+а	port/src/platform/music-image.ts	87	`.cue: у дорожки ${cur.track} нет INDEX 01`
+а	port/src/platform/music-image.ts	103	`.cue: неверная строка «${line}»`
+а	port/src/platform/music-image.ts	107	`.cue: неверная строка «${line}»`
+а	port/src/platform/music-image.ts	113	'.cue: нет дорожек'
+а	port/src/platform/music-image.ts	128	`.cue: нет файла «${file}»`
+а	port/src/platform/music-image.ts	132	`.cue: неизвестный тип дорожки ${t.type}`
+а	port/src/platform/music-image.ts	149	`дорожка ${t.track}: сектор ${t.sectorSize} — не CD-DA`
+а	port/src/platform/music-import.ts	50	'память'
+а	port/src/platform/music-import.ts	114	`длина ${pcm.size / CDDA_FRAME} отсчётов, ждали ${e.samples}`
+а	port/src/platform/music-import.ts	115	'sha256 PCM не совпал'
+а	port/src/platform/music-import.ts	124	'не разобран заголовок WAV'
+а	port/src/platform/music-import.ts	125	`не CD-DA: ${w.rate} Гц, ${w.bits} бит, каналов ${w.channels}`
+а	port/src/platform/music-import.ts	135	'не разобран STREAMINFO FLAC'
+а	port/src/platform/music-import.ts	136	`не CD-DA: ${fl.rate} Гц, ${fl.bits} бит, каналов ${fl.channels}`
+а	port/src/platform/music-import.ts	137	`длина ${fl.samples} отсчётов, ждали ${e.samples}`
+а	port/src/platform/music-import.ts	138	'в FLAC нет MD5 — совпала только длина'
+а	port/src/platform/music-import.ts	139	'MD5 PCM (STREAMINFO) не совпал'
+а	port/src/platform/music-import.ts	149	'не Ogg Opus/Vorbis'
+а	port/src/platform/music-import.ts	152	`${o.codec}, с потерями — не сверено побитно`
+а	port/src/platform/music-import.ts	153	`длительность ${o.seconds.toFixed(2)} с, ждали ${want.toFixed(2)} с`
+а	port/src/platform/music-import.ts	161	`${image.name} (${via}, дорожка ${t.track})`
+а	port/src/platform/music-import.ts	238	'нет .mdf к этой разметке'
+а	port/src/platform/music-import.ts	246	`нет файла образа «${fn}»`
+а	port/src/platform/music-import.ts	254	'таблица манифеста'
+а	port/src/platform/music-import.ts	255	'образ без разметки (.mds/.cue) и другого размера, чем известный диск'
+а	port/src/platform/music-import.ts	269	'не узнана дорожка: ни длина, ни номер в имени не подходят к дорожкам 2–8'
+а	port/src/platform/music-import.ts	290	`принесённая музыка (${store.kind})`
+а	port/src/platform/music-open.ts	33	'музыки нет: дорожки не загружены'
+а	port/src/platform/music-open.ts	53	`музыки нет: ${cfg.manifestUrl} — HTTP ${res.status}`
+а	port/src/platform/music-open.ts	56	`музыки нет: ${e instanceof Error ? e.message : String(e)}`
+а	port/src/platform/music.ts	53	'манифест музыки: неизвестный формат'
+а	port/src/platform/music.ts	79	`Нет дорожки музыки ${track} (${origin})`
+а	port/src/platform/music.ts	86	'музыки нет'
+а	port/src/platform/music.ts	103	'память'
+а	port/src/platform/music.ts	145	`музыки нет: ${base}${MUSIC_MANIFEST_FILE} — HTTP ${res.status}`
+а	port/src/platform/music.ts	148	`музыки нет: ${e instanceof Error ? e.message : String(e)}`
+а	port/src/platform/music.ts	150	`сервер ${base}`
+а	port/src/platform/open.ts	18	`VITE_GAME_FILES=${v}: ожидается server или user`
+а	port/src/platform/open.ts	50	'файлы игры не загружены'
+а	port/src/platform/open.ts	65	`Нет манифеста файлов игры ${cfg.manifestUrl} (${res.status})`
+а	port/src/platform/quota.ts	39	`${n} Б`
+а	port/src/platform/quota.ts	40	'КБ'
+а	port/src/platform/quota.ts	40	'МБ'
+а	port/src/platform/quota.ts	40	'ГБ'
+а	port/src/platform/quota.ts	40	'ТБ'
+а	port/src/platform/quota.ts	52	`Не хватает места в хранилище браузера для ${what}: нужно ${atLeast ? 'не меньше ' : ''}${formatBytes(need)}`
+а	port/src/platform/quota.ts	53	`, свободно ${formatBytes(Math.max(0, available))}`
+а	port/src/platform/quota.ts	54	'. Освободите место (удалите другие наборы или данные сайтов) или разрешите сайту хранить больше.'
+а	port/src/platform/quota.ts	86	`занято ${formatBytes(e.usage)} из ${formatBytes(e.quota)}`
+а	port/src/platform/quota.ts	86	'сколько занято — браузер не сообщает'
+а	port/src/platform/quota.ts	87	'постоянное хранилище браузер не поддерживает'
+а	port/src/platform/quota.ts	88	'постоянное (браузер не сотрёт сам)'
+а	port/src/platform/quota.ts	88	'не постоянное (браузер может стереть при нехватке места)'
+а	port/src/platform/quota.ts	89	`хранилище: ${used}; ${pers}`
+а	port/src/platform/sets.ts	57	'память'
+а	port/src/platform/sets.ts	143	'прежняя загрузка'
+а	port/src/platform/sets.ts	151	'прежняя загрузка'
+а	port/src/platform/sets.ts	151	'музыка'
+а	port/src/platform/sets.ts	156	'игра'
+а	port/src/platform/sets.ts	156	'музыка'
+а	port/src/platform/sets.ts	156	'ролики'
+а	port/src/platform/sets.ts	160	'наборы: нет'
+а	port/src/platform/sets.ts	161	'наборы: '
+а	port/src/platform/sets.ts	163	`как эталон ${m.same}`
+а	port/src/platform/sets.ts	164	`по длине ${m.approx}`
+а	port/src/platform/sets.ts	165	`другая версия ${m.other}`
+а	port/src/platform/sets.ts	166	`нет ${m.missing}`
+а	port/src/platform/sets.ts	167	`готово ${r.ready} из ${r.files}`
+а	port/src/platform/sets.ts	168	`${KIND_RU[r.kind]} — файлов ${r.files}, ${r.bytes === null ? 'размер неизвестен' : fmt(r.bytes)} (${parts.join(', ')}; ${r.source.kind})`
+а	port/src/platform/source.ts	115	`${c.name}: ISO 9660${v.joliet ? ' (Joliet)' : ''}, «${v.label}», файлов ${v.files.length}${v.truncated ? ', образ обрезан' : ''}`
+а	port/src/platform/source.ts	128	'образ CD'
+а	port/src/platform/source.ts	157	`${first.path}: нет файла образа «${fn}»`
+а	port/src/platform/source.ts	162	`${first.path}: в образе нет дорожки данных`
+а	port/src/platform/source.ts	171	`${second.path}: в образе нет дорожки данных`
+а	port/src/platform/source.ts	181	`${c.name}: дорожка данных — ${dt.sectors} секторов по ${dt.sectorSize}${dt.mode ? `, Mode ${dt.mode}` : ''}`
+а	port/src/platform/source.ts	182	`, звуковых дорожек ${tracks.filter(t => t.audio).length}`
+а	port/src/platform/source.ts	183	`${image.path.replace(/\.[^./]*$/, '')} (дорожка данных).iso`
+а	port/src/platform/source.ts	198	`${c.name}: инсталлятор Wise, файлов ${w.files.length}`
+а	port/src/platform/source.ts	212	'файлы как есть'
+а	port/src/platform/source.ts	307	`раскрыто уже ${maxOpen} контейнеров — дальше не ищу`
+а	port/src/platform/source.ts	310	`${u.kind}: открываю ${c.name}`
+б	port/src/platform/store.ts	45	'память'
+а	port/src/platform/upload.ts	40	'манифест файлов игры: неизвестный формат'
+а	port/src/platform/upload.ts	44	`манифест файлов игры: пути различаются только регистром: ${path}`
+а	port/src/platform/upload.ts	202	`файлов игры (${todo.length})`
+а	port/src/platform/upload.ts	247	`файлов игры (записано ${written.size} из ${todo.length})`
+а	port/src/platform/upload.ts	261	`загруженные пользователем (${store.kind})`
+б	port/src/platform/video/bits.ts	41	`код ${c} длиннее таблицы`
+б	port/src/platform/video/bits.ts	44	`коды пересекаются: ${c}`
+б	port/src/platform/video/idb.ts	16	'IndexedDB: транзакция прервана'
+б	port/src/platform/video/idb.ts	61	`IndexedDB ${name}${asBlob ? '' : ' (байтами)'}`
+а	port/src/platform/video/import.ts	72	`прочитано ${o + part.length} из ${n} байт`
+а	port/src/platform/video/import.ts	83	`роликов (${files.length})`
+а	port/src/platform/video/import.ts	104	`не хватило места в хранилище браузера на ролик ${f.name}`
+а	port/src/platform/video/import.ts	115	`найдено ${sources.length - t} из ${VIDEO_CLIPS.length}${t ? `; уроков туториала: ${t} из ${TUTORIAL_CLIPS.length}` : ''}`
+а	port/src/platform/video/import.ts	120	`ролики: ${typeof found === 'number' ? `найдено ${found} из ${VIDEO_CLIPS.length}` : videoFoundText(found)}`
+а	port/src/platform/video/import.ts	121	`скопировано ${r.copied.length} — перекодируются фоном, игра их не ждёт`
+а	port/src/platform/video/import.ts	122	`уже были ${r.kept.length}`
+а	port/src/platform/video/import.ts	124	`другая версия ${other}`
+а	port/src/platform/video/import.ts	125	`ошибки: ${r.errors.join('; ')}`
+а	port/src/platform/video/library-core.ts	111	'сервер'
+а	port/src/platform/video/queue.ts	155	'исходника нет в хранилище'
+а	port/src/platform/video/queue.ts	164	`ролик ${r.name} (с запасом под сохранения)`
+а	port/src/platform/video/queue.ts	189	'ролики: браузер не умеет кодировать — игра идёт без них'
+а	port/src/platform/video/queue.ts	190	`ролики: копирую ${p.copying.done + 1} из ${p.copying.total} — ${p.copying.name}`
+а	port/src/platform/video/queue.ts	192	`ролики: ${p.ready + p.errors + 1} из ${p.total} — ${p.current.name}, ${p.current.percent} %`
+а	port/src/platform/video/queue.ts	193	`, с ошибкой ${p.errors}`
+а	port/src/platform/video/queue.ts	194	`ролики: готово ${p.ready} из ${p.total}${err}, остальные ждут`
+а	port/src/platform/video/queue.ts	195	`ролики: готово ${p.ready} из ${p.total}${err}`
+б	port/src/platform/video/transcode.ts	204	'ролик: нет видео'
+б	port/src/platform/video/webm-mux.ts	165	'webm: размер заголовка изменился'
+б	port/src/platform/video/worker-transcoder.ts	31	'прервано'
+б	port/src/platform/video/worker-transcoder.ts	47	'браузер не умеет кодировать'
+б	port/src/platform/video/worker-transcoder.ts	48	'ошибка воркера'
+б	port/src/platform/video/worker-transcoder.ts	52	'воркер не запустился'
+б	port/src/platform/webmusic.ts	114	`${source.origin}: дорожка не играется`
+б	port/src/platform/wise.ts	60	'не программа Windows (нет «MZ»)'
+б	port/src/platform/wise.ts	62	'не программа Windows (нет заголовка PE)'
+б	port/src/platform/wise.ts	65	'битый заголовок PE: таблица секций за пределом'
+б	port/src/platform/wise.ts	84	'нет CRC32 за потоком'
+б	port/src/platform/wise.ts	85	`поток @${at}: CRC32 не совпал`
+б	port/src/platform/wise.ts	90	`поток @${at}: ${(e as Error).message}`
+б	port/src/platform/wise.ts	125	'за программой нет архива — не инсталлятор Wise'
+б	port/src/platform/wise.ts	141	`в начале архива (${lim.firstSearch} байт) нет потока deflate с CRC32 — не инсталлятор Wise или неизвестный вариант`
+б	port/src/platform/wise.ts	146	'в сценарии установки нет записей файлов — неизвестный вариант Wise'
+б	port/src/platform/wise.ts	157	`не найдено начало данных файлов (поток размером ${r0.size} с CRC32 ${r0.crc.toString(16)}) — неизвестный вариант Wise`
+б	port/src/platform/wise.ts	173	`«${path}»: данные за концом инсталлятора — файл обрезан`
+б	port/src/platform/wise.ts	175	`«${path}»: данные за концом инсталлятора — файл обрезан`
+б	port/src/platform/wise.ts	177	`«${path}»: не распаковать (${(e as Error).message})`
+б	port/src/platform/wise.ts	178	`«${path}»: CRC32 не совпал — файл инсталлятора испорчен`
+б	port/src/platform/zip.ts	41	'zip64: смещение больше 2^53'
+б	port/src/platform/zip.ts	76	'не zip: файл короче записи конца каталога'
+б	port/src/platform/zip.ts	82	'не zip: нет записи конца центрального каталога'
+б	port/src/platform/zip.ts	89	'многотомный zip не поддерживается'
+б	port/src/platform/zip.ts	95	'zip64: нет локатора EOCD64'
+б	port/src/platform/zip.ts	98	'zip64: битая запись EOCD64'
+б	port/src/platform/zip.ts	103	'битый zip: центральный каталог за концом файла'
+б	port/src/platform/zip.ts	110	`битый zip: запись каталога ${i} не на месте`
+б	port/src/platform/zip.ts	119	`битый zip: запись каталога ${i} обрезана`
+б	port/src/platform/zip.ts	139	`«${path}»: зашифрованные записи не поддерживаются`
+б	port/src/platform/zip.ts	140	`«${path}»: метод сжатия ${method} не поддерживается (только stored и deflate)`
+б	port/src/platform/zip.ts	142	`битый zip: нет локального заголовка «${path}»`
+б	port/src/platform/zip.ts	144	`битый zip: данные «${path}» за концом файла`
+б	port/src/platform/zip.ts	149	`битый zip: не распаковать «${path}» (${(e as Error).message})`
+б	port/src/platform/zip.ts	151	`битый zip: размер «${path}» ${data.length} ≠ ${usize}`
+б	port/src/platform/zip.ts	152	`битый zip: CRC-32 «${path}» не совпал`
+б	port/src/realm/autobattle.ts	175	'FUN_081e9f00: > 500 людей (не сделано)'
+б	port/src/realm/commands-battle.ts	14	'realm: не та провинция или не игрок'
+б	port/src/realm/commands.ts	89	'нет людей или провинции'
+б	port/src/realm/commands.ts	90	'нет отряда/провинции или кнопка серая'
+б	port/src/realm/commands.ts	91	'нет отряда/провинции или кнопка серая'
+б	port/src/realm/commands.ts	92	'нет отряда/провинции или кнопка серая'
+б	port/src/realm/commands.ts	95	'нет отряда/провинций'
+б	port/src/realm/commands.ts	96	'кнопка exchange goods серая'
+б	port/src/realm/commands.ts	106	'нет отряда'
+б	port/src/realm/commands.ts	107	'отряд на дороге (ящики серые) или нет провинции'
+б	port/src/realm/commands.ts	111	'нет отряда'
+б	port/src/realm/commands.ts	112	'нет ресурса'
+б	port/src/realm/commands.ts	116	'не своя провинция'
+б	port/src/realm/commands.ts	121	`нет действия ${c.action}`
+б	port/src/realm/commands.ts	128	`нет действия ${c.action}`
+б	port/src/realm/commands.ts	135	'нет провинции'
+б	port/src/realm/units.ts	211	`cCross::UnitGo : Town not found (город ${String(from)}, сосед ${String(next)})`
+б	port/src/view/help/format.ts	69	`строка ${i + 1}: ${cmd}: ${why}`
+б	port/src/view/help/format.ts	73	'нет имени файла'
+б	port/src/view/help/format.ts	78	`неизвестный параметр ${o}`
+б	port/src/view/help/format.ts	85	'нет имени файла'
+б	port/src/view/help/format.ts	88	`неизвестный параметр ${at}`
+б	port/src/view/help/format.ts	94	'нужно число больше 0'
+б	port/src/view/help/format.ts	98	'нет имени'
+б	port/src/view/help/format.ts	101	'параметры'
+б	port/src/view/help/format.ts	106	'неизвестная команда'
+б	port/src/view/help/layout.ts	139	`нет файла ${path}`
+б	port/src/view/help/layout.ts	156	`нет файла ${path}`
+б	port/src/view/panels/realm/diplomacy.ts	135	'cVODiplomacy: FUN_08162220, конструктор 0x815bf30, Paint 0x815efe0, Notify 0x815d870, FUN_0815f450; cVOTribeButton, cVOHead, cDButton'
+б	port/src/view/panels/realm/settings.ts	169	'cOptionsPanel: FUN_08166950 (конструктор), Paint 0x816ae10, Notify 0x816a990, Process 0x816a930; cVOSlider 0x82cef60; cVOMessageSet 0x82d2440'
+б	port/src/view/panels/realm/storage.ts	100	'cPricesPanel: FUN_081ac4b0 (построитель), Paint 0x82d8720, Process 0x82d86a0, Notify 0x82d8630; cVOValueBox FUN_08080160; cVONumberWindow 0x8080000'
+б	port/src/view/panels/realm/trade.ts	335	'cTradeVOCore: FUN_08196c70 (построитель), Paint 0x82d4ab0, Process 0x82d48a0, Notify 0x82d4a80; cTradeVOTharm0/1/2; c1NumberVO 0x816c6f0; cVOSumLine 0x8086aa0; cVOSlider 0x82cef60; cVODragBox 0x82cf9a0; cClient 0x82d5390'
+б	port/src/view/panels/realm/unitcmd.ts	55	'cUnitCMDReq: FUN_081ab710 (построитель), Paint 0x82d8f80, Notify 0x82d8d00, ~cUnitCMDReq 0x82d8c20'
+б	port/src/view/panels/realm/unitreq.ts	98	'cUnitReq: FUN_081aa540 (построитель), Paint 0x82d9710, Process 0x82d9480, ~cUnitReq 0x82d92b0; FUN_0812d370; cVOSlider 0x82cef60'
+б	port/src/view/panels/windows/teamhandler.ts	281	'FUN_08180230 (окно построений TeamHandler)'
+б	port/src/view/realm/synth.ts	144	'quilt: нет места для лоскута в образце'
+б	port/src/view/resources.ts	69	`ресурс не загружен: ${path}`
+б	port/src/view/resources.ts	70	`${path}: не ${kind}`
+б	port/src/view/resources.ts	90	`нет строки «${key}» в ${LOCALE_SDB}`
+б	stages/2-resources/out/loaders/src/formats/dsc.ts	51	'ожидалось «-число» или «#комментарий»'
+б	stages/2-resources/out/loaders/src/formats/dsc.ts	54	`значений ${vals.length}, ожидалось ${TRIBE_FIELDS.length}`
+б	stages/2-resources/out/loaders/src/formats/dsc.ts	67	'ожидалась строка формации из 11 символов O/0–9'
+б	stages/2-resources/out/loaders/src/formats/dsc.ts	70	'ожидался конец формации «<»'
+б	stages/2-resources/out/loaders/src/formats/dsc.ts	78	'ожидалось «>номер», «#комментарий» или пустая строка'
+б	stages/2-resources/out/loaders/src/formats/dsc.ts	82	`формация ${(cur as Formation).id} не закрыта «<»`
+б	stages/2-resources/out/loaders/src/formats/idx.ts	31	'длиннее буфера ReadLine (100)'
+б	stages/2-resources/out/loaders/src/formats/idx.ts	33	'ожидалось «кадр событие [звук]»'
+б	stages/2-resources/out/loaders/src/formats/idx.ts	33	'пустая строка до «-1» (игра: Fatal «Nincs -1»)'
+б	stages/2-resources/out/loaders/src/formats/idx.ts	36	'после «-1» ожидались только пустые строки'
+б	stages/2-resources/out/loaders/src/formats/idx.ts	41	'нет строки «-1» (игра: Fatal «Nincs -1»)'
+б	stages/2-resources/out/loaders/src/formats/ini.ts	37	'незакрытое имя группы «[»'
+б	stages/2-resources/out/loaders/src/formats/ini.ts	44	`строка без «=» (ProcIniFile: Broken line): ${JSON.stringify(s.slice(start, i))}`
+б	stages/2-resources/out/loaders/src/formats/ini.ts	47	'строка без «=» в конце файла'
+б	stages/2-resources/out/loaders/src/formats/mapanim.ts	38	`.anim: записей ${n} не помещается в файл`
+б	stages/2-resources/out/loaders/src/formats/mapanim.ts	43	`.anim: запись ${i}: длина пути ${len}`
+б	stages/2-resources/out/loaders/src/formats/mapanim.ts	46	`.anim: запись ${i}: путь не кончается единственным \\0`
+б	stages/2-resources/out/loaders/src/formats/map.ts	64	`версия карты «${String.fromCharCode(v)}», поддержана только MP4`
+б	stages/2-resources/out/loaders/src/formats/map.ts	67	`offGrid=${offGrid}, ожидалось 20`
+б	stages/2-resources/out/loaders/src/formats/map.ts	72	`сетка ${gw}×${gh}×10 не сходится с offExtra=${offExtra}`
+б	stages/2-resources/out/loaders/src/formats/map.ts	84	`объекты: ${count}×17 не сходятся с offChains=${offChains}`
+б	stages/2-resources/out/loaders/src/formats/map.ts	92	'цепочки обрываются'
+б	stages/2-resources/out/loaders/src/formats/map.ts	94	`флаги головы цепочки ${head.flags}`
+б	stages/2-resources/out/loaders/src/formats/map.ts	97	'звенья обрываются'
+б	stages/2-resources/out/loaders/src/formats/map.ts	99	`флаги звена ${l.flags}`
+б	stages/2-resources/out/loaders/src/formats/mft.ts	38	`неизвестная версия ${version}`
+б	stages/2-resources/out/loaders/src/formats/mft.ts	47	`пиксели глифов выходят за конец файла (${PIXELS + end})`
+б	stages/2-resources/out/loaders/src/formats/mft.ts	59	`после глифов ${r.remaining} байт, ожидалось ${count} палитр × ${PAL}`
+б	stages/2-resources/out/loaders/src/formats/mhwanh.ts	45	`mhwanh: версия ${version}, ожидалась 4`
+б	stages/2-resources/out/loaders/src/formats/mhwanh.ts	52	`mhwanh: размер ${r.length}, по заголовку ${need} (${width}×${height}, цветов ${colors})`
+б	stages/2-resources/out/loaders/src/formats/rsa4096.ts	64	'нет сигнатуры RSA4096'
+б	stages/2-resources/out/loaders/src/formats/rsa4096.ts	72	'текст'
+б	stages/2-resources/out/loaders/src/formats/rsa4096.ts	125	`строка ${l.n} ${JSON.stringify(l.text.slice(0, 60))}: ${what}`
+б	stages/2-resources/out/loaders/src/formats/savestate/building.ts	51	`постройка: людей ${n}`
+б	stages/2-resources/out/loaders/src/formats/savestate/building.ts	61	`savestate: неизвестный тип постройки ${type}`
+б	stages/2-resources/out/loaders/src/formats/savestate/man.ts	49	`магический предмет: тип ${type}`
+б	stages/2-resources/out/loaders/src/formats/savestate/man.ts	82	`человек: предметов ${ni}`
+б	stages/2-resources/out/loaders/src/formats/savestate/man.ts	90	`сетка человека ${w}×${h}`
+б	stages/2-resources/out/loaders/src/formats/savestate/man.ts	108	`savestate: неизвестная каста ${caste}`
+б	stages/2-resources/out/loaders/src/formats/savestate/objects.ts	18	`метка объекта: длина ${n}`
+б	stages/2-resources/out/loaders/src/formats/savestate/objects.ts	21	`savestate: незарегистрированный объект «${label}»`
+б	stages/2-resources/out/loaders/src/formats/savestate/objects.ts	38	'хвост игрока до коллекции провинций'
+б	stages/2-resources/out/loaders/src/formats/savestate/objects.ts	49	`коллекция: count ${n}, step ${step}`
+б	stages/2-resources/out/loaders/src/formats/savestate/objects.ts	51	`коллекция: ожидался ${expect.join('|')}, есть ${o.label}`
+б	stages/2-resources/out/loaders/src/formats/savestate/objects.ts	57	`коллекция id: count ${n}, step ${step}`
+б	stages/2-resources/out/loaders/src/formats/sdb.ts	43	`count=${count} не помещается в файл`
+б	stages/2-resources/out/loaders/src/formats/sdb.ts	49	`запись ${i} «${key}»: неизвестные флаги ${flags}`
+б	stages/2-resources/out/loaders/src/formats/sdb.ts	51	`запись ${i} «${key}»: длина текста ${len} больше остатка ${r.remaining}`
+б	stages/2-resources/out/loaders/src/formats/sdb.ts	53	`запись ${i} «${key}»: \\0 внутри текста`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	134	`${what}: кадр за концом данных`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	137	`${what}: кадр без сжатия: длина ${len}, а w·h = ${w * h}`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	143	`${what}: поток C1 ${d.consumed} байт${d.clipped ? ' (серия за концом кадра)' : ''}, длина кадра ${len} ≠ w·h`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	151	'SPN: нет метки 0xC1B0'
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	153	`SPN: размер в заголовке ${spnSize}, файла ${r.length}`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	156	'SPN: нет метки 0xC2B0'
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	164	`SPN: кадр ${i} без метки 0xFF`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	166	`SPN: кадр ${i} за концом файла`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	171	`SPN: длина блока кадров ${spnFramesBlock}, по факту ${r.pos - 10}`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	178	`SPN, кадр ${i}`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	182	'SPN: нет метки палитр 0xC2B2'
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	188	`SPN: палитра ${i} без метки 0xFF`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	192	`SPN: длина блока палитр ${spnPaletteBlock}, по факту ${r.pos - palStart}`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	208	`SPR\\0: таблица ${n} кадров за концом файла`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	212	`SPR\\0: смещение кадра 0 = ${ents[0].off} (игра копирует данные с него до конца файла)`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	218	`SPR\\0, кадр ${i}`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	229	`${kind}: таблица ${n} кадров за концом файла`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	234	`${kind}: кадр ${i} отрицательного размера`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	241	`${kind}, кадр ${i}`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	262	`спрайт: неизвестная сигнатура ${JSON.stringify(String.fromCharCode(...r.bytes.subarray(0, 4)))}`
+б	stages/2-resources/out/loaders/src/formats/sprite.ts	268	'спрайт'
+б	stages/2-resources/out/loaders/src/formats/wav.ts	46	`${what}: строка без \\0`
+б	stages/2-resources/out/loaders/src/formats/wav.ts	47	`${what}: мусор после \\0`
+б	stages/2-resources/out/loaders/src/formats/wav.ts	55	'обрывок подчанка LIST'
+б	stages/2-resources/out/loaders/src/formats/wav.ts	57	`подчанк ${id} выходит за LIST`
+б	stages/2-resources/out/loaders/src/formats/wav.ts	65	`неизвестный подчанк ${type}/${id}`
+б	stages/2-resources/out/loaders/src/formats/wav.ts	66	`подчанк ${id}: разобрано ${r.pos - at - 8} из ${size}`
+б	stages/2-resources/out/loaders/src/formats/wav.ts	75	`размер RIFF ${riffSize} + 8 ≠ длине файла ${r.length}`
+б	stages/2-resources/out/loaders/src/formats/wav.ts	81	'обрывок заголовка чанка'
+б	stages/2-resources/out/loaders/src/formats/wav.ts	83	`чанк ${id}: размер ${size} больше остатка ${r.remaining}`
+б	stages/2-resources/out/loaders/src/formats/wav.ts	86	`fmt длиной ${size}, ожидалось 16`
+б	stages/2-resources/out/loaders/src/formats/wav.ts	88	`формат ${fmt.format} — не PCM`
+б	stages/2-resources/out/loaders/src/formats/wav.ts	90	'fmt: blockAlign/byteRate не сходятся с каналами/битностью/частотой'
+б	stages/2-resources/out/loaders/src/formats/wav.ts	97	`неизвестный LIST/${type}`
+б	stages/2-resources/out/loaders/src/formats/wav.ts	100	`cue: ${n} точек не сходятся с размером ${size}`
+б	stages/2-resources/out/loaders/src/formats/wav.ts	102	`неизвестный чанк ${JSON.stringify(id)}`
+б	stages/2-resources/out/loaders/src/formats/wav.ts	103	`чанк ${id}: разобрано ${r.pos - offset - 8} из ${size}`
+б	stages/2-resources/out/loaders/src/formats/wav.ts	108	'нет чанка fmt'
+б	stages/2-resources/out/loaders/src/formats/wav.ts	109	'нет чанка data'
+б	stages/2-resources/out/loaders/src/formats/wav.ts	110	`data ${samples.length} байт не кратно blockAlign ${fmt.blockAlign}`
+б	stages/2-resources/out/loaders/src/reader.ts	18	`${message} (смещение 0x${offset.toString(16)})`
+б	stages/2-resources/out/loaders/src/reader.ts	51	`seek за пределы файла (${this.length})`
+б	stages/2-resources/out/loaders/src/reader.ts	86	'нет \\0 в конце строки'
+б	stages/2-resources/out/loaders/src/reader.ts	94	`ожидалась сигнатура ${JSON.stringify(magic)}, есть ${JSON.stringify(got)}`
+б	stages/2-resources/out/loaders/src/reader.ts	102	`ожидались нули, байт ${b[i]}`
+б	stages/2-resources/out/loaders/src/reader.ts	107	`разбор кончился, а осталось ${this.length - this.pos} байт`
+б	stages/2-resources/out/loaders/src/reader.ts	128	`чтение ${length} байт за пределы файла (${this.length})`
+б	stages/2-resources/out/loaders/src/reader.ts	144	'файл'
+б	stages/2-resources/out/loaders/src/reader.ts	148	`${what}: не учтено ${coverage.uncovered} байт из ${coverage.size} (${g})`
