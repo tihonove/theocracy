@@ -245,6 +245,8 @@
 - `port/src/core/step.ts` — `// боя, т. е. раньше миссий ❓ (этап 17: миссии в кадре видят ИИ того же кадра; ГСЧ миссий кадра не тратят)`
 - `port/states/built/ai-tactics.ts` — `const PCT = 100; // число: качество 100 %, если у племени нет записи ❓`
 - `port/states/built/ai-tactics.ts` — `*  cMan::cMan (manExtraOf), характеристики — Man_RecalcStats новичка с качеством племени ❓ (сытость, направление — раба). */`
+- `port/states/built/ally-annex.ts` — `// правки полей — ❓ показ; передачи и войну делают правила порта (EmpireAI_CalculateDiplomacy 0x8052ae0).`
+- `port/states/built/ally-annex.ts` — `description: 'Iztahuacan — союзник почти 10 лет, воюет с Teotitlan через дорогу 14–9 (правки ❓ показ). Каждые 7 суток игроку уходит ' +`
 - `port/states/built/ally-vision.ts` — `description: 'ai-war, отношения 0 ↔ 2 = 5 (союз), 1 ↔ 2 = 1 (правки ❓ показ), карта перерисована: провинции Yaxuna и их соседи открыты ✅ ' +`
 - `port/states/built/ally-vision.ts` — `description: 'ai-war, война 0 ↔ 2 (письма не будет), союз 0 ↔ 1 (правки ❓ показ): Diplomacy → Axocopan → Break Alliance — ' +`
 - `port/states/built/ally-vision.ts` — `description: 'ai-war, война 0 ↔ 2; 31 — у игрока, без людей девятые сутки (правки ❓ показ): на следующих сутках она уйдёт нейтралам ' +`

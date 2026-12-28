@@ -1,5 +1,6 @@
 // Этап 52: настройки веб-режима — одно место для чисел, которыми порт отходит от оригинала (корневой CLAUDE.md,
-// «Модификации для веба»). Это вид и ввод, не правила игры: симуляция этих чисел не видит.
+// «Модификации для веба»). Это вид и ввод, не правила игры: симуляция этих чисел не видит. Исключение одно — ViewMode.rules
+// (этап 107, слово человека): правило дипломатии, приходит в симуляцию явным входом (core/seams.ts SimRules).
 // Режимы:
 //   classic — как оригинал (кадр 800×600, прокрутка провинции раз в кадр провинции ядра — provScrollFrame); по умолчанию у
 //             AppSession, лаборатории и всех тестов;
@@ -7,7 +8,7 @@
 // Адрес /play.html: `?classic` — классический, `?web` — веб; без параметра — веб (или VITE_PLAY_MODE сборки/дев-сервера —
 // так e2e прежних этапов остаются классическими одной настройкой в playwright-конфигах).
 // Этап 53: размер логического кадра — высота 600, ширина W по окну (frame, frameFit; stages/53-wide-screen/out/design.md §1).
-import { PROVINCE_FRAME_US } from '../core/index.ts';
+import { PROVINCE_FRAME_US, type SimRules } from '../core/index.ts';
 
 export type ModeId = 'classic' | 'web';
 
@@ -24,6 +25,9 @@ export interface ViewMode {
    *  — прозрачный (связная с краем область углового индекса; keyedBackground, view/province/buildings.ts) — true; как оригинал,
    *  чёрным прямоугольником ✅ — false. */
   keyBuildingBackground: boolean;
+  /** Этап 107 (замечание 76, слово человека 2026-12-28): отступления от правил оригинала для партий этого режима — вход такта,
+   *  берётся при старте и загрузке партии, в .tsg не пишется. Пусто — как оригинал. */
+  rules: SimRules;
 }
 
 /** Границы логического кадра: ширина W — чётная, в [minW, maxW]; высота h. */
@@ -33,9 +37,10 @@ export interface FrameRange { readonly h: number; readonly minW: number; readonl
 const CLASSIC_FRAME: FrameRange = { h: 600, minW: 800, maxW: 800 }; // число: cVVC::OpenDisplay 800×600 (view/frame.ts)
 
 export const MODES: Readonly<Record<ModeId, ViewMode>> = {
-  classic: { smoothScroll: false, frame: CLASSIC_FRAME, fillBlankTiles: false, keyBuildingBackground: false },
+  classic: { smoothScroll: false, frame: CLASSIC_FRAME, fillBlankTiles: false, keyBuildingBackground: false, rules: {} },
   // W от 800 (4:3, уже — полосы сверху/снизу) до 1440 (2,4:1 — все мониторы 21:9; шире — полосы по бокам): design.md §1
-  web: { smoothScroll: true, frame: { ...CLASSIC_FRAME, maxW: 1440 }, fillBlankTiles: true, keyBuildingBackground: true }, // число: предел W, design.md §1
+  web: { smoothScroll: true, frame: { ...CLASSIC_FRAME, maxW: 1440 }, fillBlankTiles: true, keyBuildingBackground: true, // число: предел W, design.md §1
+    rules: { cedingAllyKeepsPeace: true } },
 };
 
 /** Плавная прокрутка провинции (веб). Скорости — пикс. экрана в секунду при «скорости прокрутки» игры S = REF_SPEED
