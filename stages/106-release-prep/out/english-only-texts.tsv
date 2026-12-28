@@ -131,16 +131,16 @@ core/save/codec.ts	племён ≠ 11	number of tribes ≠ 11
 core/save/codec.ts	провинция: списков людей ≠ 11	province: number of man lists ≠ 11
 core/save/codec.ts	строка без \\0 в конце	string without a trailing \\0
 core/save/codec.ts, @loaders/formats/savestate/building.ts	постройка: людей ${n}	building: ${n} men
-core/save/codec.ts, @loaders/formats/savestate/game.ts	длина строки ${n}	string length ${n}
-core/save/codec.ts, @loaders/formats/savestate/game.ts	неизвестный тип сообщения ${type}	unknown message type ${type}
+core/save/codec.ts	длина строки ${n}	string length ${n}
+core/save/codec.ts	неизвестный тип сообщения ${type}	unknown message type ${type}
 core/save/codec.ts, @loaders/formats/savestate/man.ts	магический предмет: тип ${type}	magic item: type ${type}
 core/save/codec.ts, @loaders/formats/savestate/man.ts	сетка человека ${w}×${h}	man grid ${w}×${h}
 core/save/codec.ts, @loaders/formats/savestate/man.ts	человек: предметов ${ni}	man: ${ni} items
 core/save/codec.ts, @loaders/formats/savestate/objects.ts	коллекция id: count ${n}, step ${step}	id collection: count ${n}, step ${step}
 core/save/codec.ts, @loaders/formats/savestate/objects.ts	коллекция: count ${n}, step ${step}	collection: count ${n}, step ${step}
 core/save/codec.ts, @loaders/formats/savestate/objects.ts	метка объекта: длина ${n}	object label: length ${n}
-core/save/gamesettings.ts	.gamesettings: ${bytes.length} байт, ожидалось ${GAMESETTINGS_SIZE}	.gamesettings: ${bytes.length} bytes, expected ${GAMESETTINGS_SIZE}
-core/save/index.ts	разбор кончился, а осталось ${io.remaining} байт	parsing finished with ${io.remaining} bytes left
+core/save/gamesettings.ts	.gamesettings: ${bytes.length} байт, ожидалось ${GAMESETTINGS_SIZE}	.gamesettings: ${bytes.length} byte${bytes.length === 1 ? '' : 's'}, expected ${GAMESETTINGS_SIZE}
+core/save/index.ts	разбор кончился, а осталось ${io.remaining} байт	parsing finished with ${io.remaining} byte${io.remaining === 1 ? '' : 's'} left
 core/save/io.ts	запись: байт ${x}	write: byte ${x}
 core/save/io.ts	запись: значение ${x} вне [${lo}, ${hi}]	write: value ${x} is outside [${lo}, ${hi}]
 core/save/io.ts	запись: нет значения поля	write: missing field value
@@ -150,7 +150,7 @@ core/save/io.ts	запись: строка длины ${s.length}, ожидал�
 core/save/io.ts	ожидалось ${n} чисел, есть ${v?.length}	expected ${n} numbers, got ${v?.length}
 core/save/io.ts	состояние: ${what}	state: ${what}
 core/save/io.ts	сохранение: ${what}	save: ${what}
-core/save/io.ts	чтение ${n} байт за концом файла (${this.buf.byteLength})	reading ${n} bytes past the end of the file (${this.buf.byteLength})
+core/save/io.ts	чтение ${n} байт за концом файла (${this.buf.byteLength})	reading ${n} byte${n === 1 ? '' : 's'} past the end of the file (${this.buf.byteLength})
 core/save/io.ts, @loaders/reader.ts	${message} (смещение 0x${offset.toString(16)})	${message} (offset 0x${offset.toString(16)})
 core/seams.ts	набор модулей: не понял «${part}» (нужно аспект=реализация)	module set: cannot parse “${part}” (expected aspect=implementation)
 core/seams.ts	набор модулей: нет аспекта «${m[1]}» (${ASPECTS.join(', ')})	module set: no aspect “${m[1]}” (${ASPECTS.join(', ')})
@@ -195,7 +195,7 @@ magic/commands.ts	пирамида строится	the pyramid is still being b
 magic/commands.ts	церемония недоступна	the ceremony is not available
 magic/geometry.ts	магия: нет анимации ${name}	magic: no animation ${name}
 platform/cache-idb.ts	локальная копия недоступна: ${e instanceof Error ? e.message : String(e)}	local copy unavailable: ${e instanceof Error ? e.message : String(e)}
-platform/cache.ts	локальная копия: ${mb} МБ (${s.files - s.tracks} файлов игры, ${s.tracks} дорожек)${s.off ? `; выключена — ${s.off}, файлы идут с сервера` : ''}	local copy: ${mb} MB (${s.files - s.tracks} game files, ${s.tracks} tracks)${s.off ? `; off — ${s.off}, files come from the server` : ''}
+platform/cache.ts	локальная копия: ${mb} МБ (${s.files - s.tracks} файлов игры, ${s.tracks} дорожек)${s.off ? `; выключена — ${s.off}, файлы идут с сервера` : ''}	local copy: ${mb} MB (${count(s.files - s.tracks, 'game file')}, ${count(s.tracks, 'track')})${s.off ? `; off — ${s.off}, files come from the server` : ''}
 platform/cache.ts	нет места	no space
 platform/cache.ts, platform/files.ts, platform/music-import.ts, platform/music.ts, platform/sets.ts, platform/store.ts, platform/video/store.ts	память	memory
 platform/cd-sectors.ts	${where}: Mode 2 Form 2 (видео/звук XA) — не файловая система	${where}: Mode 2 Form 2 (XA video/audio) — not a file system
@@ -204,9 +204,9 @@ platform/cd-sectors.ts	${where}: дорожка ${t.track} — звук, а не
 platform/cd-sectors.ts	${where}: нет синхрогруппы в начале сектора — не дорожка данных	${where}: no sync pattern at the start of the sector — not a data track
 platform/cd-sectors.ts	${where}: образ обрезан — нет первого сектора дорожки ${t.track}	${where}: the image is truncated — the first sector of track ${t.track} is missing
 platform/cd-sectors.ts	${where}: режим сектора ${mode} — не дорожка данных	${where}: sector mode ${mode} — not a data track
-platform/cd-sectors.ts	${where}: слишком короткий для образа диска (${raw.size} байт)	${where}: too short for a disc image (${raw.size} bytes)
+platform/cd-sectors.ts	${where}: слишком короткий для образа диска (${raw.size} байт)	${where}: too short for a disc image (${count(raw.size, 'byte')})
 platform/cd-sectors.ts	образ обрезан: кусок файла за концом образа	the image is truncated: part of a file lies past its end
-platform/cd-sectors.ts	образ обрезан: нет сектора ${first + Math.floor(b.length / t.sectorSize)} (в файле ${raw.size} байт)	the image is truncated: sector ${first + Math.floor(b.length / t.sectorSize)} is missing (the file has ${raw.size} bytes)
+platform/cd-sectors.ts	образ обрезан: нет сектора ${first + Math.floor(b.length / t.sectorSize)} (в файле ${raw.size} байт)	the image is truncated: sector ${first + Math.floor(b.length / t.sectorSize)} is missing (the file has ${count(raw.size, 'byte')})
 platform/cloud/api.ts	нет токена — запрос не отправлен	no token — the request was not sent
 platform/cloud/gis.ts	нет ответа	no response
 platform/cloud/gis.ts	скрипт Google не дал google.accounts.id	the Google script did not provide google.accounts.id
@@ -242,7 +242,7 @@ platform/import-any.ts	музыка не прочиталась: ${unread.join('
 platform/import-any.ts	музыка: ${p.done} из ${p.total}	music: ${p.done} of ${p.total}
 platform/import-any.ts	музыка: ${p.done} из ${p.total} — ${p.name}	music: ${p.done} of ${p.total} — ${p.name}
 platform/import-any.ts	музыка: манифеста музыки нет в сборке — не импортируется	music: this build has no music list, so music is not imported
-platform/import-any.ts	музыка: принято дорожек ${took.length} (${took.map(a => a.track).join(', ')}), совпали побитно ${ok}	music: ${took.length} tracks imported (${took.map(a => a.track).join(', ')}), ${ok} exact matches
+platform/import-any.ts	музыка: принято дорожек ${took.length} (${took.map(a => a.track).join(', ')}), совпали побитно ${ok}	music imported: tracks ${took.map(a => a.track).join(', ')}; exact matches: ${ok}
 platform/import-any.ts	музыки	music
 platform/import-any.ts	музыки в образе нет (в .iso только дорожка данных) — игра идёт без неё; дорожки 2–8 можно принести отдельно, блок «Музыка»	no music in the image (an .iso has only the data track) — the game runs without it; you can add tracks 2–8 separately under “Music”
 platform/import-any.ts	образ диска (.iso, .mdf + .mds, .bin + .cue) или setup.exe с диска.	a disc image (.iso, .mdf + .mds, .bin + .cue) or setup.exe from the disc.
@@ -266,8 +266,8 @@ platform/inflate.ts	битый поток deflate: расстояние за н�
 platform/inflate.ts	битый поток deflate: слишком много кодов	damaged deflate stream: too many codes
 platform/inflate.ts	длин	length
 platform/inflate.ts	литералов	literal
-platform/inflate.ts	поток deflate длиннее ${exact !== undefined ? 'ожидаемого' : 'предела'} (${limit} байт)	the deflate stream is longer than ${exact !== undefined ? 'expected' : 'the limit'} (${limit} bytes)
-platform/inflate.ts	поток deflate короче ожидаемого: ${op} из ${exact} байт	the deflate stream is shorter than expected: ${op} of ${exact} bytes
+platform/inflate.ts	поток deflate длиннее ${exact !== undefined ? 'ожидаемого' : 'предела'} (${limit} байт)	the deflate stream is longer than ${exact !== undefined ? 'expected' : 'the limit'} (${count(limit, 'byte')})
+platform/inflate.ts	поток deflate короче ожидаемого: ${op} из ${exact} байт	the deflate stream is shorter than expected: ${op} of ${count(exact, 'byte')}
 platform/inflate.ts	поток deflate оборван: вход кончился	the deflate stream is cut off: unexpected end of input
 platform/inflate.ts	расстояний	distance
 platform/iso9660.ts	ISO 9660: битая запись каталога «${dir || '/'}» (длина ${n})	ISO 9660: damaged record in directory “${dir || '/'}” (length ${n})
@@ -300,11 +300,11 @@ platform/music-import.ts	${o.codec}, с потерями — не сверено
 platform/music-import.ts	MD5 PCM (STREAMINFO) не совпал	PCM MD5 (STREAMINFO) mismatch
 platform/music-import.ts	sha256 PCM не совпал	PCM sha256 mismatch
 platform/music-import.ts	в FLAC нет MD5 — совпала только длина	the FLAC has no MD5 — only the length matches
-platform/music-import.ts	длина ${fl.samples} отсчётов, ждали ${e.samples}	length ${fl.samples} samples, expected ${e.samples}
-platform/music-import.ts	длина ${pcm.size / CDDA_FRAME} отсчётов, ждали ${e.samples}	length ${pcm.size / CDDA_FRAME} samples, expected ${e.samples}
+platform/music-import.ts	длина ${fl.samples} отсчётов, ждали ${e.samples}	length ${count(fl.samples, 'sample')}, expected ${e.samples}
+platform/music-import.ts	длина ${pcm.size / CDDA_FRAME} отсчётов, ждали ${e.samples}	length ${count(pcm.size / CDDA_FRAME, 'sample')}, expected ${e.samples}
 platform/music-import.ts	длительность ${o.seconds.toFixed(2)} с, ждали ${want.toFixed(2)} с	duration ${o.seconds.toFixed(2)} s, expected ${want.toFixed(2)} s
-platform/music-import.ts	не CD-DA: ${fl.rate} Гц, ${fl.bits} бит, каналов ${fl.channels}	not CD-DA: ${fl.rate} Hz, ${fl.bits} bits, ${fl.channels} channels
-platform/music-import.ts	не CD-DA: ${w.rate} Гц, ${w.bits} бит, каналов ${w.channels}	not CD-DA: ${w.rate} Hz, ${w.bits} bits, ${w.channels} channels
+platform/music-import.ts	не CD-DA: ${fl.rate} Гц, ${fl.bits} бит, каналов ${fl.channels}	not CD-DA: ${fl.rate} Hz, ${fl.bits} bits, ${count(fl.channels, 'channel')}
+platform/music-import.ts	не CD-DA: ${w.rate} Гц, ${w.bits} бит, каналов ${w.channels}	not CD-DA: ${w.rate} Hz, ${w.bits} bits, ${count(w.channels, 'channel')}
 platform/music-import.ts	не Ogg Opus/Vorbis	not Ogg Opus/Vorbis
 platform/music-import.ts	не разобран STREAMINFO FLAC	could not parse the FLAC STREAMINFO
 platform/music-import.ts	не разобран заголовок WAV	could not parse the WAV header
@@ -333,7 +333,7 @@ platform/quota.ts	не постоянное (браузер может стер�
 platform/quota.ts	постоянное (браузер не сотрёт сам)	persistent (the browser will not clear it on its own)
 platform/quota.ts	постоянное хранилище браузер не поддерживает	this browser does not support persistent storage
 platform/quota.ts	хранилище: ${used}; ${pers}	storage: ${used}; ${pers}
-platform/sets.ts	${KIND_RU[r.kind]} — файлов ${r.files}, ${r.bytes === null ? 'размер неизвестен' : fmt(r.bytes)} (${parts.join(', ')}; ${r.source.kind})	${KIND_NAME[r.kind]} — ${r.files} files, ${r.bytes === null ? 'size unknown' : fmt(r.bytes)} (${parts.join(', ')}; ${r.source.kind})
+platform/sets.ts	${KIND_RU[r.kind]} — файлов ${r.files}, ${r.bytes === null ? 'размер неизвестен' : fmt(r.bytes)} (${parts.join(', ')}; ${r.source.kind})	${KIND_NAME[r.kind]} — ${r.files} file${r.files === 1 ? '' : 's'}, ${r.bytes === null ? 'size unknown' : fmt(r.bytes)} (${parts.join(', ')}; ${r.source.kind})
 platform/sets.ts	готово ${r.ready} из ${r.files}	${r.ready} of ${r.files} ready
 platform/sets.ts	другая версия ${m.other}	${m.other} from another version
 platform/sets.ts	как эталон ${m.same}	${m.same} exact
@@ -344,15 +344,15 @@ platform/sets.ts	нет ${m.missing}	${m.missing} missing
 platform/sets.ts	по длине ${m.approx}	${m.approx} matched by length
 platform/sets.ts	прежняя загрузка	earlier import
 platform/sets.ts	ролики	movies
-platform/source.ts	${c.name}: ISO 9660${v.joliet ? ' (Joliet)' : ''}, «${v.label}», файлов ${v.files.length}${v.truncated ? ', образ обрезан' : ''}	${c.name}: ISO 9660${v.joliet ? ' (Joliet)' : ''}, “${v.label}”, ${v.files.length} files${v.truncated ? ', truncated image' : ''}
+platform/source.ts	${c.name}: ISO 9660${v.joliet ? ' (Joliet)' : ''}, «${v.label}», файлов ${v.files.length}${v.truncated ? ', образ обрезан' : ''}	${c.name}: ISO 9660${v.joliet ? ' (Joliet)' : ''}, “${v.label}”, ${count(v.files.length, 'file')}${v.truncated ? ', truncated image' : ''}
 platform/source.ts	${c.name}: дорожка данных — ${dt.sectors} секторов по ${dt.sectorSize}${dt.mode ? `, Mode ${dt.mode}` : ''}	${c.name}: data track — ${dt.sectors} sectors of ${dt.sectorSize}${dt.mode ? `, Mode ${dt.mode}` : ''}
-platform/source.ts	${c.name}: инсталлятор Wise, файлов ${w.files.length}	${c.name}: Wise installer, ${w.files.length} files
+platform/source.ts	${c.name}: инсталлятор Wise, файлов ${w.files.length}	${c.name}: Wise installer, ${count(w.files.length, 'file')}
 platform/source.ts	${first.path}: в образе нет дорожки данных	${first.path}: no data track in the image
 platform/source.ts	${first.path}: нет файла образа «${fn}»	${first.path}: image file “${fn}” is missing
 platform/source.ts	${image.path.replace(/\.[^./]*$/, '')} (дорожка данных).iso	${image.path.replace(/\.[^./]*$/, '')} (data track).iso
 platform/source.ts	${second.path}: в образе нет дорожки данных	${second.path}: no data track in the image
 platform/source.ts	${u.kind}: открываю ${c.name}	${u.kind}: opening ${c.name}
-platform/source.ts	, звуковых дорожек ${tracks.filter(t => t.audio).length}	, ${tracks.filter(t => t.audio).length} audio tracks
+platform/source.ts	, звуковых дорожек ${tracks.filter(t => t.audio).length}	, ${count(tracks.filter(t => t.audio).length, 'audio track')}
 platform/source.ts	образ CD	CD image
 platform/source.ts	раскрыто уже ${maxOpen} контейнеров — дальше не ищу	already opened ${maxOpen} containers — not searching further
 platform/upload.ts	загруженные пользователем (${store.kind})	your files (${store.kind})

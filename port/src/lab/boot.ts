@@ -27,6 +27,7 @@ import { pageVideoLibrary } from '../platform/video/open.ts';
 import type { VideoLibraryHandle } from '../platform/video/library-core.ts';
 import { videoProgressLine, type VideoProgress } from '../platform/video/queue.ts';
 import { videoCopyLine } from '../platform/video/import.ts';
+import { count } from '../platform/count.ts';
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 export const GAME_FILES_MODE: GameFilesMode = gameFilesMode(env.VITE_GAME_FILES);
@@ -55,8 +56,8 @@ const list = (xs: string[]) => xs.length === 0 ? '' :
 
 export function reportHtml(r: UploadReport): string {
   const rq = r.required, ot = r.other;
-  const last = r.uploaded ? `<p>last import: files: ${r.uploaded}, of which game files: ${r.matched}` +
-    `${r.caseFixed ? ` (letter case fixed in ${r.caseFixed} names)` : ''}, ignored: ${r.ignored}; ` +
+  const last = r.uploaded ? `<p>last import: ${r.matched} of ${count(r.uploaded, 'file')} ${r.matched === 1 ? 'was a game file' : 'were game files'}` +
+    `${r.caseFixed ? ` (letter case fixed in ${count(r.caseFixed, 'name')})` : ''}, ignored: ${r.ignored}; ` +
     `game folder: ${r.root === null ? '<b>not found</b>' : `“${esc(r.root || '.')}”`}` +
     `${r.origin && r.origin !== 'files' ? `; source: <span id="report-origin">${esc(r.origin)}</span>` : ''}</p>` : '';
   const any = rq.ok + rq.mismatched.length + ot.ok + ot.mismatched.length > 0;
@@ -208,7 +209,7 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: User
         prog.dataset.ms = String(Math.round(performance.now() - t0));
         const g = res.game;
         if (res.gameError) prog.innerHTML = `<span class="err">${esc(res.gameError)}</span>`;
-        else if (g) prog.textContent = `done: ${g.matched} of ${g.uploaded} files checked${res.expand.chain.length ? ` (${res.expand.origin})` : ''}`;
+        else if (g) prog.textContent = `done: ${g.matched} of ${count(g.uploaded, 'file')} checked${res.expand.chain.length ? ` (${res.expand.origin})` : ''}`;
         if (res.musicNote) $('import-music').textContent = res.musicNote;
         const iv = $('import-video');
         iv.textContent = res.videoNote;
@@ -263,7 +264,7 @@ export async function forgetGame(user: UserFiles, sets: SetRegistry | null): Pro
  *  наборов; в режиме server — строка «локальная копия: N МБ» и кнопка «сбросить» (этап 56; стирает копию, игра идёт дальше —
  *  файлы снова с сервера). */
 function filesBar(el: HTMLElement, files: GameFiles, user?: UserFiles, local?: LocalCopy | null, d?: UserDeps): void {
-  el.innerHTML = `<p id="files-bar">game files: ${esc(files.origin)}, ${files.list().length} files` +
+  el.innerHTML = `<p id="files-bar">game files: ${esc(files.origin)}, ${count(files.list().length, 'file')}` +
     `${user ? ' <button id="forget">Delete game files</button>' : ''}` +
     `${local ? ' · <span id="cache-line"></span> <button type="button" id="cache-reset">Reset</button>' : ''}</p>` +
     `${d ? '<p id="video-line"></p><p id="storage-line"></p><p id="sets-line"></p><p><button id="forget-video" hidden>Delete movies</button></p>' : ''}`;

@@ -437,4 +437,22 @@ describe('этап 106: русские пометки, оставшиеся в �
     const r = musicReport(mm, { manifestId: mm.id, tracks: { [t]: { status: 'ok', method: 'sha256', from: 'disc.mdf (disc.mds, дорожка 2)' } } } as unknown as Parameters<typeof musicReport>[1]);
     expect(r.tracks[0].from).toBe('disc.mdf (disc.mds, track 2)');
   });
+  it('образ без разметки и слова источника: «образ CD», «сервер», «файлы»; одна запись (get) — тоже; имя файла игрока с теми же словами цело', async () => {
+    const reg = setRegistry(memorySetIndex(), {});
+    const rec = { id: 'game', kind: 'game' as const, manifestId: 'm', date: '2026-12-01T00:00:00Z', source: { kind: '', name: '' }, match: { same: 1, other: 0, missing: 0 }, files: 1, bytes: 1, complete: true };
+    for (const [old, now] of [
+      ['образ CD (THEO.mdf) → iso9660 (THEO (дорожка данных).iso) → Wise (setup.exe)', 'CD image (THEO.mdf) → iso9660 (THEO (data track).iso) → Wise (setup.exe)'],
+      ['образ CD', 'CD image'], ['сервер', 'server'], ['файлы', 'files'],
+      ['zip (образ CD.zip)', 'zip (образ CD.zip)'], // имя файла игрока
+    ]) {
+      await reg.record({ ...rec, source: { kind: old, name: 'THEO.mdf' } });
+      expect((await reg.list())[0].source.kind).toBe(now);
+      expect((await reg.get('game'))?.source.kind).toBe(now);
+      expect(setsLine(await reg.list(), String)).toBe(`stored: game — 1 file, 1 (1 exact; ${now})`);
+    }
+    const mm = await musicManifest(), tr = mm.json.tracks[0].track;
+    const from = (f: string) => musicReport(mm, { manifestId: mm.id, tracks: { [tr]: { status: 'ok', method: 'sha256', from: f, type: 'audio/wav' } } }).tracks[0].from;
+    expect(from('THEO.mdf (таблица манифеста, дорожка 2)')).toBe('THEO.mdf (track list, track 2)'); // .mdf без .mds
+    expect(from('моя дорожка 2.wav')).toBe('моя дорожка 2.wav');
+  });
 });

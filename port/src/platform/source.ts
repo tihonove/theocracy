@@ -15,6 +15,7 @@ import type { MusicFile } from './music-import.ts';
 import { findRoot, type GameManifest, type UploadEntry } from './upload.ts';
 import { readWise } from './wise.ts';
 import { blobSource, bytesSource, readZip, type RandomAccess } from './zip.ts';
+import { count } from './count.ts';
 
 // ---------------------------------------------------------------- записи
 
@@ -112,7 +113,7 @@ export const isoUnpacker: Unpacker = {
   claim: es => es.filter(e => ext(e.path) === 'iso').map(e => ({ name: e.path, entries: [e] })),
   async open(c, ctx) {
     const v = await readIso(readAhead(await entryAccess(c.entries[0])));
-    ctx.progress(`${c.name}: ISO 9660${v.joliet ? ' (Joliet)' : ''}, “${v.label}”, ${v.files.length} files${v.truncated ? ', truncated image' : ''}`);
+    ctx.progress(`${c.name}: ISO 9660${v.joliet ? ' (Joliet)' : ''}, “${v.label}”, ${count(v.files.length, 'file')}${v.truncated ? ', truncated image' : ''}`);
     return { entries: v.files.map(f => ({ path: f.path, size: f.size, access: () => f.access(), read: () => f.read() })) };
   },
 };
@@ -179,7 +180,7 @@ export const rawImageUnpacker: Unpacker = {
     }
     const src = logicalSource(await entryAccess(image), dt);
     ctx.progress(`${c.name}: data track — ${dt.sectors} sectors of ${dt.sectorSize}${dt.mode ? `, Mode ${dt.mode}` : ''}` +
-      (tracks.length ? `, ${tracks.filter(t => t.audio).length} audio tracks` : ''));
+      (tracks.length ? `, ${count(tracks.filter(t => t.audio).length, 'audio track')}` : ''));
     const name = `${image.path.replace(/\.[^./]*$/, '')} (data track).iso`;
     // музыка — только из файлов пользователя (Blob): дорожки играются срезами образа
     const mf = music.every(e => e.blob) ? music.map(e => ({ name: e.path, blob: e.blob! })) : [];
@@ -195,7 +196,7 @@ export const wiseUnpacker: Unpacker = {
     .map(e => ({ name: e.path, entries: [e] })),
   async open(c, ctx) {
     const w = await readWise(await entryAccess(c.entries[0]));
-    ctx.progress(`${c.name}: Wise installer, ${w.files.length} files`);
+    ctx.progress(`${c.name}: Wise installer, ${count(w.files.length, 'file')}`);
     return { entries: w.files.map(f => ({ path: f.path, size: f.size, read: () => f.read() })) };
   },
 };

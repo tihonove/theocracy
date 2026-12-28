@@ -7,6 +7,7 @@
 
 import { ImageError, type ImageTrack } from './music-image.ts';
 import type { RandomAccess } from './zip.ts';
+import { count } from './count.ts';
 
 export const LOGICAL = 2048;
 const SYNC = [0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00];
@@ -58,7 +59,7 @@ export async function dataTrackFrom(raw: RandomAccess, t: ImageTrack, where: str
 export async function detectDataTrack(raw: RandomAccess, where: string): Promise<DataTrack> {
   const head = await raw.read(0, 2448 + 16);
   if (!hasSync(head)) {
-    if (raw.size < 17 * LOGICAL) throw new ImageError(`${where}: too short for a disc image (${raw.size} bytes)`);
+    if (raw.size < 17 * LOGICAL) throw new ImageError(`${where}: too short for a disc image (${count(raw.size, 'byte')})`);
     return { offset: 0, sectors: Math.floor(raw.size / LOGICAL), sectorSize: LOGICAL, dataOffset: 0, mode: 0 };
   }
   const ss = hasSync(head, 2352) ? 2352 : hasSync(head, 2448) ? 2448 : raw.size % 2448 === 0 && raw.size % 2352 !== 0 ? 2448 : 2352;
@@ -79,7 +80,7 @@ export function logicalSource(raw: RandomAccess, t: DataTrack, batch = SECTOR_BA
     // читаем с запасом до целой пачки: файлы инсталлятора идут подряд, следующий запрос попадёт в кэш
     const ahead = Math.max(n, Math.min(batch, t.sectors - first));
     const b = await raw.read(t.offset + first * t.sectorSize, ahead * t.sectorSize);
-    if (b.length < n * t.sectorSize) throw new ImageError(`the image is truncated: sector ${first + Math.floor(b.length / t.sectorSize)} is missing (the file has ${raw.size} bytes)`);
+    if (b.length < n * t.sectorSize) throw new ImageError(`the image is truncated: sector ${first + Math.floor(b.length / t.sectorSize)} is missing (the file has ${count(raw.size, 'byte')})`);
     cacheFirst = first; cacheBuf = b.subarray(0, Math.floor(b.length / t.sectorSize) * t.sectorSize);
     return b.subarray(0, n * t.sectorSize);
   };

@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { continueOf, initialState, primaryOf, progressFraction, reduce, type LauncherEvent, type LauncherState } from '../src/app/launcher/state.ts';
 import { cleanTitle, continueSlot, exitToLauncher, LAB_PARAMS, LAUNCHER_HREF, LAUNCHER_KEYS, loadSlotOf, playHref, readLastSlot, routeOf, trackLastSlot, writeLastSlot, type Kv } from '../src/app/launcher/route.ts';
 import { t, TEXT } from '../src/app/launcher/text.ts';
+import { reportHtml } from '../src/lab/boot.ts';
+import { count } from '../src/platform/count.ts';
 import { slotPath } from '../src/app/session.ts';
 import { memoryStore } from '../src/platform/store.ts';
 
@@ -151,6 +153,20 @@ describe('тексты (text.ts)', () => {
   it('без пустых строк и без кириллицы; подстановки', () => {
     for (const [k, s] of Object.entries(TEXT)) { expect(s.trim(), k).not.toBe(''); expect(s, k).not.toMatch(/[\u0400-\u04FF]/); }
     expect(t('imp.count', { done: 3, total: 10 })).toBe('3 of 10');
+  });
+  it('этап 106: форма слова по числу — 1 и много', () => {
+    expect([0, 1, 2].map(n => t('music.last', { n }))).toEqual(['last import: 0 tracks added', 'last import: 1 track added', 'last import: 2 tracks added']);
+    expect([1, 2].map(n => t('files.count', { n, size: '1 KB' }))).toEqual(['1 file, 1 KB', '2 files, 1 KB']);
+    expect([1, 2].map(n => t('files.differs', { n }))).toEqual(['different version: 1 file differs', 'different version: 2 files differ']);
+    expect(t('files.n', { n: 1 })).toBe('1 file');
+    expect(t('files.local', { n: 1, size: '1 KB' })).toBe('local copy: 1 KB, 1 file');
+    expect([1, 2].map(n => count(n, 'track'))).toEqual(['1 track', '2 tracks']);
+    // экран импорта (lab/boot.ts reportHtml)
+    const g = { total: 1, ok: 1, missing: [], mismatched: [] };
+    const last = (uploaded: number, matched: number, caseFixed: number) => reportHtml({ root: '', uploaded, matched, caseFixed, ignored: 0, errors: [], required: g, other: g, complete: true, exact: true, differs: [], origin: '' }).split(', ignored')[0];
+    expect(last(5, 3, 2)).toBe('<p>last import: 3 of 5 files were game files (letter case fixed in 2 names)');
+    expect(last(5, 1, 1)).toBe('<p>last import: 1 of 5 files was a game file (letter case fixed in 1 name)');
+    expect(last(1, 1, 0)).toBe('<p>last import: 1 of 1 file was a game file');
   });
   it('этап 106: сайт только на английском — ?lang=ru старых ссылок открывает лаунчер, прочие параметры целы; языка в настройках нет', () => {
     expect(routeOf('?lang=ru', false)).toEqual({ kind: 'launcher' });
