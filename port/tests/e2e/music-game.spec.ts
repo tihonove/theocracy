@@ -71,7 +71,7 @@ test('play.html: меню 3 → заставка 6/7 → провинция 2/5 
     expect(m.notice).toBeNull();
     await expect.poll(async () => (await theo(page).music()).player.status, { timeout: 15_000 }).toBe('playing');
     expect((await theo(page).music()).player.track).toBe(8);
-  } else expect(m.notice).toContain('Музыки нет');
+  } else expect(m.notice).toContain('No music (');
   expect(errors).toEqual([]);
 });
 
@@ -120,7 +120,7 @@ test('нет музыки (сервер без /music/): игра идёт, со
   await page.goto('/play.html');
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 30_000 });
   await expect(page.locator('#music-note')).toBeVisible();
-  await expect(page.locator('#music-note')).toContainText('Музыки нет');
+  await expect(page.locator('#music-note')).toContainText('No music (');
   const said = await page.locator('#music-note').textContent();
   await toRealm(page); // экраны меняются, логика выбирает дорожки — немой проигрыватель
   expect(await plays(page)).toEqual(expect.arrayContaining([3, 8]));

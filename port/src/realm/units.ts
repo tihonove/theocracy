@@ -208,7 +208,7 @@ function setPos(rc: RealmCtx, ri: number, it: { unit: number; point: number[] },
 function goOut(rc: RealmCtx, from: number, u: RealmUnit, next: number): void {
   const realm = rc.s.save.game.realm;
   const ri = roadBetween(realm, from, next);
-  if (ri < 0) throw new Error(`cCross::UnitGo : Town not found (город ${String(from)}, сосед ${String(next)})`);
+  if (ri < 0) throw new Error(`cCross::UnitGo : Town not found (town ${String(from)}, neighbour ${String(next)})`);
   const road = realm.roads.items[ri];
   setProvince(rc.s, u, realm.crosses.items[from].province);
   const unit = unitIndex(rc.s, u);

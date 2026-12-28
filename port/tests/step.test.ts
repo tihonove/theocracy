@@ -188,7 +188,7 @@ describe('такт: провинция (FUN_081fa470, кадр 83 333 мкс)', 
       { type: 'enterProvince', province: 2 },
     ] }, mods, params);
     expect(ev.filter(e => e.type === 'unhandled').map(e => (e as { reason: string }).reason))
-      .toEqual(['не в провинции', 'нет провинции 999', 'уже в провинции']);
+      .toEqual(['not in a province', 'no province 999', 'already in a province']);
     expect(PROVINCE_FRAME_US).toBe(83333);
   });
 });

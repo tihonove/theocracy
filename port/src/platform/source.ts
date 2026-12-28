@@ -112,7 +112,7 @@ export const isoUnpacker: Unpacker = {
   claim: es => es.filter(e => ext(e.path) === 'iso').map(e => ({ name: e.path, entries: [e] })),
   async open(c, ctx) {
     const v = await readIso(readAhead(await entryAccess(c.entries[0])));
-    ctx.progress(`${c.name}: ISO 9660${v.joliet ? ' (Joliet)' : ''}, «${v.label}», файлов ${v.files.length}${v.truncated ? ', образ обрезан' : ''}`);
+    ctx.progress(`${c.name}: ISO 9660${v.joliet ? ' (Joliet)' : ''}, “${v.label}”, ${v.files.length} files${v.truncated ? ', truncated image' : ''}`);
     return { entries: v.files.map(f => ({ path: f.path, size: f.size, access: () => f.access(), read: () => f.read() })) };
   },
 };
@@ -125,7 +125,7 @@ const RAW_EXT = new Set(['mdf', 'bin', 'img']);
  * isoUnpacker, плюс разметка дорожек и файлы образа (музыка).
  */
 export const rawImageUnpacker: Unpacker = {
-  kind: 'образ CD', order: 20,
+  kind: 'CD image', order: 20,
   claim(es) {
     const out: Claim[] = [], used = new Set<SourceEntry>();
     const images = es.filter(e => RAW_EXT.has(ext(e.path)));
@@ -154,12 +154,12 @@ export const rawImageUnpacker: Unpacker = {
       for (const fn of new Set(cue.map(t => t.file))) {
         const want = (dirOf(first.path) + normPath(fn)).toLowerCase();
         const f = ctx.entries.find(e => e.path.toLowerCase() === want);
-        if (!f) throw new ImageError(`${first.path}: нет файла образа «${fn}»`);
+        if (!f) throw new ImageError(`${first.path}: image file “${fn}” is missing`);
         files.set(fn, f);
       }
       tracks = cueLayout(cue, new Map([...files].map(([k, v]) => [k, v.size ?? 0])));
       const data = tracks.find(t => !t.audio);
-      if (!data) throw new ImageError(`${first.path}: в образе нет дорожки данных`);
+      if (!data) throw new ImageError(`${first.path}: no data track in the image`);
       image = files.get(data.file)!;
       dt = await dataTrackFrom(await entryAccess(image), data, first.path);
       kind = 'bin+cue';
@@ -168,7 +168,7 @@ export const rawImageUnpacker: Unpacker = {
       const raw = await entryAccess(image);
       tracks = parseMds(await second.read(), image.path, raw.size);
       const data = tracks.find(t => !t.audio);
-      if (!data) throw new ImageError(`${second.path}: в образе нет дорожки данных`);
+      if (!data) throw new ImageError(`${second.path}: no data track in the image`);
       dt = await dataTrackFrom(raw, data, second.path);
       kind = 'mdf+mds';
       music = [image, second];
@@ -178,9 +178,9 @@ export const rawImageUnpacker: Unpacker = {
       music = [image];
     }
     const src = logicalSource(await entryAccess(image), dt);
-    ctx.progress(`${c.name}: дорожка данных — ${dt.sectors} секторов по ${dt.sectorSize}${dt.mode ? `, Mode ${dt.mode}` : ''}` +
-      (tracks.length ? `, звуковых дорожек ${tracks.filter(t => t.audio).length}` : ''));
-    const name = `${image.path.replace(/\.[^./]*$/, '')} (дорожка данных).iso`;
+    ctx.progress(`${c.name}: data track — ${dt.sectors} sectors of ${dt.sectorSize}${dt.mode ? `, Mode ${dt.mode}` : ''}` +
+      (tracks.length ? `, ${tracks.filter(t => t.audio).length} audio tracks` : ''));
+    const name = `${image.path.replace(/\.[^./]*$/, '')} (data track).iso`;
     // музыка — только из файлов пользователя (Blob): дорожки играются срезами образа
     const mf = music.every(e => e.blob) ? music.map(e => ({ name: e.path, blob: e.blob! })) : [];
     return { entries: [{ path: name, size: src.size, access: () => src, read: () => src.read(0, src.size) }], kind, tracks, music: mf };
@@ -195,7 +195,7 @@ export const wiseUnpacker: Unpacker = {
     .map(e => ({ name: e.path, entries: [e] })),
   async open(c, ctx) {
     const w = await readWise(await entryAccess(c.entries[0]));
-    ctx.progress(`${c.name}: инсталлятор Wise, файлов ${w.files.length}`);
+    ctx.progress(`${c.name}: Wise installer, ${w.files.length} files`);
     return { entries: w.files.map(f => ({ path: f.path, size: f.size, read: () => f.read() })) };
   },
 };
@@ -209,7 +209,7 @@ export interface ChainStep { kind: string; name: string }
 
 /** «mdf+mds (THEOCRACY_DISC2.mdf) → iso9660 → Wise (setup.EXE)». */
 export function describeChain(chain: readonly ChainStep[]): string {
-  return chain.length ? chain.map(s => `${s.kind} (${baseName(s.name)})`).join(' → ') : 'файлы как есть';
+  return chain.length ? chain.map(s => `${s.kind} (${baseName(s.name)})`).join(' → ') : 'files as is';
 }
 
 /**
@@ -304,10 +304,10 @@ export async function expandSource(entries: readonly SourceEntry[], m: GameManif
     if (depth >= maxDepth) return null;
     for (const u of unpackers) {
       for (const c of u.claim(es)) {
-        if (opened >= maxOpen) { failures.push({ kind: u.kind, name: c.name, message: `раскрыто уже ${maxOpen} контейнеров — дальше не ищу` }); return null; }
+        if (opened >= maxOpen) { failures.push({ kind: u.kind, name: c.name, message: `already opened ${maxOpen} containers — not searching further` }); return null; }
         opened++;
         const ctx: UnpackContext = { entries: es, progress: message => opts.onProgress?.({ depth, message }) };
-        ctx.progress(`${u.kind}: открываю ${c.name}`);
+        ctx.progress(`${u.kind}: opening ${c.name}`);
         let r: Unpacked;
         try { r = await u.open(c, ctx); } catch (e) {
           failures.push({ kind: u.kind, name: c.name, message: e instanceof Error ? e.message : String(e) });

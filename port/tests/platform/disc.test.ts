@@ -70,17 +70,17 @@ describe('ISO 9660', () => {
   });
 
   it('не ISO, короткий файл, обрезанный образ — IsoError с понятной причиной', async () => {
-    await expect(readIso(bytesSource(rnd(40 * LOGICAL, 1)))).rejects.toThrow(/нет описателя тома в секторе 16/);
-    await expect(readIso(bytesSource(rnd(1000, 1)))).rejects.toThrow(/короче 17 секторов/);
+    await expect(readIso(bytesSource(rnd(40 * LOGICAL, 1)))).rejects.toThrow(/no volume descriptor in sector 16/);
+    await expect(readIso(bytesSource(rnd(1000, 1)))).rejects.toThrow(/shorter than 17 sectors/);
     expect(await isIso(bytesSource(rnd(100, 1)))).toBe(false);
     const iso = makeIso(FILES);
     const v = await readIso(bytesSource(iso.subarray(0, iso.length - 2 * LOGICAL)));
     expect(v.truncated).toBe(true);
     const last = v.files.reduce((a, f) => (f.lba > a.lba ? f : a));
     await expect(last.read()).rejects.toThrow(IsoError);
-    expect(() => last.access()).toThrow(/образ обрезан/);
+    expect(() => last.access()).toThrow(/image is truncated/);
     // каталоги за концом
-    await expect(readIso(bytesSource(iso.subarray(0, 20 * LOGICAL)))).rejects.toThrow(/за концом образа/);
+    await expect(readIso(bytesSource(iso.subarray(0, 20 * LOGICAL)))).rejects.toThrow(/past the end of the image/);
   });
 
   it('битые каталоги и описатели: без зависаний', async () => {
@@ -89,16 +89,16 @@ describe('ISO 9660', () => {
     const rootLba = dv.getUint32(pvd + 156 + 2, true);
     // запись каталога короче 34 байт
     const a = iso.slice(); a[rootLba * LOGICAL + 68] = 10;
-    await expect(readIso(bytesSource(a))).rejects.toThrow(/битая запись каталога/);
+    await expect(readIso(bytesSource(a))).rejects.toThrow(/damaged record in directory/);
     // имя за концом записи
     const b = iso.slice(); b[rootLba * LOGICAL + 68 + 32] = 200;
-    await expect(readIso(bytesSource(b))).rejects.toThrow(/имя за концом|битая запись/);
+    await expect(readIso(bytesSource(b))).rejects.toThrow(/name runs past|damaged record/);
     // длина блока не 2048
     const c = iso.slice(); new DataView(c.buffer).setUint16(pvd + 128, 512, true);
-    await expect(readIso(bytesSource(c))).rejects.toThrow(/длина блока 512/);
+    await expect(readIso(bytesSource(c))).rejects.toThrow(/block length 512/);
     // только описатель-терминатор, без первичного
     const d = iso.slice(); d[pvd] = 255;
-    await expect(readIso(bytesSource(d))).rejects.toThrow(/без первичного/);
+    await expect(readIso(bytesSource(d))).rejects.toThrow(/without a primary/);
     // петля: подкаталог указывает на корень — второй раз не обходится
     const e = iso.slice();
     const v0 = await readIso(bytesSource(iso));
@@ -111,9 +111,9 @@ describe('ISO 9660', () => {
     expect(loop.files.map(f => f.path).sort()).toEqual(['README.TXT', 'SETUP.EXE']);
     // огромный каталог, предел числа записей, предел глубины
     const f = iso.slice(); new DataView(f.buffer).setUint32(pvd + 156 + 10, 1 << 30, true);
-    await expect(readIso(bytesSource(f))).rejects.toThrow(/больше/);
-    await expect(readIso(bytesSource(iso), { maxEntries: 3 })).rejects.toThrow(/записей/);
-    await expect(readIso(bytesSource(iso), { maxDepth: 1 })).rejects.toThrow(/глубже/);
+    await expect(readIso(bytesSource(f))).rejects.toThrow(/larger than|exceed|more than/);
+    await expect(readIso(bytesSource(iso), { maxEntries: 3 })).rejects.toThrow(/records/);
+    await expect(readIso(bytesSource(iso), { maxDepth: 1 })).rejects.toThrow(/deeper/);
   });
 
   it('недопустимое имя и незаконченный многоэкстентный файл', async () => {
@@ -126,16 +126,16 @@ describe('ISO 9660', () => {
     let p = 0, lastP = 0;
     while (d[p]) { lastP = p; p += d[p]; }
     d[lastP + 25] = 0x80;
-    await expect(readIso(bytesSource(x))).rejects.toThrow(/многоэкстентный/);
+    await expect(readIso(bytesSource(x))).rejects.toThrow(/multi-extent/);
     const y = iso.slice(), dy = y.subarray(rootLba * LOGICAL);
     dy[34 + 34 + 33] = '/'.charCodeAt(0);
-    await expect(readIso(bytesSource(y))).rejects.toThrow(/недопустимое имя/);
+    await expect(readIso(bytesSource(y))).rejects.toThrow(/invalid name/);
     // у последнего экстента A.BIN флаг «не последний» — за ним идёт другой файл
     const z = iso.slice(), dz = z.subarray(rootLba * LOGICAL);
     let q = 34 + 34; // первый экстент A.BIN (после «.» и «..»)
     q += dz[q]; q += dz[q]; // третий
     dz[q + 25] = 0x80;
-    await expect(readIso(bytesSource(z))).rejects.toThrow(/многоэкстентный/);
+    await expect(readIso(bytesSource(z))).rejects.toThrow(/multi-extent/);
   });
 });
 
@@ -161,7 +161,7 @@ describe('дорожка данных образа', () => {
     const dt = await dataTrackFrom(bytesSource(mdf), tracks[0], 'disc.mds');
     expect(dt).toMatchObject({ sectors: n, sectorSize: 2448, dataOffset: 16 });
     expect(await contents(logicalSource(bytesSource(mdf), dt))).toEqual(expected(true));
-    await expect(dataTrackFrom(bytesSource(mdf), tracks[1], 'disc.mds')).rejects.toThrow(/звук/);
+    await expect(dataTrackFrom(bytesSource(mdf), tracks[1], 'disc.mds')).rejects.toThrow(/is audio/);
   });
 
   it('.bin + .cue: MODE1/2352, MODE2/2352, MODE1/2048, MODE2/2336', async () => {
@@ -184,19 +184,19 @@ describe('дорожка данных образа', () => {
     const dt = await detectDataTrack(bytesSource(iso), 'disc.img');
     expect(dt).toMatchObject({ sectorSize: 2048, dataOffset: 0, sectors: n });
     expect(await contents(logicalSource(bytesSource(iso), dt))).toEqual(expected(true));
-    await expect(detectDataTrack(bytesSource(rnd(1000, 1)), 'x.img')).rejects.toThrow(/слишком короткий/);
+    await expect(detectDataTrack(bytesSource(rnd(1000, 1)), 'x.img')).rejects.toThrow(/too short/);
   });
 
   it('не дорожка данных: режим 0, Mode 2 Form 2, неизвестная длина сектора, обрезанный образ', async () => {
     const raw = rawData(iso);
     const m0 = raw.slice(); m0[15] = 0;
-    await expect(detectDataTrack(bytesSource(m0), 'x')).rejects.toThrow(/режим сектора 0/);
+    await expect(detectDataTrack(bytesSource(m0), 'x')).rejects.toThrow(/sector mode 0/);
     const f2 = rawData(iso, { mode: 2 }); f2[18] = 0x20;
     await expect(detectDataTrack(bytesSource(f2), 'x')).rejects.toThrow(/Form 2/);
     const t = { track: 1, audio: false, file: 'x', offset: 0, sectors: n, sectorSize: 2340 };
-    await expect(dataTrackFrom(bytesSource(raw), t, 'x')).rejects.toThrow(/длина сектора 2340/);
-    await expect(dataTrackFrom(bytesSource(raw), { ...t, sectorSize: 2352, offset: raw.length }, 'x')).rejects.toThrow(/обрезан/);
-    await expect(dataTrackFrom(bytesSource(rnd(5000, 1)), { ...t, sectorSize: 2352 }, 'x')).rejects.toThrow(/синхрогруппы/);
+    await expect(dataTrackFrom(bytesSource(raw), t, 'x')).rejects.toThrow(/sector length 2340/);
+    await expect(dataTrackFrom(bytesSource(raw), { ...t, sectorSize: 2352, offset: raw.length }, 'x')).rejects.toThrow(/truncated/);
+    await expect(dataTrackFrom(bytesSource(rnd(5000, 1)), { ...t, sectorSize: 2352 }, 'x')).rejects.toThrow(/sync pattern/);
     // сектор 2448 определяется по синхрогруппе второго сектора; один сектор — по делимости размера
     const one = rawData(iso.subarray(0, LOGICAL), { sectorSize: 2448 });
     expect((await detectDataTrack(bytesSource(one), 'x')).sectorSize).toBe(2448);
@@ -225,6 +225,6 @@ describe('дорожка данных образа', () => {
     expect([...await c.read(5, 10)]).toEqual([...b.subarray(5, 10), ...b.subarray(50, 55)]);
     expect((await c.read(20, 1)).length).toBe(0);
     const broken = concatSource([sliceSource(bytesSource(b), 95, 10)]);
-    await expect(broken.read(0, 10)).rejects.toThrow(/обрезан/);
+    await expect(broken.read(0, 10)).rejects.toThrow(/truncated/);
   });
 });

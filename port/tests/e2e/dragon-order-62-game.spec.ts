@@ -45,7 +45,7 @@ async function humanPath(page: Page, info: TestInfo, web: boolean) {
   await page.goto(`/play.html?mute&${web ? 'web' : 'classic'}`);
   await ready(page, 'menu');
   await page.locator('#open-tsg').setInputFiles(SCENE);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await pic(page, 43, 291); // число: Load
   await ready(page, 'load', 30_000);
   await pic(page, 400, 156); // число: слот 1

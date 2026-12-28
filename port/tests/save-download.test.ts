@@ -41,6 +41,6 @@ describe('скачать сохранение', () => {
     expect(l).toHaveLength(SAVE_SLOTS);
     expect(l[0]).toMatch(/^1 — /);
     expect(l[0]).toBe('1 — Prophecy 1');
-    expect(l[1]).toBe('2 — пусто');
+    expect(l[1]).toBe('2 — empty');
   });
 });

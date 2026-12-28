@@ -47,9 +47,9 @@ describe('набор модулей строкой', () => {
     expect(parseModuleSpec('')).toEqual({});
   });
   it('ошибки: не тот вид, нет аспекта, нет реализации', () => {
-    expect(() => parseModuleSpec('ai')).toThrow(/аспект=реализация/);
-    expect(() => parseModuleSpec('graphics=x')).toThrow(/нет аспекта/);
-    expect(() => resolveModules('ai=original')).toThrow(/нет реализации «original» \(есть: stub\)/);
+    expect(() => parseModuleSpec('ai')).toThrow(/aspect=implementation/);
+    expect(() => parseModuleSpec('graphics=x')).toThrow(/no aspect/);
+    expect(() => resolveModules('ai=original')).toThrow(/has no implementation “original” \(available: stub\)/);
   });
   it('по умолчанию — заглушки; реестр приложения добавляет настоящие', () => {
     expect(formatModuleSpec(describeModules(resolveModules())))

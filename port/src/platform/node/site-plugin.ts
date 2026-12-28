@@ -30,22 +30,13 @@ export function siteUrl(name: string, v: string): URL {
 /** Замены privacy.html: что было про GitHub Pages → то же про Cloudflare. */
 const privacyEdits = (u: URL): [string, string][] => [
   [`This site, <b>${OLD_SITE}</b>`, `This site, <b>${u.href}</b>`],
-  [`Сайт <b>${OLD_SITE}</b>`, `Сайт <b>${u.href}</b>`],
   [`<code>tihonove.github.io</code>). Note that <code>tihonove.github.io</code> is shared by all GitHub Pages sites of the same
-owner; clearing its data clears theirs as well.</li>`, `<code>${u.host}</code>).</li>`],
-  [`очистить данные сайта <code>tihonove.github.io</code> в настройках
-браузера. Адрес <code>tihonove.github.io</code> общий для всех сайтов GitHub Pages этого владельца: очистка удалит и их данные.</li>`,
-  `очистить данные сайта <code>${u.host}</code> в настройках браузера.</li>`],
+owner; clearing its data clears theirs too.</li>`, `<code>${u.host}</code>).</li>`],
   [`<p>The site is hosted on <b>GitHub Pages</b>. As with any web host, GitHub receives`, `<p>The site is hosted on <b>Cloudflare</b>. As with any web host, Cloudflare receives`],
   [`<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.
 The maintainers of this port have no access to these logs.</p>`, `<a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>.
 The maintainers of this port see only aggregate request statistics there.
 Cloud saves live on our own server, and requests to it pass through Cloudflare too.</p>`],
-  [`<p>Сайт размещён на <b>GitHub Pages</b>. Как любой хостинг, GitHub при открытии сайта получает`, `<p>Сайт размещён на <b>Cloudflare</b>. Как любой хостинг, Cloudflare при открытии сайта получает`],
-  [`<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">политика конфиденциальности GitHub</a>.
-У авторов порта доступа к этим журналам нет.</p>`, `<a href="https://www.cloudflare.com/privacypolicy/">политика конфиденциальности Cloudflare</a>.
-Авторам порта там видна только сводная статистика запросов.
-Облачные сохранения лежат на нашем сервере, запросы к нему тоже идут через Cloudflare.</p>`],
 ];
 
 export function privacyFor(html: string, u: URL): string {

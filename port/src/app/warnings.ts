@@ -107,7 +107,7 @@ export function warningOfEvent(e: GameEvent, province: number, player = 0): stri
 export const warningDuration = (): number => WARNING_DURATION;
 
 /** Текст события warning модуля боя при GROUP, где не все вступили (combat/orders.ts) → строка cWarningMsg FUN_081c4f40. */
-export const GROUP_NOT_ALL = 'cSelectedMen::Group: не все вступили в отряд';
+export const GROUP_NOT_ALL = 'cSelectedMen::Group: not everyone joined the team';
 
 // ---------------------------------------------------------------- 2а. команды игрока (условие — до исполнения, по состоянию)
 

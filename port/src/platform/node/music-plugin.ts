@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import type { Connect, Plugin } from 'vite';
 import { mimeOf, MUSIC_MANIFEST_FILE, MUSIC_URL, type MusicManifestJson } from '../music.ts';
 import { musicDir, musicManifestPath } from './music-manifest.ts';
+import { siteManifest } from './site-manifest.ts';
 import { sendManifest } from './etag.ts';
 
 /** Манифест для сервера: дорожки, чьи файлы лежат в каталоге музыки с размером из манифеста; ни одной — null. */
@@ -55,12 +56,12 @@ export function musicPlugin(): Plugin {
       server.middlewares.use('/' + MUSIC_MANIFEST_FILE, (_req, res) => {
         if (!existsSync(musicManifestPath())) { res.statusCode = 404; res.end('нет манифеста музыки'); return; }
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
-        res.end(readFileSync(musicManifestPath(), 'utf8'));
+        res.end(siteManifest(readFileSync(musicManifestPath(), 'utf8')));
       });
     },
     configurePreviewServer(server) { server.middlewares.use(MUSIC_URL, handler); },
     generateBundle() {
-      if (existsSync(musicManifestPath())) this.emitFile({ type: 'asset', fileName: MUSIC_MANIFEST_FILE, source: readFileSync(musicManifestPath(), 'utf8') });
+      if (existsSync(musicManifestPath())) this.emitFile({ type: 'asset', fileName: MUSIC_MANIFEST_FILE, source: siteManifest(readFileSync(musicManifestPath(), 'utf8')) });
     },
   };
 }

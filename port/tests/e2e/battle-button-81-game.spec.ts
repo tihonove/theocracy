@@ -1,6 +1,6 @@
 // Этап 81, замечание человека 52 (stages/81-feedback-18/out/research.md): «значок боя — появляется, когда начинается сражение,
 // мигает — должен быть внизу справа, на нижней панели, а возникает справа сверху». Путь человека на /play.html: лаборатория
-// built/fight-10v10 (в 25 бой 10 на 10 — дольше, чем 1 на 1 hk69-battle: успевают и w, и щелчок) → «сохранить .tsg» → /play.html: Load → слот 1 → Realm → правый щелчок
+// built/fight-10v10 (в 25 бой 10 на 10 — дольше, чем 1 на 1 hk69-battle: успевают и w, и щелчок) → «сохранить .tsg» → /play.html: Load → slot 1 → Realm → правый щелчок
 // по 25 → ждём первый удар по своему (кнопка боя в дереве, крючок theo — только чтение) →
 //   (1) на canvas в (610 + dx, 578) — ровно картинка battle0.raw (пиксели в 565), в старом месте (610 + dx, 2) — нет её;
 //   (2) клавиша w: камеру увели стрелкой влево — w ведёт её обратно к бою (без w камера стоит);
@@ -85,7 +85,7 @@ async function toBattle(page: Page, info: TestInfo, mode: 'classic' | 'web', vp:
   await ready(page, 'menu');
   await expect(page.locator('#state')).toHaveAttribute('data-mode', mode);
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickPage(page, await picPt(page, 43, 291)); // Load
   await ready(page, 'load', 30_000);
   await clickPage(page, await picPt(page, 400, 156)); // слот 1

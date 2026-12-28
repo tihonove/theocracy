@@ -28,25 +28,25 @@ const hasSync = (b: Uint8Array, at = 0) => b.length >= at + 16 && SYNC.every((x,
 
 /** Смещение данных по заголовку сырого сектора (с синхрогруппой): Mode 1 → 16, Mode 2 Form 1 → 24. */
 function rawDataOffset(sec: Uint8Array, where: string): { dataOffset: number; mode: number } {
-  if (!hasSync(sec)) throw new ImageError(`${where}: нет синхрогруппы в начале сектора — не дорожка данных`);
+  if (!hasSync(sec)) throw new ImageError(`${where}: no sync pattern at the start of the sector — not a data track`);
   const mode = sec[15];
   if (mode === 1) return { dataOffset: 16, mode };
   if (mode === 2) {
-    if (sec[18] & 0x20) throw new ImageError(`${where}: Mode 2 Form 2 (видео/звук XA) — не файловая система`);
+    if (sec[18] & 0x20) throw new ImageError(`${where}: Mode 2 Form 2 (XA video/audio) — not a file system`);
     return { dataOffset: 24, mode };
   }
-  throw new ImageError(`${where}: режим сектора ${mode} — не дорожка данных`);
+  throw new ImageError(`${where}: sector mode ${mode} — not a data track`);
 }
 
 /** Дорожка данных по разметке (.mds/.cue): смещение данных — по заголовку первого сектора. */
 export async function dataTrackFrom(raw: RandomAccess, t: ImageTrack, where: string): Promise<DataTrack> {
-  if (t.audio) throw new ImageError(`${where}: дорожка ${t.track} — звук, а не данные`);
+  if (t.audio) throw new ImageError(`${where}: track ${t.track} is audio, not data`);
   const ss = t.sectorSize;
   if (ss === LOGICAL) return { offset: t.offset, sectors: t.sectors, sectorSize: ss, dataOffset: 0, mode: 0 };
   if (ss === 2336) return { offset: t.offset, sectors: t.sectors, sectorSize: ss, dataOffset: 8, mode: 2 };
-  if (ss !== 2352 && ss !== 2448) throw new ImageError(`${where}: длина сектора ${ss} не поддерживается`);
+  if (ss !== 2352 && ss !== 2448) throw new ImageError(`${where}: sector length ${ss} is not supported`);
   const sec = await raw.read(t.offset, 16 + 8);
-  if (sec.length < 24) throw new ImageError(`${where}: образ обрезан — нет первого сектора дорожки ${t.track}`);
+  if (sec.length < 24) throw new ImageError(`${where}: the image is truncated — the first sector of track ${t.track} is missing`);
   return { offset: t.offset, sectors: t.sectors, sectorSize: ss, ...rawDataOffset(sec, where) };
 }
 
@@ -58,7 +58,7 @@ export async function dataTrackFrom(raw: RandomAccess, t: ImageTrack, where: str
 export async function detectDataTrack(raw: RandomAccess, where: string): Promise<DataTrack> {
   const head = await raw.read(0, 2448 + 16);
   if (!hasSync(head)) {
-    if (raw.size < 17 * LOGICAL) throw new ImageError(`${where}: слишком короткий для образа диска (${raw.size} байт)`);
+    if (raw.size < 17 * LOGICAL) throw new ImageError(`${where}: too short for a disc image (${raw.size} bytes)`);
     return { offset: 0, sectors: Math.floor(raw.size / LOGICAL), sectorSize: LOGICAL, dataOffset: 0, mode: 0 };
   }
   const ss = hasSync(head, 2352) ? 2352 : hasSync(head, 2448) ? 2448 : raw.size % 2448 === 0 && raw.size % 2352 !== 0 ? 2448 : 2352;
@@ -79,7 +79,7 @@ export function logicalSource(raw: RandomAccess, t: DataTrack, batch = SECTOR_BA
     // читаем с запасом до целой пачки: файлы инсталлятора идут подряд, следующий запрос попадёт в кэш
     const ahead = Math.max(n, Math.min(batch, t.sectors - first));
     const b = await raw.read(t.offset + first * t.sectorSize, ahead * t.sectorSize);
-    if (b.length < n * t.sectorSize) throw new ImageError(`образ обрезан: нет сектора ${first + Math.floor(b.length / t.sectorSize)} (в файле ${raw.size} байт)`);
+    if (b.length < n * t.sectorSize) throw new ImageError(`the image is truncated: sector ${first + Math.floor(b.length / t.sectorSize)} is missing (the file has ${raw.size} bytes)`);
     cacheFirst = first; cacheBuf = b.subarray(0, Math.floor(b.length / t.sectorSize) * t.sectorSize);
     return b.subarray(0, n * t.sectorSize);
   };
@@ -130,7 +130,7 @@ export function concatSource(parts: readonly RandomAccess[]): RandomAccess {
         const lo = Math.max(o, starts[i]), hi = Math.min(end, starts[i] + parts[i].size);
         if (lo >= hi) continue;
         const b = await parts[i].read(lo - starts[i], hi - lo);
-        if (b.length < hi - lo) throw new ImageError('образ обрезан: кусок файла за концом образа');
+        if (b.length < hi - lo) throw new ImageError('the image is truncated: part of a file lies past its end');
         out.set(b, lo - o);
       }
       return out;

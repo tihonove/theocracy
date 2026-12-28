@@ -141,7 +141,7 @@ export function* quiltSteps(sample: Planes, sites: Int32Array, canvas: Planes, k
   const { patch: B, overlap: O } = p, S = B - O, W = canvas.w, H = canvas.h, sw = sample.w;
   // mirror: образец читается справа налево (холст отражённого мира — см. вызов); лоскут [x, x + B) — от столбца x + B − 1 влево
   const at = (site: number, i: number, j: number): number => site + (mirror ? B - 1 - i : i) + j * sw;
-  if (!sites.length) throw new Error('quilt: нет места для лоскута в образце');
+  if (!sites.length) throw new Error('quilt: no room for the patch in the sample');
   const rnd = rng(p.seed), sl = lumOf(sample);
   yield;
   const cl = lumOf(canvas);

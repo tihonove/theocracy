@@ -66,44 +66,44 @@ export function parseHelpPage(lines: readonly string[]): { commands: HelpCommand
   lines.forEach((l, i) => {
     const [cmd, ...a] = words(l);
     if (!cmd) return;
-    const bad = (why: string) => { errors.push(`строка ${i + 1}: ${cmd}: ${why}`); };
+    const bad = (why: string) => { errors.push(`line ${i + 1}: ${cmd}: ${why}`); };
     switch (cmd) {
       case 'text': case 'textb': case 'btext': case 'btextb': {
         const [file, ...opts] = a;
-        if (!file) return bad('нет имени файла');
+        if (!file) return bad('no file name');
         let align: HelpAlign = 'left', color = HELP_COLOR_DEFAULT;
         for (const o of opts) {
           if (ALIGNS.includes(o)) align = o as HelpAlign;
           else if (COLORS[o] !== undefined) color = COLORS[o]!;
-          else return bad(`неизвестный параметр ${o}`);
+          else return bad(`unknown parameter ${o}`);
         }
         commands.push({ type: 'text', file, big: cmd.startsWith('b'), beside: cmd.endsWith('b'), align, color });
         return;
       }
       case 'bitmap': {
         const [file, at] = a;
-        if (!file) return bad('нет имени файла');
+        if (!file) return bad('no file name');
         if (at === undefined || at === 'left' || at === 'right' || at === 'center') { commands.push({ type: 'bitmap', file, at: at ?? 'left' }); return; }
         const m = /^[+-]?\d+/.exec(at);
-        if (!m) return bad(`неизвестный параметр ${at}`);
+        if (!m) return bad(`unknown parameter ${at}`);
         commands.push({ type: 'bitmap', file, at: Number(m[0]) });
         return;
       }
       case 'space': {
         const n = Number(/^[+-]?\d+/.exec(a[0] ?? '')?.[0] ?? 0);
-        if (n <= 0) return bad('нужно число больше 0');
+        if (n <= 0) return bad('a number greater than 0 is needed');
         commands.push({ type: 'space', h: n });
         return;
       }
-      case 'label': if (!a[0]) return bad('нет имени'); commands.push({ type: 'label', name: a[0] }); return;
+      case 'label': if (!a[0]) return bad('no name'); commands.push({ type: 'label', name: a[0] }); return;
       case 'link': {
         const [label, menu, sub, file, to, extra] = a;
-        if (!label || !menu || !sub || !file || extra) return bad('параметры');
+        if (!label || !menu || !sub || !file || extra) return bad('parameters');
         const n = (s: string) => Number(/^[+-]?\d+/.exec(s)?.[0] ?? -1);
         commands.push({ type: 'link', label, menu: n(menu), sub: n(sub), file, to: to ?? null });
         return;
       }
-      default: bad('неизвестная команда');
+      default: bad('unknown command');
     }
   });
   return { commands, errors };

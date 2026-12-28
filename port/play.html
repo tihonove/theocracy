@@ -1,28 +1,28 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Theocracy</title>
-<link rel="stylesheet" href="/src/app/play.css"><!-- кадр и управление под ним; общий стиль с лаунчером — launcher/theme.css (этап 102) -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theocracy — web port</title>
+<meta name="description" content="Play the Prophecy mode of Theocracy (2000) in your browser with your own copy of the game. An unofficial fan port.">
+<link rel="stylesheet" href="/src/app/play.css">
 </head>
-<body><div id="wrap" class="ln-ui"><div id="intro" lang="en" hidden></div><div id="boot"></div><div id="game"><canvas id="screen" width="800" height="600"></canvas></div>
-<!-- этап 102, замечание 68: управление по смыслу — полоса главного, затем плиты «Сохранения», «Файлы игры и музыка», «Клавиши» -->
-<nav id="bar" aria-label="Управление"><a id="launcher-link" class="ln-btn" href="./">← Лаунчер</a>
-<span id="page-buttons" hidden><button type="button" class="ln-btn" id="btn-fs">Полный экран (Alt+Enter)</button> <button type="button" class="ln-btn" id="btn-lock">Захват курсора: выкл</button></span>
-<div id="account" class="acc" role="group" aria-label="Вход и облачные сохранения"></div></nav>
+<body><div id="wrap" class="ln-ui"><div id="intro" hidden></div><div id="boot"></div><div id="game"><canvas id="screen" width="800" height="600"></canvas></div>
+<nav id="bar" aria-label="Controls"><a id="launcher-link" class="ln-btn" href="./">← Launcher</a>
+<span id="page-buttons" hidden><button type="button" class="ln-btn" id="btn-fs">Full screen (Alt+Enter)</button> <button type="button" class="ln-btn" id="btn-lock">Mouse capture: off</button></span>
+<div id="account" class="acc" role="group" aria-label="Sign-in and cloud saves"></div></nav>
 <main id="panels">
-<section id="p-saves" class="ln-slab"><h2 class="ln-plate">Сохранения</h2>
-<p id="dl"><label for="dl-slot">Скачать слот</label> <select id="dl-slot"></select> <button type="button" class="ln-btn ln-btn-sm" id="dl-btn">скачать .tsg</button> <button type="button" class="ln-btn ln-btn-sm" id="dl-all-btn" title="все слоты и резервы облака из хранилища браузера; работает и без файлов игры">все сохранения (.zip)</button> <span id="dl-status"></span> <span id="dl-all-status"></span></p>
-<p id="open"><label for="open-slot">Свой .tsg в слот</label> <select id="open-slot"><option value="">первый пустой</option></select> <input type="file" id="open-tsg" accept=".tsg" aria-label="файл сохранения .tsg"> <span id="open-status"></span> <small>дальше — Load в главном меню игры</small></p>
+<section id="p-saves" class="ln-slab"><h2 class="ln-plate">Saves</h2>
+<p id="dl"><label for="dl-slot">Download slot</label> <select id="dl-slot"></select> <button type="button" class="ln-btn ln-btn-sm" id="dl-btn">Download .tsg</button> <button type="button" class="ln-btn ln-btn-sm" id="dl-all-btn" title="All slots and cloud backups from browser storage; works even without the game files">Download all saves (.zip)</button> <span id="dl-status"></span> <span id="dl-all-status"></span></p>
+<p id="open"><label for="open-slot">Your .tsg to slot</label> <select id="open-slot"><option value="">first empty slot</option></select> <input type="file" id="open-tsg" accept=".tsg" aria-label=".tsg save file"> <span id="open-status"></span> <small>then choose Load in the game’s main menu</small></p>
 <div id="cloud" hidden></div></section>
-<section id="p-files" class="ln-slab"><h2 class="ln-plate">Файлы игры и музыка</h2><div id="files-slot"></div><p id="music-note" hidden></p><div id="music"></div></section>
-<section id="p-keys" class="ln-slab"><h2 class="ln-plate">Клавиши</h2>
-<p id="keys-short">Полный экран — иконка в правом нижнем углу кадра или <kbd>Alt</kbd>+<kbd>Enter</kbd> (веб-режим), <kbd>Esc</kbd> — отпустить мышь. Раскладка не важна: клавиши берутся по месту, как на английской.</p>
-<details id="keys-note"><summary>Группы, захват курсора, полный экран</summary><p>Клавиши — по месту, как на английской (i, l, t, Alt+f …).<br>
-Группы: Ctrl+цифра — запомнить, цифра — выделить группу, Alt+цифра — добавить к выделению. Если браузер забирает Ctrl/Alt+цифру себе
-(вкладки), жмите с Shift: Ctrl+Shift+цифра, Alt+Shift+цифра — то же действие (обработчик игры Shift при Ctrl/Alt + цифре не проверяет).<br>
-Alt+Enter — полный экран (вход и выход; игре это нажатие не идёт). В полном экране включается захват курсора (и кнопкой «Захват курсора»
-под экраном): мышь ходит только в окне игры, прокрутка у края работает. Esc при захвате: в Chrome/Edge в полном экране — обычный
-Escape игры (выйти — Alt+Enter или удержать Esc); иначе Esc браузера отпускает мышь и одновременно доходит до игры как Escape.
-Вернуть захват — щелчок по экрану (этот щелчок игре не идёт).</p></details></section>
+<section id="p-files" class="ln-slab"><h2 class="ln-plate">Game files and music</h2><div id="files-slot"></div><p id="music-note" hidden></p><div id="music"></div></section>
+<section id="p-keys" class="ln-slab"><h2 class="ln-plate">Keyboard</h2>
+<p id="keys-short">Full screen: the icon in the bottom right corner of the game, or <kbd>Alt</kbd>+<kbd>Enter</kbd> (web mode). <kbd>Esc</kbd> releases the mouse. Your keyboard layout does not matter: keys work by position, as on an English keyboard.</p>
+<details id="keys-note"><summary>Groups, mouse capture, full screen</summary><p>Keys work by position, as on an English keyboard (i, l, t, Alt+f…).<br>
+Groups: Ctrl+number assigns a group, the number selects it, and Alt+number adds it to the selection. If the browser takes over
+Ctrl/Alt+number (to switch tabs), hold Shift as well: Ctrl+Shift+number and Alt+Shift+number do the same thing.<br>
+Alt+Enter enters and leaves full screen. Full screen turns on mouse capture (you can also use the “Mouse capture” button below the
+game): the mouse stays inside the game, so edge scrolling works. While the mouse is captured in full screen, Chrome and Edge pass Esc
+to the game as usual (to leave, press Alt+Enter or hold Esc). Otherwise Esc releases the mouse and also reaches the game.
+Click the screen to capture the mouse again (the game ignores that click).</p></details></section>
 </main>
-<footer id="foot" class="ln-text"><span id="state" data-screen="">загрузка…</span> · <a id="lab-link" href="./?lab">лаборатория</a> · <a id="privacy-link" href="privacy.html">privacy</a></footer></div>
+<footer id="foot" class="ln-text"><span id="state" data-screen="">loading…</span> · <a id="lab-link" href="./?lab">lab</a> · <a id="privacy-link" href="privacy.html">Privacy policy</a></footer></div>
 <script type="module" src="/src/app/main.ts"></script></body></html>

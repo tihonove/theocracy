@@ -2,8 +2,8 @@
 // облака этапа 65 на 5192 с базой в памяти, подставной «Google» tests/lib/test-idp.ts на 5193).
 // Скрипт и окно Google Identity Services — подделка (helpers/gis.ts): проходит настоящий путь кода (ленивая загрузка скрипта,
 // initialize, renderButton, один щелчок → окно → ID-токен, вход, сверка).
-//  - без входа: ни одного запроса к облаку и к Google (открытие страницы, окно Load), кнопка «Войти через Google»;
-//  - два «устройства» (два контекста браузера — свои IndexedDB и localStorage): вошёл на первом, сохранил в игре → слот в облаке
+//  - без входа: ни одного запроса к облаку и к Google (открытие страницы, окно Load), кнопка «Sign in with Google»;
+//  - два «устройства» (два контекста браузера — свои IndexedDB и localStorage): вошёл на первом, сохранил в игре → slot в облаке
 //    с меткой; на втором вошёл тем же аккаунтом → сохранение в окне Load и загружается; перезагрузка не разлогинивает и не грузит
 //    скрипт Google; выход — токен отозван, сохранения на месте;
 //  - веб-режим: вход, удаление аккаунта (с подтверждением) — слоты на сервере удалены, локальные на месте;
@@ -47,12 +47,12 @@ const idle = (page: Page) => page.evaluate(() => (window as never as Theo).__the
 async function signIn(page: Page) {
   const btn = page.locator('#cloud button[data-act="signin"]');
   await btn.scrollIntoViewIfNeeded();
-  await expect(btn).toHaveText('Войти через Google');
+  await expect(btn).toHaveText('Sign in with Google');
   await googleSignIn(page, '#cloud button[data-act="signin"]'); // замечание 72: один щелчок — окно Google
   await expect(page.locator('#cloud')).toHaveAttribute('data-signed-in', 'true');
-  await expect(page.locator('#cloud-state')).toHaveText('вход выполнен');
+  await expect(page.locator('#cloud-state')).toHaveText('signed in');
   await idle(page);
-  await expect(page.locator('#cloud-sync')).toContainText('синхронизировано: 20');
+  await expect(page.locator('#cloud-sync')).toContainText('synced: 20');
 }
 
 async function at(page: Page, x: number, y: number) {
@@ -68,7 +68,7 @@ async function clickAt(page: Page, x: number, y: number) {
 }
 const screen = (page: Page) => page.locator('#state');
 
-/** Классика: Prophecy → Ok → провинция → Escape → Realm → Save → слот 4 → Ok. → имя позиции. */
+/** Классика: Prophecy → Ok → провинция → Escape → Realm → Save → slot 4 → Ok. → имя позиции. */
 async function saveSlot4(page: Page): Promise<string> {
   await clickAt(page, 60, 261); // Prophecy
   await expect(screen(page)).toHaveAttribute('data-screen', 'intro');
@@ -91,12 +91,12 @@ async function saveSlot4(page: Page): Promise<string> {
 const token = async (page: Page) => (JSON.parse((await page.evaluate(() => localStorage.getItem('theocracy.cloud.session')))!) as { token: string }).token;
 const api = (path: string, tok: string, method = 'GET') => fetch(`${API}${path}`, { method, headers: { Authorization: `Bearer ${tok}` } });
 
-test('без входа: ни одного запроса к облаку и к Google (открытие, окно Load); кнопка «Войти через Google» (?classic и веб)', async ({ browser }) => {
+test('без входа: ни одного запроса к облаку и к Google (открытие, окно Load); кнопка «Sign in with Google» (?classic и веб)', async ({ browser }) => {
   for (const q of ['?classic', '']) {
     const d = await device(browser, 'e2e-nologin');
     await open(d.page, q);
     await expect(d.page.locator('#cloud')).toBeVisible();
-    await expect(d.page.locator('#cloud button[data-act="signin"]')).toHaveText('Войти через Google');
+    await expect(d.page.locator('#cloud button[data-act="signin"]')).toHaveText('Sign in with Google');
     if (q) { await clickAt(d.page, 43, 291); await expect(screen(d.page)).toHaveAttribute('data-screen', 'load'); } // Load — сверки нет без входа
     await d.page.waitForTimeout(1500); // число: мс — дать дойти поздним запросам, если бы они были
     expect(external(d.urls)).toEqual([]);
@@ -123,7 +123,7 @@ test('два устройства: сохранил на первом → на �
   expect(slotA).not.toBeNull();
   const listed = await (await api('/v1/slots', await token(a.page))).json() as { slots: { slot: number; label: string; size: number }[] };
   expect(listed.slots).toEqual([expect.objectContaining({ slot: 3, label: name })]);
-  // устройство B: пусто → вход тем же аккаунтом → слот 4 скачан, в окне Load, загружается
+  // устройство B: пусто → вход тем же аккаунтом → slot 4 скачан, в окне Load, загружается
   await open(b.page, '?classic');
   expect(await b.page.evaluate(() => (window as never as Theo).__theo.slot(3))).toBeNull();
   await signIn(b.page);
@@ -182,7 +182,7 @@ test('веб-режим: вход; удаление аккаунта с подт
   d.page.once('dialog', x => { asked = x.message(); void x.accept(); });
   await d.page.locator('#cloud button[data-act="delete"]').click();
   await expect(d.page.locator('#cloud')).toHaveAttribute('data-signed-in', 'false');
-  expect(asked).toContain('необратимо');
+  expect(asked).toContain('cannot be undone');
   expect((await api('/v1/me', t)).status).toBe(401);
   expect(await d.page.evaluate(() => (window as never as Theo).__theo.slot(1))).not.toBeNull(); // локальное — на месте
   expect(d.errors).toEqual([]);
@@ -193,7 +193,7 @@ test('скрипт Google не загрузился: сообщение, игр�
   const d = await device(browser, 'e2e-fail', { mode: 'fail' });
   await open(d.page, '?classic');
   await d.page.locator('#cloud button[data-act="signin"]').click();
-  await expect(d.page.locator('#cloud-gis-error')).toContainText('не удалось загрузить вход Google');
+  await expect(d.page.locator('#cloud-gis-error')).toContainText('ould not load Google sign-in');
   await expect(d.page.locator('#cloud button[data-act="signin"]')).toBeVisible();
   await expect(d.page.locator('#account .acc-text')).toHaveAttribute('data-kind', 'gis-error');
   await clickAt(d.page, 60, 261); // Prophecy — игра отвечает
@@ -207,7 +207,7 @@ test('полоса под кадром: не вошли → один щелчо�
   await open(d.page, '?classic');
   const line = d.page.locator('#bar #account'), kind = line.locator('.acc-text');
   await expect(kind).toHaveAttribute('data-kind', 'out');
-  await expect(line).toContainText('Вы не вошли');
+  await expect(line).toContainText('Not signed in');
   const box = await line.boundingBox();
   const popup = d.page.waitForEvent('popup');
   await line.locator('button[data-act="signin"]').click();
@@ -218,7 +218,7 @@ test('полоса под кадром: не вошли → один щелчо�
   await expect(line.locator('.acc-who')).toHaveText(E2E_WHO);
   await expect(kind).toHaveAttribute('data-kind', /never|synced/); // сверка прошла
   await idle(d.page);
-  await expect(line.locator('.acc-state')).toContainText('сохранения в облаке · 20');
+  await expect(line.locator('.acc-state')).toContainText('saves synced · 20');
   await d.page.evaluate(() => window.scrollTo(0, 0));
   const top = await d.page.locator('#account').evaluate(e => e.getBoundingClientRect().height);
   expect(top).toBe(box!.height); // раскладка не прыгает
@@ -275,19 +275,19 @@ async function otherDevice(tok: string, n: number, text: string) {
   expect(r.status).toBe(200);
 }
 
-test('конфликт в интерфейсе: обе версии видны; «Взять из облака» (резерв скачивается) и «Оставить мою» — ничего не теряется', async ({ browser }) => {
+test('конфликт в интерфейсе: обе версии видны; «Use the cloud version» (резерв скачивается) и «Keep mine» — ничего не теряется', async ({ browser }) => {
   const d = await device(browser, `e2e-conflict-${Date.now()}`);
   await open(d.page, '?classic');
   await signIn(d.page);
   const t = await token(d.page);
   await putSlot(d.page, 2, 'v1 local'); await idle(d.page);
-  // развилка 1: облако изменилось на «другом устройстве», здесь — тоже → конфликт; «Взять из облака»
+  // развилка 1: облако изменилось на «другом устройстве», здесь — тоже → конфликт; «Use the cloud version»
   await otherDevice(t, 2, 'v2 cloud');
   await putSlot(d.page, 2, 'v3 mine'); await idle(d.page);
   const li = d.page.locator('#cloud-issues li.cloud-conflict[data-slot="2"]');
-  await expect(li).toContainText('конфликт');
-  await expect(li.locator('button[data-act="keep"]')).toHaveText('Оставить мою');
-  await expect(li.locator('button[data-act="take"]')).toHaveText('Взять из облака');
+  await expect(li).toContainText('conflict');
+  await expect(li.locator('button[data-act="keep"]')).toHaveText('Keep mine');
+  await expect(li.locator('button[data-act="take"]')).toHaveText('Use the cloud version');
   await li.locator('button[data-act="take"]').click(); await idle(d.page);
   await expect(li).toHaveCount(0);
   expect(await d.page.evaluate(() => (window as never as Theo).__theo.slot(2))).toBe(b64('v2 cloud'));
@@ -296,7 +296,7 @@ test('конфликт в интерфейсе: обе версии видны; 
   const file = await dl;
   expect(file.suggestedFilename()).toBe('save02-backup.tsg');
   expect(readFileSync((await file.path())!, 'utf8')).toBe('v3 mine'); // проигравшая копия — в резерве
-  // развилка 2: снова обе правки → «Оставить мою» — в облаке моя версия
+  // развилка 2: снова обе правки → «Keep mine» — в облаке моя версия
   await otherDevice(t, 2, 'v4 cloud');
   await putSlot(d.page, 2, 'v5 mine'); await idle(d.page);
   await expect(li).toHaveCount(1);
@@ -317,7 +317,7 @@ test('сервер облака недоступен при открытии с�
   await expect(screen(d.page)).toHaveAttribute('data-screen', 'menu', { timeout: 90_000 });
   await idle(d.page);
   await expect(d.page.locator('#cloud')).toHaveAttribute('data-signed-in', 'true'); // вход не теряется из-за сбоя
-  await expect(d.page.locator('#cloud-error')).toContainText('недоступен');
+  await expect(d.page.locator('#cloud-error')).toContainText('can’t reach the cloud server');
   await clickAt(d.page, 60, 261); // Prophecy — игра отвечает
   await expect(screen(d.page)).toHaveAttribute('data-screen', 'intro');
   await clickAt(d.page, 464, 537); // Ok → провинция
@@ -344,7 +344,7 @@ test('настоящее сохранение 2,66 МБ (больше преде
   await signIn(a.page);
   await a.page.locator('#open-slot').selectOption({ value: '1' }); // слот 2 (подпись «2»)
   await a.page.locator('#open-tsg').setInputFiles(HUMAN_SAVE);
-  await expect(a.page.locator('#open-status')).toContainText('→ слот 2');
+  await expect(a.page.locator('#open-status')).toContainText('→ slot 2');
   await idle(a.page);
   expect(await cloud(a.page)).toMatchObject({ signedIn: true, error: null, issues: [] });
   const t = await token(a.page);

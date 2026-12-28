@@ -70,6 +70,6 @@ export function cellsMidPix(a: Pt, b: Pt): Pt {
 /** Рамки кадров анимации заклинания (файл без расширения; таблица из файлов игры — sprites.gen.ts). */
 export function spriteFrames(name: string): readonly Frame[] {
   const f = SPELL_SPRITES[name];
-  if (!f) throw new Error(`магия: нет анимации ${name}`);
+  if (!f) throw new Error(`magic: no animation ${name}`);
   return f;
 }

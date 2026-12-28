@@ -20,18 +20,14 @@ export interface CloudPage {
   attach(refreshSlots: () => void): void;
   /** Экран игры сменился (окно Load — сверка, не чаще loadSyncMinMs). */
   screen(name: string): void;
-  /** Перерисовать блок (этап 102: лаунчер сменил язык — новый вид). */
-  redraw(view?: CloudView): void;
 }
 
-/** Вид блока (этап 102: лаунчер — свои подписи ru/en и кнопки). По умолчанию — блок страницы игры (cloudPanelHtml, по-русски).
+/** Вид блока (этап 102: лаунчер — свои подписи и кнопки). По умолчанию — блок страницы игры (cloudPanelHtml).
  *  Разметка обязана нести те же data-act кнопок (signin, sync, signout, delete, keep, take, backup) и data-slot. */
 export interface CloudView {
   html(s: CloudStatus, gis: GisState): string;
   /** Строка входа на виду (#account). */
   account(s: CloudStatus, gis: GisState): string;
-  /** Язык кнопки Google (запасной путь). */
-  locale: string;
   /** Текст подтверждения удаления аккаунта. */
   confirm: string;
   /** Не снимать фокус с нажатой кнопки (на странице игры снимается: клавиши — игре). */
@@ -39,7 +35,7 @@ export interface CloudView {
 }
 
 export function bootCloud(raw: FileStore, el: HTMLElement, env: Record<string, string | undefined>, view0?: CloudView, account = document.getElementById('account')): CloudPage {
-  let view: CloudView = view0 ?? { html: cloudPanelHtml, account: (s, g) => accountHtml('ru', s, g, 'p-saves'), locale: 'ru', confirm: DELETE_CONFIRM };
+  const view: CloudView = view0 ?? { html: cloudPanelHtml, account: (s, g) => accountHtml(s, g, 'p-saves'), confirm: DELETE_CONFIRM };
   const cfg = cloudConfig(env);
   let refresh = () => {};
   const gis: GisState = { loading: false, error: null, shown: false };
@@ -78,7 +74,7 @@ export function bootCloud(raw: FileStore, el: HTMLElement, env: Record<string, s
     // Отладочный вход — только дев-сервер vite (import.meta.env.DEV; в сборках сайта ветка вырезается — tests/pages-build.test.ts):
     // VITE_CLOUD_DEV_IDP — адрес подставного «Google» этапа 65 (server/scripts/dev-idp.ts); ID-токен — его /token?sub=…, без GIS.
     if (import.meta.env.DEV && import.meta.env.VITE_CLOUD_DEV_IDP) {
-      const sub = window.prompt('Отладочный вход (дев-сервер, подставной Google): sub аккаунта', 'dev-user-1');
+      const sub = window.prompt('Debug sign-in (dev server, fake Google): account sub', 'dev-user-1');
       if (!sub) return;
       try {
         const r = await fetch(`${import.meta.env.VITE_CLOUD_DEV_IDP}/token?sub=${encodeURIComponent(sub)}`);
@@ -97,7 +93,7 @@ export function bootCloud(raw: FileStore, el: HTMLElement, env: Record<string, s
       gis.loading = false;
     }
     if (gisId) {
-      const r = openGisWindow(gisId, gisBox, view.locale);
+      const r = openGisWindow(gisId, gisBox);
       gis.blocked = r === 'blocked'; gis.shown = r === 'no-button';
     }
     draw();
@@ -141,7 +137,6 @@ export function bootCloud(raw: FileStore, el: HTMLElement, env: Record<string, s
     saves: notifyingStore(raw, n => { void sync.slotSaved(n); }),
     sync,
     attach(r) { refresh = r; void sync.start(); },
-    redraw(v) { if (v) view = v; draw(); },
     screen(name) {
       if (name === lastScreen) return;
       lastScreen = name;

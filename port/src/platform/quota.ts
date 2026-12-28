@@ -36,11 +36,11 @@ export function browserStorage(nav: { storage?: NavStorage } | undefined = (glob
 const KB = 1024;
 /** «12,3 МБ» — для строк страницы. */
 export function formatBytes(n: number): string {
-  if (n < KB) return `${n} Б`;
-  const units = ['КБ', 'МБ', 'ГБ', 'ТБ'];
+  if (n < KB) return `${n} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
   let v = n / KB, i = 0;
   while (v >= KB && i < units.length - 1) { v /= KB; i++; }
-  return `${v.toFixed(v < 10 ? 1 : 0).replace('.', ',')} ${units[i]}`;
+  return `${v.toFixed(v < 10 ? 1 : 0)} ${units[i]}`;
 }
 
 /** Не хватает места: сколько нужно и сколько есть (байты; есть — null, если браузер не сказал). */
@@ -49,9 +49,9 @@ export class QuotaError extends Error {
   readonly available: number | null;
   /** atLeast — размеры не всех файлов известны: «нужно не меньше». */
   constructor(what: string, need: number, available: number | null, atLeast = false) {
-    super(`Не хватает места в хранилище браузера для ${what}: нужно ${atLeast ? 'не меньше ' : ''}${formatBytes(need)}` +
-      (available === null ? '' : `, свободно ${formatBytes(Math.max(0, available))}`) +
-      '. Освободите место (удалите другие наборы или данные сайтов) или разрешите сайту хранить больше.');
+    super(`Not enough browser storage for ${what}: ${atLeast ? 'at least ' : ''}${formatBytes(need)} needed` +
+      (available === null ? '' : `, ${formatBytes(Math.max(0, available))} free`) +
+      '. Free up some space (delete other files or site data) or allow this site to store more.');
     this.name = 'QuotaError';
     this.need = need;
     this.available = available;
@@ -83,8 +83,8 @@ export async function ensureSpace(p: StorageProbe | undefined, what: string, nee
 
 /** Строка страницы: «хранилище: занято 412 МБ из 1,2 ГБ; постоянное — да». */
 export function storageLine(e: StorageEstimateLite | null, persisted: boolean | null): string {
-  const used = e ? `занято ${formatBytes(e.usage)} из ${formatBytes(e.quota)}` : 'сколько занято — браузер не сообщает';
-  const pers = persisted === null ? 'постоянное хранилище браузер не поддерживает'
-    : persisted ? 'постоянное (браузер не сотрёт сам)' : 'не постоянное (браузер может стереть при нехватке места)';
-  return `хранилище: ${used}; ${pers}`;
+  const used = e ? `${formatBytes(e.usage)} of ${formatBytes(e.quota)} used` : 'the browser does not report usage';
+  const pers = persisted === null ? 'this browser does not support persistent storage'
+    : persisted ? 'persistent (the browser will not clear it on its own)' : 'not persistent (the browser may clear it when space runs low)';
+  return `storage: ${used}; ${pers}`;
 }

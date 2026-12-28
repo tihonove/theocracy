@@ -60,14 +60,14 @@ export interface ImportAnyResult {
 
 const KIND_OF_TOP = (es: readonly SourceEntry[]): string => {
   const tops = [...new Set(es.map(e => e.path.split('/')[0]))];
-  return tops.length <= 3 ? tops.join(', ') : `${tops.slice(0, 3).join(', ')} и ещё ${tops.length - 3}`; // число: имён в строке
+  return tops.length <= 3 ? tops.join(', ') : `${tops.slice(0, 3).join(', ')} and ${tops.length - 3} more`; // число: имён в строке
 };
 
 /** Понятное сообщение «файлов игры не нашлось» с причинами из failures. */
 export function notFoundMessage(r: ExpandResult): string {
   const why = r.failures.map(f => `${f.kind} (${f.name.split('/').pop()}): ${f.message}`);
-  return 'В выбранном не нашлось файлов игры Theocracy. Подойдёт папка установленной игры (в ней data/), zip с ней, ' +
-    'образ диска (.iso, .mdf + .mds, .bin + .cue) или setup.exe с диска.' + (why.length ? ` Не удалось открыть: ${why.join('; ')}.` : '');
+  return 'No Theocracy game files were found in your selection. Use the installed game folder (the one with data/ inside), a zip of it, ' +
+    'a disc image (.iso, .mdf + .mds, .bin + .cue) or setup.exe from the disc.' + (why.length ? ` Could not open: ${why.join('; ')}.` : '');
 }
 
 /** Частичная находка, которую не пишем: где, сколько обязательных, каких нет (первые). */
@@ -76,9 +76,9 @@ function partialNote(p: NonNullable<ExpandResult['partial']>, m: GameManifest): 
   const have = new Set(p.entries.map(e => e.path.toLowerCase()).filter(l => l.startsWith(pre)).map(l => m.byLower.get(l.slice(pre.length))));
   const missing = [...m.required].filter(x => !have.has(x));
   const SHOW = 5; // число: путей в сообщении
-  return `Нашлась только часть файлов игры (${p.origin === 'файлы как есть' ? 'среди выбранного' : p.origin}${p.root ? `, «${p.root}»` : ''}): ` +
-    `обязательных ${m.required.size - missing.length} из ${m.required.size}; не хватает, например: ${missing.slice(0, SHOW).join(', ')}` +
-    `${missing.length > SHOW ? ` и ещё ${missing.length - SHOW}` : ''}. Ничего не записано — загруженное раньше не тронуто.`;
+  return `Only some of the game files were found (${p.origin === 'files as is' ? 'in your selection' : p.origin}${p.root ? `, “${p.root}”` : ''}): ` +
+    `${m.required.size - missing.length} of ${m.required.size} required; missing, for example: ${missing.slice(0, SHOW).join(', ')}` +
+    `${missing.length > SHOW ? ` and ${missing.length - SHOW} more` : ''}. Nothing was saved — files imported earlier are untouched.`;
 }
 
 const SECTOR = 2352; // число: байт в секторе CD-DA
@@ -96,17 +96,17 @@ function musicNeed(files: readonly MusicFile[], r: ExpandResult, music: UserMusi
 /** Строка о результате музыки. */
 function musicLine(rep: MusicImportReport): string {
   const took = rep.accepted.filter(a => !a.kept);
-  if (!took.length) return `музыка не подхватилась: ${[...rep.rejected.map(x => `${x.name}: ${x.why}`), ...rep.errors].join('; ') || 'дорожек не нашлось'}`;
+  if (!took.length) return `the music was not imported: ${[...rep.rejected.map(x => `${x.name}: ${x.why}`), ...rep.errors].join('; ') || 'no tracks found'}`;
   const ok = took.filter(a => a.status === 'ok').length;
-  return `музыка: принято дорожек ${took.length} (${took.map(a => a.track).join(', ')}), совпали побитно ${ok}` +
-    (rep.errors.length ? `; ошибки: ${rep.errors.join('; ')}` : '');
+  return `music imported: tracks ${took.map(a => a.track).join(', ')}; exact matches: ${ok}` +
+    (rep.errors.length ? `; errors: ${rep.errors.join('; ')}` : '');
 }
 
 export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDeps): Promise<ImportAnyResult> {
   const say = (p: ImportAnyProgress) => d.onProgress?.(p);
   const levels: { entries: readonly SourceEntry[]; origin: string; zip: boolean }[] = [];
   const r = await expandSource(entries, d.manifest, { unpackers: d.unpackers, onProgress: p => say({ stage: 'expand', message: p.message }),
-    onLevel: (es, chain) => levels.push({ entries: es, origin: chain.length ? describeChain(chain) : 'файлы', zip: chain.length > 0 && chain.every(c => c.kind === 'zip') }) });
+    onLevel: (es, chain) => levels.push({ entries: es, origin: chain.length ? describeChain(chain) : 'files', zip: chain.length > 0 && chain.every(c => c.kind === 'zip') }) });
   // Писать в хранилище — только найденный каталог игры или частичный каталог верхнего уровня (папка / zip пользователя:
   // неполную папку можно докладывать второй загрузкой). Частичная находка внутри образа или инсталлятора, который не
   // раскрылся (битый диск, Addon/data), в хранилище и реестр не пишется — только сообщение, чего не хватает.
@@ -115,10 +115,10 @@ export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDep
     : p && p.chain.every(s => s.kind === 'zip') ? p : null;
   let game: UploadReport | null = null, gameError: string | null = null, gameQuota = false;
   if (level) {
-    const origin = level.origin === 'файлы как есть' ? 'файлы' : level.origin;
+    const origin = level.origin === 'files as is' ? 'files' : level.origin;
     try {
       game = await importUpload(level.entries, d.manifest, d.store,
-        p => say({ stage: 'game', message: p.path ? `файлы игры: ${p.done} из ${p.total} — ${p.path}` : `файлы игры: ${p.done} из ${p.total}`, done: p.done, total: p.total }),
+        p => say({ stage: 'game', message: p.path ? `game files: ${p.done} of ${p.total} — ${p.path}` : `game files: ${p.done} of ${p.total}`, done: p.done, total: p.total }),
         { storage: d.storage, origin });
       // часть игры (zip с частью файлов): отчёт скажет, чего нет; что не открылось — сюда
       if (!r.found && r.failures.length) gameError = notFoundMessage(r);
@@ -147,34 +147,34 @@ export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDep
     try { files.push({ name: e.path, blob: new Blob([await e.read() as Uint8Array<ArrayBuffer>]) }); }
     catch (x) { unread.push(`${e.path}: ${x instanceof Error ? x.message : String(x)}`); }
   }
-  if (!d.music) musicNote = files.length ? 'музыка: манифеста музыки нет в сборке — не импортируется' : '';
+  if (!d.music) musicNote = files.length ? 'music: this build has no music list, so music is not imported' : '';
   else if (!files.length) {
     const iso = r.chain.some(s => s.kind === 'iso9660') && !r.tracks.some(t => t.audio);
-    musicNote = unread.length ? `музыка не прочиталась: ${unread.join('; ')}` : iso ? 'музыки в образе нет (в .iso только дорожка данных) — игра идёт без неё; дорожки 2–8 можно принести отдельно, блок «Музыка»' : '';
+    musicNote = unread.length ? `could not read the music: ${unread.join('; ')}` : iso ? 'no music in the image (an .iso has only the data track) — the game runs without it; you can add tracks 2–8 separately under “Music”' : '';
   } else {
     try {
-      await ensureSpace(d.storage, 'музыки', musicNeed(files, r, d.music));
-      music = await d.music.add(files, p => say({ stage: 'music', message: p.name ? `музыка: ${p.done} из ${p.total} — ${p.name}` : `музыка: ${p.done} из ${p.total}`, done: p.done, total: p.total }));
+      await ensureSpace(d.storage, 'music', musicNeed(files, r, d.music));
+      music = await d.music.add(files, p => say({ stage: 'music', message: p.name ? `music: ${p.done} of ${p.total} — ${p.name}` : `music: ${p.done} of ${p.total}`, done: p.done, total: p.total }));
       musicNote = musicLine(music);
-      if (unread.length) musicNote += `; не прочиталось: ${unread.join('; ')}`;
-      if (music.errors.some(x => /quota/i.test(x))) musicNote += ' — не хватило места в хранилище браузера';
+      if (unread.length) musicNote += `; could not read: ${unread.join('; ')}`;
+      if (music.errors.some(x => /quota/i.test(x))) musicNote += ' — out of browser storage space';
     } catch (e) {
       if (!isQuotaError(e)) throw e;
-      musicNote = `музыка не записана: ${(e as Error).message}`;
+      musicNote = `the music was not saved: ${(e as Error).message}`;
     }
     if (d.sets) {
-      const rec: SetRecord | null = await musicSetRecord(d.music.manifest, d.music.store, { kind: r.music.length ? r.origin.split(' → ')[0] : 'файлы', name: KIND_OF_TOP(entries) });
+      const rec: SetRecord | null = await musicSetRecord(d.music.manifest, d.music.store, { kind: r.music.length ? r.origin.split(' → ')[0] : 'files', name: KIND_OF_TOP(entries) });
       if (rec && rec.files) await d.sets.record(rec);
     }
   }
   // ролики: фоном, после игры и музыки (чтение образа не делится с импортом игры)
   const videoSources = findVideoSources(levels);
   let videos: Promise<VideoCopyReport> | null = null, videoNote = '';
-  if (!videoSources.length) videoNote = game || r.chain.length ? 'роликов в выбранном нет (нет movie/) — игра идёт без них' : '';
+  if (!videoSources.length) videoNote = game || r.chain.length ? 'no movies in your selection (no movie/ folder) — the game runs without them' : '';
   else if (!d.videos) videoNote = '';
-  else if (!d.videos.canEncode) videoNote = 'ролики: браузер не умеет кодировать — игра идёт без них';
+  else if (!d.videos.canEncode) videoNote = 'movies: this browser cannot encode video — the game runs without them';
   else {
-    videoNote = `ролики: ${videoFoundText(videoSources)} — копирую в хранилище фоном, игра их не ждёт`; // этап 97: и уроки туториала
+    videoNote = `movies: ${videoFoundText(videoSources)} — copying to browser storage in the background, no need to wait`; // этап 97: и уроки туториала
     videos = d.videos.importSources(videoSources, { storage: d.storage })
       .catch(e => ({ copied: [], kept: [], same: [], errors: [e instanceof Error ? e.message : String(e)] }));
   }

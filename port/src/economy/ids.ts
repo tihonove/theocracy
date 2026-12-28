@@ -5,7 +5,7 @@ import { CASTES, RESOURCE_NAMES } from '../core/index.ts';
 
 const caste = (n: string): number => {
   const i = CASTES.indexOf(n);
-  if (i < 0) throw new Error(`нет касты ${n}`);
+  if (i < 0) throw new Error(`no caste ${n}`);
   return i;
 };
 

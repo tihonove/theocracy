@@ -118,7 +118,7 @@ export function constructStep(e: EmuCtx, b: Building, sec: number): void {
       if (b.stock[pick] >= 1) { c.added[pick]--; b.stock[pick]--; }
       b.constructResource = pick;
       const h = buildHours(pick, params);
-      if (!h) throw new Error('экономика: строят только из дерева, камня и драгоценностей («Csak fat, kovet es jewelt epitunk be»)');
+      if (!h) throw new Error('economy: only wood, stone and jewels are used for building (“Csak fat, kovet es jewelt epitunk be”)');
       b.constructTicksLeft = unitTicks(h.slave * TICKS_PER_HOUR, h.builder * TICKS_PER_HOUR, nS, nB);
       if (ticks === 0) break;
     }

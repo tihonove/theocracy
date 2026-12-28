@@ -18,6 +18,7 @@ import { movedScript, OLD_SITE, privacyFor, sitePlugin, siteUrl } from '../src/p
 import { CLOUD_DEFAULTS } from '../src/platform/cloud/config.ts';
 import { planSlots, savesFromZip, zipStored } from '../src/app/save-download.ts';
 import { bytesSource } from '../src/platform/zip.ts';
+import { cyrillicIn } from './lib/cyrillic.ts';
 import { privacyProblems } from './lib/privacy.ts';
 
 const port = resolve(import.meta.dirname, '..');
@@ -58,6 +59,7 @@ describe('сборка для Cloudflare (build:cloudflare)', () => {
     expect(files.length).toBeLessThan(1000); // число: предел — 20 000 файлов
     expect(Math.max(...files.map(f => statSync(f).size))).toBeLessThan(5 << 20); // число: предел — 25 МиБ на файл
   });
+  it('критерий 9: сайт только на английском — кириллицы нет ни в одном файле (и в _headers, _redirects)', () => { expect(cyrillicIn(out)).toEqual([]); });
   it('пути сервера (server/src/app.ts) уходят в Worker, а он отдаёт их серверу как есть; с файлами сайта не пересекаются', async () => {
     const paths = [...new Set([...text('../server/src/app.ts').matchAll(/path === '(\/[^']+)'/g)].map(m => m[1]))];
     expect(paths).toEqual(expect.arrayContaining(['/healthz', '/v1/me', '/v1/slots', '/v1/auth/google']));
@@ -79,7 +81,7 @@ describe('сборка для Cloudflare (build:cloudflare)', () => {
   });
   it('privacy.html — новый адрес и Cloudflare; старого адреса и GitHub Pages нет; страница по-прежнему самодостаточна', () => {
     const html = readFileSync(join(out, 'privacy.html'), 'utf8');
-    expect(html.split(`<b>${site}</b>`)).toHaveLength(3); // en и ru
+    expect(html.split(`<b>${site}</b>`)).toHaveLength(2);
     expect(html).not.toMatch(/github\.io|GitHub Pages/);
     expect(privacyProblems(html, 'play.html')).toEqual([]);
   });
@@ -95,6 +97,7 @@ describe('сборка для GitHub Pages: по умолчанию всё пр�
   it('без новых переменных — ни пересылки, ни файлов Cloudflare; privacy.html как в исходнике; с VITE_MOVED_TO — пересылка первым в <head>', () => {
     const to = 'https://new.example/', plain = run('build:pages', join(tmp, 'pages')), moved = run('build:pages', join(tmp, 'moved'), { VITE_MOVED_TO: to });
     for (const d of [plain, moved]) {
+      expect(cyrillicIn(d)).toEqual([]); // критерий 9
       expect(readdirSync(d).filter(f => f.startsWith('_'))).toEqual([]);
       expect(readFileSync(join(d, 'privacy.html'), 'utf8')).toContain(`<b>${OLD_SITE}</b>`);
     }

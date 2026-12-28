@@ -55,10 +55,10 @@ describe('цепочка источников', () => {
     expect(r.found).toBe(true);
     expect(r.root).toBe('');
     expect(r.chain.map(s => s.kind)).toEqual(['mdf+mds', 'iso9660', 'Wise']);
-    expect(r.origin).toBe('mdf+mds (DISC.mdf) → iso9660 (DISC (дорожка данных).iso) → Wise (setup.EXE)');
+    expect(r.origin).toBe('mdf+mds (DISC.mdf) → iso9660 (DISC (data track).iso) → Wise (setup.EXE)');
     // чужой dxsetup.exe (с «setup» в имени, крупнее) пробовался первым и не подошёл
     expect(r.failures).toEqual([expect.objectContaining({ kind: 'Wise', name: 'dxsetup/dxsetup.exe' })]);
-    expect(progress.some(p => /Mode 1, звуковых дорожек 3/.test(p))).toBe(true);
+    expect(progress.some(p => /Mode 1, 3 audio tracks/.test(p))).toBe(true);
     expect(r.tracks.map(t => [t.track, t.audio])).toEqual([[1, false], [2, true], [3, true], [4, true]]);
     expect(r.music.map(f => f.name)).toEqual(['Образы/DISC.mdf', 'Образы/DISC.mds']);
 
@@ -116,7 +116,7 @@ describe('цепочка источников', () => {
     expect(r.found).toBe(true);
     expect(r.root).toBe('Games/Theocracy');
     expect(r.chain).toEqual([]);
-    expect(r.origin).toBe('файлы как есть');
+    expect(r.origin).toBe('files as is');
     expect(progress).toEqual([]);
     const rep = await importUpload(r.entries, m, memoryStore());
     expect(rep.complete).toBe(true);
@@ -139,20 +139,20 @@ describe('цепочка источников', () => {
     const { mdf, mds } = mdfDisc();
     const cut = await expandSource(files({ 'DISC.mdf': mdf.subarray(0, 20 * 2352), 'DISC.mds': mds }), m);
     expect(cut.found).toBe(false);
-    expect(cut.failures.map(f => f.message).join('\n')).toMatch(/обрезан/);
+    expect(cut.failures.map(f => f.message).join('\n')).toMatch(/truncated/);
 
     const foreign = makeIso([{ path: 'photos/cat.jpg', data: rnd(5000, 1) }, { path: 'tool.exe', data: peStub() }]);
     const r = await expandSource(files({ 'other.iso': foreign }), m);
     expect(r.found).toBe(false);
-    expect(r.failures).toEqual([expect.objectContaining({ kind: 'Wise', name: 'TOOL.EXE', message: expect.stringMatching(/нет архива/) })]);
+    expect(r.failures).toEqual([expect.objectContaining({ kind: 'Wise', name: 'TOOL.EXE', message: expect.stringMatching(/nothing follows the program/) })]);
 
     const junk = await expandSource(files({ 'junk.iso': rnd(100_000, 3), 'x.cue': enc('FILE "nope.bin" BINARY\n TRACK 01 MODE1/2352\n INDEX 01 00:00:00\n') }), m);
-    expect(junk.failures.map(f => f.message)).toEqual([expect.stringMatching(/нет файла образа «nope.bin»/), expect.stringMatching(/не образ ISO 9660/)]);
+    expect(junk.failures.map(f => f.message)).toEqual([expect.stringMatching(/image file “nope.bin” is missing/), expect.stringMatching(/not an ISO 9660 image/)]);
 
     const allAudio = await expandSource(files({ 'a.mdf': audioTracks([3]).bytes, 'a.mds': makeMds([{ audio: true, sectors: 3 }]) }), m);
-    expect(allAudio.failures[0].message).toMatch(/нет дорожки данных/);
+    expect(allAudio.failures[0].message).toMatch(/no data track/);
     const cueAudio = await expandSource(files({ 'a.bin': audioTracks([3]).bytes, 'a.cue': enc('FILE "a.bin" BINARY\n TRACK 01 AUDIO\n INDEX 01 00:00:00\n') }), m);
-    expect(cueAudio.failures[0].message).toMatch(/нет дорожки данных/);
+    expect(cueAudio.failures[0].message).toMatch(/no data track/);
   });
 
   it('новый вид контейнера — одной регистрацией (выдуманный «.pak»)', async () => {
@@ -191,7 +191,7 @@ describe('цепочка источников', () => {
     expect((await expandSource(input, m, { maxDepth: 1 })).found).toBe(false);
     const r = await expandSource(input, m, { maxOpen: 2 }); // iso + dxsetup.exe, на setup.EXE — предел
     expect(r.found).toBe(false);
-    expect(r.failures.at(-1)!.message).toMatch(/раскрыто уже 2/);
+    expect(r.failures.at(-1)!.message).toMatch(/already opened 2/);
     // zip в zip в zip… — предел глубины не даёт уйти вглубь бесконечно
     let z = makeZip([{ path: 'x.txt', data: enc('x') }]);
     for (let i = 0; i < 10; i++) z = makeZip([{ path: `level${i}.zip`, data: z }]);

@@ -89,7 +89,7 @@ async function run(name: 'mdf' | 'iso', files: string[], baseURL: string) {
     const subpath = subpathWatch(page, baseURL);
     await page.goto(new URL(START, baseURL).href);
     await expect(page.locator('#uploader')).toBeVisible({ timeout: 60_000 });
-    await expect(page.locator('#storage-line')).toContainText('хранилище');
+    await expect(page.locator('#storage-line')).toContainText('storage');
     const persisted = await page.locator('#storage-line').getAttribute('data-persisted');
     await page.waitForTimeout(1000); // число: мс — страница успокоилась
     const base = sampler(ctx, page, profile);
@@ -103,7 +103,7 @@ async function run(name: 'mdf' | 'iso', files: string[], baseURL: string) {
     const s = sampler(ctx, page, profile);
     const t0 = Date.now();
     await page.locator('#pick-any').setInputFiles(files); // пути: Playwright отдаёт файлы браузеру по пути, не через память теста
-    await expect(page.locator('#progress')).toContainText(/готово|не нашлось|Не хватает/, { timeout: 900_000 });
+    await expect(page.locator('#progress')).toContainText(/done|were found|Not enough/, { timeout: 900_000 });
     const importMs = Date.now() - t0;
     const peak = await s.done();
     const long = await page.evaluate(() => (window as unknown as { __long: number[] }).__long);
@@ -111,13 +111,13 @@ async function run(name: 'mdf' | 'iso', files: string[], baseURL: string) {
     expect(crashed).toBe(false);
     const progress = (await page.locator('#progress').textContent())!;
     const inPageMs = Number(await page.locator('#progress').getAttribute('data-ms'));
-    expect(progress).toContain('готово');
+    expect(progress).toContain('done');
     const required = (await page.locator('#report-required').textContent())!;
-    expect(required).toMatch(/^обязательные для Prophecy: (\d+) из \1 совпали$/);
+    expect(required).toMatch(/^required for Prophecy: (\d+) of \1 match$/);
     await expect(page.locator('#report-version')).toHaveCount(0);
     const musicLine = (await page.locator('#import-music').textContent())!;
-    if (name === 'mdf') expect(musicLine).toContain('принято дорожек 7 (2, 3, 4, 5, 6, 7, 8), совпали побитно 7');
-    else expect(musicLine).toContain('музыки в образе нет');
+    if (name === 'mdf') expect(musicLine).toContain('imported: tracks 2, 3, 4, 5, 6, 7, 8; exact matches: 7');
+    else expect(musicLine).toContain('no music in the image');
     const storage = (await page.locator('#storage-line').textContent())!;
     const sets = (await page.locator('#sets-line').textContent())!;
 

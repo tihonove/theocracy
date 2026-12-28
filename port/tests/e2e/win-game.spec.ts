@@ -1,7 +1,7 @@
 // Этап 30, К5: путь человека «до победы и титров» в браузере — только то, что доступно человеку: кнопки страниц, мышь,
 // клавиши, выбор файла (node-двойник — tests/playthrough/win-path.test.ts). Крючок theo — только чтение (экран, окно, титры).
 // 1) Лаборатория: late/win (сохранение эталона перед 6-й высадкой испанцев, этап 28) → «сохранить .tsg» (скачивание).
-// 2) /play.html: «свой .tsg в слот» → слот 1; меню Load → слот 1 → Realm; Backspace — пуск времени.
+// 2) /play.html: «свой .tsg в слот» → slot 1; меню Load → slot 1 → Realm; Backspace — пуск времени.
 // 3) 6-я высадка → окно YOU WIN (код 2) → Ok мышью → 9 картинок титров (Space) → главное меню.
 // Нужен work/28-verify-late/scenes/win/before.tsg (его раздаёт дев-сервер); нет — тест пропускается.
 import { existsSync } from 'node:fs';
@@ -47,7 +47,7 @@ test('late/win: лаборатория «сохранить .tsg» → /play.htm
   await page.goto('/play.html?mute');
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 30_000 });
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toHaveText('late-win-t0.tsg → слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toHaveText('late-win-t0.tsg → slot 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
   await expect(screen(page)).toHaveAttribute('data-screen', 'load');
   await clickAt(page, 400, 156); // слот 1

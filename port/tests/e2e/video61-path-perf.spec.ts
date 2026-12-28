@@ -39,8 +39,8 @@ test('настоящий образ CD2: импорт → заставки → P
   });
   const t0 = Date.now();
   await page.locator('#pick-any').setInputFiles([IMG.mdf, IMG.mds]);
-  await expect(page.locator('#progress')).toContainText(/готово|не нашлось|Не хватает/, { timeout: 900_000 });
-  expect(await page.locator('#progress').textContent()).toContain('готово');
+  await expect(page.locator('#progress')).toContainText(/done|were found|Not enough/, { timeout: 900_000 });
+  expect(await page.locator('#progress').textContent()).toContain('done');
   const importMs = Date.now() - t0;
   await expect(page.locator('#continue')).toBeEnabled();
   await expect(page.locator('#video-hint')).toBeVisible(); // заставки ещё не готовы (копируются / кодируются)

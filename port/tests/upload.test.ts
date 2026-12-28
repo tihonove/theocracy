@@ -34,8 +34,8 @@ describe('манифест сборки', () => {
     expect([...m.required].sort()).toEqual([...REQUIRED].sort());
     expect(m.byLower.get('data/8/map.raw')).toBe('data/8/Map.raw');
     expect(m.id).toBe(await sha256Hex(enc(t)));
-    await expect(parseGameManifest(JSON.stringify({ format: 1, source: '', files: [['data/A', 'x', 0], ['data/a', 'y', 0]] }))).rejects.toThrow(/регистром/);
-    await expect(parseGameManifest('{"format":2}')).rejects.toThrow(/формат/);
+    await expect(parseGameManifest(JSON.stringify({ format: 1, source: '', files: [['data/A', 'x', 0], ['data/a', 'y', 0]] }))).rejects.toThrow(/letter case/);
+    await expect(parseGameManifest('{"format":2}')).rejects.toThrow(/format/);
   });
 
   it('настоящий манифест: data/ из этапа 0, обязательные Prophecy + 22 файла Д-15 — все есть в манифесте', async () => {
@@ -74,7 +74,7 @@ describe('загрузка и сверка', () => {
     const store = memoryStore();
     const u = await userFiles(m, store);
     expect((await u.report()).complete).toBe(false);
-    await expect(u.open()).rejects.toThrow(/не загружены/);
+    await expect(u.open()).rejects.toThrow(/not loaded/);
     const steps: number[] = [];
     const r = await u.add([
       ...Object.entries(FILES).map(([p, s]) => entry('Мои игры/Theocracy/' + p.toUpperCase(), s)),
@@ -89,8 +89,8 @@ describe('загрузка и сверка', () => {
     expect(f.list()).toEqual(Object.keys(FILES).sort());
     expect(new TextDecoder().decode(await f.read('data/8/Map.raw'))).toBe('MAP');
     expect(f.has('data/8/map.raw')).toBe(false); // GameFiles — в написании манифеста
-    await expect(f.read('data/нет')).rejects.toThrow(/Нет файла игры/);
-    expect(f.origin).toMatch(/загруженные пользователем/);
+    await expect(f.read('data/нет')).rejects.toThrow(/Game file .* is missing/);
+    expect(f.origin).toMatch(/^your files/);
   });
 
   it('неполный набор и подмена: отчёт честно говорит, чего нет и что отличается; вторая загрузка дополняет', async () => {
@@ -191,7 +191,7 @@ describe('openGameFiles', () => {
     expect(gameFilesMode('')).toBe('server');
     expect(gameFilesMode('server')).toBe('server');
     expect(gameFilesMode('user')).toBe('user');
-    expect(() => gameFilesMode('usr')).toThrow(/server или user/);
+    expect(() => gameFilesMode('usr')).toThrow(/server or user/);
   });
 
   // этап 59: согласие на неполный набор действует только с allowPartial (лаборатория); странице игры без обязательных — need-upload
@@ -214,7 +214,7 @@ describe('openGameFiles', () => {
     await o1.user.forget();
     expect((await openGameFiles(cfg)).kind).toBe('need-upload');
     const f404 = (async () => new Response('', { status: 404 })) as unknown as typeof fetch;
-    await expect(openGameFiles({ ...cfg, fetch: f404 })).rejects.toThrow(/Нет манифеста/);
+    await expect(openGameFiles({ ...cfg, fetch: f404 })).rejects.toThrow(/No game file list/);
   });
 
   it('server: тот же serverFiles', async () => {

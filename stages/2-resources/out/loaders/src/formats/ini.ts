@@ -34,17 +34,17 @@ export function parseIniText(data: Uint8Array): Omit<Ini, keyof TextFile> {
     if (c === '[') {
       const e = s.indexOf(']', i);
       const nl = s.slice(i, e < 0 ? s.length : e).search(/[\r\n]/);
-      if (e < 0 || nl >= 0) throw new FormatError('незакрытое имя группы «[»', i);
+      if (e < 0 || nl >= 0) throw new FormatError('unclosed group name “[”', i);
       groups.push({ name: s.slice(i + 1, e), offset: i, vars: [] });
       i = e + 1;
       continue;
     }
     const start = i;
     while (i < s.length && s[i] !== '=') {
-      if (s[i] === '\n' || s[i] === '\r') throw new FormatError(`строка без «=» (ProcIniFile: Broken line): ${JSON.stringify(s.slice(start, i))}`, start);
+      if (s[i] === '\n' || s[i] === '\r') throw new FormatError(`line without “=” (ProcIniFile: Broken line): ${JSON.stringify(s.slice(start, i))}`, start);
       i++;
     }
-    if (i >= s.length) throw new FormatError('строка без «=» в конце файла', start);
+    if (i >= s.length) throw new FormatError('line without “=” at the end of the file', start);
     const name = s.slice(start, i);
     i++; // '='
     const vs = i;

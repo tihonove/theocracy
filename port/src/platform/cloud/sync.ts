@@ -112,16 +112,16 @@ const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.leng
 
 /** Сообщение игроку по ошибке облака. */
 export function errorText(e: unknown): string {
-  if (!(e instanceof CloudError)) return `ошибка облака: ${e instanceof Error ? e.message : String(e)}`;
-  if (e.status === 0) return 'сервер облака недоступен (нет сети?) — повтор позже';
-  if (e.code === 'invalid_google_token') return 'Google не подтвердил вход — попробуйте войти ещё раз';
-  if (e.status === 401) return 'вход истёк — войдите снова (сохранения на этом устройстве на месте)';
-  if (e.code === 'google_unavailable') return 'сервер облака не достучался до Google — попробуйте войти позже';
-  if (e.status === 429) return `слишком частые запросы к облаку — повтор через ${e.retryAfter ?? '…'} с`;
-  if (e.status === 507) return 'облако переполнено — сохранения остаются на этом устройстве; повтор позже';
-  if (e.status >= 500) return `ошибка сервера облака (HTTP ${e.status}) — повтор позже`;
-  if (e.status === 403) return 'сервер облака не принимает запросы с этого адреса страницы';
-  return `ошибка облака: ${e.code} (HTTP ${e.status})`;
+  if (!(e instanceof CloudError)) return `cloud error: ${e instanceof Error ? e.message : String(e)}`;
+  if (e.status === 0) return 'can’t reach the cloud server (are you offline?) — will retry later';
+  if (e.code === 'invalid_google_token') return 'Google did not confirm the sign-in — please try again';
+  if (e.status === 401) return 'your sign-in has expired — please sign in again (the saves on this device are safe)';
+  if (e.code === 'google_unavailable') return 'the cloud server could not reach Google — try signing in later';
+  if (e.status === 429) return `too many requests to the cloud — will retry in ${e.retryAfter ?? '…'} s`;
+  if (e.status === 507) return 'the cloud is full — your saves stay on this device; will retry later';
+  if (e.status >= 500) return `cloud server error (HTTP ${e.status}) — will retry later`;
+  if (e.status === 403) return 'the cloud server does not accept requests from this site address';
+  return `cloud error: ${e.code} (HTTP ${e.status})`;
 }
 
 export class CloudSync {

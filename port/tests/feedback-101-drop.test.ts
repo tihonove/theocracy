@@ -97,7 +97,7 @@ describe('замечание 61: бросить подобранный посл�
     frame(f, [drop(f, ghost, 0)]);
     frame(f, [{ type: 'dropItem', tribe: 0, province: f.province, man: 9999, slot: 0 }]); // число: номера нет
     frame(f, [{ ...drop(f, ar, 0), province: f.province + 1 } as Command]);
-    expect(unhandled(f)).toEqual(['бой: нет предмета в слоте 1', `бой: нет человека ${foe.index}`, `бой: нет человека ${ghost.index}`, 'бой: нет человека 9999', 'бой: провинция не открыта']);
+    expect(unhandled(f)).toEqual(['battle: no item in slot 1', `battle: no man ${foe.index}`, `battle: no man ${ghost.index}`, 'battle: no man 9999', 'battle: the province is not open']);
     expect([ar.items.length, foe.items.length, ghost.items.length, onGround(f)]).toEqual([1, 1, 1, []]);
   });
 

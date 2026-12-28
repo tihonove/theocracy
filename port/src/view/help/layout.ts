@@ -136,7 +136,7 @@ export function helpPageLayout(res: Resources, commands: readonly HelpCommand[],
   for (const c of commands) switch (c.type) {
     case 'text': {
       const path = dir + c.file;
-      if (!res.has(path)) { errs.push(`нет файла ${path}`); break; }
+      if (!res.has(path)) { errs.push(`no file ${path}`); break; }
       const src = helpLines(res.text(path));
       if (!src.some(l => l.length)) break;
       const { font, palette } = textFont(c.big, c.color), f = res.font(font);
@@ -153,7 +153,7 @@ export function helpPageLayout(res: Resources, commands: readonly HelpCommand[],
     }
     case 'bitmap': {
       const path = HELP_BITMAPS + c.file;
-      if (!res.has(path)) { errs.push(`нет файла ${path}`); break; }
+      if (!res.has(path)) { errs.push(`no file ${path}`); break; }
       const i = res.image(path);
       const x = c.at === 'left' ? 0 : c.at === 'right' ? W - i.width : c.at === 'center' ? (W - i.width) >> 1 : c.at; // число: середина
       add({ kind: 'bitmap', x, y: 0, w: i.width, h: i.height, file: path }, null);

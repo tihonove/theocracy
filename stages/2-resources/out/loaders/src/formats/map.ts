@@ -61,15 +61,15 @@ function readLink(r: ByteReader): MapChainLink {
 export function readMap(r: ByteReader): GameMap {
   r.expectMagic('MP');
   const v = r.u8();
-  if (v !== 0x34) throw new FormatError(`версия карты «${String.fromCharCode(v)}», поддержана только MP4`, 2);
+  if (v !== 0x34) throw new FormatError(`map version “${String.fromCharCode(v)}”, only MP4 is supported`, 2);
   r.zeros(1);
   const offGrid = r.u32(), offExtra = r.u32(), offChains = r.u32(), offObjects = r.u32();
-  if (offGrid !== 0x14) throw new FormatError(`offGrid=${offGrid}, ожидалось 20`, 4);
+  if (offGrid !== 0x14) throw new FormatError(`offGrid=${offGrid}, expected 20`, 4);
 
   r.seek(offGrid);
   const width = r.u16(), height = r.u16();
   const gw = width + 2 * MAP_BORDER, gh = height + 2 * MAP_BORDER, n = gw * gh;
-  if (offGrid + 4 + n * 10 !== offExtra) throw new FormatError(`сетка ${gw}×${gh}×10 не сходится с offExtra=${offExtra}`, offGrid);
+  if (offGrid + 4 + n * 10 !== offExtra) throw new FormatError(`grid ${gw}×${gh}×10 does not match offExtra=${offExtra}`, offGrid);
   const cells: MapCell[] = new Array(n);
   const tiles = new Uint16Array(n), terrain = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
@@ -81,7 +81,7 @@ export function readMap(r: ByteReader): GameMap {
   const extra = r.take(12);
 
   const count = r.u32();
-  if (offObjects + 4 + count * 17 !== offChains) throw new FormatError(`объекты: ${count}×17 не сходятся с offChains=${offChains}`, offObjects);
+  if (offObjects + 4 + count * 17 !== offChains) throw new FormatError(`objects: ${count}×17 do not match offChains=${offChains}`, offObjects);
   const objects: MapObject[] = [];
   for (let i = 0; i < count; i++)
     objects.push({ type: r.u16(), unknown2: r.u8(), x: r.i32(), y: r.i32(), flagB: r.u8(), unknown12: r.u8(), flagD: r.u8(), unknown14: r.u8(), param: r.u16() });
@@ -89,14 +89,14 @@ export function readMap(r: ByteReader): GameMap {
   const chains: MapChain[] = [];
   if (r.bytes[r.pos] === 4) r.u8();
   else for (;;) {
-    if (r.remaining < 10 + 4) throw new FormatError('цепочки обрываются', r.pos);
+    if (r.remaining < 10 + 4) throw new FormatError('the chains are cut off', r.pos);
     const head = readLink(r);
-    if (head.flags & ~3) throw new FormatError(`флаги головы цепочки ${head.flags}`, r.pos - 10);
+    if (head.flags & ~3) throw new FormatError(`chain head flags ${head.flags}`, r.pos - 10);
     const links: MapChainLink[] = [];
     if (head.flags & 2) for (;;) {
-      if (r.remaining < 10 + 4) throw new FormatError('звенья обрываются', r.pos);
+      if (r.remaining < 10 + 4) throw new FormatError('the links are cut off', r.pos);
       const l = readLink(r);
-      if (l.flags & ~1) throw new FormatError(`флаги звена ${l.flags}`, r.pos - 10);
+      if (l.flags & ~1) throw new FormatError(`link flags ${l.flags}`, r.pos - 10);
       links.push(l);
       if (!(l.flags & 1)) break;
     }

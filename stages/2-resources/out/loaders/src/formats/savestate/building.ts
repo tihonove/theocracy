@@ -48,7 +48,7 @@ function readBase(s: SaveReader): BuildingBase {
   const values42: number[] = []; for (let i = 0; i < 42; i++) values42.push(s.x16());
   const unknownAe = s.x32(), unknown138 = s.x32(), unknown13c = s.x8(), unknownAc = s.x16();
   const n = s.u32();
-  s.check(n < 1000, `постройка: людей ${n}`);
+  s.check(n < 1000, `building: ${n} men`);
   const manIds: number[] = []; for (let i = 0; i < n; i++) manIds.push(s.u16());
   return { id, unknown3c, rect, unknownA8, unknownC, flag19, pairs7, values42, unknownAe, unknown138, unknown13c, unknownAc, manIds, flagB8: s.x8(), flagB9: s.x8() };
 }
@@ -58,7 +58,7 @@ export function readBuilding(s: SaveReader): Building {
   const at = s.pos;
   const type = s.u8();
   const cls = BUILDING_TYPES[type];
-  if (!cls) throw new FormatError(`savestate: неизвестный тип постройки ${type}`, at);
+  if (!cls) throw new FormatError(`savestate: unknown building type ${type}`, at);
   const base = readBase(s);
   const extra: number[] = [];
   const kind = KIND[type] ?? 'base';

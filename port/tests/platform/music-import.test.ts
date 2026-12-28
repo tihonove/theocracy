@@ -34,12 +34,12 @@ describe('отдельные файлы дорожек', () => {
       file('unknown.wav', wavHeader(400), new Uint8Array(400)),
       file('track02.wav', new TextEncoder().encode('not a wav at all')),
     ], m, store);
-    expect(r.accepted.map(a => [a.track, a.status, a.why])).toEqual([[4, 'bad', 'sha256 PCM не совпал'], [3, 'bad', 'не CD-DA: 22050 Гц, 16 бит, каналов 1'], [2, 'bad', 'не разобран заголовок WAV']]);
+    expect(r.accepted.map(a => [a.track, a.status, a.why])).toEqual([[4, 'bad', 'PCM sha256 mismatch'], [3, 'bad', 'not CD-DA: 22050 Hz, 16 bits, 1 channels'], [2, 'bad', 'could not parse the WAV header']]);
     expect(r.rejected.map(x => x.name)).toEqual(['unknown.wav']);
     expect(r.mismatched).toEqual([2, 3, 4]);
     // короче, чем нужно, но с номером в имени — bad по длине
     const short = await importMusic([file('track04.wav', wavHeader(SECTOR), pcm(4).subarray(0, SECTOR))], m, memoryMusicStore());
-    expect(short.accepted[0]).toMatchObject({ track: 4, status: 'bad', why: `длина 588 отсчётов, ждали ${AUDIO[4] * 588}` });
+    expect(short.accepted[0]).toMatchObject({ track: 4, status: 'bad', why: `length 588 samples, expected ${AUDIO[4] * 588}` });
   });
   it('FLAC: MD5 из STREAMINFO и длина — ok; другой MD5 — bad; MD5 нулями — approx; не CD-DA / не FLAC — bad', async () => {
     const m = await manifest();
@@ -68,7 +68,7 @@ describe('отдельные файлы дорожек', () => {
       file('a.opus', opus(10.1)), file('b.ogg', vorbis(19.8)), file('track04.ogg', opus(31)), file('track02.oga', new TextEncoder().encode('x'.repeat(40))),
     ], m, memoryMusicStore());
     expect(r.accepted.map(a => [a.track, a.status, a.method])).toEqual([[2, 'approx', 'duration'], [3, 'approx', 'duration'], [4, 'bad', 'duration'], [2, 'bad', 'none']]);
-    expect(r.accepted[0].why).toMatch(/не сверено побитно/);
+    expect(r.accepted[0].why).toMatch(/not compared bit by bit/);
     expect(r.approx).toEqual([2, 3]);
   });
 });
@@ -81,7 +81,7 @@ describe('образ диска', () => {
     const r = await importMusic([file('Disc.MDS', mds()), mdf('disc.mdf')], m, store);
     expect(r.accepted.map(a => [a.track, a.status])).toEqual([[2, 'ok'], [3, 'ok'], [4, 'ok']]);
     expect(r.complete).toBe(true);
-    expect(r.accepted[0].from).toBe('disc.mdf (disc.mds, дорожка 2)');
+    expect(r.accepted[0].from).toBe('disc.mdf (disc.mds, track 2)');
     const w = await bytes((await store.get(3))!);
     expect(w.subarray(44)).toEqual(pcm(3));
     expect(w.subarray(0, 44)).toEqual(wavHeader(AUDIO[3] * SECTOR));
@@ -106,9 +106,9 @@ describe('образ диска', () => {
     const other = await importMusic([file('a.cue', new TextEncoder().encode(cue('renamed.bin'))), file('b.bin', bin)], m, memoryMusicStore());
     expect(other.ok).toEqual([2, 3, 4]);
     const none = await importMusic([file('a.cue', new TextEncoder().encode(cue('x.bin')))], m, memoryMusicStore());
-    expect(none.errors[0]).toMatch(/нет файла образа «x.bin»/);
+    expect(none.errors[0]).toMatch(/image file “x.bin” is missing/);
     const broken = await importMusic([file('a.cue', new TextEncoder().encode('garbage'))], m, memoryMusicStore());
-    expect(broken.errors[0]).toMatch(/нет дорожек/);
+    expect(broken.errors[0]).toMatch(/no tracks/);
   });
   it.skipIf(!has(REAL.mdf) || !has(REAL.mds))('настоящий образ THEOCRACY_DISC2.mdf (+.mds и без .mds): все 7 дорожек = sha256 манифеста (= raw/audio)', async () => {
     const m = await parseMusicManifest(readFileSync(MANIFEST_PATH, 'utf8'));
@@ -157,7 +157,7 @@ describe('хранилище и источник', () => {
     expect(ref.type).toBe('audio/flac');
     ref.release();
     await expect(s.read(4)).rejects.toBeInstanceOf(MusicTrackMissing);
-    expect(s.origin).toMatch(/принесённая/);
+    expect(s.origin).toMatch(/^your music/);
   });
   it('исключение при сохранении → errors, остальное принято', async () => {
     const m = await manifest(), store = memoryMusicStore();
@@ -183,7 +183,7 @@ describe('openMusic', () => {
     const f = (async (u: string) => { urls.push(u); return u.endsWith('music-manifest.json') ? resp(200, text) : u.endsWith('track03.opus') ? resp(200, 'OPUS') : resp(404); }) as typeof fetch;
     const o = await openMusic({ mode: 'server', base: '/music', fetch: f });
     expect(o.source.tracks()).toEqual([2, 3, 4]);
-    expect(o.source.origin).toBe('сервер /music/');
+    expect(o.source.origin).toBe('server /music/');
     const ref = await o.source.open(3);
     expect(ref).toMatchObject({ url: '/music/track03.opus', type: 'audio/ogg' });
     ref.release();
@@ -194,13 +194,13 @@ describe('openMusic', () => {
     const none = await openMusic({ mode: 'server', base: '/music/', fetch: (async () => resp(404)) as typeof fetch });
     expect(none.source.tracks()).toEqual([]);
     expect(none.manifest).toBeNull();
-    expect(none.source.origin).toMatch(/музыки нет.*404/);
+    expect(none.source.origin).toMatch(/cannot load.*404/);
     await expect(none.source.open(2)).rejects.toBeInstanceOf(MusicTrackMissing);
     await expect(none.source.read(2)).rejects.toBeInstanceOf(MusicTrackMissing);
     const net = await openMusic({ mode: 'server', base: '/music/', fetch: (async () => { throw new TypeError('Failed to fetch'); }) as typeof fetch });
     expect(net.source.origin).toMatch(/Failed to fetch/);
     const junk = await openMusic({ mode: 'server', base: '/music/', fetch: (async () => resp(200, '{"format":7}')) as typeof fetch });
-    expect(junk.source.origin).toMatch(/неизвестный формат/);
+    expect(junk.source.origin).toMatch(/unknown format/);
     expect(urls[0]).toBe('/music/music-manifest.json');
   });
   it('user: хранилище пусто — «музыки нет» + загрузчик; add → источник; forget; нет манифеста — «музыки нет» без загрузчика', async () => {

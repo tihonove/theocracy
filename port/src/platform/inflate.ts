@@ -40,7 +40,7 @@ function buildHuff(lens: ArrayLike<number>, n: number, what: string): Huff {
   for (let i = 0; i < n; i++) { const l = lens[i]; count[l]++; if (l > max) max = l; }
   count[0] = 0;
   let left = 1;
-  for (let l = 1; l <= 15; l++) { left = (left << 1) - count[l]; if (left < 0) throw new InflateError(`битый поток deflate: переполнен код ${what}`); }
+  for (let l = 1; l <= 15; l++) { left = (left << 1) - count[l]; if (left < 0) throw new InflateError(`damaged deflate stream: over-subscribed ${what} code`); }
   const bits = Math.max(max, 1);
   const t = new Int32Array(1 << bits);
   const next = new Int32Array(16);
@@ -61,8 +61,8 @@ function fixed(): [Huff, Huff] {
   if (!fixedLit || !fixedDist) {
     const l = new Uint8Array(288);
     l.fill(8, 0, 144); l.fill(9, 144, 256); l.fill(7, 256, 280); l.fill(8, 280, 288);
-    fixedLit = buildHuff(l, 288, 'литералов');
-    fixedDist = buildHuff(new Uint8Array(32).fill(5), 32, 'расстояний');
+    fixedLit = buildHuff(l, 288, 'literal');
+    fixedDist = buildHuff(new Uint8Array(32).fill(5), 32, 'distance');
   }
   return [fixedLit, fixedDist];
 }
@@ -79,7 +79,7 @@ export function inflateRawSync(input: Uint8Array, opts: InflateOptions = {}): In
   const need = (n: number) => {
     while (cnt < n) {
       if (pos < len) buf |= input[pos] << cnt;
-      else if (pos >= len + PAD) throw new InflateError('поток deflate оборван: вход кончился', true);
+      else if (pos >= len + PAD) throw new InflateError('the deflate stream is cut off: unexpected end of input', true);
       pos++;
       cnt += 8;
     }
@@ -94,13 +94,13 @@ export function inflateRawSync(input: Uint8Array, opts: InflateOptions = {}): In
   const sym = (h: Huff) => {
     need(h.bits);
     const e = h.t[buf & h.mask], l = e & 15;
-    if (!l) throw new InflateError('битый поток deflate: неизвестный код');
+    if (!l) throw new InflateError('damaged deflate stream: unknown code');
     buf >>>= l; cnt -= l;
     return e >>> 4;
   };
   const room = (n: number) => {
     if (op + n <= out.length) return;
-    if (exact !== undefined || op + n > limit) throw new InflateError(`поток deflate длиннее ${exact !== undefined ? 'ожидаемого' : 'предела'} (${limit} байт)`);
+    if (exact !== undefined || op + n > limit) throw new InflateError(`the deflate stream is longer than ${exact !== undefined ? 'expected' : 'the limit'} (${limit} bytes)`);
     let m = out.length * 2;
     while (m < op + n) m *= 2;
     const o = new Uint8Array(Math.min(m, limit));
@@ -112,7 +112,7 @@ export function inflateRawSync(input: Uint8Array, opts: InflateOptions = {}): In
     return run();
   } catch (e) {
     // дочитали за конец входа («нули» добивки) — значит, поток оборван, а не испорчен
-    if (e instanceof InflateError && !e.truncated && pos > len) throw new InflateError('поток deflate оборван: вход кончился', true);
+    if (e instanceof InflateError && !e.truncated && pos > len) throw new InflateError('the deflate stream is cut off: unexpected end of input', true);
     throw e;
   }
 
@@ -124,8 +124,8 @@ export function inflateRawSync(input: Uint8Array, opts: InflateOptions = {}): In
       if (type === 0) {
         buf >>>= cnt & 7; cnt -= cnt & 7; // до границы байта; дальше в буфере — целые байты (0 или 2 после LEN/NLEN)
         const n = bits(16), nn = bits(16);
-        if ((n ^ 0xffff) !== nn) throw new InflateError('битый поток deflate: длина stored-блока не сходится');
-        if (pos + n > len) throw new InflateError('поток deflate оборван: вход кончился', true);
+        if ((n ^ 0xffff) !== nn) throw new InflateError('damaged deflate stream: stored block length mismatch');
+        if (pos + n > len) throw new InflateError('the deflate stream is cut off: unexpected end of input', true);
         room(n);
         out.set(input.subarray(pos, pos + n), op);
         op += n; pos += n;
@@ -135,38 +135,38 @@ export function inflateRawSync(input: Uint8Array, opts: InflateOptions = {}): In
       if (type === 1) [lit, dist] = fixed();
       else if (type === 2) {
         const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
-        if (hlit > 286 || hdist > 30) throw new InflateError('битый поток deflate: слишком много кодов');
+        if (hlit > 286 || hdist > 30) throw new InflateError('damaged deflate stream: too many codes');
         const cl = new Uint8Array(19);
         for (let i = 0; i < hclen; i++) cl[CL_ORDER[i]] = bits(3);
-        const clh = buildHuff(cl, 19, 'длин');
+        const clh = buildHuff(cl, 19, 'length');
         const lens = new Uint8Array(hlit + hdist);
         for (let i = 0; i < lens.length;) {
           const s = sym(clh);
           if (s < 16) { lens[i++] = s; continue; }
           let v = 0, r: number;
           if (s === 16) {
-            if (!i) throw new InflateError('битый поток deflate: повтор длины без предыдущей');
+            if (!i) throw new InflateError('damaged deflate stream: length repeat with no previous length');
             v = lens[i - 1]; r = 3 + bits(2);
           } else r = s === 17 ? 3 + bits(3) : 11 + bits(7);
-          if (i + r > lens.length) throw new InflateError('битый поток deflate: длины кодов за пределом');
+          if (i + r > lens.length) throw new InflateError('damaged deflate stream: code lengths out of range');
           lens.fill(v, i, i + r); i += r;
         }
-        if (!lens[256]) throw new InflateError('битый поток deflate: нет кода конца блока');
-        lit = buildHuff(lens, hlit, 'литералов');
-        dist = buildHuff(lens.subarray(hlit), hdist, 'расстояний');
-      } else throw new InflateError('битый поток deflate: неизвестный тип блока 3');
+        if (!lens[256]) throw new InflateError('damaged deflate stream: no end-of-block code');
+        lit = buildHuff(lens, hlit, 'literal');
+        dist = buildHuff(lens.subarray(hlit), hdist, 'distance');
+      } else throw new InflateError('damaged deflate stream: unknown block type 3');
 
       for (;;) {
         const s = sym(lit);
         if (s < 256) { if (op >= out.length) room(1); out[op++] = s; continue; }
         if (s === 256) break;
         const li = s - 257;
-        if (li >= 29) throw new InflateError('битый поток deflate: неверный код длины');
+        if (li >= 29) throw new InflateError('damaged deflate stream: invalid length code');
         const n = LEN_BASE[li] + bits(LEN_EXTRA[li]);
         const di = sym(dist);
-        if (di >= 30) throw new InflateError('битый поток deflate: неверный код расстояния');
+        if (di >= 30) throw new InflateError('damaged deflate stream: invalid distance code');
         const d = DIST_BASE[di] + bits(DIST_EXTRA[di]);
-        if (d > op) throw new InflateError('битый поток deflate: расстояние за началом данных');
+        if (d > op) throw new InflateError('damaged deflate stream: distance before the start of the data');
         room(n);
         if (d >= n) { out.copyWithin(op, op - d, op - d + n); op += n; }
         else for (let k = 0; k < n; k++, op++) out[op] = out[op - d];
@@ -174,8 +174,8 @@ export function inflateRawSync(input: Uint8Array, opts: InflateOptions = {}): In
     } while (!last);
 
     const used = pos - (cnt >> 3);
-    if (used > len) throw new InflateError('поток deflate оборван: вход кончился', true);
-    if (exact !== undefined && op !== exact) throw new InflateError(`поток deflate короче ожидаемого: ${op} из ${exact} байт`);
+    if (used > len) throw new InflateError('the deflate stream is cut off: unexpected end of input', true);
+    if (exact !== undefined && op !== exact) throw new InflateError(`the deflate stream is shorter than expected: ${op} of ${exact} bytes`);
     return { out: op === out.length ? out : out.subarray(0, op), used };
   }
 }

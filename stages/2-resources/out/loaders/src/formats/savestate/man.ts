@@ -46,7 +46,7 @@ const EXTRA: Record<number, string> = {
 export interface MagicItem { type: number; flag: number; handle: number }
 function readItem(s: SaveReader): MagicItem {
   const type = s.u8();
-  s.check(type >= 1 && type <= 0x32, `магический предмет: тип ${type}`);
+  s.check(type >= 1 && type <= 0x32, `magic item: type ${type}`);
   return { type, flag: s.x8(), handle: s.u16() };
 }
 
@@ -79,7 +79,7 @@ function readManBase(s: SaveReader): ManBase {
   const fields = [s.x8(), s.x32(), s.x8(), s.x8(), s.x8(), s.x8()];
   const stats = [0, 0, 0, 0, 0, 0, 0].map(() => s.x16());
   const ni = s.u16();
-  s.check(ni <= 2, `человек: предметов ${ni}`);
+  s.check(ni <= 2, `man: ${ni} items`);
   const items = Array.from({ length: ni }, () => readItem(s));
   const more = [s.x16(), s.x16(), s.x8(), s.x8(), s.u16(), s.x16(), s.x16(), s.x16(), s.x16(), s.x8(), s.x8()];
   const pairs = s.x32s(8);
@@ -87,7 +87,7 @@ function readManBase(s: SaveReader): ManBase {
   const b: ManBase = { unknownFc, handle100, flags189, bytes18b, index, unknown1b8, rects, anim, fields, stats, items, more, pairs, unknown28, bytes1fe };
   if (s.u8()) {
     const w = s.u32(), h = s.u32();
-    s.check(w * h <= 0x10000, `сетка человека ${w}×${h}`);
+    s.check(w * h <= 0x10000, `man grid ${w}×${h}`);
     const cells: number[][] = []; const tail: number[] = [];
     for (let g = 0; g < 4; g++) { // FUN_08190160: W×H u16 (внешний цикл по W), затем u32
       const c: number[] = []; for (let i = 0; i < w * h; i++) c.push(s.x16());
@@ -105,7 +105,7 @@ export function readMan(s: SaveReader): Man {
   const at = s.pos;
   const caste = s.u8();
   const cls = CASTES[caste];
-  if (!cls) throw new FormatError(`savestate: неизвестная каста ${caste}`, at);
+  if (!cls) throw new FormatError(`savestate: unknown caste ${caste}`, at);
   const base = readManBase(s);
   const extra: number[] = [];
   let item: MagicItem | undefined;

@@ -264,7 +264,7 @@ describe('вход и синхронизация (настоящий серве�
     await save(a, 0, 'ноль|1');
     expect((await raw(srv, '/v1/auth/logout', token(a), 'POST')).status).toBe(204); // отзыв «с другого места»
     await save(a, 0, 'ноль|2');
-    expect(a.sync.status()).toMatchObject({ signedIn: false, needLogin: true, error: expect.stringContaining('войдите снова') });
+    expect(a.sync.status()).toMatchObject({ signedIn: false, needLogin: true, error: expect.stringContaining('please sign in again') });
     expect(a.kv.get(CLOUD_KEYS.session)).toBeNull();
     expect(dec(a.slots.data.get(0))).toBe('ноль|2');
     const n = a.requests.length;
@@ -280,7 +280,7 @@ describe('вход и синхронизация (настоящий серве�
   it('неверный ID-токен: ошибка «Google не подтвердил вход», входа нет, повторов нет', async () => {
     const a = device();
     await a.sync.signIn('not.a.jwt');
-    expect(a.sync.status()).toMatchObject({ signedIn: false, needLogin: false, error: expect.stringContaining('Google не подтвердил') });
+    expect(a.sync.status()).toMatchObject({ signedIn: false, needLogin: false, error: expect.stringContaining('Google did not confirm') });
     expect(a.timers.pending.size).toBe(0);
   });
 
@@ -337,7 +337,7 @@ describe('сбои: сеть, сервер упал и поднялся, офл�
     await signIn(a, 'u-off');
     a.offline = true;
     await save(a, 0, 'офлайн|1');
-    expect(a.sync.status()).toMatchObject({ signedIn: true, error: expect.stringContaining('недоступен'), retryAt: a.timers.t + 1000 });
+    expect(a.sync.status()).toMatchObject({ signedIn: true, error: expect.stringContaining('can’t reach'), retryAt: a.timers.t + 1000 });
     expect([...a.timers.pending.values()].map(p => p.ms)).toEqual([1000]);
     a.timers.fire(); await a.sync.idle();
     expect([...a.timers.pending.values()].map(p => p.ms)).toEqual([2000]); // нарастает
@@ -361,7 +361,7 @@ describe('сбои: сеть, сервер упал и поднялся, офл�
       await signIn(a, 'u-crash');
       await s.stop();
       await save(a, 4, 'после сбоя|1');
-      expect(a.sync.status().error).toContain('недоступен');
+      expect(a.sync.status().error).toContain('can’t reach');
       expect(dec(a.slots.data.get(4))).toBe('после сбоя|1');
       await s.restart();
       a.timers.fire(); await a.sync.idle();
@@ -378,7 +378,7 @@ describe('сбои: сеть, сервер упал и поднялся, офл�
       await save(a, 0, 'a|1'); // список + PUT = 3
       await save(a, 1, 'b|1'); // список — 429
       const st = a.sync.status();
-      expect(st.error).toMatch(/слишком частые запросы.*через \d+ с/);
+      expect(st.error).toMatch(/too many requests.*in \d+ s/);
       const wait = [...a.timers.pending.values()][0].ms;
       expect(wait).toBeGreaterThanOrEqual(2000); // Retry-After ≥ 2 с > первой задержки 1 с
       expect(st.retryAt).toBe(a.timers.t + wait);
@@ -743,8 +743,8 @@ describe('сжатие слота (gzip): предел сервера — на �
     expect(isGzip(new Uint8Array([0x1f, 0x8b]))).toBe(false);
     expect(await pack(t, null)).toBe(t);
     await expect(unpack(z, 1e6, null)).rejects.toBeInstanceOf(PackError);
-    await expect(unpack(z, 9_999)).rejects.toThrow(/больше 9999 байт/);
-    await expect(unpack(z.slice(0, z.length - 5), 1e6)).rejects.toThrow(/битый gzip/);
+    await expect(unpack(z, 9_999)).rejects.toThrow(/more than 9999 bytes/);
+    await expect(unpack(z.slice(0, z.length - 5), 1e6)).rejects.toThrow(/damaged gzip/);
   });
 });
 
@@ -774,18 +774,18 @@ describe.skipIf(!existsSync(HUMAN))('настоящие сохранения ч�
 describe('части клиента', () => {
   it('errorText: каждая ветка — по-русски', () => {
     const t = (st: number, code: string, ra?: number) => errorText(new CloudError(st, code, 'x', ra === undefined ? {} : { retryAfter: ra }));
-    expect(t(0, 'network')).toMatch(/недоступен/);
-    expect(t(401, 'invalid_google_token')).toMatch(/Google не подтвердил/);
-    expect(t(401, 'invalid_token')).toMatch(/войдите снова/);
-    expect(t(503, 'google_unavailable')).toMatch(/до Google/);
-    expect(t(429, 'rate_limited', 12)).toMatch(/через 12 с/);
-    expect(t(429, 'rate_limited')).toMatch(/через … с/);
-    expect(t(507, 'storage_full')).toMatch(/переполнено/);
+    expect(t(0, 'network')).toMatch(/can’t reach/);
+    expect(t(401, 'invalid_google_token')).toMatch(/Google did not confirm/);
+    expect(t(401, 'invalid_token')).toMatch(/please sign in again/);
+    expect(t(503, 'google_unavailable')).toMatch(/reach Google/);
+    expect(t(429, 'rate_limited', 12)).toMatch(/in 12 s/);
+    expect(t(429, 'rate_limited')).toMatch(/in … s/);
+    expect(t(507, 'storage_full')).toMatch(/is full/);
     expect(t(500, 'internal')).toMatch(/HTTP 500/);
-    expect(t(403, 'origin_not_allowed')).toMatch(/адреса страницы/);
-    expect(t(400, 'bad_label')).toBe('ошибка облака: bad_label (HTTP 400)');
-    expect(errorText(new Error('boom'))).toBe('ошибка облака: boom');
-    expect(errorText('str')).toBe('ошибка облака: str');
+    expect(t(403, 'origin_not_allowed')).toMatch(/from this site address/);
+    expect(t(400, 'bad_label')).toBe('cloud error: bad_label (HTTP 400)');
+    expect(errorText(new Error('boom'))).toBe('cloud error: boom');
+    expect(errorText('str')).toBe('cloud error: str');
     expect(new CloudError(507, 'storage_full', '').transient).toBe(true);
     expect(new CloudError(413, 'payload_too_large', '').transient).toBe(false);
   });
@@ -795,7 +795,7 @@ describe('части клиента', () => {
     await signIn(a, 'u-local-err');
     a.slots.read = async () => { throw new Error('IndexedDB сломалась'); };
     await a.sync.sync();
-    expect(a.sync.status().error).toBe('ошибка облака: IndexedDB сломалась');
+    expect(a.sync.status().error).toBe('cloud error: IndexedDB сломалась');
     expect(a.timers.pending.size).toBe(0);
   });
 
@@ -826,7 +826,7 @@ describe('части клиента', () => {
     slots.data.set(0, enc('big|2'));
     await s.slotSaved(0);
     expect(puts).toBe(2);
-    expect(s.status()).toMatchObject({ error: expect.stringContaining('переполнено') });
+    expect(s.status()).toMatchObject({ error: expect.stringContaining('is full') });
     expect(timers.pending.size).toBe(1);
     s.dispose();
     expect(timers.pending.size).toBe(0);
@@ -852,7 +852,7 @@ describe('части клиента', () => {
     slots.data.set(2, noise(CLOUD_DEFAULTS.maxSlotBytes - 100_000)); // число: байт — сжатым всё ещё меньше предела
     await s.slotSaved(2);
     expect(puts).toBe(2);
-    expect(s.status()).toMatchObject({ error: expect.stringContaining('недоступен'), issues: [expect.objectContaining({ slot: 0, kind: 'too_large' })] });
+    expect(s.status()).toMatchObject({ error: expect.stringContaining('can’t reach'), issues: [expect.objectContaining({ slot: 0, kind: 'too_large' })] });
     expect(timers.pending.size).toBe(1);
     // сервер прислал свой предел: больше него не уходит вовсе (без PUT); обрыв на теле в пределе — сбой сети, не «слишком большой»
     limits = { slotCount: 10, maxSlotBytes: 1000, maxLabelBytes: 200 }; // число: байт — маленький предел теста
@@ -860,7 +860,7 @@ describe('части клиента', () => {
     slots.data.set(1, noise(900)); // число: байт — сжатым (gzip несжимаемого) всё ещё меньше 1000
     await s.sync();
     expect(puts).toBe(3);
-    expect(s.status()).toMatchObject({ error: expect.stringContaining('недоступен'), issues: [expect.objectContaining({ slot: 0, kind: 'too_large' })] });
+    expect(s.status()).toMatchObject({ error: expect.stringContaining('can’t reach'), issues: [expect.objectContaining({ slot: 0, kind: 'too_large' })] });
     s.dispose();
   });
 

@@ -56,7 +56,7 @@ async function enter(page: Page, mode: 'classic' | 'web', id: string, errors: st
   await ready(page, 'menu');
   await fillShown(page);
   await page.locator('#open-tsg').setInputFiles(tsg[id]!);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickPic(page, 43, 291); // число: Load
   await clickPic(page, 400, 156); // число: слот 1
   await ready(page, 'realm', 30_000);

@@ -82,8 +82,8 @@ describe('.mds', () => {
     expect(parseMds(mds({ noExtraFor: 4 }), 'd.mdf', img.bytes.length).find(x => x.track === 4)!.sectors).toBe(7);
     expect(parseMds(mds({ noExtraFor: 4 }), 'd.mdf').find(x => x.track === 4)!.sectors).toBe(0);
     expect(() => parseMds(enc('MEDIA'.padEnd(100)), 'x')).toThrow(ImageError);
-    expect(() => parseMds(mds().subarray(0, 0x60), 'x')).toThrow(/сессии/);
-    expect(() => parseMds(mds().subarray(0, 0x58 + 24 + 100), 'x')).toThrow(/дорожки/);
+    expect(() => parseMds(mds().subarray(0, 0x60), 'x')).toThrow(/session/);
+    expect(() => parseMds(mds().subarray(0, 0x58 + 24 + 100), 'x')).toThrow(/track block/);
   });
   it('вырезание: сектор 2352 — срез; 2448 (субканалы) — первые 2352 байта сектора; < 2352 — ошибка', async () => {
     const img = image();
@@ -92,7 +92,7 @@ describe('.mds', () => {
       const t = parseMds(mds({ sectorSize: ss }), 'd.mdf', blob.size);
       for (const n of [2, 3, 4]) expect(await bytes(trackPcm(blob, t.find(x => x.track === n)!))).toEqual(pcm(n));
     }
-    expect(() => trackPcm(new Blob([]), { track: 1, audio: false, file: 'x', offset: 0, sectors: 1, sectorSize: 2048 })).toThrow(/не CD-DA/);
+    expect(() => trackPcm(new Blob([]), { track: 1, audio: false, file: 'x', offset: 0, sectors: 1, sectorSize: 2048 })).toThrow(/not CD-DA/);
   });
   it.skipIf(!has(REAL.mds))('настоящий THEOCRACY_DISC2.mds = таблица этапа 0 (mds2tracks.py → cdtracks.txt)', () => {
     const t = parseMds(new Uint8Array(readFileSync(REAL.mds)), 'm', 765053856);
@@ -134,12 +134,12 @@ FILE track04.bin BINARY
   });
   it('ошибки: нет INDEX 01, TRACK до FILE, неверное время, неизвестный тип, нет файла, пусто', () => {
     expect(() => parseCue('FILE a BINARY\nTRACK 01 AUDIO\nINDEX 00 00:00:00\n')).toThrow(/INDEX 01/);
-    expect(() => parseCue('TRACK 01 AUDIO\n')).toThrow(/неверная строка/);
-    expect(() => parseCue('FILE a BINARY\nTRACK 01 AUDIO\nINDEX 01 0:0\n')).toThrow(/время/);
-    expect(() => parseCue('FILE a BINARY\nTRACK 01 AUDIO\nINDEX x\n')).toThrow(/неверная строка/);
-    expect(() => parseCue('REM nothing\n\n')).toThrow(/нет дорожек/);
-    expect(() => cueLayout(parseCue('FILE a BINARY\nTRACK 01 WEIRD\nINDEX 01 00:00:00\n'), new Map([['a', 1]]))).toThrow(/тип/);
-    expect(() => cueLayout(parseCue('FILE a BINARY\nTRACK 01 AUDIO\nINDEX 01 00:00:00\n'), new Map())).toThrow(/нет файла/);
+    expect(() => parseCue('TRACK 01 AUDIO\n')).toThrow(/invalid line/);
+    expect(() => parseCue('FILE a BINARY\nTRACK 01 AUDIO\nINDEX 01 0:0\n')).toThrow(/invalid time/);
+    expect(() => parseCue('FILE a BINARY\nTRACK 01 AUDIO\nINDEX x\n')).toThrow(/invalid line/);
+    expect(() => parseCue('REM nothing\n\n')).toThrow(/no tracks/);
+    expect(() => cueLayout(parseCue('FILE a BINARY\nTRACK 01 WEIRD\nINDEX 01 00:00:00\n'), new Map([['a', 1]]))).toThrow(/track type/);
+    expect(() => cueLayout(parseCue('FILE a BINARY\nTRACK 01 AUDIO\nINDEX 01 00:00:00\n'), new Map())).toThrow(/is missing/);
   });
   it('CD-DA константы', () => expect(CDDA.sector / 4).toBe(588));
 });

@@ -291,7 +291,7 @@ async function loadBuilt(page: Page, state: string, file: string, search: string
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
   await page.locator('#open-slot').selectOption('0'); // слот 1 (Load тем же слотом)
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
   await page.evaluate(() => (window as never as { theo: { settled(): Promise<void> } }).theo.settled());
   await clickAt(page, 400, 156); // слот 1

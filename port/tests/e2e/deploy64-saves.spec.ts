@@ -7,7 +7,7 @@
 //   2. Новая сборка: запись в хранилище отказывает QuotaExceededError (подставлено в put IndexedDB) → сохранение → полоса «Сохранение … НЕ записано»
 //      с причиной «места» поверх кадра, «Скачать текущую партию» отдаёт .tsg; место вернули → следующее сохранение записано
 //      (до починки очередь страницы отравлялась и все следующие сохранения молча пропускались). База сохранений не открылась →
-//      полоса «Сохранения НЕ сохраняются в этом браузере»; «скачать все сохранения» отдаёт zip.
+//      полоса «Your saves are NOT being kept in this browser»; «скачать все сохранения» отдаёт zip.
 import { expect, test, type Page } from '@playwright/test';
 import { existsSync, rmSync, symlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -37,7 +37,7 @@ async function importAndPlay(page: Page, url: string) {
   expect(existsSync(join(FOLDER, 'data')), `нет папки игры ${FOLDER}`).toBe(true);
   await page.goto(url);
   await page.locator('#pick-dir').setInputFiles(FOLDER);
-  await expect(page.locator('#progress')).toContainText('готово', { timeout: 240_000 });
+  await expect(page.locator('#progress')).toContainText('done', { timeout: 240_000 });
   await page.locator('#continue').click();
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 90_000 });
   await clickAt(page, 60, 261); // Prophecy
@@ -48,7 +48,7 @@ async function importAndPlay(page: Page, url: string) {
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm', { timeout: 60_000 });
   await settled(page);
 }
-/** Realm → Save → слот → своё имя (впереди даты) → Ok. → имя. */
+/** Realm → Save → slot → своё имя (впереди даты) → Ok. → имя. */
 async function saveTo(page: Page, slot: number, word: string): Promise<string> {
   await clickAt(page, 120, 13); // Save
   await expect(screen(page)).toHaveAttribute('data-screen', 'save');
@@ -118,8 +118,8 @@ test('квота исчерпана → сохранение: полоса «Н�
   await saveTo(page, 2, 'full');
   const alert = page.locator('#save-alert');
   await expect(alert).toBeVisible({ timeout: 30_000 });
-  await expect(alert).toContainText('Сохранение в слот 3 НЕ записано');
-  await expect(alert).toContainText('места');
+  await expect(alert).toContainText('Saving to slot 3 FAILED');
+  await expect(alert).toContainText('storage is full');
   const dl = page.waitForEvent('download');
   await alert.locator('button[data-act="game"]').click();
   expect((await dl).suggestedFilename()).toMatch(/^theocracy-\d{8}-\d{4}\.tsg$/);
@@ -139,7 +139,7 @@ test('квота исчерпана → сохранение: полоса «Н�
   });
   await p2.goto('play.html?classic');
   await expect(screen(p2)).toHaveAttribute('data-screen', 'menu', { timeout: 90_000 });
-  await expect(p2.locator('#save-alert')).toContainText('Сохранения НЕ сохраняются в этом браузере');
+  await expect(p2.locator('#save-alert')).toContainText('Your saves are NOT being kept in this browser');
   // «скачать все сохранения» (из настоящей базы — первая вкладка)
   const dz = page.waitForEvent('download');
   await page.locator('#dl-all-btn').click();

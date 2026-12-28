@@ -24,18 +24,18 @@ declare module '../core/command.ts' {
 export function magicCommand(s: GameState, c: Command, ctx: SimContext): boolean {
   if (isCommand(c, 'cast')) return castCommand(s, c, ctx);
   if (!isCommand(c, 'sacrifice') && !isCommand(c, 'ceremony')) return false;
-  const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `магия: ${why}` }); return true; };
+  const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `magic: ${why}` }); return true; };
   const p = s.save.game.realm.provinces.items[c.province];
   const b = p ? pyramidAt(p, c.building) : null;
-  if (!p || !b || b.tribe !== c.tribe) return reject('нет пирамиды');
-  if (b.underConstruction) return reject('пирамида строится'); // панель пирамиды — у готового здания ❓
+  if (!p || !b || b.tribe !== c.tribe) return reject('no pyramid');
+  if (b.underConstruction) return reject('the pyramid is still being built'); // панель пирамиды — у готового здания ❓
   if (isCommand(c, 'sacrifice')) {
-    if (!canSacrifice(p, b)) return reject('некого принести в жертву'); // FUN_081b9d20 — доступность кнопки ❓
+    if (!canSacrifice(p, b)) return reject('no one to sacrifice'); // FUN_081b9d20 — доступность кнопки ❓
     ctx.emit({ type: 'sacrificeStarted', province: c.province, building: b.index, victims: startSacrifice(p, b) });
     return true;
   }
   const m = doCeremony(s, p, b, ctx.params);
-  if (!m) return reject('церемония недоступна'); // Pyramid_DoCeremony без Pyramid_CanCeremony ничего не делает
+  if (!m) return reject('the ceremony is not available'); // Pyramid_DoCeremony без Pyramid_CanCeremony ничего не делает
   ctx.emit({ type: 'highPriest', province: c.province, building: b.index, man: m.index, sphere: m.sphere });
   return true;
 }

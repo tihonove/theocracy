@@ -28,13 +28,11 @@ export interface PageMusic {
   notice: MusicNotice;
   /** Этап 59: музыку принесли в обход блока (образ на экране загрузки) — источник проигрывателя и блок заново. */
   reload(): Promise<void>;
-  /** Этап 102: блок заново с другим видом (лаунчер сменил язык). */
-  redraw(view: MusicView): Promise<void>;
 }
 
 /** Открыть музыку страницы: источник, проигрыватель, сообщение «нет музыки», блок «Музыка» (режим user). */
 export async function bootMusic(o: { mode: GameFilesMode; base: string; block: HTMLElement; note: HTMLElement; mute: boolean; view?: MusicView }): Promise<PageMusic> {
-  const view = o.view ?? MUSIC_VIEW_RU;
+  const view = o.view ?? MUSIC_VIEW;
   const notice = new MusicNotice(text => { if (!text) return; o.note.textContent = text; o.note.hidden = false; console.info(text); });
   const opened = o.mode === 'server'
     ? await openMusic({ mode: 'server', base: o.base + 'music/', cache: (await pageLocalCopy()) ?? undefined })
@@ -46,21 +44,20 @@ export async function bootMusic(o: { mode: GameFilesMode; base: string; block: H
     onMissing: (_t, why) => { notice.say(why); },
   });
   if (!opened.source.tracks().length) { // пусто от вида (лаунчер: «нет музыки» уже в строке блока) — не говорить: MusicNotice оборачивает
-    const why = view.noMusic(opened.source.origin, o.mode); // любой текст во «Музыки нет (…)», и пустой давал «Музыки нет ()» (этап 102)
+    const why = view.noMusic(opened.source.origin, o.mode); // любой текст во «No music (…)», и пустой давал «No music ()» (этап 102)
     if (why) notice.say(why);
   }
   if (!o.mute) for (const ev of ['mousedown', 'keydown', 'touchstart']) window.addEventListener(ev, () => web.unlock(), { capture: true });
-  let refresh = musicBlock(o.block, opened, web, view);
+  const refresh = musicBlock(o.block, opened, web, view);
   const reload = async () => {
     await refresh();
     if (opened.user) opened.source = await opened.user.source();
     if (opened.source.tracks().length) o.note.hidden = true; // «Музыки нет» сказано до импорта — музыка появилась
   };
-  const redraw = async (v: MusicView) => { refresh = musicBlock(o.block, opened, web, v); await refresh(); };
-  return { player: cdPlayerOf(web), web, opened, notice, reload, redraw };
+  return { player: cdPlayerOf(web), web, opened, notice, reload };
 }
 
-/** Вид блока «Музыка» (этап 102: лаунчер — свои подписи ru/en). По умолчанию — блок страницы игры (MUSIC_VIEW_RU). Разметка
+/** Вид блока «Музыка» (этап 102: лаунчер — свои подписи). По умолчанию — блок страницы игры (MUSIC_VIEW). Разметка
  *  блока обязана нести id music-origin, music-report и (режим user) music-pick, music-forget, music-progress. */
 export interface MusicView {
   /** Разметка блока: user — с выбором своих дорожек. */
@@ -78,20 +75,20 @@ export interface MusicView {
   noMusic(origin: string, mode: GameFilesMode): string;
 }
 
-export const MUSIC_VIEW_RU: MusicView = {
-  html: (user, origin) => user ? `<details id="music-block" open><summary>Музыка (необязательно)</summary>
+export const MUSIC_VIEW: MusicView = {
+  html: (user, origin) => user ? `<details id="music-block" open><summary>Music (optional)</summary>
 <p id="music-origin"></p>
-<p>Дорожки CD 2–8 Theocracy: файлы WAV / FLAC / OGG или образ диска <code>.mdf</code> (+ <code>.mds</code>), <code>.bin</code> + <code>.cue</code>.
-Сверяются с манифестом и хранятся только в этом браузере (IndexedDB).</p>
-<p><label>файлы: <input type="file" id="music-pick" multiple accept="${MUSIC_ACCEPT}"></label> <button id="music-forget">забыть музыку</button></p>
-<p id="music-progress"></p><div id="music-report"></div></details>` : `<details id="music-block"><summary>Музыка</summary><p id="music-origin">${esc(origin)}</p></details>`,
-  origin: (origin, tracks) => `музыка: ${origin}; дорожки: ${tracks.join(', ') || 'нет'}`,
+<p>Theocracy CD tracks 2–8: WAV, FLAC or OGG files, or a disc image (<code>.mdf</code> + <code>.mds</code> or <code>.bin</code> + <code>.cue</code>).
+They are checked and stored in this browser only (IndexedDB).</p>
+<p><label>Files: <input type="file" id="music-pick" multiple accept="${MUSIC_ACCEPT}"></label> <button id="music-forget">Delete music</button></p>
+<p id="music-progress"></p><div id="music-report"></div></details>` : `<details id="music-block"><summary>Music</summary><p id="music-origin">${esc(origin)}</p></details>`,
+  origin: (origin, tracks) => `music: ${origin}; tracks: ${tracks.join(', ') || 'none'}`,
   report: r => musicReportHtml(r),
-  reading: p => `читаю ${p.done}/${p.total}: ${p.name}`,
-  done: 'готово',
-  forgotten: 'музыка забыта',
+  reading: p => `reading ${p.done} of ${p.total}: ${p.name}`,
+  done: 'done',
+  forgotten: 'music deleted',
   error: m => `<span class="err">${esc(m)}</span>`,
-  noMusic: (origin, mode) => mode === 'user' ? `${origin}; принести — блок «Музыка» под игрой` : origin,
+  noMusic: (origin, mode) => mode === 'user' ? `${origin}; add them under “Music” below the game` : origin,
 };
 
 /** Блок «Музыка»: откуда музыка и какие дорожки; в режиме user — загрузка своих дорожек и «забыть» (этап 59 — через реестр
@@ -112,7 +109,7 @@ function musicBlock(el: HTMLElement, opened: OpenedMusic, web: WebMusicPlayer, v
       $('music-report').innerHTML = view.report(r);
       web.setSource(await user.source()); // играющее остановится — логика (опрос раз в 5 с) выберет дорожку заново
       await origin();
-      await recordMusic(user, 'файлы', files.map(f => f.name).slice(0, 3).join(', ')); // число: имён в записи
+      await recordMusic(user, 'files', files.map(f => f.name).slice(0, 3).join(', ')); // число: имён в записи
     } catch (e) { $('music-progress').innerHTML = view.error(e instanceof Error ? e.message : String(e)); }
   });
   $('music-forget').addEventListener('click', async () => {

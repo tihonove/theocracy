@@ -201,7 +201,7 @@ export async function transcodeMpeg(source: AsyncIterable<Uint8Array>, plan: Tra
   if (aenc) { await aenc.flush(); aenc.close(); }
   if (failure) throw failure instanceof Error ? failure : new Error(String(failure));
   tryMux(true);
-  if (!mux) throw new Error('ролик: нет видео');
+  if (!mux) throw new Error('movie: no video stream');
   const vEndMs = (vStartPts! - base()) / 90 + frames * 1000 * fpsDen / fpsNum;
   const aEndMs = aStartPts !== undefined ? (aStartPts - base()) / 90 + inSamples * 1000 / (adec.header?.sampleRate ?? 44100) : 0;
   const { head, tail, durationMs } = mux.finish(Math.max(vEndMs, aEndMs));

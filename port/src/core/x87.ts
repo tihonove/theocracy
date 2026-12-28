@@ -49,7 +49,7 @@ export function extFromInt(n: number | bigint): Ext {
 
 /** fld из double — точно (double ⊂ extended). */
 export function extFromDouble(d: number): Ext {
-  if (!Number.isFinite(d)) throw new RangeError(`x87: не конечное ${d}`);
+  if (!Number.isFinite(d)) throw new RangeError(`x87: ${d} is not finite`);
   if (d === 0) return EXT_ZERO;
   const neg = d < 0;
   let a = Math.abs(d), e = 0;
@@ -63,7 +63,7 @@ export function extMul(a: Ext, b: Ext): Ext {
 }
 
 export function extDiv(a: Ext, b: Ext): Ext {
-  if (!b.m) throw new RangeError('x87: деление на 0');
+  if (!b.m) throw new RangeError('x87: division by 0');
   if (!a.m) return EXT_ZERO;
   const e = a.e - b.e;
   return e >= 0

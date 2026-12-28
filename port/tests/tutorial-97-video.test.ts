@@ -68,9 +68,9 @@ describe('импорт и очередь', () => {
     const s = findVideoSources([{ entries: files(disc), origin: 'файлы' }]);
     expect(s.map(v => v.name)).toEqual(['intro', 'end', 'tutorial1', 'tutorial3']);
     expect(s[3]!.path).toBe('movie/tutorial/tutorial3.mpg');
-    expect(videoFoundText(s)).toBe('найдено 2 из 10; уроков туториала: 2 из 7');
-    expect(videoFoundText(s.slice(0, 2))).toBe('найдено 2 из 10');
-    expect(videoCopyLine({ copied: ['intro'], kept: [], same: ['intro'], errors: [] }, s)).toBe('ролики: найдено 2 из 10; уроков туториала: 2 из 7; скопировано 1 — перекодируются фоном, игра их не ждёт');
+    expect(videoFoundText(s)).toBe('2 of 10 found; tutorial lessons: 2 of 7');
+    expect(videoFoundText(s.slice(0, 2))).toBe('2 of 10 found');
+    expect(videoCopyLine({ copied: ['intro'], kept: [], same: ['intro'], errors: [] }, s)).toBe('movies: 2 of 10 found; tutorial lessons: 2 of 7; 1 copied — being converted in the background, no need to wait');
   });
 
   it('перекодирование: сначала Prophecy, потом уроки; get неготового урока ставит его следующим; набор полон — когда готовы все 17', async () => {

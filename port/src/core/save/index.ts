@@ -18,7 +18,7 @@ export function readSave(bytes: Uint8Array): SaveData { return readSaveWithStats
 export function readSaveWithStats(bytes: Uint8Array): { data: SaveData; stats: ByteStats } {
   const io = new ReadIo(bytes);
   const data = saveData(io);
-  if (io.remaining) throw new SaveFormatError(`разбор кончился, а осталось ${io.remaining} байт`, io.pos);
+  if (io.remaining) throw new SaveFormatError(`parsing finished with ${io.remaining} bytes left`, io.pos);
   return { data, stats: io.stats };
 }
 

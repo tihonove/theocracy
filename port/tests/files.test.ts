@@ -77,7 +77,7 @@ describe('сервер (поддельный fetch)', () => {
   it('контракт, проверка sha256', async () => {
     const f = await serverFiles({ base: 'http://h/game', fetch: fake(), verify: true });
     await contract(f, 'data/a b.txt', enc('AB'));
-    expect(f.origin).toMatch(/сервер/);
+    expect(f.origin).toMatch(/server/);
   });
   it('подмена файла ловится при verify', async () => {
     const f = await serverFiles({ base: 'http://h/game/', fetch: fake({ 'data/c.txt': enc('X') }), verify: true });
@@ -89,7 +89,7 @@ describe('сервер (поддельный fetch)', () => {
   });
   it('нет манифеста', async () => {
     const f404 = (async () => new Response('', { status: 404 })) as unknown as typeof fetch;
-    await expect(serverFiles({ base: 'http://h/game/', fetch: f404 })).rejects.toThrow(/Нет манифеста/);
+    await expect(serverFiles({ base: 'http://h/game/', fetch: f404 })).rejects.toThrow(/No game file list/);
   });
 });
 

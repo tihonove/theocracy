@@ -200,7 +200,7 @@ function dirAndFood(ctx: SimContext): { dir: number; food: number } {
  *  cFormationLeader: leadPct = (100, STAMINA/ATTACK/DEFENSE_MUL_IN_FORMATION), сетки (+0x1e0, unk1be = 5) — не строятся ❓. */
 export function createMan(st: GameState, p: Province, caste: number, tribe: number, reason: number, ctx: SimContext): Man {
   const props = CASTE_PROPS[caste];
-  if (!props) throw new Error(`экономика: касты ${caste} нет (CreateMan : Unknown caste)`);
+  if (!props) throw new Error(`economy: no caste ${caste} (CreateMan : Unknown caste)`);
   const { dir, food } = dirAndFood(ctx);
   const extra = manExtraOf(caste);
   const leader = extra === 'leader' || extra === 'hero';

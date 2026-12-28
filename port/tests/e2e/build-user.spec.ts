@@ -16,7 +16,7 @@ const START = '/?view=table&state=init';
 async function startState(page: Page) {
   await expect(page.locator('#date')).toHaveText('1419/07/04', { timeout: 30_000 });
   await expect(page.locator('#summary')).toContainText('казна 450');
-  await expect(page.locator('#files-bar')).toContainText('загруженные пользователем (IndexedDB');
+  await expect(page.locator('#files-bar')).toContainText('your files (IndexedDB');
 }
 
 test.describe('сборка «принеси свои»', () => {
@@ -37,19 +37,19 @@ test.describe('сборка «принеси свои»', () => {
 
     await page.goto(START);
     await expect(page.locator('#uploader')).toBeVisible();
-    await expect(page.locator('#report-required')).toContainText(`0 из ${N} совпали, не хватает ${N}`);
+    await expect(page.locator('#report-required')).toContainText(`0 of ${N} match, missing ${N}`);
     await expect(page.locator('#continue')).toBeDisabled();
 
     await page.locator('#pick-dir').setInputFiles(join(tmp, 'Мои игры'));
-    await expect(page.locator('#progress')).toContainText('готово', { timeout: 60_000 });
-    await expect(page.locator('#report-required')).toHaveText(`обязательные для Prophecy: ${N} из ${N} совпали`);
-    await expect(page.locator('#report')).toContainText('регистр имён исправлен');
-    await expect(page.locator('#report')).toContainText('лишних 1');
-    await expect(page.locator('#report')).toContainText('корень игры: «Мои игры/THEOCRACY»');
+    await expect(page.locator('#progress')).toContainText('done', { timeout: 60_000 });
+    await expect(page.locator('#report-required')).toHaveText(`required for Prophecy: ${N} of ${N} match`);
+    await expect(page.locator('#report')).toContainText('letter case fixed');
+    await expect(page.locator('#report')).toContainText('ignored: 1');
+    await expect(page.locator('#report')).toContainText('game folder: “Мои игры/THEOCRACY”');
     await expect(page.locator('#continue')).toBeEnabled();
     await page.locator('#continue').click();
     await startState(page);
-    await expect(page.locator('#files-bar')).toContainText(`${N} шт.`);
+    await expect(page.locator('#files-bar')).toContainText(`${N} files`);
 
     // повторный заход: без загрузки
     await page.reload();
@@ -59,7 +59,7 @@ test.describe('сборка «принеси свои»', () => {
     // «забыть файлы» → снова загрузчик, хранилище пусто
     await page.locator('#forget').click();
     await expect(page.locator('#uploader')).toBeVisible();
-    await expect(page.locator('#report-required')).toContainText(`0 из ${N} совпали`);
+    await expect(page.locator('#report-required')).toContainText(`0 of ${N} match`);
   });
 
   // этап 59: «отличаются» больше не блокирует (мягкая сверка), блокирует «не хватает»; «продолжить с неполным набором» — только лаборатория
@@ -72,16 +72,16 @@ test.describe('сборка «принеси свои»', () => {
     ]);
     await page.goto(START);
     await page.locator('#pick-zip').setInputFiles({ name: 'Theocracy.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) });
-    await expect(page.locator('#progress')).toContainText('готово', { timeout: 30_000 });
-    await expect(page.locator('#report-required')).toHaveText(`обязательные для Prophecy: 3 из ${N} совпали, не хватает ${N - 4}, отличаются 1`);
+    await expect(page.locator('#progress')).toContainText('done', { timeout: 30_000 });
+    await expect(page.locator('#report-required')).toHaveText(`required for Prophecy: 3 of ${N} match, missing ${N - 4}, different 1`);
     await expect(page.locator('#mismatched-required')).toContainText('data/8/bird1.sp1');
     await page.locator('#missing-required summary').click();
     await expect(page.locator('#missing-required')).toContainText('data/8/bird2.sp1');
-    await expect(page.locator('#report')).toContainText('корень игры: «theocracy_base»; источник: zip (Theocracy.zip)'); // этап 59: zip раскрывает цепочка источников
+    await expect(page.locator('#report')).toContainText('game folder: “theocracy_base”; source: zip (Theocracy.zip)'); // этап 59: zip раскрывает цепочка источников
     await expect(page.locator('#continue')).toBeDisabled();
     await page.locator('#continue-anyway').click();
     await startState(page);
-    await expect(page.locator('#files-bar')).toContainText('4 шт.');
+    await expect(page.locator('#files-bar')).toContainText('4 files');
 
     await page.reload();
     await startState(page);
@@ -97,15 +97,15 @@ test.describe('сборка «принеси свои»', () => {
       return d;
     }, [...zip]);
     await page.locator('#drop').dispatchEvent('drop', { dataTransfer: dt });
-    await expect(page.locator('#progress')).toContainText('готово', { timeout: 30_000 });
-    await expect(page.locator('#report-required')).toContainText(`1 из ${N} совпали`);
-    await expect(page.locator('#report')).toContainText('корень игры: «g»; источник: zip (g.zip)');
+    await expect(page.locator('#progress')).toContainText('done', { timeout: 30_000 });
+    await expect(page.locator('#report-required')).toContainText(`1 of ${N} match`);
+    await expect(page.locator('#report')).toContainText('game folder: “g”; source: zip (g.zip)');
   });
 
   test('битый zip — понятная ошибка, загрузчик остаётся', async ({ page }) => {
     await page.goto(START);
     await page.locator('#pick-zip').setInputFiles({ name: 'broken.zip', mimeType: 'application/zip', buffer: Buffer.from('это не zip, а просто текст длиннее двадцати двух байт') });
-    await expect(page.locator('#progress .err')).toContainText('не zip');
+    await expect(page.locator('#progress .err')).toContainText('not a zip');
     await expect(page.locator('#uploader')).toBeVisible();
   });
 });

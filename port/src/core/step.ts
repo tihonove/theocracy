@@ -151,8 +151,8 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
     // осаде не отклоняется: время и так заперто осадой (кнопка в этот миг показана нажатой — оболочка шлёт `resume`) ❓.
     case 'pause': lockRealm(s, ctx); return;
     case 'resume':
-      if (s.screen.kind !== 'realm') return reject(c, 'в провинции время Realm заперто', ctx);
-      if (s.save.game.realm.unk5c0 !== 0) return reject(c, 'осада: кнопка времени не действует', ctx);
+      if (s.screen.kind !== 'realm') return reject(c, 'Realm time is locked while in a province', ctx);
+      if (s.save.game.realm.unk5c0 !== 0) return reject(c, 'siege: the time button does nothing', ctx);
       resumeRealm(s, ctx); return;
     case 'timeLock': lockRealm(s, ctx); return;
     case 'timeUnlock': unlockRealm(s, ctx); return;
@@ -173,9 +173,9 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       return;
     }
     case 'enterProvince': {
-      if (s.screen.kind !== 'realm') return reject(c, 'уже в провинции', ctx);
+      if (s.screen.kind !== 'realm') return reject(c, 'already in a province', ctx);
       const n = s.save.game.realm.provinces.items.length;
-      if (!(c.province >= 0 && c.province < n)) return reject(c, `нет провинции ${c.province}`, ctx);
+      if (!(c.province >= 0 && c.province < n)) return reject(c, `no province ${c.province}`, ctx);
       lockRealm(s, ctx); // FUN_081fa470: FUN_081f93f0 до цикла провинции
       delete s.mapEdits; // карта провинции — заново из файла (cProvince::vslot1); правки (mapedit.ts) — только от миссий входа (этап 41)
       mods.combat.shellEnter?.(s, c.province, ctx); // оболочка провинции FUN_080bb590+0x103 до vslot1: боковая панель (ГСЧ; этап 26)
@@ -228,7 +228,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       return;
     }
     case 'leaveProvince': {
-      if (s.screen.kind !== 'province') return reject(c, 'не в провинции', ctx);
+      if (s.screen.kind !== 'province') return reject(c, 'not in a province', ctx);
       const p = s.screen.province;
       mods.missions.provinceLeave?.(s, p, ctx); // MissionList_OnLeaveProvince + FinishDecided — первыми (FUN_080bb590; этап 12)
       mods.combat.provinceLeave?.(s, p, ctx); // cProvince::vslot2 → FUN_081c9da0: ChangeToEmuMode всех людей (этап 26)
@@ -255,7 +255,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
     }
   }
   for (const a of SIM_ASPECTS) if (mods[a].command?.(s, c, ctx)) return;
-  reject(c, 'ни один модуль не исполнил', ctx);
+  reject(c, 'no module handled the command', ctx);
 }
 
 /** hostilesPresent при входе (FUN_081d7e40(this, 1)) 📖: живой человек не игрока (племя ≠ 9, любой касты) и живой человек

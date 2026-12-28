@@ -52,7 +52,7 @@ export function unitCmdPanel(u: UnitCmdUi): Panel {
   return {
     id: 'unitcmd',
     rect: { ...UNITCMD_AT, w: 266, h: 116 }, // число: размер 4gombos.raw
-    source: 'cUnitCMDReq: FUN_081ab710 (построитель), Paint 0x82d8f80, Notify 0x82d8d00, ~cUnitCMDReq 0x82d8c20',
+    source: 'cUnitCMDReq: FUN_081ab710 (builder), Paint 0x82d8f80, Notify 0x82d8d00, ~cUnitCMDReq 0x82d8c20',
     elements: () => {
       const out: Element[] = [{ kind: 'image', x: 0, y: 0, img: UNITCMD_BG, mode: 'key' }];
       UNITCMD_KINDS.forEach((k, i) => out.push({

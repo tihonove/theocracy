@@ -42,14 +42,14 @@ export const MHWANH_MAGIC = 'mhwanh';
 export function readMhwanh(r: ByteReader): Mhwanh {
   r.expectMagic(MHWANH_MAGIC);
   const version = r.u16be();
-  if (version !== 4) throw new FormatError(`mhwanh: версия ${version}, ожидалась 4`, 6);
+  if (version !== 4) throw new FormatError(`mhwanh: version ${version}, expected 4`, 6);
   const width = r.u16be(), height = r.u16be(), colors = r.u16be();
   const hdpi = r.u16be(), vdpi = r.u16be(), gamma = r.u16be();
   const reserved = r.take(12);
   const pix = width * height * (colors ? 1 : 3);
   const need = 32 + colors * 3 + pix;
   if (r.length !== need)
-    throw new FormatError(`mhwanh: размер ${r.length}, по заголовку ${need} (${width}×${height}, цветов ${colors})`);
+    throw new FormatError(`mhwanh: size ${r.length}, the header says ${need} (${width}×${height}, ${colors} colours)`);
   const palette = r.take(colors * 3);
   const pixels = r.take(pix);
   r.expectEnd();

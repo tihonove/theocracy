@@ -51,25 +51,25 @@ export function pageVideos(): Promise<VideoLibraryHandle | null> {
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const LIST_MAX = 40; // число: строк списка на странице лаборатории
 const list = (xs: string[]) => xs.length === 0 ? '' :
-  `<ul>${xs.slice(0, LIST_MAX).map(x => `<li>${esc(x)}</li>`).join('')}${xs.length > LIST_MAX ? `<li>… и ещё ${xs.length - LIST_MAX}</li>` : ''}</ul>`;
+  `<ul>${xs.slice(0, LIST_MAX).map(x => `<li>${esc(x)}</li>`).join('')}${xs.length > LIST_MAX ? `<li>… and ${xs.length - LIST_MAX} more</li>` : ''}</ul>`;
 
 export function reportHtml(r: UploadReport): string {
   const rq = r.required, ot = r.other;
-  const last = r.uploaded ? `<p>последняя загрузка: файлов ${r.uploaded}, из них файлов игры ${r.matched}` +
-    `${r.caseFixed ? ` (регистр имён исправлен у ${r.caseFixed})` : ''}, лишних ${r.ignored}; ` +
-    `корень игры: ${r.root === null ? '<b>не найден</b>' : `«${esc(r.root || '.')}»`}` +
-    `${r.origin && r.origin !== 'файлы' ? `; источник: <span id="report-origin">${esc(r.origin)}</span>` : ''}</p>` : '';
+  const last = r.uploaded ? `<p>last import: files: ${r.uploaded}, of which game files: ${r.matched}` +
+    `${r.caseFixed ? ` (letter case fixed in ${r.caseFixed} names)` : ''}, ignored: ${r.ignored}; ` +
+    `game folder: ${r.root === null ? '<b>not found</b>' : `“${esc(r.root || '.')}”`}` +
+    `${r.origin && r.origin !== 'files' ? `; source: <span id="report-origin">${esc(r.origin)}</span>` : ''}</p>` : '';
   const any = rq.ok + rq.mismatched.length + ot.ok + ot.mismatched.length > 0;
   return `${last}
-<p id="report-required" class="${r.complete ? 'ok' : 'err'}">обязательные для Prophecy: ${rq.ok} из ${rq.total} совпали` +
-    `${rq.missing.length ? `, не хватает ${rq.missing.length}` : ''}${rq.mismatched.length ? `, отличаются ${rq.mismatched.length}` : ''}</p>
-${!r.complete && any ? `<p id="report-blocked" class="err">Игра не запустится: нет обязательных файлов — ${rq.missing.length} (список ниже).</p>` : ''}
-${r.differs.length ? `<p id="report-version" class="warn">другая версия: ${r.differs.length} файл(ов) отличаются от эталона (sha256) — игра запускается, но может вести себя иначе, чем оригинал.</p>` : ''}
-${rq.missing.length ? `<details id="missing-required"><summary>не хватает (${rq.missing.length})</summary>${list(rq.missing)}</details>` : ''}
-${rq.mismatched.length ? `<details id="mismatched-required" open><summary>отличаются от манифеста (${rq.mismatched.length})</summary>${list(rq.mismatched)}</details>` : ''}
-<p id="report-other">остальные файлы data/: ${ot.ok} из ${ot.total} совпали` +
-    `${ot.mismatched.length ? `, отличаются ${ot.mismatched.length}` : ''}</p>
-${r.errors.length ? `<details id="report-errors" open><summary class="err">ошибки чтения (${r.errors.length})</summary>${list(r.errors)}</details>` : ''}`;
+<p id="report-required" class="${r.complete ? 'ok' : 'err'}">required for Prophecy: ${rq.ok} of ${rq.total} match` +
+    `${rq.missing.length ? `, ${rq.missing.length} missing` : ''}${rq.mismatched.length ? `, ${rq.mismatched.length} different` : ''}</p>
+${!r.complete && any ? `<p id="report-blocked" class="err">The game will not start: required files missing: ${rq.missing.length} (listed below).</p>` : ''}
+${r.differs.length ? `<p id="report-version" class="warn">Different version: files that differ from the reference copy (sha256): ${r.differs.length}. The game will start, but it may behave differently from the original.</p>` : ''}
+${rq.missing.length ? `<details id="missing-required"><summary>missing (${rq.missing.length})</summary>${list(rq.missing)}</details>` : ''}
+${rq.mismatched.length ? `<details id="mismatched-required" open><summary>different from the file list (${rq.mismatched.length})</summary>${list(rq.mismatched)}</details>` : ''}
+<p id="report-other">other files in data/: ${ot.ok} of ${ot.total} match` +
+    `${ot.mismatched.length ? `, ${ot.mismatched.length} different` : ''}</p>
+${r.errors.length ? `<details id="report-errors" open><summary class="err">read errors (${r.errors.length})</summary>${list(r.errors)}</details>` : ''}`;
 }
 
 /** Что нужно странице в режиме user кроме файлов: музыка, реестр наборов, место. */
@@ -150,26 +150,26 @@ function watchVideos(el: HTMLElement, d: UserDeps): void {
 function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: UserDeps, allowPartial: boolean): Promise<GameFiles> {
   return new Promise((resolve, reject) => {
     el.innerHTML = `<div id="uploader">
-<h2>Принесите свои файлы игры</h2>
-<p>Нужна своя копия Theocracy — подойдёт:</p>
-<ul id="upload-sources"><li><b>образ диска</b> — <code>.iso</code>, <code>.mdf</code> + <code>.mds</code> или <code>.bin</code> + <code>.cue</code>
-(порт сам распакует <code>setup.exe</code> с диска и возьмёт музыку из звуковых дорожек);</li><li>папка установленной игры (в ней <code>data/</code>);</li><li>zip-архив с ней;</li><li><code>setup.exe</code> с диска.</li></ul>
-<p>Файлы сверяются с манифестом (sha256) и хранятся только в этом браузере (IndexedDB); на сервер ничего не уходит.</p>
-<p><label>образ диска или файлы: <input type="file" id="pick-any" multiple></label>
- <label>папка игры: <input type="file" id="pick-dir" webkitdirectory multiple></label>
- <label>zip: <input type="file" id="pick-zip" accept=".zip,application/zip"></label>
- ${canPickDirectory() ? '<button id="pick-fsa">выбрать папку…</button>' : ''}</p>
-<div id="drop" class="drop">или перетащите сюда образ диска (оба файла .mdf и .mds), папку игры или zip</div>
+<h2>Add your game files</h2>
+<p>You need your own copy of Theocracy, in any of these forms:</p>
+<ul id="upload-sources"><li><b>a disc image</b> — <code>.iso</code>, <code>.mdf</code> + <code>.mds</code> or <code>.bin</code> + <code>.cue</code>
+(<code>setup.exe</code> is unpacked for you, and the music comes from the audio tracks);</li><li>the installed game folder (with <code>data/</code> inside);</li><li>a zip of that folder;</li><li><code>setup.exe</code> from the disc.</li></ul>
+<p>Your files are checked against sha256 checksums and stored in this browser only (IndexedDB). Nothing is uploaded.</p>
+<p><label>Disc image or files: <input type="file" id="pick-any" multiple></label>
+ <label>Game folder: <input type="file" id="pick-dir" webkitdirectory multiple></label>
+ <label>Zip: <input type="file" id="pick-zip" accept=".zip,application/zip"></label>
+ ${canPickDirectory() ? '<button id="pick-fsa">Choose folder…</button>' : ''}</p>
+<div id="drop" class="drop">or drop a disc image (both the .mdf and .mds files), the game folder or a zip here</div>
 <p id="progress"></p>
 <p id="import-music"></p>
 <p id="import-video"></p>
 <div id="report"></div>
-<p><button id="continue" disabled>продолжить</button>${allowPartial ? ' <button id="continue-anyway" hidden>продолжить с неполным набором</button>' : ''}
- <button id="forget">забыть файлы</button></p>
+<p><button id="continue" disabled>Continue</button>${allowPartial ? ' <button id="continue-anyway" hidden>Continue with an incomplete set</button>' : ''}
+ <button id="forget">Delete game files</button></p>
 <p id="video-line"></p>
-<p id="video-hint" hidden>заставки при старте (ubi_logo, logo, intro — первые в очереди) покажутся, если нажать «продолжить» после
- того, как они перекодируются; не дождались — со следующего открытия страницы. Игра роликов не ждёт.</p>
-<p id="storage-line"></p><p id="sets-line"></p><p><button id="forget-video" hidden>забыть ролики</button></p></div>`;
+<p id="video-hint" hidden>The opening movies (ubi_logo, logo, intro) are converted first. They play if you press “Continue” after
+ they are ready; otherwise you will see them the next time you open this page. The game does not wait for movies.</p>
+<p id="storage-line"></p><p id="sets-line"></p><p><button id="forget-video" hidden>Delete movies</button></p></div>`;
     const $ = <T extends HTMLElement>(id: string) => el.querySelector<T>('#' + id)!;
     const show = (r: UploadReport) => {
       $('report').innerHTML = reportHtml(r);
@@ -196,19 +196,19 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: User
       lock(true);
       const prog = $('progress');
       try {
-        prog.textContent = 'читаю…';
+        prog.textContent = 'reading…';
         $('import-music').textContent = '';
         $('import-video').textContent = '';
         const entries = await get();
         const t0 = performance.now();
         const res: ImportAnyResult = await importAny(entries, {
           manifest: user.manifest, store: user.store, music: d.music, sets: d.sets ?? undefined, storage: d.storage, videos: d.videos,
-          onProgress: p => { prog.textContent = p.stage === 'expand' ? `раскрываю: ${p.message}` : p.message; },
+          onProgress: p => { prog.textContent = p.stage === 'expand' ? `unpacking: ${p.message}` : p.message; },
         });
         prog.dataset.ms = String(Math.round(performance.now() - t0));
         const g = res.game;
         if (res.gameError) prog.innerHTML = `<span class="err">${esc(res.gameError)}</span>`;
-        else if (g) prog.textContent = `готово: сверено ${g.matched} из ${g.uploaded}${res.expand.chain.length ? ` (${res.expand.origin})` : ''}`;
+        else if (g) prog.textContent = `done: ${g.matched} of ${g.uploaded} files checked${res.expand.chain.length ? ` (${res.expand.origin})` : ''}`;
         if (res.musicNote) $('import-music').textContent = res.musicNote;
         const iv = $('import-video');
         iv.textContent = res.videoNote;
@@ -248,7 +248,7 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport, d: User
       if (busy) return;
       await forgetGame(user, d.sets);
       show(last = await user.report());
-      $('progress').textContent = 'файлы забыты';
+      $('progress').textContent = 'game files deleted';
       void storageLines(el, d);
     });
   });
@@ -263,10 +263,10 @@ export async function forgetGame(user: UserFiles, sets: SetRegistry | null): Pro
  *  наборов; в режиме server — строка «локальная копия: N МБ» и кнопка «сбросить» (этап 56; стирает копию, игра идёт дальше —
  *  файлы снова с сервера). */
 function filesBar(el: HTMLElement, files: GameFiles, user?: UserFiles, local?: LocalCopy | null, d?: UserDeps): void {
-  el.innerHTML = `<p id="files-bar">файлы игры: ${esc(files.origin)}, ${files.list().length} шт.` +
-    `${user ? ' <button id="forget">забыть файлы</button>' : ''}` +
-    `${local ? ' · <span id="cache-line"></span> <button type="button" id="cache-reset">сбросить</button>' : ''}</p>` +
-    `${d ? '<p id="video-line"></p><p id="storage-line"></p><p id="sets-line"></p><p><button id="forget-video" hidden>забыть ролики</button></p>' : ''}`;
+  el.innerHTML = `<p id="files-bar">game files: ${esc(files.origin)}, ${files.list().length} files` +
+    `${user ? ' <button id="forget">Delete game files</button>' : ''}` +
+    `${local ? ' · <span id="cache-line"></span> <button type="button" id="cache-reset">Reset</button>' : ''}</p>` +
+    `${d ? '<p id="video-line"></p><p id="storage-line"></p><p id="sets-line"></p><p><button id="forget-video" hidden>Delete movies</button></p>' : ''}`;
   el.querySelector('#forget')?.addEventListener('click', async () => { await forgetGame(user!, d?.sets ?? null); location.reload(); });
   if (d) void storageLines(el, d);
   if (!local) return;
@@ -287,7 +287,7 @@ export interface BootOptions {
   store?: FileStore;
   /** этап 56: локальная копия; null — без неё */
   cache?: LocalCopy | null;
-  /** этап 59: кнопка «продолжить с неполным набором» и согласие на него (лаборатория); страница игры — нет. */
+  /** этап 59: кнопка «Continue with an incomplete set» и согласие на него (лаборатория); страница игры — нет. */
   allowPartial?: boolean;
   /** этап 59: музыка импортирована вместе с файлами игры — страница игры обновляет проигрыватель. */
   onMusic?: () => void;
@@ -339,7 +339,7 @@ export async function bootGameFiles(el: HTMLElement, opts: BootOptions = {}): Pr
     // этап 56: локальная копия (IndexedDB) — повторный старт берёт файлы из неё; недоступна — всё с сервера, как раньше
     const local = opts.cache === undefined ? await pageLocalCopy() : opts.cache;
     const o = await openGameFiles({ mode, base: BASE + 'game/', cache: local ?? undefined });
-    if (o.kind !== 'ready') throw new Error('недостижимо');
+    if (o.kind !== 'ready') throw new Error('unreachable');
     filesBar(el, o.files, undefined, local);
     return o.files;
   }

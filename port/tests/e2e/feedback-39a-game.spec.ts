@@ -55,7 +55,7 @@ test('строка 9: лесопилка с 8 рабами — при входе
   await page.goto('/play.html?mute');
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
   await clickAt(page, 400, 156); // слот 1
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });

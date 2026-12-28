@@ -28,7 +28,7 @@ async function collect(stream: ReadableStream<Uint8Array>, max: number): Promise
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > max) { await reader.cancel(); throw new PackError(`после распаковки больше ${max} байт`); }
+    if (size > max) { await reader.cancel(); throw new PackError(`more than ${max} bytes after unpacking`); }
     parts.push(value);
   }
   const out = new Uint8Array(size);
@@ -49,11 +49,11 @@ export async function pack(bytes: Uint8Array, ctor: StreamCtor | null = globalCt
 /** Байты слота из облака → несжатые: gzip — распаковать (битый — PackError), иначе как есть. max — предел результата. */
 export async function unpack(bytes: Uint8Array, max: number, ctor: StreamCtor | null = globalCtor('DecompressionStream')): Promise<Uint8Array> {
   if (!isGzip(bytes)) return bytes;
-  if (!ctor) throw new PackError('браузер не умеет распаковывать gzip (нет DecompressionStream)');
+  if (!ctor) throw new PackError('this browser cannot unpack gzip (no DecompressionStream)');
   try {
     return await collect(through(bytes, new ctor('gzip')), max);
   } catch (e) {
     if (e instanceof PackError) throw e;
-    throw new PackError(`битый gzip: ${e instanceof Error ? e.message : String(e)}`);
+    throw new PackError(`damaged gzip: ${e instanceof Error ? e.message : String(e)}`);
   }
 }

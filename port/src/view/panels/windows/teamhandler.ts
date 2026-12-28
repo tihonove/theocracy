@@ -278,7 +278,7 @@ export function teamPressed(v: TeamView): string[] {
  *  pressed — teamPressed(v). */
 export function teamPanel(v: TeamView): Panel {
   return {
-    id: 'teamhandler', rect: { x: 0, y: 0, w: 800, h: 600 }, source: 'FUN_08180230 (окно построений TeamHandler)', // число: экран 800×600
+    id: 'teamhandler', rect: { x: 0, y: 0, w: 800, h: 600 }, source: 'FUN_08180230 (TeamHandler formation window)', // число: экран 800×600
     elements: c => {
       const R = teamRects(c, v), screen: Rect = { x: 0, y: 0, w: 800, h: 600 }; // число: экран
       const els: Element[] = [{ kind: 'image', x: 0, y: 0, img: TH_FILES.ctrlbar, mode: 'copy' }];

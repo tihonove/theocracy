@@ -37,6 +37,6 @@ describe('mhwanh (.raw/.pic/.pal)', () => {
   test('ошибки: чужая сигнатура, неверный размер', () => {
     expect(() => parseMhwanh(new TextEncoder().encode('not an image at all, really, no'))).toThrow(/mhwanh/);
     const b = readGameFile('data/8/bullet/bullet.raw');
-    expect(() => parseMhwanh(b.subarray(0, b.length - 1))).toThrow(/размер/);
+    expect(() => parseMhwanh(b.subarray(0, b.length - 1))).toThrow(/size/);
   });
 });

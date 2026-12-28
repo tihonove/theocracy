@@ -89,13 +89,13 @@ const order = (m: Man, u: UserCmd) => { if (isAlive(m)) liveOf(m).mv.userCmd = u
 
 /** Команды людей; true — команда этого модуля. */
 export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolean {
-  const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `бой: ${why}` }); return true; };
+  const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `battle: ${why}` }); return true; };
   const inProvince = (province: number) => s.screen.kind === 'province' && s.screen.province === province;
   // этап 21: отклик на приказ (FUN_081c1c30 — по выделенным, до исполнения; звук выбирает сэмпл и фильтрует племя игрока)
   if ((isCommand(c, 'manMove') || isCommand(c, 'manToBuilding') || isCommand(c, 'manAttack')) && inProvince(c.province))
     ctx.emit({ type: 'orderAck', province: c.province, tribe: c.tribe, men: selected(s, c.province, c.tribe, c.men).map(m => ({ man: m.index, caste: m.casteField, x: m.x, y: m.y })) });
   if (isCommand(c, 'manMove')) {
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     const mc = ctxFor(s, c.province, ctx);
     for (const { man, group } of members(s, c.province, c.tribe, c.men)) {
       const u = { cmd: CMD.move, x: c.x, y: c.y, flag: c.flag ?? true };
@@ -118,31 +118,31 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
     return true;
   }
   if (isCommand(c, 'manToBuilding')) {
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     const p = s.save.game.realm.provinces.items[c.province];
-    if (!p.buildings.some(b => b.index === c.building)) return reject(`нет здания ${c.building}`);
+    if (!p.buildings.some(b => b.index === c.building)) return reject(`no building ${c.building}`);
     for (const { man, group } of members(s, c.province, c.tribe, c.men))
       for (const x of [man, ...group]) order(x, teamOr(man, x, { cmd: CMD.toBuilding, building: c.building, flag: c.flag ?? true }));
     return true;
   }
   if (isCommand(c, 'manLeave')) {
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     for (const { man } of members(s, c.province, c.tribe, c.men)) order(man, { cmd: CMD.leave, flag: c.flag ?? true });
     return true;
   }
   if (isCommand(c, 'leaveBuilding')) { // tkhg панели постройки (этап 37, замечание 18): до этапа — без исполнителя (unhandled)
     // cVOBldPanel::Notify 0x80fab50, сообщение 0xdb 📖: каждому внутри (список +0x94) труба 8 (выделить его) и 0x1b
     // (FUN_080a8b60(1) — «выйти» с флагом: вышел — снят с работы), затем 0xf (снять выделение) — выделение не трогаем ❓
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     const p = s.save.game.realm.provinces.items[c.province];
     const b = p.buildings.find(x => x.index === c.building);
-    if (!b) return reject(`нет здания ${c.building}`);
+    if (!b) return reject(`no building ${c.building}`);
     const byIndex = new Map([...menOfFrame(p)].map(x => [x.man.index, x.man]));
     for (const i of b.workers) { const m = byIndex.get(i); if (m) order(m, { cmd: CMD.leave, flag: true }); }
     return true;
   }
   if (isCommand(c, 'manDismiss')) {
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     const mc = ctxFor(s, c.province, ctx);
     const m = selected(s, c.province, c.tribe, [c.man])[0]; // только живой (hp > 0, не умирает и не призрак) — проверка трубы 0x1c
     if (!m) return true;
@@ -153,15 +153,15 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
     return true;
   }
   if (isCommand(c, 'manAttack')) {
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     const p = s.save.game.realm.provinces.items[c.province];
-    if (![...menOfFrame(p)].some(x => x.man.index === c.target)) return reject(`нет человека ${c.target}`);
+    if (![...menOfFrame(p)].some(x => x.man.index === c.target)) return reject(`no man ${c.target}`);
     for (const { man, group } of members(s, c.province, c.tribe, c.men))
       for (const x of [man, ...group]) order(x, teamOr(man, x, { cmd: CMD.attack, man: c.target, flag: c.flag ?? true }));
     return true;
   }
   if (isCommand(c, 'manStop') || isCommand(c, 'manGuard')) {
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     const cmd = isCommand(c, 'manStop') ? CMD.stop : c.strict ? CMD.guard : CMD.guardHere;
     for (const { man, group } of members(s, c.province, c.tribe, c.men))
       for (const x of [man, ...group]) order(x, { cmd, flag: true }); // «всем» — рекурсивно подчинённым (Man_CmdStop, 0xe, 0xf)
@@ -170,66 +170,66 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
   if (isCommand(c, 'manSelect')) { // SelectedMen.Clear + Add (флаг 0x80 у каждого) 📖 — порядок набора не ведётся (stages/27-verify-magic/out/assumptions.md)
     const p = s.save.game.realm.provinces.items[c.province];
     const l = p?.men[c.tribe];
-    if (!l) return reject('нет людей племени');
+    if (!l) return reject('no men of this tribe');
     for (const m of menOf(l)) m.unkF8 &= ~SELECTED;
     for (const m of selected(s, c.province, c.tribe, c.men)) m.unkF8 |= SELECTED;
     return true;
   }
   if (isCommand(c, 'menSpread')) { // этап 69: «труба» 0x13 FUN_081c2b90 — по SelectedMen в момент исполнения
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     const mc = ctxFor(s, c.province, ctx);
-    if (!mc) return reject('нет карты провинции');
+    if (!mc) return reject('no province map');
     spreadMen(mc, selected(s, c.province, c.tribe, c.men));
     return true;
   }
   if (isCommand(c, 'manPatrol')) { // FUN_081c3910 (труба 0x18, mouseState 1) — patrol.ts
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     const mc = ctxFor(s, c.province, ctx);
-    if (!mc) return reject('нет карты провинции');
+    if (!mc) return reject('no province map');
     patrolOrder(mc, selected(s, c.province, c.tribe, c.men), { x: c.x, y: c.y });
     return true;
   }
   if (isCommand(c, 'manPickUp')) {
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     const p = s.save.game.realm.provinces.items[c.province];
     const o = [...menOfFrame(p)].find(x => x.man.index === c.item)?.man;
-    if (!o || o.caste !== 5 || !o.mitem?.item) return reject(`нет предмета ${c.item}`); // число: каста 5 — cMitemObj
+    if (!o || o.caste !== 5 || !o.mitem?.item) return reject(`no item ${c.item}`); // число: каста 5 — cMitemObj
     const m = selected(s, c.province, c.tribe, c.men)[0];
     if (m) order(m, { cmd: CMD.pickUp, x: o.x, y: o.y, man: o.index, flag: true });
     return true;
   }
   if (isCommand(c, 'itemToggle')) { // этап 85: cVOCharPanel::Notify 0x80cb0d0 (сообщение 3) — сразу, не трубой
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     const mc = ctxFor(s, c.province, ctx);
-    if (!mc) return reject('нет карты провинции');
+    if (!mc) return reject('no province map');
     const m = members(s, c.province, c.tribe, [c.man])[0]?.man;
-    if (!m || m.doing === DOING.ghost) return reject(`нет человека ${c.man}`); // окно у призрака закрыто (Process 0x80cb050)
-    if (!m.items[c.slot]) return reject(`нет предмета в слоте ${c.slot}`); // Notify: itemCount — слот 0 при ≥ 1, слот 1 при ≥ 2
+    if (!m || m.doing === DOING.ghost) return reject(`no man ${c.man}`); // окно у призрака закрыто (Process 0x80cb050)
+    if (!m.items[c.slot]) return reject(`no item in slot ${c.slot}`); // Notify: itemCount — слот 0 при ≥ 1, слот 1 при ≥ 2
     toggleItem(mc, m, c.slot);
     return true;
   }
   if (isCommand(c, 'dropItem')) { // этап 101 (замечание 61): cVOMagicItemPanel::Notify 0x80d3030 (0xeb / 0xec) → FUN_080a83b0 — сразу, не трубой
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     const mc = ctxFor(s, c.province, ctx);
-    if (!mc) return reject('нет карты провинции');
+    if (!mc) return reject('no province map');
     const m = members(s, c.province, c.tribe, [c.man])[0]?.man;
-    if (!m || m.doing === DOING.ghost) return reject(`нет человека ${c.man}`); // панель одного у призрака не живёт
-    if (!m.items[c.slot]) return reject(`нет предмета в слоте ${c.slot}`); // FUN_080a83b0: slot < itemCount
+    if (!m || m.doing === DOING.ghost) return reject(`no man ${c.man}`); // панель одного у призрака не живёт
+    if (!m.items[c.slot]) return reject(`no item in slot ${c.slot}`); // FUN_080a83b0: slot < itemCount
     dropItem(mc, m, c.slot); // нет места рядом — предмет остаётся (prov vslot52 вернул 0)
     return true;
   }
   if (isCommand(c, 'menGroup')) {
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     const mc = ctxFor(s, c.province, ctx);
-    if (!mc) return reject('нет карты провинции');
+    if (!mc) return reject('no province map');
     const sel = selected(s, c.province, c.tribe, c.men);
     if (c.group) { // команда 0x29 FUN_081c4f40: ровно один лидер (иначе Fatal у оригинала), остальные по порядку выделения
       const leaders = sel.filter(m => IS_LEADER_CASTE[m.caste]);
-      if (leaders.length !== 1) return reject(`GROUP: лидеров ${leaders.length} (нужен один)`);
+      if (leaders.length !== 1) return reject(`GROUP: ${leaders.length} leaders (exactly one is needed)`);
       const L = leaders[0];
       let all = true;
       for (const m of sel) if (m !== L && !addInferior(mc, L, m)) all = false;
-      if (!all) ctx.emit({ type: 'warning', text: 'cSelectedMen::Group: не все вступили в отряд' }); // cWarningMsg (DAT_0865a894)
+      if (!all) ctx.emit({ type: 'warning', text: 'cSelectedMen::Group: not everyone joined the team' }); // cWarningMsg (DAT_0865a894)
       if (L.formationLeading) arrange(mc, L, FORMATION_TEMPLATES);
     } else { // 0x2a FUN_081c5500: подчинённый — RemoveFromTeam, командир — все подчинённые (с головы)
       for (const m of sel) {
@@ -241,22 +241,22 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
   }
   if (isCommand(c, 'menOrder')) {
     if (c.order === 'demote') { // труба 0x24 FUN_081c60a0: каждому выделенному с кастой понижения ≠ 42 — DemoteMan (FUN_081bf000 → Man_CloneAsCaste) 📖
-      if (!inProvince(c.province)) return reject('провинция не открыта');
+      if (!inProvince(c.province)) return reject('the province is not open');
       const mc = ctxFor(s, c.province, ctx);
-      if (!mc) return reject('нет карты провинции');
+      if (!mc) return reject('no province map');
       for (const m of selected(s, c.province, c.tribe, c.men)) { const d = demoteOf(m); if (d !== NO_DEMOTE) cloneAsCaste(mc, m, d); }
       return true;
     }
     if (c.order === 'promote') { // труба 0x23 FUN_081c5f50: каждому выделенному с кастой повышения (vtable +0xe4) ≠ 42 — PromoteMan
       // (FUN_081bf050 → Man_CloneAsCaste); условий нет: ни опыта, ни денег, ни предела числа командиров 📖 (этап 76, замечание 46)
-      if (!inProvince(c.province)) return reject('провинция не открыта');
+      if (!inProvince(c.province)) return reject('the province is not open');
       const mc = ctxFor(s, c.province, ctx);
-      if (!mc) return reject('нет карты провинции');
+      if (!mc) return reject('no province map');
       for (const m of selected(s, c.province, c.tribe, c.men)) if (promoteOf(m) !== NO_DEMOTE) promoteMan(mc, m);
       return true;
     }
     if (c.order !== 'stop' && c.order !== 'holdpos') return false;
-    if (!inProvince(c.province)) return reject('провинция не открыта');
+    if (!inProvince(c.province)) return reject('the province is not open');
     const mc = ctxFor(s, c.province, ctx);
     const sel = selected(s, c.province, c.tribe, c.men);
     const idx = new Set(sel.map(m => m.index));

@@ -34,7 +34,7 @@ async function press(page: Page, key: string, code: string, mods: { alt?: boolea
   await page.waitForTimeout(250);
 }
 
-test('play.html: клавиши провинции при русской раскладке, Option (macOS), Ctrl+Shift+цифра и цифра без модификаторов', async ({ page }) => {
+test('play.html: клавиши провинции при русской раскладке, Option (macOS), Ctrl+Shift+number и цифра без модификаторов', async ({ page }) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -47,7 +47,7 @@ test('play.html: клавиши провинции при русской рас�
   await page.waitForFunction(`!!(${W}).theo.shell.prov`, null, { timeout: 90_000 });
   await page.waitForTimeout(500);
   await page.mouse.move((await pt(page, 400, 300)).x, (await pt(page, 400, 300)).y);
-  await expect(page.locator('#keys-note')).toContainText('Ctrl+Shift+цифра'); // подсказка под экраном (своё порта)
+  await expect(page.locator('#keys-note')).toContainText('Ctrl+Shift+number'); // подсказка под экраном (своё порта)
   const log: string[] = [];
   const check = async (name: string, got: unknown, want: unknown) => { log.push(`${name}: ${JSON.stringify(got)} (ждём ${JSON.stringify(want)})`); expect.soft(got, name).toEqual(want); };
 

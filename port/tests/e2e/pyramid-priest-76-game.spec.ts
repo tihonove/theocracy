@@ -1,6 +1,6 @@
 // Этап 76, замечание человека 45 (stages/76-pyramid-priest/out/research.md) — вводом на /play.html (мышь и клавиши, как играет
 // человек), классика и веб-режим: «в построенную малую пирамиду не может зайти жрец её школы». Лаборатория: built/pp76-small-c
-// (готовая Pyramc1, свободный жрец Солнца) → «сохранить .tsg» → /play.html: Load → слот 1 → Realm → правый щелчок по 25 →
+// (готовая Pyramc1, свободный жрец Солнца) → «сохранить .tsg» → /play.html: Load → slot 1 → Realm → правый щелчок по 25 →
 // провинция; пирамида правее окна — стрелкой вправо; щелчок по пирамиде → «+» касты жреца в MIB → жрец назначен, дошёл и вошёл;
 // «−» → вышел и снят. До правки этапа 76 «+» ничего не делал. Крючок theo — только чтение.
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
@@ -72,7 +72,7 @@ async function loadAndEnter(page: Page, info: TestInfo, id: string, web: boolean
   await ready(page, 'menu');
   await expect(page.locator('#state')).toHaveAttribute('data-mode', web ? 'web' : 'classic');
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickPic(page, 43, 291); // Load
   await ready(page, 'load', 30_000);
   await clickPic(page, 400, 156); // слот 1

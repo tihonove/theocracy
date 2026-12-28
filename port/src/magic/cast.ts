@@ -238,28 +238,28 @@ export function leaveProvinceSpells(s: GameState, province: number, ctx: SimCont
  *  приказ телу: SelectSpell(кнопка) + CastSelf (тип цели 1) / CastAt (2, 3 — нужен человек) / CastAtPoint (4 — клетка).
  *  Мана проверяется исполнителем приказа (combat/cast.ts castOrder) — как в оригинале, с предупреждением. */
 export function castCommand(s: GameState, c: Extract<Command, { type: 'cast' }>, ctx: SimContext): boolean {
-  const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `магия: ${why}` }); return true; };
+  const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `magic: ${why}` }); return true; };
   const province = c.province ?? (s.screen.kind === 'province' ? s.screen.province : -1);
   const p = s.save.game.realm.provinces.items[province];
-  if (!p) return reject('нет провинции');
+  if (!p) return reject('no such province');
   const sp = spellInfo(c.spell);
-  if (!sp) return reject(`нет заклинания ${c.spell} (1…33)`);
+  if (!sp) return reject(`no spell ${c.spell} (1…33)`);
   // Кнопка панели «выбрать заклинание» без заклинателя — выбор, а не приказ; вид — кусок Д ❓
   const caster = c.caster !== undefined ? manByIndex(p, c.caster) : null;
-  if (!caster || caster.tribe !== c.tribe || !alive(caster)) return reject('нет заклинателя');
-  if (!knowsSpell(caster, sp)) return reject(`${sp.name} не знает`);
+  if (!caster || caster.tribe !== c.tribe || !alive(caster)) return reject('no caster');
+  if (!knowsSpell(caster, sp)) return reject(`${sp.name}: the caster does not know this spell`);
   const button = buttonOf(caster.caste, sp.no);
   const body = ctx.spellBody?.(s, province) ?? null;
-  if (!body) return reject('нет боя (тела людей) в провинции');
+  if (!body) return reject('no battle (men bodies) in the province');
   const aim = aimOf(sp.no);
   if (aim === AIM.none) { body.order(caster, button, 'self', { man: 0, x: caster.x, y: caster.y }); return true; }
   if (aim === AIM.point) {
-    if (c.x === undefined || c.y === undefined) return reject(`${sp.name}: нужна клетка x, y`);
+    if (c.x === undefined || c.y === undefined) return reject(`${sp.name}: a target cell x, y is needed`);
     body.order(caster, button, 'point', { man: 0, x: c.x, y: c.y });
     return true;
   }
   const t = c.target !== undefined ? manByIndex(p, c.target) : null;
-  if (!t) return reject(`${sp.name}: нужен человек-цель`);
+  if (!t) return reject(`${sp.name}: a target man is needed`);
   body.order(caster, button, 'man', { man: t.index, x: t.x, y: t.y });
   return true;
 }

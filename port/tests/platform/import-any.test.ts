@@ -4,7 +4,7 @@
 // (память): запись, список, удаление (файлы и запись), достройка записи для старого хранилища; строки страницы.
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../../src/platform/files.ts';
-import { memoryMusicStore } from '../../src/platform/music-import.ts';
+import { memoryMusicStore, musicReport } from '../../src/platform/music-import.ts';
 import { userMusic } from '../../src/platform/music-open.ts';
 import { importAny, notFoundMessage } from '../../src/platform/import-any.ts';
 import { sourceEntriesFromFiles } from '../../src/platform/source.ts';
@@ -60,11 +60,11 @@ describe('importAny: образ → файлы игры + музыка одни�
     const steps: string[] = [];
     const r = await importAny(files({ 'DISC.mdf': mdf, 'DISC.mds': mds }), { ...d, onProgress: p => steps.push(`${p.stage}:${p.message}`) });
     expect(r.gameError).toBeNull();
-    expect(r.game).toMatchObject({ complete: true, exact: true, origin: 'mdf+mds (DISC.mdf) → iso9660 (DISC (дорожка данных).iso) → Wise (setup.EXE)' });
+    expect(r.game).toMatchObject({ complete: true, exact: true, origin: 'mdf+mds (DISC.mdf) → iso9660 (DISC (data track).iso) → Wise (setup.EXE)' });
     expect(r.music?.ok).toEqual([2, 3, 4]);
-    expect(r.musicNote).toMatch(/принято дорожек 3 \(2, 3, 4\), совпали побитно 3/);
+    expect(r.musicNote).toMatch(/imported: tracks 2, 3, 4; exact matches: 3/);
     expect(steps.some(s => s.startsWith('expand:') && /Wise/.test(s))).toBe(true);
-    expect(steps.some(s => /^game:файлы игры: \d+ из 5/.test(s))).toBe(true);
+    expect(steps.some(s => /^game:game files: \d+ of 5/.test(s))).toBe(true);
     expect(steps.some(s => s.startsWith('music:'))).toBe(true);
     const list = await d.sets.list();
     expect(list.map(x => x.kind)).toEqual(['game', 'music']);
@@ -83,7 +83,7 @@ describe('importAny: образ → файлы игры + музыка одни�
     expect(r.gameError).toBeNull();
     expect(r.game?.complete).toBe(true);
     expect(r.music).toBeNull();
-    expect(r.musicNote).toMatch(/музыки в образе нет/);
+    expect(r.musicNote).toMatch(/no music in the image/);
     expect((await d.sets.list()).map(x => x.kind)).toEqual(['game']);
   });
 
@@ -96,7 +96,7 @@ describe('importAny: образ → файлы игры + музыка одни�
     expect(r.expand.chain).toEqual([]);
     expect(r.game?.complete).toBe(true);
     expect(r.music?.ok).toEqual([3]);
-    expect((await d.sets.get(MUSIC_SET_ID))?.source.kind).toBe('файлы');
+    expect((await d.sets.get(MUSIC_SET_ID))?.source.kind).toBe('files');
   });
 
   // этап 106: в папке установленной игры data/sounds/**/horn2.wav принимались за дорожки CD («другая», но играли)
@@ -137,7 +137,7 @@ describe('importAny: образ → файлы игры + музыка одни�
     const r = await importAny(files({ 'g.zip': zip }), d);
     expect(r.game?.complete).toBe(true);
     expect(r.music!.accepted.map(a => a.track)).toEqual([3]);
-    expect(r.musicNote).toContain('не прочиталось: music/track02.wav');
+    expect(r.musicNote).toContain('could not read: music/track02.wav');
   });
 
   it('.mdf без .mds — игра находится (разметка по синхрогруппе); музыка — по манифесту или понятная строка', async () => {
@@ -145,7 +145,7 @@ describe('importAny: образ → файлы игры + музыка одни�
     const { mdf } = mdfDisc();
     const r = await importAny(files({ 'DISC.mdf': mdf }), d);
     expect(r.game?.complete).toBe(true);
-    expect(r.musicNote).toMatch(/музыка не подхватилась: .*без разметки/);
+    expect(r.musicNote).toMatch(/the music was not imported: .*without .mds/);
   });
 
   it('другая версия (setup с подменённым файлом): игра стартует, предупреждение; нет обязательного — не стартует, понятно каких', async () => {
@@ -179,23 +179,23 @@ describe('importAny: образ → файлы игры + музыка одни�
     const foreign = makeIso([{ path: 'photos/cat.jpg', data: rnd(5000, 1) }, { path: 'tool.exe', data: peStub() }]);
     const r = await importAny(files({ 'other.iso': foreign }), d);
     expect(r.game).toBeNull();
-    expect(r.gameError).toMatch(/^В выбранном не нашлось файлов игры Theocracy\..*Не удалось открыть: Wise \(TOOL\.EXE\): .*нет архива/);
+    expect(r.gameError).toMatch(/^No Theocracy game files were found in your selection\..*Could not open: Wise \(TOOL\.EXE\): .*nothing follows the program/);
     const junk = await importAny(files({ 'junk.iso': rnd(100_000, 3) }), d);
-    expect(junk.gameError).toMatch(/iso9660 \(junk\.iso\): .*не образ ISO 9660/);
+    expect(junk.gameError).toMatch(/iso9660 \(junk\.iso\): .*not an ISO 9660 image/);
     const exe = await importAny(files({ 'setup.exe': cat(peStub(), rnd(5000, 9)) }), d);
     expect(exe.gameError).toMatch(/Wise \(setup\.exe\)/);
     const nothing = await importAny(files({ 'readme.txt': enc('x') }), d);
     expect(nothing.gameError).toBe(notFoundMessage(nothing.expand));
-    expect(nothing.gameError).not.toMatch(/Не удалось/);
+    expect(nothing.gameError).not.toMatch(/Could not open/);
     const { mdf, mds } = mdfDisc();
     const cut = await importAny(files({ 'DISC.mdf': mdf.subarray(0, 20 * 2352), 'DISC.mds': mds }), d);
-    expect(cut.gameError).toMatch(/обрезан/);
+    expect(cut.gameError).toMatch(/truncated/);
     expect(cut.music).toBeNull(); // испорченный образ — и музыка из него не берётся
     expect(await d.sets.list()).toEqual([]);
     expect(await d.store.getMeta()).toBeUndefined();
     // только музыка (WAV), игры нет: файлы игры — понятное сообщение, музыка принимается
     const onlyMusic = await importAny(sourceEntriesFromFiles([{ name: 'track02.wav', blob: wav(2).blob }]), d);
-    expect(onlyMusic.gameError).toMatch(/не нашлось файлов игры/);
+    expect(onlyMusic.gameError).toMatch(/No Theocracy game files were found/);
     expect(onlyMusic.music?.ok).toEqual([2]);
   });
 
@@ -203,7 +203,7 @@ describe('importAny: образ → файлы игры + музыка одни�
     const d = await deps({ storage: probe(1000, 900) });
     const r = await importAny(files({ 'THEO.iso': iso() }), d);
     expect(r.game).toBeNull();
-    expect(r.gameError).toMatch(/Не хватает места в хранилище браузера для файлов игры \(5\): нужно 3,4 КБ, свободно 100 Б/);
+    expect(r.gameError).toMatch(/Not enough browser storage for the game files \(5\): 3\.4 KB needed, 100 B free/);
     expect(await d.store.getMeta()).toBeUndefined();
     expect(await d.sets.list()).toEqual([]);
 
@@ -213,7 +213,7 @@ describe('importAny: образ → файлы игры + музыка одни�
     const r2 = await importAny(files({ 'DISC.mdf': mdf, 'DISC.mds': mds }), d2);
     expect(r2.game?.complete).toBe(true);
     expect(r2.music).toBeNull();
-    expect(r2.musicNote).toMatch(/^музыка не записана: Не хватает места .* для музыки: нужно 34 КБ, свободно 20 КБ/);
+    expect(r2.musicNote).toMatch(/^the music was not saved: Not enough browser storage for music: 34 KB needed, 20 KB free/);
     expect((await d2.sets.list()).map(x => x.kind)).toEqual(['game']);
   });
 });
@@ -240,7 +240,7 @@ describe('importUpload: квота при записи и уступка пот�
     const err = await importUpload(es, m, store, undefined, { storage: probe(1e9, 1e9 - 10) }).catch(e => e);
     expect(err).toBeInstanceOf(QuotaError);
     expect(isQuotaError(err)).toBe(true);
-    expect((err as QuotaError).message).toMatch(/файлов игры \(записано 64 из 150\): нужно не меньше 6,3 КБ, свободно 10 Б/);
+    expect((err as QuotaError).message).toMatch(/the game files \(64 of 150 saved\): at least 6\.3 KB needed, 10 B free/);
     const meta = (await store.getMeta())!;
     expect(Object.keys(meta.status).length).toBe(64);
     expect(await store.get('data/f064.raw')).toBeUndefined();
@@ -278,16 +278,16 @@ describe('место в хранилище (quota.ts)', () => {
   });
   it('formatBytes, storageLine, ensureSpace, freeSpace, isQuotaError', async () => {
     expect([formatBytes(0), formatBytes(1023), formatBytes(1536), formatBytes(465 * 1024 * 1024), formatBytes(3 * 1024 ** 3), formatBytes(2 * 1024 ** 5)])
-      .toEqual(['0 Б', '1023 Б', '1,5 КБ', '465 МБ', '3,0 ГБ', '2048 ТБ']);
-    expect(storageLine({ usage: 1024 * 1024, quota: 10 * 1024 ** 3 }, true)).toBe('хранилище: занято 1,0 МБ из 10 ГБ; постоянное (браузер не сотрёт сам)');
-    expect(storageLine(null, null)).toMatch(/браузер не сообщает; постоянное хранилище браузер не поддерживает/);
-    expect(storageLine(null, false)).toMatch(/может стереть/);
+      .toEqual(['0 B', '1023 B', '1.5 KB', '465 MB', '3.0 GB', '2048 TB']);
+    expect(storageLine({ usage: 1024 * 1024, quota: 10 * 1024 ** 3 }, true)).toBe('storage: 1.0 MB of 10 GB used; persistent (the browser will not clear it on its own)');
+    expect(storageLine(null, null)).toMatch(/the browser does not report usage; this browser does not support persistent storage/);
+    expect(storageLine(null, false)).toMatch(/may clear it/);
     expect(await freeSpace(undefined)).toBeNull();
     expect(await freeSpace(probe(100, 30))).toBe(70);
     await expect(ensureSpace(probe(100, 30), 'x', 70)).resolves.toBeUndefined();
-    await expect(ensureSpace(probe(100, 30), 'x', 71)).rejects.toThrow(/для x: нужно 71 Б, свободно 70 Б/);
+    await expect(ensureSpace(probe(100, 30), 'x', 71)).rejects.toThrow(/for x: 71 B needed, 70 B free/);
     await expect(ensureSpace(undefined, 'x', 1e12)).resolves.toBeUndefined();
-    expect(new QuotaError('y', 10, null).message).not.toMatch(/свободно/);
+    expect(new QuotaError('y', 10, null).message).not.toMatch(/free\b/);
     expect([isQuotaError(new DOMException('q', 'QuotaExceededError')), isQuotaError({ code: 22 }), isQuotaError(new Error('q')), isQuotaError(null)])
       .toEqual([true, true, false, false]);
   });
@@ -324,7 +324,7 @@ describe('реестр наборов (sets.ts, память)', () => {
     await store.putMany([['data/selap.txt', GAME['data/selap.txt']]]);
     await store.setMeta({ manifestId: m.id, status: { 'data/selap.txt': 'ok' }, root: 'Theo', accepted: false });
     const g = await backfillGame(reg, m, store);
-    expect(g).toMatchObject({ source: { kind: 'прежняя загрузка', name: 'Theo' }, bytes: null, files: 1, complete: false });
+    expect(g).toMatchObject({ source: { kind: 'earlier import', name: 'Theo' }, bytes: null, files: 1, complete: false });
     expect(await backfillGame(reg, m, store)).toEqual(g); // уже есть — та же
     expect(await backfillMusic(reg, mm, mstore)).toBeNull();
     const um = userMusic(mm, mstore);
@@ -333,9 +333,9 @@ describe('реестр наборов (sets.ts, память)', () => {
     expect(mu).toMatchObject({ kind: 'music', files: 1, match: { same: 1, other: 0, missing: 2, approx: 0 }, complete: false });
     expect(await musicSetRecord({ ...mm, id: 'другой' }, mstore, { kind: 'x', name: 'y' })).toBeNull();
     const line = setsLine(await reg.list(), formatBytes);
-    expect(line).toMatch(/^наборы: игра — файлов 1, размер неизвестен \(как эталон 1; прежняя загрузка\); музыка — файлов 1, [\d,]+ КБ \(как эталон 1, нет 2; прежняя загрузка\)$/);
-    expect(setsLine([], formatBytes)).toBe('наборы: нет');
-    expect(setsLine([{ ...g!, match: { same: 1, other: 2, missing: 0, approx: 1 } }], formatBytes)).toMatch(/по длине 1, другая версия 2/);
+    expect(line).toMatch(/^stored: game — 1 file, size unknown \(1 exact; earlier import\); music — 1 file, [\d.]+ KB \(1 exact, 2 missing; earlier import\)$/);
+    expect(setsLine([], formatBytes)).toBe('stored: nothing');
+    expect(setsLine([{ ...g!, match: { same: 1, other: 2, missing: 0, approx: 1 } }], formatBytes)).toMatch(/1 matched by length, 2 from another version/);
   });
 });
 
@@ -370,8 +370,8 @@ describe('правки по рецензии (этап 59, часть Б)', () =
     expect(r.expand.found).toBe(false);
     expect(r.expand.partial?.chain.map(s => s.kind)).toEqual(['iso9660']);
     expect(r.game).toBeNull();
-    expect(r.gameError).toMatch(/Не удалось открыть: Wise \(setup\.EXE\)/);
-    expect(r.gameError).toMatch(/Нашлась только часть файлов игры \(iso9660 \(BROKEN\.iso\), «Addon»\): обязательных 1 из 3; не хватает, например: data\/campaign\/init\.dat, data\/8\/Map\.raw\. Ничего не записано/);
+    expect(r.gameError).toMatch(/Could not open: Wise \(setup\.EXE\)/);
+    expect(r.gameError).toMatch(/Only some of the game files were found \(iso9660 \(BROKEN\.iso\), “Addon”\): 1 of 3 required; missing, for example: data\/campaign\/init\.dat, data\/8\/Map\.raw\. Nothing was saved/);
     expect(await d.store.getMeta()).toEqual(meta0);
     expect(await d.store.get('data/selap.txt')).toEqual(GAME['data/selap.txt']);
     expect(await d.sets.get(GAME_SET_ID)).toEqual(rec0);
@@ -393,7 +393,7 @@ describe('правки по рецензии (этап 59, часть Б)', () =
     const r = await importAny(sourceEntriesFromFiles([{ name: 'THEO.iso', blob: blobOf(iso()) }, { name: 'music/track02.wav', blob: wav(2).blob }, { name: 'music/03.wav', blob: wav(3).blob }]), d);
     expect(r.game?.complete).toBe(true);
     expect(r.music?.ok).toEqual([2, 3]);
-    expect(r.musicNote).toMatch(/принято дорожек 2/);
+    expect(r.musicNote).toMatch(/imported: tracks 2, 3/);
     expect((await d.sets.list()).map(x => x.kind)).toEqual(['game', 'music']);
   });
 
@@ -420,6 +420,21 @@ describe('правки по рецензии (этап 59, часть Б)', () =
     const { bytesSource } = await import('../../src/platform/zip.ts');
     const img = makeIso(['a', 'b', 'c', 'd'].map(x => ({ path: `${x}/f.txt`, data: enc(x) })));
     expect((await readIso(bytesSource(img))).files.length).toBe(4);
-    await expect(readIso(bytesSource(img), { maxTotalDirBytes: 3 * 2048 })).rejects.toThrow(/каталоги вместе больше 6144 байт — битый образ/);
+    await expect(readIso(bytesSource(img), { maxTotalDirBytes: 3 * 2048 })).rejects.toThrow(/directories exceed 6144 bytes in total — damaged image/);
+  });
+});
+
+describe('этап 106: русские пометки, оставшиеся в хранилище игрока до английского сайта, показываются по-английски', () => {
+  it('источник набора и имя дорожки из образа', async () => {
+    const reg = setRegistry(memorySetIndex(), {});
+    const rec = { id: 'game', kind: 'game' as const, date: '2026-12-01T00:00:00Z', source: { kind: 'mdf+mds (D.mdf) → iso9660 (D (дорожка данных).iso)', name: 'D.mdf' }, match: { same: 1, other: 0, missing: 0 }, files: 1, bytes: 1, complete: true };
+    await reg.record(rec as Parameters<typeof reg.record>[0]);
+    await reg.record({ ...rec, id: 'music', kind: 'music', source: { kind: 'прежняя загрузка', name: 'музыка' } } as Parameters<typeof reg.record>[0]);
+    await reg.record({ ...rec, id: 'video', kind: 'video', source: { kind: 'zip (моё.zip)', name: 'моё.zip' } } as Parameters<typeof reg.record>[0]);
+    expect((await reg.list()).map(r => r.source.kind)).toEqual(['mdf+mds (D.mdf) → iso9660 (D (data track).iso)', 'earlier import', 'zip (моё.zip)']);
+    const mm = await musicManifest();
+    const t = mm.json.tracks[0].track;
+    const r = musicReport(mm, { manifestId: mm.id, tracks: { [t]: { status: 'ok', method: 'sha256', from: 'disc.mdf (disc.mds, дорожка 2)' } } } as unknown as Parameters<typeof musicReport>[1]);
+    expect(r.tracks[0].from).toBe('disc.mdf (disc.mds, track 2)');
   });
 });

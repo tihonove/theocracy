@@ -617,8 +617,8 @@ export function parseModuleSpec(text: string): ModuleSpec {
   const spec: Record<string, string> = {};
   for (const part of text.split(',').map(p => p.trim()).filter(Boolean)) {
     const m = /^([a-z]+)=([A-Za-z0-9_-]+)$/.exec(part);
-    if (!m) throw new Error(`набор модулей: не понял «${part}» (нужно аспект=реализация)`);
-    if (!(ASPECTS as readonly string[]).includes(m[1])) throw new Error(`набор модулей: нет аспекта «${m[1]}» (${ASPECTS.join(', ')})`);
+    if (!m) throw new Error(`module set: cannot parse “${part}” (expected aspect=implementation)`);
+    if (!(ASPECTS as readonly string[]).includes(m[1])) throw new Error(`module set: no aspect “${m[1]}” (${ASPECTS.join(', ')})`);
     spec[m[1]] = m[2];
   }
   return spec as ModuleSpec;
@@ -638,7 +638,7 @@ export function resolveModules(spec: ModuleSpec | string = {}, registry: ModuleR
     if (!name) { out[a] = STUBS[a](); continue; }
     const impls: Record<string, () => unknown> = { ...CORE_REGISTRY[a], ...registry[a] };
     const make = impls[name];
-    if (!make) throw new Error(`набор модулей: у «${a}» нет реализации «${name}» (есть: ${Object.keys(impls).join(', ')})`);
+    if (!make) throw new Error(`module set: “${a}” has no implementation “${name}” (available: ${Object.keys(impls).join(', ')})`);
     out[a] = make();
   }
   return out as ModuleSet;

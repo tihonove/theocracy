@@ -95,7 +95,7 @@ function leaderPos(forms: readonly string[], f: number): { x: number; y: number 
 /** cAITeam::SetupFormation 0x80554b0 📖 (§6.3). */
 export function setupFormation(t: AiTeam, forms: readonly string[], man: (i: number) => Man | null, ops: BattleOps): void {
   const l = teamLeader(t, man);
-  if (t.type === NO_TYPE || !l) throw new Error('cAITeam::SetupFormation : нет типа или командира');
+  if (t.type === NO_TYPE || !l) throw new Error('cAITeam::SetupFormation : no type or commander');
   for (let m = firstInferior(l, man, ops); m; m = firstInferior(l, man, ops)) ops.removeFromTeam(m);
   const cap = (f: number) => capacity(forms, f);
   let lp: { x: number; y: number } | null;

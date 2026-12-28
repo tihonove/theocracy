@@ -20,7 +20,7 @@ test('/privacy.html: открывается, два языка, ни скрип�
   await page.setViewportSize({ width: 360, height: 740 }); // число: ширина телефона
   await page.goto('/privacy.html');
   await expect(page.locator('#en h1')).toHaveText('Privacy Policy — Theocracy web port');
-  await expect(page.locator('#ru h1')).toHaveText('Политика конфиденциальности — веб-порт Theocracy');
+  await expect(page.locator('#ru')).toHaveCount(0); // этап 106: сайт только на английском
   await expect(page.locator('#en')).toContainText('Cloud saves are optional.'); // этап 67: облако работает (было «not enabled yet»)
   await expect(page.locator('#game-link')).toHaveAttribute('href', 'play.html');
   await page.waitForTimeout(300); // число: дать дойти поздним запросам, если бы они были

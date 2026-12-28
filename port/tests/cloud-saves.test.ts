@@ -76,22 +76,22 @@ describe('слоты порта для облака', () => {
 
 describe('блок «Облачные сохранения» (разметка)', () => {
   it('без входа: кнопка «Войти через Google»; загрузка (кнопка на месте, не нажимается); окно не дали открыть; сбой загрузки — ошибка, игра без облака', () => {
-    expect(cloudPanelHtml(base, noGis)).toMatch(/data-act="signin">.*<span>Войти через Google<\/span><\/button>/);
-    expect(cloudPanelHtml(base, { ...noGis, loading: true })).toContain('загружается вход Google');
+    expect(cloudPanelHtml(base, noGis)).toMatch(/data-act="signin">.*<span>Sign in with Google<\/span><\/button>/);
+    expect(cloudPanelHtml(base, { ...noGis, loading: true })).toContain('loading Google sign-in');
     expect(cloudPanelHtml(base, { ...noGis, loading: true })).toContain('data-act="signin" aria-disabled="true"');
-    expect(cloudPanelHtml(base, { ...noGis, blocked: true })).toContain('браузер не дал открыть окно Google');
+    expect(cloudPanelHtml(base, { ...noGis, blocked: true })).toContain('The browser blocked the Google window');
     const err = cloudPanelHtml(base, { ...noGis, error: 'нет <сети>' });
     expect(err).toContain('id="cloud-gis-error"');
     expect(err).toContain('нет &#60;сети&#62;');
     expect(err).toContain('data-act="signin"');
   });
   it('после 401 — «войдите снова»; ошибка входа без 401 — тоже видна', () => {
-    expect(cloudPanelHtml({ ...base, needLogin: true, error: 'вход истёк — войдите снова' }, noGis)).toMatch(/id="cloud-error">вход истёк — войдите снова/);
-    expect(cloudPanelHtml({ ...base, needLogin: true }, noGis)).toContain('войдите снова');
-    expect(cloudPanelHtml({ ...base, error: 'Google не подтвердил' }, noGis)).toContain('id="cloud-error">Google не подтвердил');
+    expect(cloudPanelHtml({ ...base, needLogin: true, error: 'your sign-in has expired — please sign in again' }, noGis)).toMatch(/id="cloud-error">your sign-in has expired — please sign in again/);
+    expect(cloudPanelHtml({ ...base, needLogin: true }, noGis)).toContain('please sign in again');
+    expect(cloudPanelHtml({ ...base, error: 'Google did not confirm' }, noGis)).toContain('id="cloud-error">Google did not confirm');
   });
   it('вход выполнен: время синхронизации, ошибка, кнопки; конфликты, «удалён в облаке», слишком большой, повреждён в облаке, резервы', () => {
-    const s: CloudStatus = { ...base, signedIn: true, lastSync: '2026-12-17T10:05:00.000Z', error: 'сервер облака недоступен',
+    const s: CloudStatus = { ...base, signedIn: true, lastSync: '2026-12-17T10:05:00.000Z', error: 'can’t reach the cloud server',
       issues: [
         { slot: 2, kind: 'conflict', local: { size: 2048, label: 'Mine <b>', savedAt: '2026-12-17T10:00:00.000Z' }, cloud: { slot: 2, size: 1000, version: 'v', label: null, updatedAt: '2026-12-17T09:00:00.000Z' } },
         { slot: 5, kind: 'deleted', local: { size: 10, label: 'Five', savedAt: null }, cloud: null },
@@ -100,32 +100,32 @@ describe('блок «Облачные сохранения» (разметка)'
         { slot: 9, kind: 'broken', local: { size: 2_663_479, label: 'Big', savedAt: null }, cloud: { slot: 9, size: 230_000, version: 'w', label: 'Big', updatedAt: '2026-12-17T09:00:00.000Z' } },
       ], backups: [{ slot: 2, savedAt: '2026-12-17T10:06:00.000Z' }] };
     const h = cloudPanelHtml(s, noGis);
-    expect(h).toContain('<span id="cloud-state">вход выполнен</span>');
-    expect(h).toContain(`синхронизировано: ${shortTime(s.lastSync)}`);
-    expect(h).toContain('id="cloud-error">сервер облака недоступен');
+    expect(h).toContain('<span id="cloud-state">signed in</span>');
+    expect(h).toContain(`synced: ${shortTime(s.lastSync)}`);
+    expect(h).toContain('id="cloud-error">can’t reach the cloud server');
     for (const a of ['sync', 'signout', 'delete']) expect(h).toContain(`data-act="${a}"`);
-    expect(h).toContain('Удалить аккаунт и сохранения на сервере');
-    expect(h).toContain('Слот 3: <b>конфликт</b>');
-    expect(h).toContain('«Mine &#60;b&#62;», 2,0 КБ');
-    expect(h).toContain('«без имени», 1000 Б');
-    expect(h).toContain('data-act="keep" data-slot="2">Оставить мою');
-    expect(h).toContain('data-act="take" data-slot="2">Взять из облака');
-    expect(h).toContain('Слот 6: <b>удалён в облаке</b>');
-    expect(h).toContain('data-act="keep" data-slot="5">Отправить заново');
-    expect(h).toContain('Слот 8: сохранение даже сжатым больше предела облака');
-    expect(h).toContain('Слот 10: <b>в облаке повреждён</b> (не распаковывается); здесь: «Big», 2,5 МБ');
-    expect(h).toContain('data-act="keep" data-slot="9">Заменить моей');
-    expect(h).toContain('Здесь: нет; в облаке: нет');
-    expect(h).toContain('data-act="backup" data-slot="2">слот 3');
-    expect(cloudPanelHtml({ ...s, busy: true }, noGis)).toContain('синхронизация…');
-    expect(cloudPanelHtml({ ...base, signedIn: true }, noGis)).toContain('синхронизировано: ещё нет');
+    expect(h).toContain('Delete account and cloud saves');
+    expect(h).toContain('Slot 3: <b>conflict</b>');
+    expect(h).toContain('“Mine &#60;b&#62;”, 2.0 KB');
+    expect(h).toContain('“untitled”, 1000 B');
+    expect(h).toContain('data-act="keep" data-slot="2">Keep mine');
+    expect(h).toContain('data-act="take" data-slot="2">Use the cloud version');
+    expect(h).toContain('Slot 6: <b>deleted from the cloud</b>');
+    expect(h).toContain('data-act="keep" data-slot="5">Upload again');
+    expect(h).toContain('Slot 8: too large for the cloud even when compressed');
+    expect(h).toContain('Slot 10: <b>the cloud copy is damaged</b> (it cannot be unpacked); this device: “Big”, 2.5 MB');
+    expect(h).toContain('data-act="keep" data-slot="9">Replace with mine');
+    expect(h).toContain('This device: none; cloud: none');
+    expect(h).toContain('data-act="backup" data-slot="2">slot 3');
+    expect(cloudPanelHtml({ ...s, busy: true }, noGis)).toContain('syncing…');
+    expect(cloudPanelHtml({ ...base, signedIn: true }, noGis)).toContain('synced: not yet');
     expect(cloudPanelHtml({ ...base, signedIn: true }, noGis)).not.toContain('cloud-issues');
   });
   it('время: местное «ГГГГ-ММ-ДД ЧЧ:ММ»; нет или битое — «неизвестно»', () => {
     const d = new Date(2026, 11, 7, 9, 5); // число: дата для примера
     expect(shortTime(d.toISOString())).toBe('2026-12-07 09:05');
-    expect(shortTime(null)).toBe('неизвестно');
-    expect(shortTime('x')).toBe('неизвестно');
+    expect(shortTime(null)).toBe('unknown');
+    expect(shortTime('x')).toBe('unknown');
   });
 });
 
@@ -150,12 +150,12 @@ describe('Google Identity Services (gis.ts)', () => {
     const doc = fakeDoc(), win = {};
     const p = loadGis('u', 1000, doc, win);
     doc.scripts[0].onerror!();
-    await expect(p).rejects.toThrow(/не загрузился/);
+    await expect(p).rejects.toThrow(/did not load/);
     const q = loadGis('u', 1000, doc, win);
     expect(doc.scripts.length).toBe(2);
     doc.scripts[1].onload!();
     await expect(q).rejects.toThrow(/google.accounts.id/);
-    await expect(loadGis('u', 5, doc, win)).rejects.toThrow(/нет ответа/);
+    await expect(loadGis('u', 5, doc, win)).rejects.toThrow(/no response/);
   });
   it('initialize с Client ID, без автовхода; credential — в обработчик; пустой ответ — ничего', () => {
     const calls: unknown[] = [], got: string[] = [];
@@ -173,15 +173,15 @@ describe('Google Identity Services (gis.ts)', () => {
     let give: unknown = {};
     const win = { open: (...a: unknown[]) => { opened.push(a); return give; } } as never as { open: (...a: never[]) => unknown };
     const orig = win.open;
-    const id: GisId = { initialize: () => {}, renderButton: (_e, o) => { expect(o.locale).toBe('ru'); inner = { click: () => { win.open('gsi' as never); } }; } };
-    expect(openGisWindow(id, box, 'ru', win)).toBe('opened');
+    const id: GisId = { initialize: () => {}, renderButton: (_e, o) => { expect(o.locale).toBe('en'); inner = { click: () => { win.open('gsi' as never); } }; } };
+    expect(openGisWindow(id, box, win)).toBe('opened');
     give = null;
-    expect(openGisWindow(id, box, 'ru', win)).toBe('blocked');
+    expect(openGisWindow(id, box, win)).toBe('blocked');
     expect([opened, cleared, win.open === orig]).toEqual([[['gsi'], ['gsi']], 2, true]);
-    expect(openGisWindow({ initialize: () => {}, renderButton: () => {} }, box, 'ru', win)).toBe('no-button');
+    expect(openGisWindow({ initialize: () => {}, renderButton: () => {} }, box, win)).toBe('no-button');
     // Google однажды перейдёт на окно браузера без window.open (FedCM) — это не «не дали»
-    expect(openGisWindow({ ...id, renderButton: () => { inner = { click: () => {} }; } }, box, 'ru', win)).toBe('opened');
-    expect(() => openGisWindow({ ...id, renderButton: () => { inner = { click: () => { throw new Error('gsi'); } }; } }, box, 'ru', win)).toThrow('gsi');
+    expect(openGisWindow({ ...id, renderButton: () => { inner = { click: () => {} }; } }, box, win)).toBe('opened');
+    expect(() => openGisWindow({ ...id, renderButton: () => { inner = { click: () => { throw new Error('gsi'); } }; } }, box, win)).toThrow('gsi');
     expect(win.open === orig).toBe(true);
   });
 });

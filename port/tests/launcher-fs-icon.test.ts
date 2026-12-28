@@ -47,15 +47,13 @@ describe('место', () => {
 
 describe('подпись: только работающие клавиши', () => {
   it('веб: Alt+Enter; выход — ещё Esc (в Chrome — удержанием); классика: Alt+Enter уходит игре — его нет', () => {
-    const L = (lang: 'ru' | 'en', fs: boolean, mode: 'web' | 'classic', escHeld = true) => fsIconLabel(lang, { fs, mode, escHeld });
-    expect(L('ru', false, 'web')).toBe('На весь экран (Alt+Enter)');
-    expect(L('ru', true, 'web')).toBe('Выйти из полного экрана (Alt+Enter или удерживать Esc)');
-    expect(L('ru', true, 'web', false)).toBe('Выйти из полного экрана (Alt+Enter или Esc)');
-    expect(L('ru', false, 'classic')).toBe('На весь экран');
-    expect(L('ru', true, 'classic')).toBe('Выйти из полного экрана (удерживать Esc)');
-    expect(L('en', false, 'web')).toBe('Full screen (Alt+Enter)');
-    expect(L('en', true, 'web')).toBe('Exit full screen (Alt+Enter or hold Esc)');
-    expect(L('en', true, 'classic', false)).toBe('Exit full screen (Esc)');
+    const L = (fs: boolean, mode: 'web' | 'classic', escHeld = true) => fsIconLabel({ fs, mode, escHeld });
+    expect(L(false, 'web')).toBe('Full screen (Alt+Enter)');
+    expect(L(true, 'web')).toBe('Exit full screen (Alt+Enter or hold Esc)');
+    expect(L(true, 'web', false)).toBe('Exit full screen (Alt+Enter or Esc)');
+    expect(L(false, 'classic')).toBe('Full screen');
+    expect(L(true, 'classic')).toBe('Exit full screen (hold Esc)');
+    expect(L(true, 'classic', false)).toBe('Exit full screen (Esc)');
   });
   it('рисунки входа и выхода разные, для чтеца экрана скрыты', () => {
     expect(fsIconSvg(true)).not.toBe(fsIconSvg(false));

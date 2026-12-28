@@ -34,7 +34,7 @@ describe('.map (MP4)', () => {
   test('несходящиеся смещения — ошибка', () => {
     const b = readGameFile('data/campaign/map/realm/map00.map').slice();
     b[0x14] ^= 1; // ширина
-    expect(() => parseMap(b)).toThrow(/сетка/);
+    expect(() => parseMap(b)).toThrow(/grid/);
   });
 
   test('все .map Prophecy (44) — без ошибок и остатков', () => {

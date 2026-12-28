@@ -1,7 +1,7 @@
 // Этап 80, замечание человека 50 (stages/80-feedback-17/out/research.md): «в Transportation Panel у списка людей каравана
 // бегунок прокрутки нарисован, но не берётся». Путь человека на /play.html, классика и веб-режим: лаборатория
 // built/fb80-caravan-scroll (у города 25 отряд из 15 каст — портреты не влезают в область 0x1fc) → «сохранить .tsg» →
-// /play.html: Load → слот 1 → Realm → щелчок по отряду (выделить), второй — Transportation Panel → мышью тащить бегунок
+// /play.html: Load → slot 1 → Realm → щелчок по отряду (выделить), второй — Transportation Panel → мышью тащить бегунок
 // ползунка людей (как у оригинала: cVODragBox — нажать в бегунке, вести, отпустить); щелчок по дорожке и клавиши — ничего;
 // веб-режим — ещё колесо над людьми (модификация, out/differences.md); классика — колесо ничего не делает; Exit и снова —
 // у края. Прокрутка — по крючку theo (только чтение) и снимкам. В конце — сохранение человека save02 (отряд 0, 3 касты —
@@ -48,7 +48,7 @@ async function loadAndTrade(page: Page, info: TestInfo, web: boolean, tsg?: stri
   await ready(page, 'menu');
   await expect(page.locator('#state')).toHaveAttribute('data-mode', web ? 'web' : 'classic');
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickPage(page, await picPt(page, 43, 291)); // Load
   await ready(page, 'load', 30_000);
   await clickPage(page, await picPt(page, 400, 156)); // слот 1

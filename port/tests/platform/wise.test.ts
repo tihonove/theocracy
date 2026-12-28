@@ -56,7 +56,7 @@ describe('Wise', () => {
     const w = await readWise(bytesSource(makeWise(FILES.map((f, i) => (i === 2 ? { ...f, badCrc: true } : f)), { corrupt: 1 })));
     await expect(w.files[0].read()).resolves.toBeInstanceOf(Uint8Array);
     await expect(w.files[1].read()).rejects.toThrow(WiseError);
-    await expect(w.files[2].read()).rejects.toThrow(/CRC32 не совпал/);
+    await expect(w.files[2].read()).rejects.toThrow(/CRC32 mismatch/);
     await expect(w.files[3].read()).resolves.toHaveLength(0);
   });
 
@@ -65,26 +65,26 @@ describe('Wise', () => {
     // как будто источник короче (данные последнего файла не дочитать), хотя заявлен полным
     const short: RandomAccess = { size: exe.length, read: async (o, n) => exe.subarray(o, Math.min(o + n, exe.length - 100)) };
     const w = await readWise(short);
-    await expect(w.files.at(-1)!.read()).rejects.toThrow(/обрезан/);
+    await expect(w.files.at(-1)!.read()).rejects.toThrow(/truncated/);
     // а настоящий обрезанный файл: запись последнего файла выпадает (данные за концом архива)
     const cut = await readWise(bytesSource(exe.subarray(0, exe.length - 100)));
     expect(cut.files.length).toBe(FILES.length);
   });
 
   it('не Wise: не программа, нет PE, нет архива, нет потоков, нет записей, нет базы — WiseError', async () => {
-    await expect(readWise(bytesSource(enc('просто текст, не программа')))).rejects.toThrow(/нет «MZ»/);
+    await expect(readWise(bytesSource(enc('просто текст, не программа')))).rejects.toThrow(/no “MZ”/);
     const mz = peStub().slice(); mz[0x80] = 0;
-    await expect(readWise(bytesSource(mz))).rejects.toThrow(/нет заголовка PE/);
+    await expect(readWise(bytesSource(mz))).rejects.toThrow(/no PE header/);
     const sec = peStub().slice(); new DataView(sec.buffer).setUint16(0x86, 200, true);
-    await expect(readWise(bytesSource(sec))).rejects.toThrow(/таблица секций/);
-    await expect(readWise(bytesSource(peStub()))).rejects.toThrow(/нет архива/);
-    await expect(readWise(bytesSource(cat(peStub(), rnd(20_000, 5))))).rejects.toThrow(/нет потока deflate/);
+    await expect(readWise(bytesSource(sec))).rejects.toThrow(/section table/);
+    await expect(readWise(bytesSource(peStub()))).rejects.toThrow(/nothing follows the program/);
+    await expect(readWise(bytesSource(cat(peStub(), rnd(20_000, 5))))).rejects.toThrow(/no deflate stream/);
     expect(await peOverlay(bytesSource(peStub()))).toBe(0x400);
     // сценарий без записей файлов
-    await expect(readWise(bytesSource(makeWise([])))).rejects.toThrow(/нет записей/);
+    await expect(readWise(bytesSource(makeWise([])))).rejects.toThrow(/no file records/);
     // запись есть, а потока первого файла нет (служебные потоки кончились мусором)
     const exe = makeWise(FILES, { corrupt: 0 });
-    await expect(readWise(bytesSource(exe))).rejects.toThrow(/начало данных/);
+    await expect(readWise(bytesSource(exe))).rejects.toThrow(/start of the file data/);
   });
 
   it('разбор сценария: записи по виду, мусор отсеивается', () => {

@@ -13,6 +13,7 @@ import { formatManifest, parseManifest, SERVER_MANIFEST } from '../files.ts';
 import { GAME_MANIFEST_FILE } from '../upload.ts';
 import { buildGameManifest } from './game-manifest.ts';
 import { gameDir, manifestPath } from './gamedir.ts';
+import { siteManifest } from './site-manifest.ts';
 import { etagOf, sendManifest } from './etag.ts';
 
 export const GAME_URL = '/game/';
@@ -29,7 +30,7 @@ export function gameFilesPlugin(): Plugin {
     cache = { text, paths: new Set(have.map(e => e.path)), etag: etagOf(text) };
     return cache;
   };
-  const manifestJson = () => (userManifest ??= JSON.stringify(buildGameManifest()));
+  const manifestJson = () => (userManifest ??= siteManifest(JSON.stringify(buildGameManifest())));
   const gameFiles: Connect.NextHandleFunction = (req, res) => {
     const url = decodeURIComponent((req.url ?? '/').split('?')[0]).replace(/^\/+/, '');
     const m = load();

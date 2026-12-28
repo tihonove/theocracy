@@ -71,7 +71,7 @@ export function pageLocalCopy(): Promise<LocalCopy | null> {
       void navigator.storage?.persist?.().catch(() => false); // просьба не вытеснять копию; отказ — не ошибка
       return copy;
     } catch (e) {
-      console.info(`локальная копия недоступна: ${e instanceof Error ? e.message : String(e)}`);
+      console.info(`local copy unavailable: ${e instanceof Error ? e.message : String(e)}`);
       return null;
     }
   })());

@@ -29,6 +29,6 @@ export default defineConfig({
     { command: `npm run build:cloudflare -- --outDir ${dir} && npx --yes wrangler@4.177.0 dev --port ${port} --assets ${dir} --host localhost:${api} --upstream-protocol http`,
       env: { VITE_CLOUD_API: `http://localhost:${port}`, WRANGLER_SEND_METRICS: 'false', CI: '1' }, url: root, timeout: 240_000 },
     { command: `npx vite build --outDir dist-moved && node scripts/pages-preview.ts --port ${old} --dir dist-moved --base /theocracy/`,
-      env: { VITE_GAME_FILES: 'user', VITE_PAGES: '1', VITE_BASE: '/theocracy/', VITE_MOVED_TO: root }, url: `http://localhost:${old}/theocracy/`, timeout: 180_000 },
+      env: { VITE_GAME_FILES: 'user', VITE_BASE: '/theocracy/', VITE_MOVED_TO: root }, url: `http://localhost:${old}/theocracy/`, timeout: 180_000 },
   ],
 });

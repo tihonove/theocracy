@@ -1,7 +1,7 @@
 // Этап 40, кусок Г (критерий 14) — вводом на /play.html: заклинание правой кнопкой в дальнем виде (FUN_081e0510 → обычный приказ
 // и за ним 0x21/0x22). Только то, что доступно человеку: кнопки страниц, мышь, клавиши, выбор файла; крючок theo — только чтение
 // (журнал команд, выделение, люди, мана). node-двойник — tests/tails3-far-spell.test.ts; эталон — e40-farspell (part-d-magic.md).
-// 1) Лаборатория: built/t40-far-moon → «сохранить .tsg». 2) /play.html (без ИИ): Load → слот 1 → Realm → правый щелчок по 25.
+// 1) Лаборатория: built/t40-far-moon → «сохранить .tsg». 2) /play.html (без ИИ): Load → slot 1 → Realm → правый щелчок по 25.
 // 3) Дальний вид (F2), щелчок по жрецу Луны: End (кнопка 3 — по своему) и правый по земле — только manMove; Home (кнопка 2 —
 // White Wind, в клетку) и правый по земле — manMove и cast в ту же клетку. 4) Заново (Load): Insert (кнопка 0 — Anger of the
 // Moon, по врагу): курсор над врагом — spellcast; правый щелчок — manMove и cast (цель — враг); заклинание создано и встало в ufoList.
@@ -50,12 +50,12 @@ test('кусок Г: дальний вид — правый щелчок с вы
   const file = info.outputPath(dl.suggestedFilename());
   await dl.saveAs(file);
 
-  /** /play.html: свой .tsg → Load → слот 1 → Realm → 25 → дальний вид (F2). */
+  /** /play.html: свой .tsg → Load → slot 1 → Realm → 25 → дальний вид (F2). */
   const enterFar = async () => {
     await page.goto(`/play.html?mute&modules=${PLAY}`);
     await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
     await page.locator('#open-tsg').setInputFiles(file);
-    await expect(page.locator('#open-status')).toContainText('→ слот', { timeout: 10_000 }); // второй заход — тот же файл и в слоте 1
+    await expect(page.locator('#open-status')).toContainText('→ slot', { timeout: 10_000 }); // второй заход — тот же файл и в слоте 1
     await clickAt(page, 43, 291); // Load
     await clickAt(page, 400, 156); // слот 1
     await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });

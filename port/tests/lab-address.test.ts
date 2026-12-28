@@ -37,6 +37,6 @@ describe('адрес лаборатории', () => {
     expect(() => parseAddress('speed=0')).toThrow(/вне/);
     expect(() => parseAddress('game=go')).toThrow(/run или pause/);
     expect(() => parseAddress('play=yes')).toThrow(/0 или 1/);
-    expect(() => parseAddress('modules=foo=bar')).toThrow(/нет аспекта/);
+    expect(() => parseAddress('modules=foo=bar')).toThrow(/no aspect/);
   });
 });

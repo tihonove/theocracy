@@ -39,15 +39,15 @@ async function run(name: 'mdf' | 'iso', files: string[], baseURL: string, transc
     const s = sampler(ctx, page, profile);
     const t0 = Date.now();
     await page.locator('#pick-any').setInputFiles(files);
-    await expect(page.locator('#progress')).toContainText(/готово|не нашлось|Не хватает/, { timeout: 900_000 });
+    await expect(page.locator('#progress')).toContainText(/done|were found|Not enough/, { timeout: 900_000 });
     const importMs = Date.now() - t0, inPageMs = Number(await page.locator('#progress').getAttribute('data-ms'));
-    expect(await page.locator('#progress').textContent()).toContain('готово');
+    expect(await page.locator('#progress').textContent()).toContain('done');
     await expect(page.locator('#continue')).toBeEnabled(); // игра не ждёт роликов
     await expect(page.locator('#import-video')).toHaveAttribute('data-done', '1', { timeout: 300_000 });
     const copyMs = Date.now() - t0 - importMs;
     const copyLine = (await page.locator('#import-video').textContent())!;
-    expect(copyLine).toMatch(new RegExp(`^ролики: найдено ${VIDEO_CLIPS.length} из ${VIDEO_CLIPS.length}; уроков туториала: ${TUTORIAL_CLIPS.length} из ${TUTORIAL_CLIPS.length}; скопировано ${ALL}`));
-    expect(copyLine).not.toContain('другая версия');
+    expect(copyLine).toMatch(new RegExp(`^movies: ${VIDEO_CLIPS.length} of ${VIDEO_CLIPS.length} found; tutorial lessons: ${TUTORIAL_CLIPS.length} of ${TUTORIAL_CLIPS.length}; ${ALL} copied`));
+    expect(copyLine).not.toContain('another version');
     const usageCopied = await usage(page);
     const recsCopied = await records(page);
     const sourcesBytes = recsCopied.reduce((a, r) => a + r.sourceBytes, 0);
@@ -85,7 +85,7 @@ async function run(name: 'mdf' | 'iso', files: string[], baseURL: string, transc
       expect(Math.abs((lesson as { duration: number }).duration - TUTORIAL_CLIPS[0]!.seconds)).toBeLessThan(0.3);
       expect((lesson as { advanced: number }).advanced).toBeGreaterThan(0.5);
       await page.reload();
-      await expect(page.locator('#video-line')).toHaveText(`ролики: готово ${ALL} из ${ALL}`, { timeout: 60_000 });
+      await expect(page.locator('#video-line')).toHaveText(`movies: ${ALL} of ${ALL} ready`, { timeout: 60_000 });
       reload = (await page.locator('#sets-line').textContent())!;
     }
     const peak = await s.done();

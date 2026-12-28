@@ -13,7 +13,7 @@ export interface ByteStats { named: number; struct: number; unknown: number; opa
 export class SaveFormatError extends Error {
   readonly offset: number;
   constructor(message: string, offset: number) {
-    super(`${message} (смещение 0x${offset.toString(16)})`);
+    super(`${message} (offset 0x${offset.toString(16)})`);
     this.name = 'SaveFormatError';
     this.offset = offset;
   }
@@ -50,7 +50,7 @@ export class ReadIo implements Io {
   get remaining(): number { return this.buf.byteLength - this.p; }
   private adv(n: number, k: ByteKind): number {
     const at = this.p;
-    if (at + n > this.buf.byteLength) throw new SaveFormatError(`чтение ${n} байт за концом файла (${this.buf.byteLength})`, at);
+    if (at + n > this.buf.byteLength) throw new SaveFormatError(`reading ${n} bytes past the end of the file (${this.buf.byteLength})`, at);
     this.p += n;
     this.stats[k] += n;
     return at;
@@ -72,7 +72,7 @@ export class ReadIo implements Io {
     for (let i = 0; i < n; i++) s += String.fromCharCode(this.buf[at + i]);
     return s;
   }
-  check(cond: boolean, what: string): void { if (!cond) throw new SaveFormatError(`сохранение: ${what}`, this.p); }
+  check(cond: boolean, what: string): void { if (!cond) throw new SaveFormatError(`save: ${what}`, this.p); }
 }
 
 export class WriteIo implements Io {
@@ -96,12 +96,12 @@ export class WriteIo implements Io {
     return at;
   }
   private need<T>(v: T | undefined): T {
-    if (v === undefined) throw new SaveFormatError('запись: нет значения поля', this.p);
+    if (v === undefined) throw new SaveFormatError('write: missing field value', this.p);
     return v;
   }
   private int(v: number | undefined, lo: number, hi: number): number {
     const x = this.need(v);
-    if (!Number.isInteger(x) || x < lo || x > hi) throw new SaveFormatError(`запись: значение ${x} вне [${lo}, ${hi}]`, this.p);
+    if (!Number.isInteger(x) || x < lo || x > hi) throw new SaveFormatError(`write: value ${x} is outside [${lo}, ${hi}]`, this.p);
     return x;
   }
   // room() при росте подменяет this.dv — место брать ДО обращения к this.dv (замечание 41)
@@ -113,27 +113,27 @@ export class WriteIo implements Io {
   i16(v: number | undefined): number { const x = this.int(v, -0x8000, 0xffff); const at = this.room(2); this.dv.setUint16(at, x & 0xffff, true); return (x << 16) >> 16; }
   bytes(n: number, v: readonly number[] | undefined): number[] {
     const a = this.need(v);
-    if (a.length !== n) throw new SaveFormatError(`запись: ожидалось ${n} байт, есть ${a.length}`, this.p);
+    if (a.length !== n) throw new SaveFormatError(`write: expected ${n} bytes, got ${a.length}`, this.p);
     const at = this.room(n);
     for (let i = 0; i < n; i++) {
       const x = a[i];
-      if (!Number.isInteger(x) || x < 0 || x > 0xff) throw new SaveFormatError(`запись: байт ${x}`, at + i);
+      if (!Number.isInteger(x) || x < 0 || x > 0xff) throw new SaveFormatError(`write: byte ${x}`, at + i);
       this.buf[at + i] = x;
     }
     return a as number[];
   }
   latin1(n: number, v: string | undefined): string {
     const s = this.need(v);
-    if (s.length !== n) throw new SaveFormatError(`запись: строка длины ${s.length}, ожидалось ${n}`, this.p);
+    if (s.length !== n) throw new SaveFormatError(`write: string of length ${s.length}, expected ${n}`, this.p);
     const at = this.room(n);
     for (let i = 0; i < n; i++) {
       const c = s.charCodeAt(i);
-      if (c > 0xff) throw new SaveFormatError(`запись: символ вне latin1 (${c})`, at + i);
+      if (c > 0xff) throw new SaveFormatError(`write: character outside latin1 (${c})`, at + i);
       this.buf[at + i] = c;
     }
     return s;
   }
-  check(cond: boolean, what: string): void { if (!cond) throw new SaveFormatError(`состояние: ${what}`, this.p); }
+  check(cond: boolean, what: string): void { if (!cond) throw new SaveFormatError(`state: ${what}`, this.p); }
   result(): Uint8Array { return this.buf.slice(0, this.p); }
 }
 
@@ -146,7 +146,7 @@ export function list<T>(io: Io, n: number, v: readonly T[] | undefined, item: (x
 
 /** n однотипных полей. */
 export function nums(io: Io, n: number, v: readonly number[] | undefined, f: (io: Io, x: number | undefined) => number): number[] {
-  if (!io.reading && v?.length !== n) io.check(false, `ожидалось ${n} чисел, есть ${v?.length}`);
+  if (!io.reading && v?.length !== n) io.check(false, `expected ${n} numbers, got ${v?.length}`);
   return list(io, n, v, x => f(io, x));
 }
 

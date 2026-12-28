@@ -203,19 +203,19 @@ describe('жрец-заклинатель (combat/cast.ts + шов SpellCaster) 
       const e = f.events.slice(n).find(x => x.type === 'unhandled');
       return e && e.type === 'unhandled' ? e.reason : 'ok';
     };
-    expect(why({ caster: pr.index, spell: 11 })).toBe('магия: Shroud of the Moon не знает');
-    expect(why({})).toBe('магия: нет заклинателя');
-    expect(why({ caster: pr.index, tribe: 1 })).toBe('магия: нет заклинателя');
-    expect(why({ caster: pr.index, province: 9999 })).toBe('магия: нет провинции');
-    expect(why({ caster: pr.index, spell: 40 })).toBe('магия: нет заклинания 40 (1…33)');
-    expect(why({ caster: pr.index })).toBe('магия: Anger of the Moon: нужен человек-цель');
-    expect(why({ caster: pr.index, spell: 9 })).toBe('магия: White Wind: нужна клетка x, y');
+    expect(why({ caster: pr.index, spell: 11 })).toBe('magic: Shroud of the Moon: the caster does not know this spell');
+    expect(why({})).toBe('magic: no caster');
+    expect(why({ caster: pr.index, tribe: 1 })).toBe('magic: no caster');
+    expect(why({ caster: pr.index, province: 9999 })).toBe('magic: no such province');
+    expect(why({ caster: pr.index, spell: 40 })).toBe('magic: no spell 40 (1…33)');
+    expect(why({ caster: pr.index })).toBe('magic: Anger of the Moon: a target man is needed');
+    expect(why({ caster: pr.index, spell: 9 })).toBe('magic: White Wind: a target cell x, y is needed');
     expect(why({ caster: pr.index, spell: 9, x: 62, y: 60 })).toBe('ok');
     expect(why({ caster: pr.index, spell: 8 })).toBe('ok');
     const s = start(), i = hallIndex(s), m = priest(s, hall(s), MOON);
     const ctx = ctxOf(s);
     castCommand(s, { type: 'cast', tribe: 0, spell: 7, province: i, caster: m.index, target: m.index }, ctx);
-    expect(ctx.events[0]).toMatchObject({ type: 'unhandled', reason: 'магия: нет боя (тела людей) в провинции' });
+    expect(ctx.events[0]).toMatchObject({ type: 'unhandled', reason: 'magic: no battle (men bodies) in the province' });
   });
 });
 

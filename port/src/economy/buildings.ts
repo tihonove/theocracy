@@ -135,7 +135,7 @@ const BY_TYPE: readonly BuildingSpec[] = BUILDING_TYPES.map(n => SPECS[n]);
 /** Свойства типа постройки. */
 export function specOf(type: number): BuildingSpec {
   const s = BY_TYPE[type];
-  if (!s) throw new Error(`экономика: нет типа постройки ${type}`);
+  if (!s) throw new Error(`economy: no building type ${type}`);
   return s;
 }
 

@@ -69,7 +69,7 @@ describe('замечание 65: magicRes — short со знаком в .tsg', 
     m.magicRes = [0xff9c, 0xffb0, 0xffff, 0x7fff, 0x8000]; // те же short беззнаковыми — те же байты
     expect(same(saveGame(s), b)).toBe(true);
     m.magicRes = [0x10000, 0, 0, 0, 0];
-    expect(() => saveGame(s)).toThrow(/вне \[-32768, 65535\]/);
+    expect(() => saveGame(s)).toThrow(/outside \[-32768, 65535\]/);
   });
 
   it.each([['Soul2', SOUL, 26, -80], ['Nature2', NATURE, 20, -70]] as const)('%s: по окончании magicRes := %i — партия сохраняется, читается тем же', (_n, sph, no, off) => {

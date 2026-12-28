@@ -42,12 +42,12 @@ export function memoryCacheStore(opts: { quota?: number } = {}): CacheStore & { 
   const bytes = new Map<string, Uint8Array>(), idx = new Map<string, CacheIndexEntry>();
   const used = () => [...bytes.values()].reduce((a, b) => a + b.length, 0);
   return {
-    kind: 'память', bytes, idx,
+    kind: 'memory', bytes, idx,
     index: async () => new Map(idx),
     get: async k => bytes.get(k),
     async putMany(items) {
       const add = items.reduce((a, i) => a + i.bytes.length - (bytes.get(i.key)?.length ?? 0), 0);
-      if (opts.quota !== undefined && used() + add > opts.quota) throw new DOMException('нет места', 'QuotaExceededError');
+      if (opts.quota !== undefined && used() + add > opts.quota) throw new DOMException('no space', 'QuotaExceededError');
       for (const i of items) { bytes.set(i.key, i.bytes); idx.set(i.key, { ...i.entry }); }
     },
     async deleteMany(keys) { for (const k of keys) { bytes.delete(k); idx.delete(k); } },
@@ -162,5 +162,5 @@ export class LocalCopy {
 /** Строка под кадром: файлы игры и дорожки музыки отдельно (дорожка меню после «сбросить» законно ложится снова). */
 export function localCopyLine(s: LocalCopyStats): string {
   const mb = (s.bytes / LOCAL_COPY.mb).toFixed(1);
-  return `локальная копия: ${mb} МБ (${s.files - s.tracks} файлов игры, ${s.tracks} дорожек)${s.off ? `; выключена — ${s.off}, файлы идут с сервера` : ''}`;
+  return `local copy: ${mb} MB (${s.files - s.tracks} game files, ${s.tracks} tracks)${s.off ? `; off — ${s.off}, files come from the server` : ''}`;
 }

@@ -54,7 +54,7 @@ export interface SetIndex {
 export function memorySetIndex(): SetIndex {
   const m = new Map<string, SetRecord>();
   return {
-    kind: 'память',
+    kind: 'memory',
     all: async () => [...m.values()].map(r => structuredClone(r)),
     get: async id => { const r = m.get(id); return r && structuredClone(r); },
     async put(r) { m.set(r.id, structuredClone(r)); },
@@ -73,9 +73,19 @@ export interface SetRegistry {
   remove(id: string): Promise<void>;
 }
 
+const EARLIER = 'earlier import';
+/** Свои слова в источнике набора, записанного до этапа 106 («файлы», «прежняя загрузка», «(дорожка данных)»), — по-английски; имена
+ *  файлов игрока в нём же — как есть. */
+const OLD_WORDS: readonly [RegExp, string][] = [
+  [/^\u0444\u0430\u0439\u043b\u044b$/, 'files'],
+  [/^\u043f\u0440\u0435\u0436\u043d\u044f\u044f \u0437\u0430\u0433\u0440\u0443\u0437\u043a\u0430$/, EARLIER],
+  [/\(\u0434\u043e\u0440\u043e\u0436\u043a\u0430 \u0434\u0430\u043d\u043d\u044b\u0445\)/, '(data track)'],
+];
+const english = (r: SetRecord): SetRecord => ({ ...r, source: { ...r.source, kind: OLD_WORDS.reduce((k, [ru, en]) => k.replace(ru, en), r.source.kind) } });
+
 export function setRegistry(index: SetIndex, owners: Partial<Record<SetKind, SetOwner>>): SetRegistry {
   return {
-    list: async () => (await index.all()).sort((a, b) => a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id)),
+    list: async () => (await index.all()).map(english).sort((a, b) => a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id)),
     get: id => index.get(id),
     record: r => index.put(r),
     async remove(id) {
@@ -140,7 +150,7 @@ export async function backfillGame(reg: SetRegistry, m: GameManifest, store: Fil
   if (have && have.manifestId === m.id) return have;
   const meta = await store.getMeta();
   if (!meta || meta.manifestId !== m.id || !Object.keys(meta.status).length) return have ?? null;
-  const r = gameSetRecord(m, meta, { kind: 'прежняя загрузка', name: meta.root || '.' });
+  const r = gameSetRecord(m, meta, { kind: EARLIER, name: meta.root || '.' });
   await reg.record(r);
   return r;
 }
@@ -148,23 +158,23 @@ export async function backfillGame(reg: SetRegistry, m: GameManifest, store: Fil
 export async function backfillMusic(reg: SetRegistry, m: MusicManifest, store: MusicStore): Promise<SetRecord | null> {
   const have = await reg.get(MUSIC_SET_ID);
   if (have && have.manifestId === m.id) return have;
-  const r = await musicSetRecord(m, store, { kind: 'прежняя загрузка', name: 'музыка' });
+  const r = await musicSetRecord(m, store, { kind: EARLIER, name: 'music' });
   if (r && r.files) { await reg.record(r); return r; }
   return have ?? null;
 }
 
-const KIND_RU: Record<SetKind, string> = { game: 'игра', music: 'музыка', video: 'ролики' };
+const KIND_NAME: Record<SetKind, string> = { game: 'game', music: 'music', video: 'movies' };
 
 /** Одна строка-сводка: «наборы: игра — 7193 файла, 412 МБ (как эталон 7193); музыка — 7 дорожек, 220 МБ». */
 export function setsLine(rs: readonly SetRecord[], fmt: (n: number) => string): string {
-  if (!rs.length) return 'наборы: нет';
-  return 'наборы: ' + rs.map(r => {
+  if (!rs.length) return 'stored: nothing';
+  return 'stored: ' + rs.map(r => {
     const m = r.match;
-    const parts = [`как эталон ${m.same}`];
-    if (m.approx) parts.push(`по длине ${m.approx}`);
-    if (m.other) parts.push(`другая версия ${m.other}`);
-    if (r.kind !== 'game' && m.missing) parts.push(`нет ${m.missing}`);
-    if (r.kind === 'video' && r.ready !== undefined) parts.push(`готово ${r.ready} из ${r.files}`);
-    return `${KIND_RU[r.kind]} — файлов ${r.files}, ${r.bytes === null ? 'размер неизвестен' : fmt(r.bytes)} (${parts.join(', ')}; ${r.source.kind})`;
+    const parts = [`${m.same} exact`];
+    if (m.approx) parts.push(`${m.approx} matched by length`);
+    if (m.other) parts.push(`${m.other} from another version`);
+    if (r.kind !== 'game' && m.missing) parts.push(`${m.missing} missing`);
+    if (r.kind === 'video' && r.ready !== undefined) parts.push(`${r.ready} of ${r.files} ready`);
+    return `${KIND_NAME[r.kind]} — ${r.files} file${r.files === 1 ? '' : 's'}, ${r.bytes === null ? 'size unknown' : fmt(r.bytes)} (${parts.join(', ')}; ${r.source.kind})`;
   }).join('; ');
 }

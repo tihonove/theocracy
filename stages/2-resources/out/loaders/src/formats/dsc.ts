@@ -48,10 +48,10 @@ export function parseDscTribeText(data: Uint8Array): Omit<DscTribe, keyof TextFi
     if (l.text.startsWith('#')) { comments++; continue; }
     if (!l.text.trim()) { blank++; continue; }
     const m = VALUE.exec(l.text);
-    if (!m) throw lineError(l, 'ожидалось «-число» или «#комментарий»');
+    if (!m) throw lineError(l, 'expected “-number” or “#comment”');
     vals.push(Number(m[1]));
   }
-  if (vals.length !== TRIBE_FIELDS.length) throw new FormatError(`значений ${vals.length}, ожидалось ${TRIBE_FIELDS.length}`);
+  if (vals.length !== TRIBE_FIELDS.length) throw new FormatError(`${vals.length} values, expected ${TRIBE_FIELDS.length}`);
   const values = Object.fromEntries(TRIBE_FIELDS.map((k, i) => [k, vals[i]])) as Record<TribeField, number>;
   return { values, comments, blank };
 }
@@ -64,10 +64,10 @@ export function parseDscFormsText(data: Uint8Array): Omit<DscForms, keyof TextFi
   for (const l of textLines(data)) {
     if (cur) {
       if (cur.grid.length < 11) {
-        if (!GRID.test(l.text)) throw lineError(l, 'ожидалась строка формации из 11 символов O/0–9');
+        if (!GRID.test(l.text)) throw lineError(l, 'expected a formation line of 11 characters O/0–9');
         cur.grid.push(l.text.slice(0, 11));
       } else {
-        if (l.text.trim() !== '<') throw lineError(l, 'ожидался конец формации «<»');
+        if (l.text.trim() !== '<') throw lineError(l, 'expected the end of the formation “<”');
         cur = null;
       }
       continue;
@@ -75,11 +75,11 @@ export function parseDscFormsText(data: Uint8Array): Omit<DscForms, keyof TextFi
     if (l.text.startsWith('#')) { comments++; continue; }
     if (!l.text.trim()) { blank++; continue; }
     const m = new RegExp(`^>(${INT})\\s*$`).exec(l.text);
-    if (!m) throw lineError(l, 'ожидалось «>номер», «#комментарий» или пустая строка');
+    if (!m) throw lineError(l, 'expected “>number”, “#comment” or an empty line');
     cur = { id: Number(m[1]), line: l.n, grid: [] };
     formations.push(cur);
   }
-  if (cur) throw new FormatError(`формация ${(cur as Formation).id} не закрыта «<»`);
+  if (cur) throw new FormatError(`formation ${(cur as Formation).id} is not closed with “<”`);
   return { formations, comments, blank };
 }
 

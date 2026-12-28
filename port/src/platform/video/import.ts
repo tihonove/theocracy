@@ -69,7 +69,7 @@ async function readAll(e: SourceEntry, size: number, chunk: number): Promise<Uin
   const n = Math.min(size, a.size), buf = new Uint8Array(n);
   for (let o = 0; o < n; o += chunk) {
     const part = await a.read(o, Math.min(chunk, n - o));
-    if (part.length !== Math.min(chunk, n - o)) throw new Error(`прочитано ${o + part.length} из ${n} байт`);
+    if (part.length !== Math.min(chunk, n - o)) throw new Error(`read ${o + part.length} of ${n} bytes`);
     buf.set(part, o);
     await yieldThread();
   }
@@ -80,7 +80,7 @@ async function readAll(e: SourceEntry, size: number, chunk: number): Promise<Uin
 export async function copyVideoSources(files: readonly VideoSource[], store: VideoStore, opts: VideoCopyOptions = {}): Promise<VideoCopyReport> {
   const rep: VideoCopyReport = { copied: [], kept: [], same: [], errors: [] };
   try {
-    await ensureSpace(opts.storage, `роликов (${files.length})`, files.reduce((a, f) => a + f.size, 0));
+    await ensureSpace(opts.storage, `the movies (${files.length})`, files.reduce((a, f) => a + f.size, 0));
   } catch (e) {
     rep.quota = e instanceof Error ? e.message : String(e);
     return rep;
@@ -101,7 +101,7 @@ export async function copyVideoSources(files: readonly VideoSource[], store: Vid
       if (match === 'same') rep.same.push(f.name);
       opts.onCopied?.(f.name);
     } catch (e) {
-      if (isQuotaError(e)) { rep.quota = `не хватило места в хранилище браузера на ролик ${f.name}`; break; }
+      if (isQuotaError(e)) { rep.quota = `not enough browser storage for the movie ${f.name}`; break; }
       rep.errors.push(`${f.name}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
@@ -112,17 +112,17 @@ export async function copyVideoSources(files: readonly VideoSource[], store: Vid
 /** Сколько найдено: «найдено P из 10» роликов Prophecy, и (этап 97) «уроков туториала: T из 7», если они есть. */
 export function videoFoundText(sources: readonly { name: string }[]): string {
   const t = sources.filter(s => TUTORIAL_CLIPS.some(c => c.name === s.name)).length;
-  return `найдено ${sources.length - t} из ${VIDEO_CLIPS.length}${t ? `; уроков туториала: ${t} из ${TUTORIAL_CLIPS.length}` : ''}`;
+  return `${sources.length - t} of ${VIDEO_CLIPS.length} found${t ? `; tutorial lessons: ${t} of ${TUTORIAL_CLIPS.length}` : ''}`;
 }
 
 /** Строка итога копирования. `found` — найденные ролики (или их число — только Prophecy). */
 export function videoCopyLine(r: VideoCopyReport, found: number | readonly { name: string }[]): string {
-  const parts = [`ролики: ${typeof found === 'number' ? `найдено ${found} из ${VIDEO_CLIPS.length}` : videoFoundText(found)}`];
-  if (r.copied.length) parts.push(`скопировано ${r.copied.length} — перекодируются фоном, игра их не ждёт`);
-  if (r.kept.length) parts.push(`уже были ${r.kept.length}`);
+  const parts = [`movies: ${typeof found === 'number' ? `${found} of ${VIDEO_CLIPS.length} found` : videoFoundText(found)}`];
+  if (r.copied.length) parts.push(`${r.copied.length} copied — being converted in the background, no need to wait`);
+  if (r.kept.length) parts.push(`${r.kept.length} already here`);
   const other = r.copied.length + r.kept.length - r.same.length;
-  if (other > 0) parts.push(`другая версия ${other}`);
-  if (r.errors.length) parts.push(`ошибки: ${r.errors.join('; ')}`);
+  if (other > 0) parts.push(`${other} from another version`);
+  if (r.errors.length) parts.push(`errors: ${r.errors.join('; ')}`);
   if (r.quota) parts.push(r.quota);
   return parts.join('; ');
 }

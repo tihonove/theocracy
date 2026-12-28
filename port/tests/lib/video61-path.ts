@@ -58,11 +58,11 @@ export async function builtTsg(context: BrowserContext, state: string, out: stri
   await lab.close();
 }
 
-/** Страница игры в меню: .tsg в слот 1 → Load → слот 1 → Realm → пуск времени. */
+/** Страница игры в меню: .tsg в слот 1 → Load → slot 1 → Realm → пуск времени. */
 export async function loadTsg(page: Page, file: string): Promise<void> {
   await page.locator('#open-slot').selectOption('0');
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
   await page.evaluate(() => (window as never as { theo: { settled(): Promise<void> } }).theo.settled());
   await clickAt(page, 400, 156); // слот 1

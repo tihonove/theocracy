@@ -529,7 +529,7 @@ describe('виды в «DOM»', () => {
     magicPyramidView(async (_el, fr) => { const r = await fr(); frames.push(r.status); }).render(d.el, s);
     await vi.waitFor(() => expect(frames.length).toBeGreaterThan(0));
     d.click({ act: 'ceremony' });
-    await vi.waitFor(() => expect(d.side.innerHTML).toContain('церемония недоступна'));
+    await vi.waitFor(() => expect(d.side.innerHTML).toContain('the ceremony is not available'));
     d.fire('mousedown', { button: 2, target: d.canvas, clientX: 0, clientY: 0 }); // число: правая — ничего
     d.fire('mousedown', { button: 0, target: d.canvas, clientX: 5, clientY: 5 }); // число: мимо кнопок
     d.fire('click', { target: { closest: () => null } });

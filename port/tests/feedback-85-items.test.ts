@@ -79,7 +79,7 @@ describe('itemToggle: щелчок по слоту окна Character Info (cVOC
     frame(f, [toggle(f, ghost, 0)]);
     frame(f, [{ ...toggle(f, m, 0), province: f.province + 1 } as Command]);
     expect(unhandled(f)).toEqual([
-      'бой: нет предмета в слоте 1', `бой: нет человека ${foe.index}`, 'бой: нет человека 9999', `бой: нет человека ${ghost.index}`, 'бой: провинция не открыта']);
+      'battle: no item in slot 1', `battle: no man ${foe.index}`, 'battle: no man 9999', `battle: no man ${ghost.index}`, 'battle: the province is not open']);
     expect([m.items[0]!.flag, foe.items[0]!.flag, ghost.items[0]!.flag]).toEqual([0, 0, 0]);
   });
 

@@ -1,5 +1,5 @@
 // Кусок Б (этап 6): Realm и экраны Load/Save на странице игры и в лаборатории. Цепочка: Prophecy → Ok (провинция 25) →
-// Escape → Realm → Save → слот 1 → Ok (имя — дата) → Exit → меню → Load → слот 1 → Realm. Сохранения — IndexedDB.
+// Escape → Realm → Save → slot 1 → Ok (имя — дата) → Exit → меню → Load → slot 1 → Realm. Сохранения — IndexedDB.
 import { expect, test, type Page } from '@playwright/test';
 import { entered, settled } from './helpers/wait.ts';
 

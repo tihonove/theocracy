@@ -1,7 +1,7 @@
 // Этап 33, кусок Б — замечания человека 11 (правый щелчок по врагу: атака по всему спрайту, а не только по клетке ног) и 12
 // (приказы в дальнем виде, F2). Только то, что доступно человеку: кнопки страниц, мышь, клавиши, выбор файла; крючок theo —
 // только чтение (журнал команд, выделение, люди). node-двойник — tests/feedback-hit.test.ts.
-// 1) Лаборатория: built/hit-foe → «сохранить .tsg». 2) /play.html (без ИИ — враг стоит): свой .tsg → Load → слот 1 → Realm →
+// 1) Лаборатория: built/hit-foe → «сохранить .tsg». 2) /play.html (без ИИ — враг стоит): свой .tsg → Load → slot 1 → Realm →
 // правый щелчок по городу 25 → провинция. 3) Щелчок по своему; правый по телу врага (15 пикс. выше ног) — manAttack; правый
 // мимо рамки — manMove. 4) F2; правый по точке врага — manAttack; по земле — manMove; люди идут.
 import { expect, test, type Page } from '@playwright/test';
@@ -51,7 +51,7 @@ test('замечания 11, 12: правый щелчок по телу вра�
   await page.goto(`/play.html?mute&modules=${PLAY}`);
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
   await page.locator('#open-tsg').setInputFiles(file);
-  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await expect(page.locator('#open-status')).toContainText('→ slot 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
   await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await clickAt(page, 400, 156); // слот 1
