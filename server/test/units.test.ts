@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, it } from 'node:test';
-import { clientIp, HttpError, originMatcher, parseEtagList, parseLabel } from '../src/app.ts';
+import { HttpError, originMatcher, parseEtagList, parseLabel } from '../src/app.ts';
+import { clientIp, playerOf, rangeMatcher } from '../src/clientip.ts';
 import { DEFAULT_LIMITS, loadConfig } from '../src/config.ts';
 import { RateLimiter } from '../src/ratelimit.ts';
 import { SCHEMA_VERSION, Store } from '../src/store.ts';
@@ -118,6 +119,41 @@ describe('разбор заголовков', () => {
     assert.equal(clientIp(req(['1.1.1.1', '2.2.2.2']), 1), '2.2.2.2');
     assert.equal(clientIp(req(), 1), '10.0.0.1');
     assert.equal(clientIp({ socket: {}, headers: {} } as never, 0), 'unknown');
+  });
+
+  it('rangeMatcher: диапазоны Cloudflare, границы, IPv6, мусор', () => {
+    const cf = rangeMatcher(loadConfig({}).cloudflareRanges);
+    for (const ip of ['173.245.48.0', '173.245.63.255', '172.71.0.9', '::ffff:104.16.0.1', '2606:4700::1', '2A06:98C7:ffff::1']) assert.ok(cf(ip), ip);
+    for (const ip of ['173.245.64.0', '8.8.8.8', '2606:4701::1', '::1', 'unknown', '', '104.16.0.1, 1.1.1.1']) assert.ok(!cf(ip), ip);
+    assert.equal(loadConfig({}).cloudflareRanges.length, 22);
+    assert.deepEqual(loadConfig({ CLOUDFLARE_RANGES: 'none' }).cloudflareRanges, []);
+    assert.deepEqual(loadConfig({ CLOUDFLARE_RANGES: ' 10.0.0.0/8, fd00::/8 ' }).cloudflareRanges, ['10.0.0.0/8', 'fd00::/8']);
+    for (const bad of ['1.2.3.4', '1.2.3.4/33', 'fd00::/129', 'x/8', '1.2.3/8']) assert.throws(() => rangeMatcher([bad]), /CLOUDFLARE_RANGES/);
+  });
+
+  it('playerOf: CF-Connecting-IP — только от узла Cloudflare', () => {
+    const cf = rangeMatcher(loadConfig({}).cloudflareRanges);
+    const of = (peer: string, header?: string, xff?: string) =>
+      playerOf(
+        {
+          socket: { remoteAddress: '10.42.0.5' },
+          headers: { 'x-forwarded-for': xff ?? peer, ...(header === undefined ? {} : { 'cf-connecting-ip': header }) },
+        } as never,
+        1,
+        cf,
+      );
+    assert.deepEqual(of('172.71.0.9', '1.1.1.1'), { key: '1.1.1.1', via: 'cloudflare' });
+    assert.deepEqual(of('172.71.0.9', '::ffff:1.1.1.1'), { key: '1.1.1.1', via: 'cloudflare' });
+    // напрямую: заголовок и левая часть X-Forwarded-For подделаны
+    assert.deepEqual(of('8.8.8.8', '1.1.1.1'), { key: '8.8.8.8', via: 'direct' });
+    assert.deepEqual(of('', '1.1.1.1', '172.71.0.9, 8.8.8.8'), { key: '8.8.8.8', via: 'direct' });
+    // IPv6: узел и игрок; ключ — сеть /64
+    assert.equal(of('2606:4700:10::1', '2001:DB8:1:2:aaaa::1').key, '2001:db8:1:2::/64');
+    assert.equal(of('2606:4700:10::1', '2001:0db8:1:2:bbbb:0:0:7').key, '2001:db8:1:2::/64');
+    assert.equal(of('2606:4700:10::1', '2001:db8::7').key, '2001:db8:0:0::/64');
+    assert.equal(of('2606:4700:10::1', '::1').key, '0:0:0:0::/64');
+    // пусто или мусор — считаем по узлу
+    for (const bad of [undefined, '', ' ', 'abc', '1.1.1.1, 2.2.2.2', '1.1.1.1:80']) assert.equal(of('172.71.0.9', bad).key, '172.71.0.9');
   });
 });
 

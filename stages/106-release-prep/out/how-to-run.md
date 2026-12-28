@@ -1,9 +1,9 @@
 # Что запустить и посмотреть
 
 ## Cloudflare
-Аккаунт не нужен, наружу ничего не уходит. Из `port/`:
+Локально: аккаунт не нужен, наружу ничего не уходит. Из `port/`:
 ```
-npx vitest run tests/cloudflare-106.test.ts                          # выкладка выключена, Pages не задеты, пути не пересекаются
+npx vitest run tests/cloudflare-106.test.ts                          # условия выкладки, Pages не задеты, пути не пересекаются
 E2E_PORT=5590 npx playwright test -c playwright.cf106.config.ts      # сайт на wrangler dev, облако через него, пересылка, архив
 E2E_PORT=5593 npx playwright test -c playwright.pages58.config.ts    # сайт под /theocracy/, как сейчас
 npm run build:cloudflare && npx wrangler@4.177.0 deploy --dry-run    # проверить настройки, ничего не выкладывая
@@ -16,7 +16,12 @@ WRANGLER_SEND_METRICS=false npx wrangler@4.177.0 dev --port 5590 --assets dist-c
 ```
 Без `--host` пути `/v1/*` ушли бы на живой сервер.
 
-Что делать человеку — `cloudflare.md`; чего не хватает для раздачи — `release-checklist.md`.
+Живой сайт https://theocracy.tihonove.dev/ (только чтение, без входа Google; было 19 прошли, 5 пропущены):
+```
+CF_URL=https://theocracy.tihonove.dev/ npx playwright test -c playwright.cf106.config.ts --project 'root-*'
+```
+
+Что сделано и что осталось — `cloudflare.md`; чего не хватает для раздачи — `release-checklist.md`.
 
 ## Steam
 Из корня репозитория (нужно `cd port && npm ci`):
@@ -34,3 +39,9 @@ STEAM106_COPY=<путь> npx playwright test -c playwright.steam106.config.ts   
 ```
 Копия из Steam: итог — `steam-report.md`, инструкция — `steam.md`. Выжимка над чертой в отчёте при повторном прогоне остаётся.
 Снимки экранов — `STEAM106_SHOTS=<каталог вне репозитория>` перед командой (это картинки игры, в git их не класть).
+
+## Сервер облака
+```
+cd server && npm ci && npm run check      # типы, тесты, покрытие; пределы за Cloudflare — test/units.test.ts и test/security.test.ts
+```
+Выкладка на живой сервер — `cloudflare.md`, «Предел частоты по игроку».

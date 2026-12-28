@@ -1,6 +1,7 @@
 // HTTP-сервис облачных сохранений. createApp(deps) — всё подставляемое: настройки, база, часы, ключи Google, лог.
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { playerOf, rangeMatcher } from './clientip.ts';
 import type { Config } from './config.ts';
 import {
   fetchJwks,
@@ -75,19 +76,6 @@ export function originMatcher(patterns: string[]): (origin: string) => boolean {
   return (origin) => exact.has(origin) || res.some((r) => r.test(origin));
 }
 
-/** Адрес клиента: при hops > 0 — hops-й с конца адрес X-Forwarded-For (его дописал доверенный прокси). */
-export function clientIp(req: IncomingMessage, hops: number): string {
-  const sock = req.socket.remoteAddress ?? 'unknown';
-  if (hops <= 0) return sock;
-  const raw = req.headers['x-forwarded-for'];
-  const list = (Array.isArray(raw) ? raw.join(',') : (raw ?? ''))
-    .split(',')
-    .map((s) => s.trim())
-    .filter((s) => s !== '');
-  if (list.length === 0) return sock;
-  return list[Math.max(0, list.length - hops)] as string;
-}
-
 /** Разбор If-Match / If-None-Match: `*` или список сильных ETag. Слабые (W/) не совпадают ни с чем. */
 export function parseEtagList(value: string): '*' | string[] {
   const v = value.trim();
@@ -151,6 +139,8 @@ export function createApp(deps: AppDeps): App {
   const now = deps.now ?? Date.now;
   const log = deps.log ?? ((line: string) => process.stdout.write(`${line}\n`));
   const allowedOrigin = originMatcher(config.corsOrigins);
+  const isCloudflare = rangeMatcher(config.cloudflareRanges);
+  const seenVia = new Set<string>();
   const jwks = new JwksCache({
     url: config.googleJwksUrl,
     fetcher: deps.jwksFetcher ?? fetchJwks,
@@ -508,12 +498,17 @@ export function createApp(deps: AppDeps): App {
     } catch {
       // путь останется «/» и уйдёт в 404
     }
+    const player = playerOf(req, config.trustedProxyHops, isCloudflare);
+    if (path !== '/healthz' && !seenVia.has(player.via)) {
+      seenVia.add(player.via);
+      log(`${iso(now())} first request via ${player.via}`); // один раз за запуск: видно, узнаёт ли сервер Cloudflare
+    }
     const ctx: Ctx = {
       req,
       res,
       method,
       path,
-      ip: clientIp(req, config.trustedProxyHops),
+      ip: player.key,
       bodyConsumed: req.headers['content-length'] === undefined && req.headers['transfer-encoding'] === undefined,
     };
     res.on('finish', () => {

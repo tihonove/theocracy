@@ -1,5 +1,5 @@
-# Этап 106: сайт на Cloudflare, https://theocracy.tihonove.dev (Worker со статикой). ВЫКЛЮЧЕН: push в main ничего не выкладывает, пока в
-# репозитории нет переменной CLOUDFLARE_DEPLOY=on (задача пропущена — серая, не красная). Порядок — stages/106-release-prep/out/cloudflare.md.
+# Этап 106: сайт на Cloudflare, https://theocracy.tihonove.dev (Worker со статикой). Push в main выкладывает сайт, только пока в
+# репозитории есть переменная CLOUDFLARE_DEPLOY=on; нет её — задача пропущена (серая, не красная). Порядок — stages/106-release-prep/out/cloudflare.md.
 #   выложить руками:  gh workflow run cloudflare.yml --ref main
 #   откат:            gh workflow run cloudflare.yml --ref main -f action=off     — адрес снова целиком у сервера облака
 # Секреты CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID; нет их — сборка и предупреждение, без выкладки.

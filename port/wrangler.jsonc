@@ -1,8 +1,8 @@
 {
   // Этап 106: сайт на Cloudflare, https://theocracy.tihonove.dev. Файлы — dist-cloudflare/ (`npm run build:cloudflare`), остальные пути —
   // серверу облачных сохранений на том же адресе (cloudflare/worker.ts).
-  // Сам по себе файл ничего не выкладывает: выкладка — .github/workflows/cloudflare.yml, выключена, пока человек не положил
-  // секреты и не включил её (stages/106-release-prep/out/cloudflare.md). Локально — out/how-to-run.md (входа не просит).
+  // Сам по себе файл ничего не выкладывает: выкладка — .github/workflows/cloudflare.yml, на каждый push в main
+  // (включена 2026-12-27 переменной CLOUDFLARE_DEPLOY=on; подробно — stages/106-release-prep/out/cloudflare.md). Локально — out/how-to-run.md (входа не просит).
   "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
   "name": "theocracy-web",
   "main": "cloudflare/worker.ts",

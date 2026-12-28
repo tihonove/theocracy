@@ -123,6 +123,20 @@ describe('сверка копии', () => {
     writeFileSync(join(dir, 'broken.zip'), 'не архив, а просто длинный текст вместо него');
     expect((await check(join(dir, 'broken.zip'))).verdict.ok).toBe(false);
   });
+
+  it('обрезанный zip — сказано, что повреждён; целый zip без игры — нет', async () => {
+    const dir = join(tmp, `x${n++}`), f = join(dir, 'Theocracy.zip');
+    mkdirSync(dir);
+    const zip = makeZip(Object.entries(GAME).map(([p, data]) => ({ path: `Theocracy/${p}`, data })));
+    writeFileSync(f, zip.subarray(0, zip.length >> 1));
+    for (const p of [f, dir]) {
+      const v = (await check(p)).verdict;
+      expect(v.ok).toBe(false);
+      expect(v.lines.join()).toMatch(/Архив «Theocracy\.zip» повреждён или скопирован не до конца/);
+    }
+    writeFileSync(f, makeZip([{ path: 'photo.jpg', data: enc('x') }]));
+    expect((await check(f)).verdict.lines.join()).not.toContain('повреждён');
+  });
 });
 
 describe('список sha256', () => {

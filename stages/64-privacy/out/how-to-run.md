@@ -1,5 +1,7 @@
 # Этап 64 — privacy.html: как посмотреть и проверить
 
+> С 2026-12-27 основной адрес сайта — https://theocracy.tihonove.dev/ (`stages/106-release-prep/out/cloudflare.md`); ниже — прежний, на GitHub Pages.
+
 ## Посмотреть
 ```bash
 cd port
