@@ -10,6 +10,7 @@
 import { blobRef, MusicTrackMissing, type MusicManifest, type MusicManifestTrack, type MusicSource } from './music.ts';
 import { CDDA, CDDA_FRAME, isPcm16, parseFlac, parseOgg, parseWav, trackFromName, wavHeader } from './music-formats.ts';
 import { cueLayout, ImageError, parseCue, parseMds, trackPcm, type ImageTrack } from './music-image.ts';
+import { count } from './count.ts';
 
 // ---------------------------------------------------------------- хранилище
 
@@ -111,7 +112,7 @@ const named = (m: MusicManifest, name: string) => { const n = trackFromName(name
 
 /** PCM CD-DA → вердикт по sha256. */
 async function verifyPcm(pcm: Blob, e: MusicManifestTrack): Promise<Verdict> {
-  if (pcm.size !== e.samples * CDDA_FRAME) return { status: 'bad', method: 'sha256', why: `length ${pcm.size / CDDA_FRAME} samples, expected ${e.samples}` };
+  if (pcm.size !== e.samples * CDDA_FRAME) return { status: 'bad', method: 'sha256', why: `length ${count(pcm.size / CDDA_FRAME, 'sample')}, expected ${e.samples}` };
   return await sha256Blob(pcm) === e.pcmSha256 ? { status: 'ok', method: 'sha256' } : { status: 'bad', method: 'sha256', why: 'PCM sha256 mismatch' };
 }
 
@@ -122,7 +123,7 @@ async function wavCandidate(f: MusicFile, m: MusicManifest): Promise<Candidate> 
   return {
     track: (cd ? byLength(m, w.dataSize / CDDA_FRAME, null) : null) ?? named(m, f.name), name: f.name, data: f.blob, type: 'audio/wav',
     verify: async e => !w ? { status: 'bad', method: 'none', why: 'could not parse the WAV header' }
-      : !cd ? { status: 'bad', method: 'none', why: `not CD-DA: ${w.rate} Hz, ${w.bits} bits, ${w.channels} channels` } : verifyPcm(pcm!, e),
+      : !cd ? { status: 'bad', method: 'none', why: `not CD-DA: ${w.rate} Hz, ${w.bits} bits, ${count(w.channels, 'channel')}` } : verifyPcm(pcm!, e),
   };
 }
 
@@ -133,8 +134,8 @@ async function flacCandidate(f: MusicFile, m: MusicManifest): Promise<Candidate>
     track: (cd ? byLength(m, fl.samples, null) : null) ?? named(m, f.name), name: f.name, data: f.blob, type: 'audio/flac',
     async verify(e) {
       if (!fl) return { status: 'bad', method: 'none', why: 'could not parse the FLAC STREAMINFO' };
-      if (!cd) return { status: 'bad', method: 'none', why: `not CD-DA: ${fl.rate} Hz, ${fl.bits} bits, ${fl.channels} channels` };
-      if (fl.samples !== e.samples) return { status: 'bad', method: 'md5', why: `length ${fl.samples} samples, expected ${e.samples}` };
+      if (!cd) return { status: 'bad', method: 'none', why: `not CD-DA: ${fl.rate} Hz, ${fl.bits} bits, ${count(fl.channels, 'channel')}` };
+      if (fl.samples !== e.samples) return { status: 'bad', method: 'md5', why: `length ${count(fl.samples, 'sample')}, expected ${e.samples}` };
       if (/^0+$/.test(fl.md5)) return { status: 'approx', method: 'duration', why: 'the FLAC has no MD5 — only the length matches' };
       return fl.md5 === e.pcmMd5 ? { status: 'ok', method: 'md5' } : { status: 'bad', method: 'md5', why: 'PCM MD5 (STREAMINFO) mismatch' };
     },
@@ -193,14 +194,15 @@ export interface MusicImportReport extends MusicReport {
   errors: string[];
 }
 
-/** «, дорожка N)» в имени источника — записано до этапа 106 (сайт был по-русски). */
+/** « (таблица манифеста, дорожка N)» и «, дорожка N)» в имени источника — записано до этапа 106 (сайт был по-русски). */
+const OLD_TABLE = / \(\u0442\u0430\u0431\u043b\u0438\u0446\u0430 \u043c\u0430\u043d\u0438\u0444\u0435\u0441\u0442\u0430(?=, )/;
 const OLD_TRACK = /, \u0434\u043e\u0440\u043e\u0436\u043a\u0430 (?=\d+\)$)/;
 
 export function musicReport(m: MusicManifest, meta?: MusicStoreMeta): MusicReport {
   const have = meta && meta.manifestId === m.id ? meta.tracks : {};
   const tracks: TrackReport[] = m.json.tracks.map(t => {
     const s = have[t.track];
-    return s ? { track: t.track, status: s.status, method: s.method, from: s.from.replace(OLD_TRACK, ', track '), why: s.why } : { track: t.track, status: 'missing' };
+    return s ? { track: t.track, status: s.status, method: s.method, from: s.from.replace(OLD_TABLE, ' (track list').replace(OLD_TRACK, ', track '), why: s.why } : { track: t.track, status: 'missing' };
   });
   const of = (st: TrackReport['status']) => tracks.filter(t => t.status === st).map(t => t.track);
   const r = { tracks, ok: of('ok'), approx: of('approx'), mismatched: of('bad'), missing: of('missing') };

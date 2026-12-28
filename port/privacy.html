@@ -35,8 +35,8 @@ it only loads its own pages, scripts and two small lists of file checksums
 (<code>game-manifest.json</code>, <code>music-manifest.json</code>) from this site.</li>
 <li><b>Game files are not on this site.</b> You bring your own copy of the game (a disc image, the installed game folder, a
 zip archive of it, or <code>setup.exe</code> from the game disc). Your files are read <b>inside your browser</b>, checked against the checksum list and kept in your
-browser's storage. They are never uploaded.</li>
-<li><b>Everything stays in your browser</b>, in this site's storage on your device:
+browser’s storage. They are never uploaded.</li>
+<li><b>Everything stays in your browser</b>, in this site’s storage on your device:
   <ul>
   <li>IndexedDB <code>theocracy-game-files</code> — the game files you added;</li>
   <li>IndexedDB <code>theocracy-music</code> — music tracks (from your disc image or audio files you chose);</li>
@@ -54,7 +54,7 @@ browser's storage. They are never uploaded.</li>
   </ul>
   The site may ask the browser to keep this storage persistent (so the browser does not evict the large game files on its own).</li>
 <li><b>How to delete it.</b> To delete the game files, the music or the movies, use the “Delete game files”, “Delete music” and
-“Delete movies” buttons on the start page or the game page. To delete everything, including saved games and settings, clear this site's data in your browser settings (site data / cookies and site data for
+“Delete movies” buttons on the start page or the game page. To delete everything, including saved games and settings, clear this site’s data in your browser settings (site data / cookies and site data for
 <code>tihonove.github.io</code>). Note that <code>tihonove.github.io</code> is shared by all GitHub Pages sites of the same
 owner; clearing its data clears theirs too.</li>
 </ul>
@@ -70,12 +70,12 @@ The maintainers of this port have no access to these logs.</p>
 <p class="note"><b>Cloud saves are optional.</b> If you do not sign in, the game works the same and your saves stay in this
 browser only. If you do, your 10 save slots are copied to our server and appear on any device where you sign in.</p>
 <ul>
-<li><b>Signing in.</b> Pressing “Sign in with Google” on the start page or the game page loads Google's
-sign-in script from <code>accounts.google.com</code> (only then, not before) and opens Google's sign-in window; from that moment
+<li><b>Signing in.</b> Pressing “Sign in with Google” on the start page or the game page loads Google’s
+sign-in script from <code>accounts.google.com</code> (only then, not before) and opens Google’s sign-in window; from that moment
 Google receives your IP address and request data, and handles the sign-in under the
 <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. Google gives the page a short-lived sign-in token. The page
 sends it only to our server, which exchanges it for its own sign-in token, and takes from it one thing: your e-mail address (or,
-without one, your name), to show on the page who is signed in. Both our server's token and that address are kept in your browser
+without one, your name), to show on the page who is signed in. Both our server’s token and that address are kept in your browser
 (localStorage, see above) until you sign out; the page sends the address nowhere else.</li>
 <li><b>What our server stores</b> (at <code>theocracy.tihonove.dev</code>): your Google account identifier (a number, not
 your e-mail address, name or picture — the server does not read or store them); the saves you upload, with the save names
@@ -91,9 +91,9 @@ about the connection, not about the game or your saves.</li>
 <li>This data is used <b>only to give your saves back to you</b> on any device where you sign in. It is not sold,
 shared with third parties (other than passing through Cloudflare, see above) or used for advertising. The server keeps no backups: the copy in your browser stays the main one.</li>
 <li><b>Signing out and deleting data:</b> “Sign out” on the start page or the game page signs out this browser (the sign-in token is
-revoked on the server). “Delete account” on the start page (“Delete account and cloud saves” on the game page) deletes your
+revoked on the server). “Delete account and cloud saves” on the start page or the game page deletes your
 account, all its sign-ins and all your cloud saves from the server at once; the saves in your browser stay. You can also
-revoke the site's access in your Google account settings
+revoke the site’s access in your Google account settings
 (<a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>) or ask us to delete your data
 by opening an issue (see Contact below).</li>
 </ul>

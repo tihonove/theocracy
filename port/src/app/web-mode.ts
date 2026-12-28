@@ -189,7 +189,7 @@ export const SCALE = {
    *  по площади пикселя экрана: резкие пиксели, ровные края); nearest — ближайший сосед в WebGL (физические пиксели);
    *  pixelated — буквально прежний вывод (image-rendering: pixelated, растягивает браузер). */
   labels: {
-    area: 'Smooth: even pixels',
+    area: 'Smooth: area averaging',
     bilinear: 'Smooth: bilinear',
     bicubic: 'Smooth: bicubic',
     nearest: 'Sharp: nearest neighbour',
@@ -249,8 +249,8 @@ export const REALM_FILL = {
   /** Ключ localStorage выбора в списке под кадром. */
   storageKey: 'theocracy.realmfill',
   labels: {
-    wide: 'Background across the window (Realm at full width)',
-    black: 'Black bars (800×600 picture)',
+    wide: 'Stone across the window',
+    black: 'Black bars',
   } satisfies Record<RealmFill, string>,
   wide: REALM_WIDE,
   /** Фон Save/Load data/save/bg.raw с камнем по бокам (view/realm/wide.ts buildSaveBg).

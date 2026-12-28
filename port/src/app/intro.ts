@@ -17,6 +17,6 @@ export function introHtml(): string {
 with the original authors. Source code and notes: ${repo}.</p>
 <p>The game files are <b>not</b> on this site. Bring your own copy of the game:</p>
 <ul id="intro-sources">${INTRO_SOURCES.map(s => `<li>${s}</li>`).join('')}</ul>
-<p>Your files stay on your computer: they are checked against a list of sha256 sums and kept in this browser's storage
+<p>Your files stay on your computer: they are checked against a list of checksums and kept in this browser’s storage
 (IndexedDB). Nothing is uploaded anywhere.</p>`;
 }

@@ -74,19 +74,21 @@ export interface SetRegistry {
 }
 
 const EARLIER = 'earlier import';
-/** Свои слова в источнике набора, записанного до этапа 106 («файлы», «прежняя загрузка», «(дорожка данных)»), — по-английски; имена
- *  файлов игрока в нём же — как есть. */
+/** Свои слова в источнике набора, записанного до этапа 106 («файлы», «прежняя загрузка», «(дорожка данных)», «образ CD», «сервер»), —
+ *  по-английски; имена файлов игрока в нём же — как есть. */
 const OLD_WORDS: readonly [RegExp, string][] = [
   [/^\u0444\u0430\u0439\u043b\u044b$/, 'files'],
   [/^\u043f\u0440\u0435\u0436\u043d\u044f\u044f \u0437\u0430\u0433\u0440\u0443\u0437\u043a\u0430$/, EARLIER],
   [/\(\u0434\u043e\u0440\u043e\u0436\u043a\u0430 \u0434\u0430\u043d\u043d\u044b\u0445\)/, '(data track)'],
+  [/^\u043e\u0431\u0440\u0430\u0437 CD(?= \(|$)/, 'CD image'],
+  [/^\u0441\u0435\u0440\u0432\u0435\u0440$/, 'server'],
 ];
 const english = (r: SetRecord): SetRecord => ({ ...r, source: { ...r.source, kind: OLD_WORDS.reduce((k, [ru, en]) => k.replace(ru, en), r.source.kind) } });
 
 export function setRegistry(index: SetIndex, owners: Partial<Record<SetKind, SetOwner>>): SetRegistry {
   return {
     list: async () => (await index.all()).map(english).sort((a, b) => a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id)),
-    get: id => index.get(id),
+    get: async id => { const r = await index.get(id); return r && english(r); },
     record: r => index.put(r),
     async remove(id) {
       const r = await index.get(id);

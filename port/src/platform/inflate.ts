@@ -3,6 +3,8 @@
 // Блоки: stored (0), фиксированный Хаффман (1), динамический (2). Таблицы декодирования — полные (2^макс.длина кода),
 // код читается младшими битами вперёд. Битый поток — InflateError; вход кончился раньше потока — InflateError.truncated.
 
+import { count } from './count.ts';
+
 export class InflateError extends Error {
   /** Вход кончился раньше конца потока (можно дочитать и повторить). */
   readonly truncated: boolean;
@@ -100,7 +102,7 @@ export function inflateRawSync(input: Uint8Array, opts: InflateOptions = {}): In
   };
   const room = (n: number) => {
     if (op + n <= out.length) return;
-    if (exact !== undefined || op + n > limit) throw new InflateError(`the deflate stream is longer than ${exact !== undefined ? 'expected' : 'the limit'} (${limit} bytes)`);
+    if (exact !== undefined || op + n > limit) throw new InflateError(`the deflate stream is longer than ${exact !== undefined ? 'expected' : 'the limit'} (${count(limit, 'byte')})`);
     let m = out.length * 2;
     while (m < op + n) m *= 2;
     const o = new Uint8Array(Math.min(m, limit));
@@ -175,7 +177,7 @@ export function inflateRawSync(input: Uint8Array, opts: InflateOptions = {}): In
 
     const used = pos - (cnt >> 3);
     if (used > len) throw new InflateError('the deflate stream is cut off: unexpected end of input', true);
-    if (exact !== undefined && op !== exact) throw new InflateError(`the deflate stream is shorter than expected: ${op} of ${exact} bytes`);
+    if (exact !== undefined && op !== exact) throw new InflateError(`the deflate stream is shorter than expected: ${op} of ${count(exact, 'byte')}`);
     return { out: op === out.length ? out : out.subarray(0, op), used };
   }
 }

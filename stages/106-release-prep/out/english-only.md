@@ -28,22 +28,42 @@
   которые её проверяют). Раньше её отключала `VITE_PAGES`, только для сайта; переменная больше не нужна.
 - **Принесённые файлы не теряются.** Версия хранилища у игрока — sha256 текста манифеста; русское поле `source` было его частью. Теперь
   манифест уходит на сайт без `source`, но с `id` от прежнего текста: `7f01c480…` до и после ✅.
-- **Русские пометки, уже лежащие в браузере** (`прежняя загрузка`, `дорожка 2`, `дорожка данных`), показываются по-английски.
+- **Русские пометки, уже лежащие в браузере**, показываются по-английски; полный перечень — в разделе «Старые пометки в хранилище».
+
+## Старые пометки в хранилище (заход 3, Д1)
+Что код на `70c5b683` мог записать в браузер по-русски и что из этого новый сайт показывает. Прошёл все места записи (IndexedDB, localStorage)
+и историю этих строк в git; затем прогнал старый импорт на синтетических образах (`.mdf` и `.bin` без разметки, `.bin` + `.cue`, `.iso`, папка)
+и посмотрел, что легло в хранилище.
+
+| Где лежит | Русское | Показывается | Что сделано |
+|---|---|---|---|
+| `theocracy-sets`, вид источника | `файлы`, `прежняя загрузка`, `… (дорожка данных).iso` | лаунчер `source: …`, строка `stored: …` | переводилось и раньше |
+| там же | `образ CD` | там же | переводится: `CD image`. Старый импорт это слово в запись не ставил: у образа всегда уточнённый вид (`mdf`, `bin`, `mdf+mds`, `bin+cue`) ✅ прогон |
+| там же, ролики | `сервер` | там же, но пишет его только дев-сервер | переводится: `server` |
+| `theocracy-music`, имя источника дорожки | `THEO.mdf (таблица манифеста, дорожка 2)` — образ **без** `.mds`/`.cue` | подсказка у дорожки в лаунчере, таблица дорожек на `play.html` | **найдено сейчас**, раньше переводилась только `дорожка 2`; теперь `(track list, track 2)` |
+| там же, имя с разметкой | `(disc.mds, дорожка 2)` | там же | переводилось и раньше |
+| там же, `why` (почему не сверено) | `sha256 PCM не совпал` и другие | нет | не трогал |
+| `theocracy-sets`, имя выбранного | `музыка`, `… и ещё 3` | нет | не трогал |
+| `theocracy-game-files`, мета `origin` | та же цепочка | нет: отчёт показывает источник только после нового импорта, а тот пишет свой | не трогал |
+| `theocracy-video`, `origin` и `error` | цепочка; текст ошибки | `origin` — через запись набора (выше); `error` — нет, только число ошибок | не трогал |
+
+По-русски не писалось: `theocracy-saves` (имена позиций даёт игрок, в резервах те же байты), локальная копия дев-сервера (пути и sha256), все ключи
+localStorage (коды режимов, номера слотов, токен, версии и время). `theocracy.lang` никто не читает. Имена файлов игрока не переводятся.
 
 ## Тест
 `tests/lib/cyrillic.ts` ищет кириллицу во всех файлах сборки, и буквами, и кодами `\u04xx`; падает со строкой «файл: фрагмент». Идёт в
-`check:ci` на сборках `server`, `user`, под `/theocracy/`, в корне, для Cloudflare и с пересылкой. Исключение одно: четыре слова в кодах, по которым
+`check:ci` на сборках `server`, `user`, под `/theocracy/`, в корне, для Cloudflare и с пересылкой. Исключение одно: семь слов в кодах, по которым
 узнаются старые пометки. В браузере то же проверяет `launcher-102-game.spec.ts`: русская локаль, `?lang=ru` и сохранённое «ru» разом.
 
 ## Вычитка: словарь лаунчера, было → стало
-Изменены 95 из 197 строк; русская половина словаря удалена.
+Изменены 100 из 197 строк; русская половина словаря удалена.
 
 | Ключ | Было | Стало |
 |---|---|---|
 | `tagline` | An unofficial browser port of the strategy game Theocracy (2000) — the Prophecy mode: twelve missions, the Spaniards, the tutorial. | An unofficial browser port of the strategy game Theocracy (2000). Play the Prophecy mode: twelve missions, the Spanish invasion and the tutorials. |
 | `need.text` | The game files are not on this site: bring your own copy of Theocracy — any of these three will do. | This site does not include the game files. You need your own copy of Theocracy, in any of these three forms. |
 | `need.bring` | Bring game files | Add game files |
-| `need.image.d` | .iso, .mdf + .mds or .bin + .cue — the installer is unpacked right here, the music comes from the CD audio tracks | .iso, .mdf + .mds or .bin + .cue — the installer is unpacked right here, and the music comes from the CD audio tracks |
+| `need.image.d` | .iso, .mdf + .mds or .bin + .cue — the installer is unpacked right here, the music comes from the CD audio tracks | .iso, .mdf + .mds or .bin + .cue — the installer is unpacked in your browser, and the music comes from the CD audio tracks |
 | `need.folder.d` | the installed game — the folder that has data/ inside | the installed game: the folder with data/ inside |
 | `need.zip.d` | an archive of that folder | a zip of that folder |
 | `need.private` | Your files stay in this browser: they are checked against sha256 sums and kept in IndexedDB. Nothing is uploaded. | Your files stay in this browser: they are checked against sha256 checksums and stored in IndexedDB. Nothing is uploaded. |
@@ -67,7 +87,7 @@
 | `sec.about.note` | what this is | what this project is |
 | `files.server` | from the development server (it serves a copy of the game) | from the development server (which serves a copy of the game) |
 | `files.required` | required {ok} of {total} | {ok} of {total} required files |
-| `files.differs` | different version: {n} differ | different version: {n} files differ |
+| `files.differs` | different version: {n} differ | different version: {n} files differ (при одном — 1 file differs) |
 | `files.local.reset` | Reset copy | Reset local copy |
 | `files.forget.confirm` | Delete the game files from this browser? Saves, music and movies stay. | Delete the game files from this browser? Your saves, music and movies will be kept. |
 | `files.music.note` | optional: without music the game still runs | optional: the game runs without it |
@@ -75,6 +95,7 @@
 | `files.videos.pending` | waiting to be encoded: {n} | waiting to be converted: {n} |
 | `files.videos.none` | none — they come with the disc image; the game runs without them | none yet — they are imported with the disc image; the game runs without them |
 | `files.videos.noenc` | this browser cannot encode video — the game runs without movies | this browser cannot encode video, so the game runs without movies |
+| `files.count`, `files.n`, `files.local` | {n} files | {n} files (при одном — 1 file) |
 | `files.storage.unknown` | the browser does not report usage | the browser does not report storage use |
 | `files.storage.persist` | persistent: the browser will not clear it | persistent: the browser will not clear it on its own |
 | `files.storage.volatile` | not persistent: the browser may clear it when short of space | not persistent: the browser may clear it when space runs low |
@@ -100,6 +121,7 @@
 | `screen.keys.t` | Keys | Keyboard |
 | `screen.keys.d` | Keyboard layout does not matter: keys are taken by position, as on an English keyboard (i, l, t, Alt+f …). Groups: Ctrl+digit stores, digit selects, Alt+digit adds; if the browser takes Ctrl/Alt+digit, add Shift. | Your keyboard layout does not matter: keys work by position, as on an English keyboard (i, l, t, Alt+f…). Groups: Ctrl+number assigns a group, the number selects it, and Alt+number adds it to the selection. If the browser takes over Ctrl/Alt+number, hold Shift as well. |
 | `screen.more` | Full-screen and mouse-capture buttons are under the frame on the game page: | The full screen and mouse capture buttons are below the game on the game page: |
+| `scale.area` | Smooth: even pixels | Smooth: area averaging |
 | `scale.pixelated` | Crisp pixels (as before) | Crisp pixels |
 | `about.text` | A fan reimplementation of the Prophecy mode of Theocracy (Philos Laboratories, 2000), not affiliated with the original authors. The game files are not on this site: you play with your own copy. | A fan reimplementation of the Prophecy mode of Theocracy (Philos Laboratories, 2000), not affiliated with the original authors. This site does not include the game files: you play with your own copy. |
 | `about.privacy` | Privacy | Privacy policy |
@@ -110,7 +132,7 @@
 | `music.complete` | all tracks present | all tracks imported |
 | `music.user.d` | CD tracks 2–8: WAV, FLAC or OGG files, or a disc image (.mdf + .mds, .bin + .cue). Checked and kept only in this browser. A disc image brought as game files gives its music by itself. | CD tracks 2–8: WAV, FLAC or OGG files, or a disc image (.mdf + .mds, .bin + .cue). They are checked and stored in this browser only. If you import the game from a disc image, its music is added automatically. |
 | `music.pick` | Choose tracks or an image | Choose tracks or a disc image |
-| `music.last` | last import: {n} tracks accepted | last import: {n} tracks added |
+| `music.last` | last import: {n} tracks accepted | last import: {n} tracks added (при одной — 1 track added) |
 | `music.rejected` | files that did not fit: {n} | files not recognised: {n} |
 | `music.st.bad` | mismatch (still plays) | does not match (still plays) |
 | `cloud.gis.error` | could not load Google sign-in — the game works without the cloud | Could not load Google sign-in. The game works without the cloud. |
@@ -125,6 +147,7 @@
 | `acc.issues` | need attention: {n} — | saves that need attention: {n} — |
 | `acc.synced` | saves in the cloud · {when} | saves synced · {when} |
 | `acc.never` | saves not in the cloud yet | saves not synced yet |
+| `cloud.delete` | Delete account | Delete account and cloud saves |
 | `cloud.delete.confirm` | Delete the account and all saves on the cloud server? This cannot be undone. Saves in this browser stay. | Delete your account and all saves on the cloud server? This cannot be undone. The saves in this browser will be kept. |
 | `cloud.here` | here | this device |
 | `cloud.there` | in the cloud | cloud |
@@ -141,7 +164,10 @@
 
 | Текст | Где |
 |---|---|
-| Your saves are NOT being kept in this browser | `app/save-alert.ts` |
+| Your saves are NOT being kept in this browser … load it into a slot later (“Load a .tsg file into slot”) | `app/save-alert.ts` |
+| the current game cannot be saved to a file: … | там же |
+| last import: 3 of 5 files were game files (letter case fixed in 1 name) | `lab/boot.ts` |
+| Stone across the window · Black bars (список на странице игры — как в лаунчере) | `app/web-mode.ts` |
 | Saving to slot 3 FAILED — Browser storage is full. Free up some space with “Delete movies” below the game… | там же |
 | Saving to slot 3 (“name”) FAILED: the game could not be written (format error: …) — This is a bug in the game, not a problem with your browser or storage space. Please report it… | там же |
 | No Theocracy game files were found in your selection. Use the installed game folder (the one with data/ inside), a zip of it, a disc image (.iso, .mdf + .mds, .bin + .cue) or setup.exe from the disc. | `platform/import-any.ts` |

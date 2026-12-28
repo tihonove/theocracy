@@ -30,7 +30,7 @@ function codec(io: Io, v?: GameSettings): GameSettings {
 }
 
 export function readGameSettings(bytes: Uint8Array): GameSettings {
-  if (bytes.length !== GAMESETTINGS_SIZE) throw new SaveFormatError(`.gamesettings: ${bytes.length} bytes, expected ${GAMESETTINGS_SIZE}`, 0);
+  if (bytes.length !== GAMESETTINGS_SIZE) throw new SaveFormatError(`.gamesettings: ${bytes.length} byte${bytes.length === 1 ? '' : 's'}, expected ${GAMESETTINGS_SIZE}`, 0);
   return codec(new ReadIo(bytes));
 }
 

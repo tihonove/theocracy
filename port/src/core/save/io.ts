@@ -50,7 +50,7 @@ export class ReadIo implements Io {
   get remaining(): number { return this.buf.byteLength - this.p; }
   private adv(n: number, k: ByteKind): number {
     const at = this.p;
-    if (at + n > this.buf.byteLength) throw new SaveFormatError(`reading ${n} bytes past the end of the file (${this.buf.byteLength})`, at);
+    if (at + n > this.buf.byteLength) throw new SaveFormatError(`reading ${n} byte${n === 1 ? '' : 's'} past the end of the file (${this.buf.byteLength})`, at);
     this.p += n;
     this.stats[k] += n;
     return at;
