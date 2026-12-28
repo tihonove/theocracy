@@ -73,7 +73,6 @@
 - `port/src/realm/province.ts` — `*  побеждённого — рабы, лама — лама; закрытая без флага и открытая без шва (бой — заглушка) — перенос в список без понижения ❓. */`
 - `port/src/realm/province.ts` — `if (m.caste === before) break; // защита от зацикливания (Comm1 без troopCaste) ❓`
 - `port/src/realm/province.ts` — `// Man_CloneAsCaste); нет шва (бой — заглушка или нет карты) — только перенос в список без понижения ❓ (как до этапа 35).`
-- `port/src/realm/units.ts` — `/** Человек (с членами отряда, если лидер) из провинции в отряд (FUN_081e9d90): из постройки, место пустое ❓, учёт. */`
 - `port/src/realm/units.ts` — `/** Man_AddHP 0x80988c0: HP в [0, max]; 0 — смерть: призрак (doing 10) ❓ (смерть — модуль боя). */`
 - `port/src/realm/units.ts` — `else if (!u.cmds.items.includes(cmd) && cmd.unk14 === 0) u.currentCmd++; // команды заменены — индекс сдвигается так же ❓`
 - `port/src/realm/units.ts` — `if (cls === CMD.wait) { keep(rc, cross, u); return 1; } // cUCMDWait::vslot5 → vslot2 (FUN_0812d830 — сообщение 0xe ❓ нет)`
