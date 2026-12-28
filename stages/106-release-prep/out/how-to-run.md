@@ -9,6 +9,14 @@ E2E_PORT=5590 npx playwright test -c playwright.launcher102.config.ts -g "тол
 Лаборатория — на дев-сервере (`/?lab`) или в сборке с `VITE_LAB=1`; в обычных сборках её теперь нет. Тексты и что с чего
 переведено — `english-only.md`.
 
+## Публичные документы
+```
+git grep -nP '[А-Яа-яЁё]' -- README.md .github      # пусто
+cd port && npm ci && npm run dev:user               # путь из README: http://localhost:5173/, файлы игры приносит игрок
+```
+Форма отчёта об ошибке — https://github.com/tihonove/theocracy/issues/new/choose, видна после слияния в `main`. Описание и темы GitHub,
+правка `CLAUDE.md`, что осталось на русском — `public-docs.md`.
+
 ## Cloudflare
 Локально: аккаунт не нужен, наружу ничего не уходит. Из `port/`:
 ```
