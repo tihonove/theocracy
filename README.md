@@ -8,7 +8,8 @@ the game files.
 
 ## How to play
 
-1. Open the site in a desktop browser. You need a mouse and a keyboard, so phones and tablets won't work.
+1. Open the site in a desktop browser. This is the start page, where you manage your game files, saves and settings. You need a
+   mouse and a keyboard, so phones and tablets won't work.
 2. Add your copy of the game in any of these forms:
    - **the game folder**: the installed game, with `data/` inside;
    - **a zip archive** of that folder;
@@ -20,7 +21,7 @@ storage is cleared.
 
 **Which copies work.** The port has been tested with the original CD and with the
 [Steam release](https://store.steampowered.com/app/4834790/). For the Steam release, choose its installation folder. The GOG release
-has not been tested. The port always runs the game in English.
+has not been tested. The port always uses the game's English text, and the site itself is in English only.
 
 **Which browsers work.** The port has been tested most thoroughly in Chromium. In Firefox, only the pages and file selection have been
 checked, not a full game, and it has not been tried in Safari itself.
@@ -94,10 +95,11 @@ of the game and recordings of the original, neither of which is in the repositor
 | `deploy/` | Kubernetes manifests for that server |
 | `stages/` | the project's working stages: research into the original, specifications, test results |
 | `sprints/` | plans and progress notes |
+| `re/` | a Ghidra script used to study the original |
 | `docs/` | notes on the original game and how to run it |
 
 The port's rules and numbers come from studying the original program and its data files. The results are checked against the original
-game running in a container.
+Linux version of the game.
 
 The working documents in `stages/` and `sprints/` are written in Russian, as are the notes in `docs/` and most code comments.
 
