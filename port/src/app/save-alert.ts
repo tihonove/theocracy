@@ -18,7 +18,7 @@ export interface AlertInfo {
 /** Заголовок и совет по ошибке. */
 export function saveAlertText(a: AlertInfo): { title: string; advice: string } {
   const where = a.slot !== undefined ? ` to slot ${a.slot + 1}` : '';
-  if (a.kind === 'storage') return { title: 'Your saves are NOT being kept in this browser', advice: 'Browser storage (IndexedDB) could not be opened. This happens in private windows or when site data is blocked. You can download your game as a file and load it into a slot later (“Your .tsg to slot”).' };
+  if (a.kind === 'storage') return { title: 'Your saves are NOT being kept in this browser', advice: 'Browser storage (IndexedDB) could not be opened. This happens in private windows or when site data is blocked. You can download your game as a file and load it into a slot later (“Load a .tsg file into slot”).' };
   if (a.kind === 'page') return { title: 'Page error', advice: 'If the game stops responding, download your game as a file, then reload the page.' };
   if (a.kind === 'save' && a.encode) {
     const named = a.name ? ` (“${a.name}”)` : '';
@@ -58,7 +58,7 @@ export function bootSaveAlert(parent: HTMLElement, o: { currentSave: () => Uint8
     if (b.dataset.act === 'game') {
       let bytes: Uint8Array | null;
       try { bytes = o.currentSave(); } catch (err) { // saveGame бросил (поле состояния вне формата) — честно: файлом партию не отдать
-        b.textContent = `the current game cannot be written: ${err instanceof Error ? err.message : String(err)}`;
+        b.textContent = `the current game cannot be saved to a file: ${err instanceof Error ? err.message : String(err)}`;
         b.setAttribute('aria-disabled', 'true'); b.dataset.failed = '1';
         const all = box.querySelector<HTMLElement>('button[data-act="all"]');
         if (all) { all.textContent = 'Download all saves (.zip) — earlier slots are intact'; all.style.outline = '2px solid #fc8'; }

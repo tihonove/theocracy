@@ -1,4 +1,4 @@
-// Этап 102: тексты лаунчера — свои слова страницы (не тексты игры), по ключам; подстановки — {имя}. Сайт только на английском
+// Этап 102: тексты лаунчера — свои слова страницы (не тексты игры), по ключам; подстановки — {имя}, форма слова по числу — {имя|одно|много}. Сайт только на английском
 // (замечание 77, этап 106): выбора языка нет, `?lang=` и сохранённый прежде язык ничего не значат.
 
 export const TEXT = {
@@ -15,7 +15,7 @@ export const TEXT = {
   'need.text': 'This site does not include the game files. You need your own copy of Theocracy, in any of these three forms.',
   'need.bring': 'Add game files',
   'need.image.t': 'Disc image',
-  'need.image.d': '.iso, .mdf + .mds or .bin + .cue — the installer is unpacked right here, and the music comes from the CD audio tracks',
+  'need.image.d': '.iso, .mdf + .mds or .bin + .cue — the installer is unpacked in your browser, and the music comes from the CD audio tracks',
   'need.folder.t': 'Game folder',
   'need.folder.d': 'the installed game: the folder with data/ inside',
   'need.zip.t': 'Zip archive',
@@ -62,11 +62,11 @@ export const TEXT = {
   'files.none': 'not imported yet',
   'files.server': 'from the development server (which serves a copy of the game)',
   'files.required': '{ok} of {total} required files',
-  'files.differs': 'different version: {n} files differ',
-  'files.count': '{n} files, {size}',
-  'files.n': '{n} files',
+  'files.differs': 'different version: {n} {n|file differs|files differ}',
+  'files.count': '{n} {n|file|files}, {size}',
+  'files.n': '{n} {n|file|files}',
   'files.source': 'source: {s}',
-  'files.local': 'local copy: {size}, {n} files',
+  'files.local': 'local copy: {size}, {n} {n|file|files}',
   'files.local.reset': 'Reset local copy',
   'files.replace': 'Replace files',
   'files.forget': 'Delete game files',
@@ -122,7 +122,7 @@ export const TEXT = {
   'screen.keys.t': 'Keyboard',
   'screen.keys.d': 'Your keyboard layout does not matter: keys work by position, as on an English keyboard (i, l, t, Alt+f…). Groups: Ctrl+number assigns a group, the number selects it, and Alt+number adds it to the selection. If the browser takes over Ctrl/Alt+number, hold Shift as well.',
   'screen.more': 'The full screen and mouse capture buttons are below the game on the game page:',
-  'scale.area': 'Smooth: even pixels',
+  'scale.area': 'Smooth: area averaging',
   'scale.bilinear': 'Smooth: bilinear',
   'scale.bicubic': 'Smooth: bicubic',
   'scale.nearest': 'Sharp: nearest neighbour',
@@ -146,7 +146,7 @@ export const TEXT = {
   'music.reading': 'reading {done} of {total}: {name}',
   'music.done': 'done',
   'music.forgotten': 'music deleted',
-  'music.last': 'last import: {n} tracks added',
+  'music.last': 'last import: {n} {n|track|tracks} added',
   'music.rejected': 'files not recognised: {n}',
   'music.st.ok': 'bit-exact match',
   'music.st.approx': 'recognised by length',
@@ -181,7 +181,7 @@ export const TEXT = {
   'cloud.never': 'not yet',
   'cloud.sync': 'Sync now',
   'cloud.signout': 'Sign out',
-  'cloud.delete': 'Delete account',
+  'cloud.delete': 'Delete account and cloud saves',
   'cloud.delete.confirm': 'Delete your account and all saves on the cloud server? This cannot be undone. The saves in this browser will be kept.',
   'cloud.here': 'this device',
   'cloud.there': 'cloud',
@@ -203,7 +203,8 @@ export const TEXT = {
 
 export type MsgKey = keyof typeof TEXT;
 
-/** Текст по ключу с подстановками {имя}. */
+/** Текст по ключу с подстановками {имя} и {имя|одно|много}. */
 export function t(key: MsgKey, vars: Record<string, string | number> = {}): string {
-  return TEXT[key].replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+  return TEXT[key].replace(/\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g, (m, k: string, one?: string, many?: string) =>
+    !(k in vars) ? m : one === undefined ? String(vars[k]) : Number(vars[k]) === 1 ? one : many!);
 }

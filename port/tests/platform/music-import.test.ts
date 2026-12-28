@@ -34,7 +34,7 @@ describe('отдельные файлы дорожек', () => {
       file('unknown.wav', wavHeader(400), new Uint8Array(400)),
       file('track02.wav', new TextEncoder().encode('not a wav at all')),
     ], m, store);
-    expect(r.accepted.map(a => [a.track, a.status, a.why])).toEqual([[4, 'bad', 'PCM sha256 mismatch'], [3, 'bad', 'not CD-DA: 22050 Hz, 16 bits, 1 channels'], [2, 'bad', 'could not parse the WAV header']]);
+    expect(r.accepted.map(a => [a.track, a.status, a.why])).toEqual([[4, 'bad', 'PCM sha256 mismatch'], [3, 'bad', 'not CD-DA: 22050 Hz, 16 bits, 1 channel'], [2, 'bad', 'could not parse the WAV header']]);
     expect(r.rejected.map(x => x.name)).toEqual(['unknown.wav']);
     expect(r.mismatched).toEqual([2, 3, 4]);
     // короче, чем нужно, но с номером в имени — bad по длине

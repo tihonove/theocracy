@@ -7,6 +7,7 @@
 // «принеси свои» (idb.ts): сброс копии не трогает принесённые файлы и наоборот.
 
 import { sha256Hex } from './files.ts';
+import { count } from './count.ts';
 
 /** Настройки локальной копии — в одном месте. */
 export const LOCAL_COPY = {
@@ -162,5 +163,5 @@ export class LocalCopy {
 /** Строка под кадром: файлы игры и дорожки музыки отдельно (дорожка меню после «сбросить» законно ложится снова). */
 export function localCopyLine(s: LocalCopyStats): string {
   const mb = (s.bytes / LOCAL_COPY.mb).toFixed(1);
-  return `local copy: ${mb} MB (${s.files - s.tracks} game files, ${s.tracks} tracks)${s.off ? `; off — ${s.off}, files come from the server` : ''}`;
+  return `local copy: ${mb} MB (${count(s.files - s.tracks, 'game file')}, ${count(s.tracks, 'track')})${s.off ? `; off — ${s.off}, files come from the server` : ''}`;
 }

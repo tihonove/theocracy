@@ -413,7 +413,7 @@ test('партию не удалось записать (saveGame бросил: 
   await expect(alert).not.toContainText('storage is full');
   const game = alert.locator('button[data-act="game"]');
   await game.click();
-  await expect(game).toContainText('the current game cannot be written');
+  await expect(game).toContainText('the current game cannot be saved to a file');
   await expect(game).toContainText('-100');
   await expect(alert.locator('button[data-act="all"]')).toContainText('earlier slots are intact');
   const dz = page.waitForEvent('download');
