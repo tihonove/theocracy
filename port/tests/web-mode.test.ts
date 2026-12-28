@@ -49,8 +49,10 @@ describe('AppSession: режим', () => {
     const a = await AppSession.open(files);
     expect(a.modeId).toBe('classic');
     expect(a.mode.smoothScroll).toBe(false);
+    expect(a.mode.rules).toEqual({}); // этап 107: правила — как у оригинала (так открывают страницу и виды лаборатории)
     const b = await AppSession.open(files, {}, {}, undefined, undefined, { mode: 'web' });
     expect(b.modeId).toBe('web');
     expect(b.mode.smoothScroll).toBe(true);
+    expect(b.mode.rules).toEqual({ cedingAllyKeepsPeace: true });
   });
 });

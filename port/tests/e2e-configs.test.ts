@@ -66,6 +66,7 @@ const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright
   'playwright.fb86a.config.ts', // этапа 86, А (под Province Info провинция стоит — классика и веб)
   'playwright.fb85.config.ts', // этапа 85 (замечание 56: окно Character Info — классика и веб)
   'playwright.fb89.config.ts', // этапа 89 (замечание 58: Escape закрывает окна каравана — классика, веб, полный экран)
+  'playwright.al107.config.ts', // этапа 107 (замечание 76: скорость после загрузки и ход союза)
   'playwright.fb90.config.ts', // этапа 90 (письмо державы о войне — классика, веб, полный экран)
   'playwright.av94.config.ts', // этапа 94 (союзник объявил войну: обзор провинций — классика, веб)
   'playwright.launcher102.config.ts', // этапа 102 (лаунчер — первая страница: файлы с сервера и «принеси свои»)
@@ -157,6 +158,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.dr103b.config.ts', ['dragon-blend-63-game.spec.ts']], // этап 103 (замечание 63)
       ['playwright.sl105.config.ts', ['sliders-105-game.spec.ts']], // этап 105 (замечание 70)
       ['playwright.c105.config.ts', ['commander-105-game.spec.ts']], // этап 105 (замечание 71)
+      ['playwright.al107.config.ts', ['alliance-107-game.spec.ts']], // этап 107 (замечание 76)
       ['playwright.steam106.config.ts', ['pages-steam106.spec.ts']], // этап 106 (копия игры из Steam)
     ];
     for (const [f, want] of one) for (const got of Object.values(members(await load(f), ROOT))) expect(got, f).toEqual(want);

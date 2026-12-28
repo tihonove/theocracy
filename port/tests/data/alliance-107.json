@@ -1,0 +1,26 @@
+{
+ "source": "эталон, stages/107-alliance-random/src/ally_oracle.py records; сохранение человека save09.tsg (owner — его правка: [провинция, владелец])",
+ "runs": {
+  "ctrl-enemy": {"key": "m", "switch": "", "acts": [], "order": [34, 21, 38, 30, 14, 17], "war": null, "owner": [20, 5]},
+  "ctrl-neutral": {"key": "m", "switch": "", "acts": [], "order": [34, 21, 38, 30, 14, 17], "war": null, "owner": [20, 7]},
+  "drag22": {"key": "none", "switch": "", "acts": ["pause", "drag:100:18"], "order": [30, 38, 21, 20, 14], "war": {"day": 39, "rng": 1992}},
+  "drag8": {"key": "none", "switch": "", "acts": ["key:b", "day:8", "sleep:0.6", "drag:100:18"], "order": [34, 17, 14], "war": {"day": 24, "rng": 1518}},
+  "flick15": {"key": "none", "switch": "", "acts": ["key:b", "day:15", "sleep:0.6", "drag:100:1"], "order": [30, 20, 17, 38, 21, 34, 14], "war": null},
+  "help100": {"key": "none", "switch": "", "acts": ["key:m", "day:8", "help:2"], "order": [30, 38, 21, 20, 14], "war": {"day": 39, "rng": 1992}},
+  "mouse1": {"key": "m", "switch": "", "acts": [], "order": [30, 38, 21, 20, 14], "war": {"day": 39, "rng": 1992}},
+  "pause8": {"key": "none", "switch": "", "acts": ["key:b", "day:8", "sleep:0.6", "pause", "sleep:3", "drag:100:18", "pause"], "order": [34, 30, 21, 17, 14], "war": {"day": 39, "rng": 2665}},
+  "r1": {"key": "m", "switch": "", "acts": [], "order": [30, 38, 21, 20, 14], "war": {"day": 39, "rng": 1992}},
+  "r2": {"key": "m", "switch": "", "acts": [], "order": [30, 38, 21, 20, 14], "war": {"day": 39, "rng": 1992}},
+  "r3": {"key": "m", "switch": "", "acts": [], "order": [30, 38, 21, 20, 14], "war": {"day": 39, "rng": 1992}},
+  "r4": {"key": "m", "switch": "", "acts": [], "order": [30, 38, 21, 20, 14], "war": {"day": 39, "rng": 1992}},
+  "r5": {"key": "m", "switch": "", "acts": [], "order": [30, 38, 21, 20, 14], "war": {"day": 39, "rng": 1992}},
+  "r6": {"key": "n", "switch": "", "acts": [], "order": [30, 38, 21, 20, 14], "war": {"day": 39, "rng": 1992}},
+  "slow12": {"key": "c", "switch": "", "acts": [], "order": [30, 38, 21, 20, 14], "war": {"day": 39, "rng": 1992}},
+  "sw12": {"key": "m", "switch": "b:12:0.6", "acts": [], "order": [30, 20, 34, 17, 21, 14], "war": {"day": 49, "rng": 3398}},
+  "sw15a": {"key": "m", "switch": "b:15:0.6", "acts": [], "order": [30, 20, 17, 38, 21, 34, 14], "war": null},
+  "sw15b": {"key": "m", "switch": "b:15:0.6", "acts": [], "order": [30, 20, 17, 38, 21, 34, 14], "war": null},
+  "sw3": {"key": "m", "switch": "b:3:0.6", "acts": [], "order": [34, 17, 14], "war": {"day": 24, "rng": 1519}},
+  "sw8": {"key": "m", "switch": "b:8:0.6", "acts": [], "order": [34, 30, 21, 17, 14], "war": {"day": 39, "rng": 2665}},
+  "wait1": {"key": "m", "switch": "", "acts": [], "order": [30, 38, 21, 20, 14], "war": {"day": 39, "rng": 1992}}
+ }
+}

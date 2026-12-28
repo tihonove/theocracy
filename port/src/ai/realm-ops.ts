@@ -15,6 +15,8 @@ const rel = (t: readonly Tribe[], a: number, b: number): number => t[a]?.relatio
 export const isKnown = (t: readonly Tribe[], a: number, b: number): boolean => a !== b && rel(t, a, b) !== REL_UNKNOWN;
 /** cTribe::IsAtWar 0x815a550 (relation = 1). */
 export const isAtWar = (t: readonly Tribe[], a: number, b: number): boolean => rel(t, a, b) === REL_WAR;
+/** Tribe_IsAllied (relation = 5). */
+export const isAllied = (t: readonly Tribe[], a: number, b: number): boolean => rel(t, a, b) === REL_ALLIED;
 /** cTribe::IsSelfOrAllied 0x815a220. */
 const selfOrAllied = (t: readonly Tribe[], a: number, b: number): boolean => a === b || (isKnown(t, a, b) && rel(t, a, b) === REL_ALLIED);
 

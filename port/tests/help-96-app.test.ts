@@ -40,7 +40,7 @@ async function open(web: boolean, province: boolean, files: GameFiles = diskFile
 }
 
 describe.skipIf(!HAS_HELP).each([['классика', false], ['веб-режим', true]] as const)('Shift+F1: %s', (_, web) => {
-  it.each([['провинция', true], ['Realm', false]] as const)('%s → Hotkeys → прокрутка → выход; сохранение то же', async (_n, province) => {
+  it.each([['провинция', true], ['Realm', false]] as const)('%s → Hotkeys → прокрутка → выход; пока открыта — сохранение то же', async (_n, province) => {
     const { app, press } = await open(web, province);
     if (!province) { app.input(key('Backspace')); app.tick(FRAME); expect(app.game!.state.timer.locks).toBe(0); } // Realm: время идёт
     app.tick(FRAME);
@@ -65,11 +65,18 @@ describe.skipIf(!HAS_HELP).each([['классика', false], ['веб-режи�
     expect(app.wheel(at.x, at.y, 60)).toBe(web); expect(app.help!.y).toBe(web ? -70 : -10); // колесо — только веб-режим
     for (let i = 0; i < 40; i++) app.tick(FRAME); // партия стоит
     expect(app.game!.state.tick).toBe(tick);
+    expect(saveGame(app.game!.state)).toEqual(before); // пока справка открыта, партия не меняется
+    const from = app.log.length;
     if (province) app.input(key('Escape'));
     else press((b => ({ x: b.x + 60, y: b.y + 17 }))(HELP_BUTTONS.find(b => b.id === 'help-exit')!)); // число: середина 120×34
     expect(app.help).toBeNull();
     expect(app.shell.screen).toBe(province ? 'game' : 'realm');
-    expect(saveGame(app.game!.state)).toEqual(before);
+    if (province) expect(saveGame(app.game!.state)).toEqual(before);
+    else { // этап 107: таймер Realm справка не запирает (FUN_08131400) — накопленные сутки одним кадром, не больше 10 ✅ эталон help100
+      const days = app.log.slice(from).filter(e => e.type === 'days') as { count: number }[];
+      expect(days).toHaveLength(1);
+      expect(days[0]!.count).toBe(Math.min(10, Math.floor((42 * FRAME) / 1000 / app.game!.state.save.game.realm.msPerDay))); // число: предел кадра; 42 кадра справки (1 + 1 до неё + 40), мкс → мс
+    }
     if (province) expect(place(app)).toEqual(shell);
     else expect(ui).toEqual([{ kind: 'button', id: 'help-exit' }]); // пункты меню — без звука
     app.tick(FRAME); await app.settled();

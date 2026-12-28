@@ -30,7 +30,7 @@ import type { Params } from './params/index.ts';
 import type { DayRest, GameState } from './state.ts';
 import type { RngState } from './random.ts';
 import { mapEditsOf, withMapEdits } from './mapedit.ts';
-import { SIM_ASPECTS, type MissionsModule, type ModuleSet, type SimContext, type SpellCaster, type World } from './seams.ts';
+import { SIM_ASPECTS, type MissionsModule, type ModuleSet, type SimContext, type SimRules, type SpellCaster, type World } from './seams.ts';
 import {
   PROVINCE_FRAME_US, clampTimeScale, provinceFrameDue, daysForFrame, msPerDayForScale, timerAdvance, timerElapsedMs,
   timerForceUnlock, timerLock, timerLocked, timerReset, timerUnlock,
@@ -59,14 +59,14 @@ export interface StepResult { state: GameState; events: GameEvent[] }
 interface StepContext extends SimContext { letter?: boolean }
 
 /** Чистый такт: копия состояния + stepInPlace. */
-export function step(state: GameState, input: StepInput, mods: ModuleSet, params: Params, world?: World): StepResult {
+export function step(state: GameState, input: StepInput, mods: ModuleSet, params: Params, world?: World, rules?: SimRules): StepResult {
   const s = structuredClone(state);
-  const events = stepInPlace(s, input, mods, params, world);
+  const events = stepInPlace(s, input, mods, params, world, rules);
   return { state: s, events };
 }
 
 /** Такт на месте: меняет `s`, возвращает события. */
-export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, params: Params, world?: World): GameEvent[] {
+export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, params: Params, world?: World, rules?: SimRules): GameEvent[] {
   const events: GameEvent[] = [];
   const ctx: SimContext = {
     params,
@@ -75,6 +75,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     tribeDescr: world?.tribeDescr ? t => world.tribeDescr!(t) : undefined,
     gameText: world?.gameText ? p => world.gameText!(p) : undefined,
     rng: s.rng.main,
+    rules, // этап 107: отступления веб-режима; нет — как у оригинала
     emit: e => {
       events.push(e);
       if (e.type === 'diplomacyLetter') (ctx as StepContext).letter = true; // этап 90: сутки прерываются после этой команды ИИ

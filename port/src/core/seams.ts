@@ -13,11 +13,21 @@ import { stoppedClock, manualClock, type Clock } from './clock.ts';
 import type { GameEnd } from './gameend.ts';
 import type { WalkAnim } from './walk.ts';
 
+/** Отступления от правил оригинала — явный вход такта (stepInPlace, createRunner), не состояние: в GameState и .tsg их нет.
+ *  Нет — всё как у оригинала (классика, лаборатория, тесты, сверки с эталоном). Задаёт приложение (app/web-mode.ts ViewMode.rules). */
+export interface SimRules {
+  /** Этап 107, вариант А (слово человека 2026-12-28): союзник, который уже отдаёт провинции (союзу ≥ ALLIED_JOIN_YEARS), игроку
+   *  войну не объявляет — в EmpireAI_CalculateDiplomacy 0x8052ae0 игрок ему не цель (ai/empire.ts diplomacy). */
+  readonly cedingAllyKeepsPeace?: boolean;
+}
+
 /** Что такт даёт модулю на вызов. */
 export interface SimContext {
   readonly params: Params;
   /** RandomServer (state.rng.main) — единственный ГСЧ правил игры. */
   readonly rng: RngState;
+  /** Отступления от оригинала (веб-режим, этап 107); нет — правила оригинала. */
+  readonly rules?: SimRules;
   /** Событие для вида/звука/журнала. */
   emit(e: GameEvent): void;
   /** Исполнить команду тем же путём, что команду игрока (ИИ, миссии, скрипты). */

@@ -12,7 +12,7 @@ import {
   ANY_TRIBE, armyCap, grow, initProvince, isMissionLocked, neighbours, noteUnits, ownIndices, ownNeighbours, sentUnits, transferTick, NO_UNIT,
   type MissionAllows,
 } from './provinces.ts';
-import { ROUTE, isAtWar, isKnown, route } from './realm-ops.ts';
+import { ROUTE, isAllied, isAtWar, isKnown, route } from './realm-ops.ts';
 
 /** Состояния автомата (байт +0). */
 export const STATE = { init: 0, grow: 1, attack: 2, diplomacy: 3, scouts: 4, idle: 5 } as const; // число: case EmpireAI_Process
@@ -176,11 +176,13 @@ const TRIBES = 11; // число: «bVar4 < 0xb» — флаги 11 племён
 /** EmpireAI_CalculateDiplomacy 0x8052ae0 (diplomacy.md §3): кандидат — сосед 0…5, знакомый, не в войне, с последней
  *  сменой отношений больше 4 лет назад (Yaxuna не трогает Huatepec — только в «войне всем»). Тип 0 — война каждому
  *  кандидату; 1 — ничего; 2 — если ни с кем из соседей не воюет и нет соседей-испанцев и нейтралов — война одному
- *  случайному (⌊Rnd·k⌋-й кандидат); 3 — Fatal «Wrong diplomacy type» 📖. */
+ *  случайному (⌊Rnd·k⌋-й кандидат); 3 — Fatal «Wrong diplomacy type» 📖. Этап 107: с правилом cedingAllyKeepsPeace игрок
+ *  не кандидат союзнику, который отдаёт ему провинции (cedes); кандидатов не осталось — войны нет, ГСЧ не тронут. */
 export function diplomacy(e: AiEnv): void {
   const { s, ai, d, ctx } = e, g = s.save.game, today = g.realm.day;
   const nbt = neighbourTribes(e);
-  const old = (k: number) => (YEARS * DAYS_PER_YEAR) >>> 0 < ((today - g.tribes[k].modification[ai.tribe]) >>> 0);
+  const spared = ctx.rules?.cedingAllyKeepsPeace && cedes(e) ? g.playerTribe : -1; // число: −1 — никого
+  const old = (k: number) => k !== spared && (YEARS * DAYS_PER_YEAR) >>> 0 < ((today - g.tribes[k].modification[ai.tribe]) >>> 0);
   const declare = (k: number) => e.out.push({ type: 'diplomacy', tribe: ai.tribe, other: k, action: 'declareWar' });
   if (d.diplomacyType === DIPLOMACY_TYPE.warAll) {
     for (let k = 0; k < DIP_TRIBES; k++) {
@@ -205,6 +207,12 @@ export function diplomacy(e: AiEnv): void {
   } else if (d.diplomacyType === DIPLOMACY_WRONG) {
     throw new Error('cEmpireAI::CalculateDiplomacy : Wrong diplomacy type');
   }
+}
+/** Племя — союзник игрока и уже отдаёт ему провинции: союзу ≥ ALLIED_JOIN_YEARS (порог передачи, Realm_DailyTick 0x81f96a9). */
+function cedes({ s, ai, ctx }: AiEnv): boolean {
+  const g = s.save.game, me = g.playerTribe;
+  return ai.tribe !== me && isAllied(g.tribes, me, ai.tribe)
+    && (g.realm.day - g.tribes[me].modification[ai.tribe]) >>> 0 >= (DAYS_PER_YEAR * ctx.params.ALLIED_JOIN_YEARS) >>> 0;
 }
 const YEARS = 4; // число: «(DAT_085a5878 / DAY_SECONDS)·4» — 4 года (CalculateDiplomacy, в selap нет)
 const YAXUNA = 2, HUATEPEC = 3; // число: исключение «this->tribe != 2 || k != 3» (CalculateDiplomacy)

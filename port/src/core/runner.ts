@@ -8,7 +8,7 @@ import type { GameState } from './state.ts';
 import { clockDeltas } from './clock.ts';
 import { stepInPlace } from './step.ts';
 import { mapEditsOf, withMapEdits } from './mapedit.ts';
-import type { ModuleSet, SoundListener, World } from './seams.ts';
+import type { ModuleSet, SimRules, SoundListener, World } from './seams.ts';
 import { PROVINCE_FRAME_US } from './time.ts';
 
 export interface Runner {
@@ -28,14 +28,14 @@ export interface Runner {
   listener: (() => SoundListener | null) | null;
 }
 
-export function createRunner(state: GameState, modules: ModuleSet, params: Params, onEvents?: (e: GameEvent[]) => void, world?: World): Runner {
+export function createRunner(state: GameState, modules: ModuleSet, params: Params, onEvents?: (e: GameEvent[]) => void, world?: World, rules?: SimRules): Runner {
   modules.economy.loaded?.(state, params); // поля «из selap при загрузке» (seams.ts EconomyModule.loaded)
   const delta = clockDeltas(modules.clock);
   let queue: Command[] = [];
   const run = (dtUs: number): GameEvent[] => {
     const commands = queue;
     queue = [];
-    const ev = stepInPlace(state, { dtUs, commands }, modules, params, world);
+    const ev = stepInPlace(state, { dtUs, commands }, modules, params, world, rules);
     if (ev.length) { modules.sound.play(ev, state); onEvents?.(ev); }
     modules.sound.frame?.(state, dtUs, { listener: r.listener?.() ?? null, terrain: p => withMapEdits(world?.terrain(p, state.edgeFramed ?? true) ?? null, mapEditsOf(state, p)) }); // этап 21; этап 30: край мира — как у такта (step.ts: бой без рамки)
     return ev;
