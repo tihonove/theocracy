@@ -62,7 +62,7 @@ test('страница игры: меню = кадр эталона; тольк�
   await expect(screen(page)).toHaveAttribute('data-screen', 'intro');
   await clickAt(page, 464, 537); // Ok
   await expect(screen(page)).toHaveAttribute('data-screen', 'game');
-  await expect(screen(page)).toContainText('провинция 25');
+  await expect(screen(page)).toContainText('province 25');
   expect(errors).toEqual([]);
 });
 
