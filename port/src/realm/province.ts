@@ -91,7 +91,7 @@ function dieClosed(p: Province, m: Man): void {
 
 /** cProvince::vslot61 (снять с работы): место работы — 0, у постройки работы −1 назначенный этой касты 📖 (как
  *  combat/squad.ts unassignWork — модули друг друга не видят). */
-function unassignWorkClosed(p: Province, m: Man): void {
+export function unassignWorkClosed(p: Province, m: Man): void {
   if (!m.workBuilding) return;
   const b = p.buildings.find(x => x.index === m.workBuilding);
   if (b && b.assignedMen[m.caste] > 0) b.assignedMen[m.caste]--;

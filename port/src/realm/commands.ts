@@ -43,7 +43,7 @@ export function march(rc: RealmCtx, tribe: number, from: number, to: number, cou
   const u = isSelfOrAllied(g.tribes, tribe, dst.owner) ? newUnit(tribe, newCmd(CMD.goTown, dst.town)) : newUnit(tribe, newCmd(CMD.enter, dst.town, ROUTE.enter));
   if (u.cmds.items[0].cls === CMD.goTown) u.cmds.items.push(newCmd(CMD.wait, -1));
   realm.realmUnits.items.push(u);
-  for (const m of men) takeIntoUnit(u, src.men[tribe], m, rc.params);
+  for (const m of men) takeIntoUnit(u, src, src.men[tribe], m, rc.params);
   park(rc, src.town, u);
   const idx = realm.realmUnits.items.length - 1;
   rc.ctx.emit({ type: 'unitCreated', unit: idx, tribe, province: from });

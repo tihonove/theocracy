@@ -12,7 +12,7 @@ mkdirSync(OUT, { recursive: true });
 const json = (p: string): any => JSON.parse(readFileSync(p, 'utf8'));
 const STAT = ['index', 'tribe', 'caste', 'hp', 'st', 'att', 'def', 'mhp', 'mst', 'matt', 'mdef', 'xp', 'food', 'doing', 'building', 'sphere', 'nitems'];
 const pre = (m: any): unknown[] => [...STAT.map(k => m[k]), ...(m.bonus.some((x: number) => x) || m.lead.some((x: number) => x !== 100) ? [m.bonus, m.lead] : [])];
-const post = (m: any): unknown[] => [m.index, m.cur[0], m.doing, m.items.length, m.cur.slice(1), m.max, m.building, m.voidPosReason, m.unk100, m.workBuilding ?? 0, m.unk1a0, m.food];
+const post = (m: any): unknown[] => [m.index, m.cur[0], m.doing, m.items.length, m.cur.slice(1), m.max, m.building, m.voidPosReason, m.unk100, m.workBuilding ?? 0, m.unk1a0, m.food, m.x, m.y, m.unkB1];
 
 for (const id of process.argv.slice(2)) {
   const D = join(W, id), meta = json(join(D, 'meta.json')), rng = json(join(D, 'rng.json')) as number[][];

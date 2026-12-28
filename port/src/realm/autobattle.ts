@@ -212,8 +212,8 @@ function menToUnit(rc: RealmCtx, p: Province, tribe: number) {
   if (liveMen(l) === 0) return null; // FUN_08147e70 — живых нет: отряда нет (✅ эталон Е2); есть — уходят все, и мёртвые (А4)
   const u = newUnit(tribe, newCmd(CMD.wait, -1));
   rc.s.save.game.realm.realmUnits.items.push(u);
-  while (l.groups.length) takeIntoUnit(u, l, l.groups[0].leader, rc.params);
-  while (l.singles.length) takeIntoUnit(u, l, l.singles[0], rc.params);
+  while (l.groups.length) takeIntoUnit(u, p, l, l.groups[0].leader, rc.params);
+  while (l.singles.length) takeIntoUnit(u, p, l, l.singles[0], rc.params);
   cullUnit(rc, u.men);
   return u;
 }

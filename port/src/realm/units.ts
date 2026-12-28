@@ -5,14 +5,14 @@
 //   дороги Road_MoveUnits 0x8129870, Road_SetUnitPos 0x8129720, FUN_08129580, cRoad::AddNewUnit FUN_081295f0, Town_UnitArrives
 //   0x8128b00, стоянка в городе FUN_081287c0 / FUN_08128830; гибель отряда FUN_0812d740 (люди — в провинцию 0).
 
-import { cargoShape, rndScaled, type GameState, type Man, type ManList, type Params, type RealmUnit, type SimContext } from '../core/index.ts';
+import { cargoShape, rndScaled, type GameState, type Man, type ManList, type Params, type Province, type RealmUnit, type SimContext } from '../core/index.ts';
 import { capacityOf, C, DIET, dietOf, freeLoadOf } from './castes.ts';
 import { isSelfOrAllied } from './diplomacy.ts';
 import {
   alive, CARGO_RESOURCES, CMD, F, newCmd, removeUnitAt, RF, roadPoint, roadPoints, ROUTE, storeFree, storeGet, storePut, storeTake,
   storeUsed, unitCross, unitTribe,
 } from './model.ts';
-import { storeAmount, takeFromStores } from './province.ts';
+import { leaveBuildingClosed, storeAmount, takeFromStores, unassignWorkClosed } from './province.ts';
 import { roadBetween, routeDays } from './route.ts';
 
 /** Общее окружение суточных дел Realm. */
@@ -82,19 +82,20 @@ export function recount(u: RealmUnit, p: Params): void {
 /** Едоков всего (+0x14 + +0x18 + +0x1c). */
 export const eaters = (u: RealmUnit): number => u.fields[F.bothEaters] + u.fields[F.meatEaters] + u.fields[F.cornEaters];
 
-/** Человек (с членами отряда, если лидер) из провинции в отряд (FUN_081e9d90): из постройки, место пустое ❓, учёт. */
-export function takeIntoUnit(u: RealmUnit, list: ManList, m: Man, p: Params): void {
+/** Человек (с членами отряда, если лидер) из провинции `prov` в отряд (FUN_081e9d90 0x81e9d90): выходит из постройки (prov vslot 0x98 —
+ *  слот и menInside), снимается с работы (vslot 0xfc — assignedMen), учёт в отряде 📖 (этап 108). */
+export function takeIntoUnit(u: RealmUnit, prov: Province, list: ManList, m: Man, p: Params): void {
+  const out = (x: Man): void => { if (x.building) leaveBuildingClosed(prov, x); unassignWorkClosed(prov, x); countIn(u, x, p); };
   const gi = list.groups.findIndex(g => g.leader === m);
   if (gi >= 0) {
     const g = list.groups.splice(gi, 1)[0];
-    for (const x of [g.leader, ...g.members]) { x.building = 0; countIn(u, x, p); }
+    for (const x of [g.leader, ...g.members]) out(x);
     u.men.groups.push(g);
     return;
   }
   const si = list.singles.indexOf(m);
   if (si >= 0) list.singles.splice(si, 1);
-  m.building = 0;
-  countIn(u, m, p);
+  out(m);
   u.men.singles.push(m);
 }
 
