@@ -280,7 +280,7 @@ describe('место в хранилище (quota.ts)', () => {
     expect([formatBytes(0), formatBytes(1023), formatBytes(1536), formatBytes(465 * 1024 * 1024), formatBytes(3 * 1024 ** 3), formatBytes(2 * 1024 ** 5)])
       .toEqual(['0 B', '1023 B', '1.5 KB', '465 MB', '3.0 GB', '2048 TB']);
     expect(storageLine({ usage: 1024 * 1024, quota: 10 * 1024 ** 3 }, true)).toBe('storage: 1.0 MB of 10 GB used; persistent (the browser will not clear it on its own)');
-    expect(storageLine(null, null)).toMatch(/the browser does not report usage; this browser does not support persistent storage/);
+    expect(storageLine(null, null)).toMatch(/the browser does not report storage use; this browser does not support persistent storage/);
     expect(storageLine(null, false)).toMatch(/may clear it/);
     expect(await freeSpace(undefined)).toBeNull();
     expect(await freeSpace(probe(100, 30))).toBe(70);

@@ -98,7 +98,7 @@ function musicLine(rep: MusicImportReport): string {
   const took = rep.accepted.filter(a => !a.kept);
   if (!took.length) return `the music was not imported: ${[...rep.rejected.map(x => `${x.name}: ${x.why}`), ...rep.errors].join('; ') || 'no tracks found'}`;
   const ok = took.filter(a => a.status === 'ok').length;
-  return `music imported: tracks ${took.map(a => a.track).join(', ')}; exact matches: ${ok}` +
+  return `music imported: ${took.length === 1 ? 'track' : 'tracks'} ${took.map(a => a.track).join(', ')}; exact matches: ${ok}` +
     (rep.errors.length ? `; errors: ${rep.errors.join('; ')}` : '');
 }
 

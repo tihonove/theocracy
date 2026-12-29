@@ -207,7 +207,7 @@ describe('проигрыватель страницы → шов логики; �
       tracks: [{ track: 2, status: 'ok', from: 'a.wav' }, { track: 3, status: 'missing' }], ok: [2], approx: [], mismatched: [], missing: [3], complete: false,
       accepted: [{ track: 2, status: 'ok', method: 'sha256', from: 'a.wav' }], rejected: [{ name: 'x.ogg', why: 'unrecognised' }], errors: ['e<'],
     });
-    expect(html).toContain('tracks added: 1');
+    expect(html).toContain('1 track added');
     expect(html).toContain('x.ogg: unrecognised');
     expect(html).toContain('e&lt;');
     expect(html).toContain('tracks 2–8: 1 of 2');

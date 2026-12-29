@@ -27,7 +27,7 @@ test('блок «Музыка»: WAV-дорожки и .bin+.cue → отчёт 
     { name: '03 - Theocracy.wav', mimeType: 'audio/wav', buffer: wav(8820) }, // число: 0,2 с
   ]);
   await expect(page.locator('#music-summary')).toContainText('tracks 2–8: 2 of 7', { timeout: 30_000 });
-  await expect(page.locator('#music-last')).toContainText('tracks added: 2');
+  await expect(page.locator('#music-last')).toContainText('2 tracks added');
   await expect(page.locator('#music-tracks tr[data-track="2"]')).toHaveAttribute('data-status', 'bad');
   await expect(page.locator('#music-origin')).toContainText('tracks: 2, 3');
   // образ .bin + .cue: две аудиодорожки (номера 4 и 5 по TOC)
