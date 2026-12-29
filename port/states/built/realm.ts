@@ -20,7 +20,7 @@ const AXO = 1, HUA = 3; // число: державы 1 Axocopan, 3 Huatepec (Tr
 const REL = { war: 1, neutral: 3, allied: 5 } as const; // число: значения relation (cTribe::RelationName 0x815a600)
 const US_PER_MS = 1000; // число: мкс в мс
 const NO_SPHERE = 5; // число: cMan+0x1b8 = 5 — не жрец
-const N = { march: 5, lamas: 10, battle: 10, priests: 2, escape: 5, enemy: 15, gates: 8, army: 60 }; // число: свои размеры показа
+const N = { march: 5, lamas: 10, battle: 10, priests: 2, escape: 5, enemy: 15, crowd: 640, crowdFoe: 80, gates: 8, army: 60 }; // число: свои размеры показа
 const D = { march: 10, caravan: 3 }; // число: суток прокрутки (своё)
 const MANA = 100; // число: мана Солнца (своё; как «mannaking 100 sun» сценария autobattle.md)
 const TREASURY = 5000; // число: казна игрока для предложений (своё)
@@ -231,6 +231,19 @@ export const REALM_STATES: readonly BuiltState[] = [
       p.underAttack = 1;
       relate(s, 0, AXO, REL.war);
       void NO_SPHERE;
+      return s;
+    },
+  },
+  {
+    id: 'realm-big-escape',
+    title: 'Realm: бегство 640 человек — в отряд уходят 500',
+    description: `Как realm-escape, но своих — ${N.crowd}, врагов — ${N.crowdFoe}: после хода Escape живых больше 500, лишние гибнут по одному, ` +
+      'случайные (FUN_081e9f00 ✅ этап 108); в отряде Realm — 500 живых и тела погибших.',
+    build(s0) {
+      const s = startNewGame(s0), p = s.save.game.realm.provinces.items[NB];
+      for (const l of p.men) { l.groups = []; l.singles = []; }
+      addMen(s, NB, 0, SWORD, N.crowd); addMen(s, NB, AXO, SWORD, N.crowdFoe);
+      s.save.game.realm.provinces.items[NB2].owner = 0;
       return s;
     },
   },

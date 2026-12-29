@@ -5,14 +5,14 @@
 //   дороги Road_MoveUnits 0x8129870, Road_SetUnitPos 0x8129720, FUN_08129580, cRoad::AddNewUnit FUN_081295f0, Town_UnitArrives
 //   0x8128b00, стоянка в городе FUN_081287c0 / FUN_08128830; гибель отряда FUN_0812d740 (люди — в провинцию 0).
 
-import { cargoShape, rndScaled, type GameState, type Man, type ManList, type Params, type RealmUnit, type SimContext } from '../core/index.ts';
+import { cargoShape, rndScaled, type GameState, type Man, type ManList, type Params, type Province, type RealmUnit, type SimContext } from '../core/index.ts';
 import { capacityOf, C, DIET, dietOf, freeLoadOf } from './castes.ts';
 import { isSelfOrAllied } from './diplomacy.ts';
 import {
   alive, CARGO_RESOURCES, CMD, F, newCmd, removeUnitAt, RF, roadPoint, roadPoints, ROUTE, storeFree, storeGet, storePut, storeTake,
   storeUsed, unitCross, unitTribe,
 } from './model.ts';
-import { storeAmount, takeFromStores } from './province.ts';
+import { leaveBuildingClosed, storeAmount, takeFromStores, unassignWorkClosed } from './province.ts';
 import { roadBetween, routeDays } from './route.ts';
 
 /** Общее окружение суточных дел Realm. */
@@ -82,19 +82,35 @@ export function recount(u: RealmUnit, p: Params): void {
 /** Едоков всего (+0x14 + +0x18 + +0x1c). */
 export const eaters = (u: RealmUnit): number => u.fields[F.bothEaters] + u.fields[F.meatEaters] + u.fields[F.cornEaters];
 
-/** Человек (с членами отряда, если лидер) из провинции в отряд (FUN_081e9d90): из постройки, место пустое ❓, учёт. */
-export function takeIntoUnit(u: RealmUnit, list: ManList, m: Man, p: Params): void {
+/** ChangeToEmuMode 0x80965a0 уходящему из провинции `prov`: открытая — шов боя; закрытая — выносливость до полной (живому). */
+export function emuOf(rc: RealmCtx, prov: number): (m: Man, leader: Man | null) => void {
+  const open = rc.s.screen.kind === 'province' && rc.s.screen.province === prov;
+  const ops = open ? rc.ctx.battleOps?.(rc.s, prov) : null; // один раз на отряд: шов заново считает занятость сетки
+  return ops?.toEmuMode ? (m, l) => ops.toEmuMode!(m, l) : m => { if (alive(m)) m.cur[1] = m.max[1]; };
+}
+
+/** Человек (с членами отряда, если лидер) из провинции `prov` в отряд (FUN_081e9d90 0x81e9d90): ChangeToEmuMode (`emu` — emuOf),
+ *  выходит из постройки (prov vslot 0x98 — слот и menInside), снимается с работы (vslot 0xfc — assignedMen), учёт в отряде
+ *  ✅ этап 108 (human-25, human-22, human-16). */
+export function takeIntoUnit(u: RealmUnit, prov: Province, list: ManList, m: Man, p: Params, emu: (m: Man, leader: Man | null) => void): void {
+  const out = (x: Man, leader: Man | null): void => {
+    emu(x, leader);
+    if (x.building) leaveBuildingClosed(prov, x);
+    unassignWorkClosed(prov, x);
+    countIn(u, x, p);
+  };
   const gi = list.groups.findIndex(g => g.leader === m);
   if (gi >= 0) {
-    const g = list.groups.splice(gi, 1)[0];
-    for (const x of [g.leader, ...g.members]) { x.building = 0; countIn(u, x, p); }
+    const g = list.groups[gi];
+    out(g.leader, null);
+    for (const x of g.members) out(x, g.leader);
+    list.groups.splice(gi, 1);
     u.men.groups.push(g);
     return;
   }
+  out(m, null);
   const si = list.singles.indexOf(m);
   if (si >= 0) list.singles.splice(si, 1);
-  m.building = 0;
-  countIn(u, m, p);
   u.men.singles.push(m);
 }
 

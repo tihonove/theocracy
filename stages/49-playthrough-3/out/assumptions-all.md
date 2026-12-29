@@ -93,7 +93,7 @@
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 126 | 53 | 44 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 147 | 44 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
-| [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 48 | 9 | 7 |
+| [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 47 | 9 | 9 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
 | [12-missions](#этап-12-missions) | [`stages/12-missions/out/assumptions.md`](../../../stages/12-missions/out/assumptions.md) | 64 | 13 | 25 |
 | [13-playthrough](#этап-13-playthrough) | [`stages/13-playthrough/out/assumptions.md`](../../../stages/13-playthrough/out/assumptions.md) | 20 | 4 | 2 |
@@ -134,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 46 документов | 1635 | 652 | 684 |
+| **всего** | 46 документов | 1634 | 652 | 686 |
 
 <a id="этап-5-core"></a>
 
@@ -1771,7 +1771,8 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
   [formulas.md](../../10-realm/out/formulas.md) (статус не ✅).
 - **Не сверено в эталоне** (не снято): маршрут через **чужой** город (союзный и отказ пути сверены — М5 ✅); союз 10 лет (`ALLIED_JOIN_YEARS`,
   Province_Annex); знакомство соседей (когда); торговый договор, открыть границы, помощь (кнопок нет в окне Diplomacy);
-  гибель отряда от голода; одиночные ягуары в автобое; вход отряда ИИ в провинцию игрока; отряд > 500 людей.
+  гибель отряда от голода; одиночные ягуары в автобое; вход отряда ИИ в провинцию игрока. (Отряд > 500 людей — ✅ снят и сверен
+  этапом 108, `stages/108-big-unit/out/research.md`.)
 - **Е1/Е2 (вход в провинцию Axocopan с её армией)** — ход боя побитово не сверен: кадры эталона не дают порядка людей в
   списках провинции (армию людьми ставит ИИ, этап 11; группы по командирам — ❓ порядок), от него зависит, в кого попадает
   удар. Сверено: один ход, «Before 24:157», все 24 гибнут, итог (владелец, казна) — точно.
@@ -1793,7 +1794,8 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `cProvince::vslot47` (смена племени человека в `Province_TransferTribe`): порт меняет племя и выводит из постройки;
   переходы каст `FUN_081bf000` не разобраны ❓. Перебор Province_ChangeOwner — племена 0…7 (8, 9, 10 остаются) 📖.
 - Province_Annex: `Governor_Run` (шов экономики) не зовётся ❓; `Man_CmdStop` людей нового владельца (тактика) — нет.
-- Отряд из 500+ людей (`FUN_081e9f00`, случайная выбраковка) — не сделано ❓ (событие warning).
+- ~~Отряд из 500+ людей (`FUN_081e9f00`, случайная выбраковка) — не сделано ❓ (событие warning).~~ **Закрыто этапом 108:** сделано и
+  сверено с эталоном ✅ (`stages/108-big-unit/out/research.md` §2, `port/tests/big-unit-108-oracle.test.ts`).
 - Emulate: «особая клетка» карты неизвестна без карты провинции (шов World.terrain = null) — порт считает, что она есть
   (люди игрока остаются в провинции «без места») ❓.
 - ChPriest как «жрец» у врага: `convertTimer` (не в сохранении) считается 0 ❓.
@@ -1833,7 +1835,6 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/realm/province.ts` — `*  побеждённого — рабы, лама — лама; закрытая без флага и открытая без шва (бой — заглушка) — перенос в список без понижения ❓. */`
 - `port/src/realm/province.ts` — `if (m.caste === before) break; // защита от зацикливания (Comm1 без troopCaste) ❓`
 - `port/src/realm/province.ts` — `// Man_CloneAsCaste); нет шва (бой — заглушка или нет карты) — только перенос в список без понижения ❓ (как до этапа 35).`
-- `port/src/realm/units.ts` — `/** Человек (с членами отряда, если лидер) из провинции в отряд (FUN_081e9d90): из постройки, место пустое ❓, учёт. */`
 - `port/src/realm/units.ts` — `/** Man_AddHP 0x80988c0: HP в [0, max]; 0 — смерть: призрак (doing 10) ❓ (смерть — модуль боя). */`
 - `port/src/realm/units.ts` — `else if (!u.cmds.items.includes(cmd) && cmd.unk14 === 0) u.currentCmd++; // команды заменены — индекс сдвигается так же ❓`
 - `port/src/realm/units.ts` — `if (cls === CMD.wait) { keep(rc, cross, u); return 1; } // cUCMDWait::vslot5 → vslot2 (FUN_0812d830 — сообщение 0xe ❓ нет)`

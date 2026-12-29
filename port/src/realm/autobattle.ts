@@ -6,12 +6,12 @@
 // Удар: `пул < rnd(1…200) ? пул : rnd(1…200)` — ДВА вызова Rnd (макрос min с повторным вычислением): второй удар может быть
 // больше пула — пул (без знака) переходит через 0, следующий удар «лечит» цель на остаток и обнуляет пул (32 бита, как в коде).
 
-import { rndScaled, specialCell, type GameState, type Man, type ManList, type Province, type SimContext } from '../core/index.ts';
+import { HP_ALIVE_FLAG, IS_LEADER_CASTE, clearPlaces, recalcStats, rndScaled, specialCell, type GameState, type Man, type ManList, type Province, type SimContext } from '../core/index.ts';
 import { isFighter, isHighPriest, isPriestLike, C } from './castes.ts';
 import { alive, CMD, newCmd, newUnit } from './model.ts';
 import { NEUTRAL } from './route.ts';
 import { changeOwner, leaveBuildingClosed, transferTribeFlag } from './province.ts';
-import { park, takeIntoUnit, type RealmCtx } from './units.ts';
+import { emuOf, park, takeIntoUnit, type RealmCtx } from './units.ts';
 import { TRIBE_ITEMS } from './diplomacy.ts';
 
 /** Константы автобоя (.data, имена ❓ по месту чтения — names/globals.combat.tsv) 📖. */
@@ -31,7 +31,7 @@ const NO_SPHERE = 5; // число: cMan+0x1b8 == 5 — не жрец
 const PCT = 100; // число: проценты
 const DEF_LIMIT = 0x65; // число: «средняя DEF < 0x65» (101) — иначе пул 0
 const NONE = 11; // число: Province_StrongestEnemyTribe — «нет» (0xb)
-const MAX_UNIT_MEN = 500; // число: FUN_081e9f00 «500 < людей» — ветка не сделана (assumptions)
+const MAX_UNIT_MEN = 500; // число: FUN_081e9f00 0x81e9f00 «500 < живых» — лишние гибнут (не selap; этап 108)
 const u32 = (x: number): number => x >>> 0;
 const i32 = (x: number): number => x | 0;
 
@@ -63,8 +63,12 @@ function addHp32(m: Man, d: number, die: Die): void {
   if (hp < 0) hp = 0;
   m.cur[0] = hp;
   if (hp !== 0) return;
+  aliveBit(m); // Man_RecalcStats 0x8093c30 — до смерти ✅ этап 108
   die(m);
 }
+/** Конец Man_RecalcStats 0x80937f0: бит «жив» +0x1a0 — по HP 📖 ✅ этап 108. Man_Die сам бит не трогает: у убитого без пересчёта
+ *  (одиночка и командир выбраковки, одиночный ягуар) он остаётся. */
+const aliveBit = (m: Man): void => { m.unk1a0 = (m.cur[0] > 0 ? m.unk1a0 | HP_ALIVE_FLAG : m.unk1a0 & ~HP_ALIVE_FLAG) >>> 0; };
 const DOING_GHOST = 10; // число: cMan+0x11c призрак
 /** Смерть в открытой провинции (игрок внутри: кнопки Emulate/Escape) — Man_Die модуля боя; закрытая/без боя — призрак, а бывший в
  *  постройке выходит из неё (Man_Vaporize 0x80989c0 → cProvince::vslot36) 📖 (этап 95). */
@@ -152,7 +156,7 @@ export function strongestEnemy(p: Province, player: number): number {
 /** FUN_081eaf10: одиночные ягуары (каста 2) всех племён гибнут — Man_Die 📖. */
 function killLoneJaguars(s: GameState, p: Province, ctx: SimContext): void {
   const die = dieIn(s, p, ctx);
-  for (const l of p.men) for (const m of [...l.singles]) if (alive(m) && m.casteField === C.jaguar) addHp32(m, -m.cur[0], die);
+  for (const l of p.men) for (const m of [...l.singles]) if (alive(m) && m.casteField === C.jaguar) { m.cur[0] = 0; die(m); }
 }
 
 /** FUN_08147e70 — живых в списке: живой лидер и его живые члены, живые одиночки (члены мёртвого лидера не считаются) 📖. */
@@ -163,16 +167,60 @@ export function liveMen(l: ManList): number {
   return n;
 }
 
-/** FUN_081e9f00: все люди племени провинции (и мёртвые) → новый отряд (cUCMDWait), отряд — в коллекцию мира; живых нет — null
- *  (больше 500 — случайная выбраковка не сделана). */
+/** Кто гибнет при k-м броске FUN_081e9f00 📖: командиры отряда по порядку — сначала живые подчинённые, потом сам командир
+ *  (мёртвый командир пропускается вместе с подчинёнными), затем живые одиночки; не дошли (k = n) — первый живой одиночка, нет —
+ *  первый живой командир. */
+export function pickExtra(l: ManList, k: number): Man | null {
+  for (const g of l.groups) {
+    if (!alive(g.leader)) continue;
+    for (const m of [...g.members, g.leader]) if (alive(m) && k-- === 0) return m;
+  }
+  for (const m of l.singles) if (alive(m) && k-- === 0) return m;
+  return l.singles.find(alive) ?? l.groups.find(g => alive(g.leader))?.leader ?? null;
+}
+
+/** Man_Die 0x8098980 → FUN_080974d0 человеку отряда Realm (провинции нет, +0xc4 = 0) 📖 ✅ этап 108: предметы пропадают
+ *  (FUN_080a8530, на землю не падают); подчинённый — в конец одиночек отряда (FUN_080a7870); у командира — все подчинённые, с
+ *  головы, с пересчётом без процентов командира; призрак (Man_Vaporize), у верховного жреца — флаг племени := 0. Из учёта отряда
+ *  (едоки) не выходит, тело остаётся в списке. */
+export function dieInUnit(rc: RealmCtx, l: ManList, m: Man): void {
+  const tribes = rc.s.save.game.tribes;
+  m.cur[0] = 0;
+  m.items = [];
+  const leave = (leader: Man, members: Man[], x: Man): void => {
+    clearPlaces(leader, x);
+    members.splice(members.indexOf(x), 1);
+    l.singles.push(x);
+    recalcStats(x, tribes[x.tribe].unkRect, rc.params);
+    aliveBit(x);
+    if (x !== m && !alive(x) && x.doing !== DOING_GHOST) dieInUnit(rc, l, x); // пересчёт обнулил HP — FUN_080974d0
+  };
+  const g = l.groups.find(x => x.leader === m || x.members.includes(m));
+  if (g) { if (IS_LEADER_CASTE[m.caste]) while (g.members.length) leave(m, g.members, g.members[0]); else leave(g.leader, g.members, m); }
+  m.doing = DOING_GHOST;
+  if (isHighPriest(m)) tribes[m.tribe].hasHighPriest[m.sphere] = 0;
+}
+
+/** Ветка «500 < живых» FUN_081e9f00 📖 ✅ этап 108: n — живые, посчитанные один раз; пока n > 500 — один Rnd·n на человека,
+ *  выбранный гибнет, n − 1 (без пересчёта живых). */
+export function cullUnit(rc: RealmCtx, l: ManList): void {
+  for (let n = liveMen(l); n > MAX_UNIT_MEN; n--) {
+    const m = pickExtra(l, rndScaled(rc.ctx.rng, n));
+    if (m) dieInUnit(rc, l, m);
+  }
+}
+
+/** FUN_081e9f00: все люди племени провинции (и мёртвые) → новый отряд (cUCMDWait), отряд — в коллекцию мира; живых нет — null;
+ *  живых больше 500 — лишние гибнут (cullUnit). */
 function menToUnit(rc: RealmCtx, p: Province, tribe: number) {
   const l = p.men[tribe];
   if (liveMen(l) === 0) return null; // FUN_08147e70 — живых нет: отряда нет (✅ эталон Е2); есть — уходят все, и мёртвые (А4)
   const u = newUnit(tribe, newCmd(CMD.wait, -1));
   rc.s.save.game.realm.realmUnits.items.push(u);
-  while (l.groups.length) takeIntoUnit(u, l, l.groups[0].leader, rc.params);
-  while (l.singles.length) takeIntoUnit(u, l, l.singles[0], rc.params);
-  if (liveMen(u.men) > MAX_UNIT_MEN) rc.ctx.emit({ type: 'warning', text: 'FUN_081e9f00: > 500 men (not implemented)' });
+  const emu = emuOf(rc, rc.s.save.game.realm.provinces.items.indexOf(p));
+  while (l.groups.length) takeIntoUnit(u, p, l, l.groups[0].leader, rc.params, emu);
+  while (l.singles.length) takeIntoUnit(u, p, l, l.singles[0], rc.params, emu);
+  cullUnit(rc, u.men);
   return u;
 }
 

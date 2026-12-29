@@ -224,6 +224,11 @@ function school(io: Io, v?: Building['school']): NonNullable<Building['school']>
   return { learnTimer: io.u32(v?.learnTimer), educatedCaste: io.u32(v?.educatedCaste), educateCount: io.u32(v?.educateCount) };
 }
 
+/** Людей в постройке в сохранении: у оригинала — мест + 1 (загрузка cBuilding 0x81b5110, «Storage Full»); мест больше всего у дорожного
+ *  камня — 50000 (cBld_RoadStone 0x827ba00). Предел общий для всех типов: порт держит в палатке отряд любого размера, оригинал — 500
+ *  (отличие — stages/108-big-unit/out/assumptions.md). */
+const MAX_INSIDE = 50001; // число: 50000 мест + 1
+
 export function building(io: Io, v?: Building): Building {
   const type = io.u8(v?.type);
   io.check(!!BUILDING_TYPES[type], `unknown building type ${type}`);
@@ -244,7 +249,7 @@ export function building(io: Io, v?: Building): Building {
   // слоты с дырами (этап 50, п. 16): пишутся только занятые по порядку слотов — как у оригинала (0x81b5900…: n — ненулевых)
   const inside = v ? v.workers.filter(i => i !== 0) : undefined;
   const n = io.u32(inside?.length, S);
-  io.check(n < 1000, `building: ${n} men`);
+  io.check(n <= MAX_INSIDE, `building: ${n} men`);
   b.workers = list(io, n, inside, z => io.u16(z));
   b.underConstruction = io.u8(v?.underConstruction);
   b.unkB9 = io.u8(v?.unkB9, X);

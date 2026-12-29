@@ -10,7 +10,7 @@ import { isNoConsent, isOffer, isSelfOrAllied, noConsent, offer, REL } from './d
 import { CMD, F, newCmd, newUnit, ROUTE, T, unitCross, unitProvince, unitTribe } from './model.ts';
 import { routeDays } from './route.ts';
 import { changeOwner } from './province.ts';
-import { park, takeIntoUnit, type RealmCtx } from './units.ts';
+import { emuOf, park, takeIntoUnit, type RealmCtx } from './units.ts';
 import { caravanCargo, caravanDump } from './trade.ts';
 import { realmCtx } from './daily.ts';
 import './events.ts';
@@ -43,7 +43,8 @@ export function march(rc: RealmCtx, tribe: number, from: number, to: number, cou
   const u = isSelfOrAllied(g.tribes, tribe, dst.owner) ? newUnit(tribe, newCmd(CMD.goTown, dst.town)) : newUnit(tribe, newCmd(CMD.enter, dst.town, ROUTE.enter));
   if (u.cmds.items[0].cls === CMD.goTown) u.cmds.items.push(newCmd(CMD.wait, -1));
   realm.realmUnits.items.push(u);
-  for (const m of men) takeIntoUnit(u, src.men[tribe], m, rc.params);
+  const emu = emuOf(rc, from);
+  for (const m of men) takeIntoUnit(u, src, src.men[tribe], m, rc.params, emu);
   park(rc, src.town, u);
   const idx = realm.realmUnits.items.length - 1;
   rc.ctx.emit({ type: 'unitCreated', unit: idx, tribe, province: from });

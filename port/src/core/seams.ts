@@ -143,6 +143,9 @@ export interface BattleOps {
    *  понижение «до упора» Man_CloneAsCaste), здания `from` → `to`. Зовёт Realm из автобоя (Emulate/Escape — флаг 1, игрок внутри;
    *  ✅ этап 51 e-win / e-lose). Нет — Realm переносит список сам без понижения. */
   transferTribeMen?(from: number, to: number, chain: boolean): void;
+  /** cMan::ChangeToEmuMode 0x80965a0 человеку открытой провинции, уходящему в отряд (FUN_081e9d90, этап 108): снят с матрицы людей,
+   *  выносливость полная, приказ доигран; `leader` — командир подчинённого. Нет — Realm даёт только полную выносливость. */
+  toEmuMode?(m: Man, leader: Man | null): void;
   /** +0x40aad := 1 открытой провинции — цикл кадров прервётся после следующего cProvince::Do (Province_EmulatedBattle /
    *  Province_EmulatedEscape в конце, этап 51 ✅ e-lose). Нет — провинция живёт до конца боя (50 кадров без врагов). */
   endFlag?(): void;
