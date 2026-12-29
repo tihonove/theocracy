@@ -45,7 +45,7 @@ const FIXED_DIR: ReadonlySet<number> = new Set([3, 4]); // число: каст�
 const FIXED_DIR_VALUE = 4; // число: dir := 4 (cMan_Shadow/cMan_Stonewarrior)
 const DIRS = 8; // число: направлений, «8.0·Rnd» в cMan::cMan
 const FOOD_MAX = 250; // число: FOOD_MAX — глобальная .data 0x84c862d (не selap; food.md)
-const HP_ALIVE_FLAG = 0x10000; // число: +0x1a0 бит «hp > 0» (0x8093c30)
+export const HP_ALIVE_FLAG = 0x10000; // число: +0x1a0 бит «hp > 0» (0x8093c30)
 const PATROL_BYTES = 18, UNK1FE_BYTES = 8, UNK1BE = 8, BYTE_FF = 0xff; // число: размеры полей сейва cMan
 const RESOURCES_CARGO = 7; // число: 7 × u16 cargo (+0xb4)
 const COMM1 = 10, SWORDSMAN = 26; // число: касты Comm1, Swordsman (cHero у Comm1 — каста подчинённых)

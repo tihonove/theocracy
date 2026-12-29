@@ -2,7 +2,7 @@
 // край 500/501, порядок «подчинённые, потом командир, потом одиночки», мёртвый командир, k = n, смерть в отряде
 // (Man_Die без провинции); отряд 501+ в своей провинции и сохранение (предел людей в постройке .tsg).
 import { describe, expect, it } from 'vitest';
-import { loadGame, menOf, readSave, writeSave, type GameEvent, type GameState, type Man, type ManList } from '../src/core/index.ts';
+import { HP_ALIVE_FLAG, loadGame, menOf, readSave, writeSave, type GameEvent, type GameState, type Man, type ManList } from '../src/core/index.ts';
 import { C, CMD, cullUnit, dieInUnit, emulatedEscape, enterOwn, F, liveMen, newCmd, newUnit, pickExtra, realmCtx } from '../src/realm/index.ts';
 import { emuOf, takeIntoUnit } from '../src/realm/units.ts';
 import { REALM_STATES } from '../states/built/realm.ts';
@@ -10,11 +10,12 @@ import { gameFile } from './lib/data.ts';
 import { ctxOf, man, selap, start } from './lib/realm.ts';
 import { apply, frames, playWorld } from './playthrough/lib/play.ts';
 
-const COMM = 10, HOME = 25; // число: каста Comm1; своя провинция
+const COMM = 10, SLAVE = 25, HOME = 25; // число: касты Comm1 и раб; своя провинция
 let idx = 20000;
 const sw = (o: Partial<Man> = {}): Man => man(C.swordsman, 0, idx++, o);
 const comm = (o: Partial<Man> = {}): Man => man(COMM, 0, idx++, o);
 const many = (n: number, o: Partial<Man> = {}): Man[] => Array.from({ length: n }, () => sw(o));
+const ALIVE = { unk1a0: HP_ALIVE_FLAG | 1 }; // число: бит племени 0
 const DEAD = { cur: [0, 0, 0, 0], doing: 10 }; // число: призрак
 const rcOf = (s: GameState, ev: GameEvent[] = []) => realmCtx(s, ctxOf(s, selap(), ev));
 
@@ -41,12 +42,18 @@ describe('кто гибнет: pickExtra', () => {
 describe('смерть в отряде: dieInUnit', () => {
   const item = { sphere: 0, level: 0 } as never;
   it('подчинённый: HP 0, призрак, предметы пропали, в конец одиночек', () => {
-    const s = start(), L = comm(), a = sw({ items: [item, item] }), b = sw(), s1 = sw();
+    const s = start(), L = comm(), a = sw({ ...ALIVE, items: [item, item] }), b = sw(ALIVE), s1 = sw();
     const l: ManList = { groups: [{ leader: L, members: [a, b] }], singles: [s1] };
     dieInUnit(rcOf(s), l, a);
     expect([a.cur[0], a.doing, a.items.length]).toEqual([0, 10, 0]);
     expect(l.groups[0].members).toEqual([b]);
     expect(l.singles).toEqual([s1, a]);
+    expect([a.unk1a0 & HP_ALIVE_FLAG, b.unk1a0 & HP_ALIVE_FLAG]).toEqual([0, HP_ALIVE_FLAG]); // выход из отряда — Man_RecalcStats при HP 0
+  });
+  it('одиночка и командир: бит «жив» +0x1a0 остаётся (Man_Die без пересчёта) ✅ human-16', () => {
+    const s = start(), L = comm(ALIVE), s1 = sw(ALIVE), l: ManList = { groups: [{ leader: L, members: [] }], singles: [s1] };
+    dieInUnit(rcOf(s), l, s1); dieInUnit(rcOf(s), l, L);
+    expect([s1, L].map(m => [m.doing, m.unk1a0 & HP_ALIVE_FLAG])).toEqual([[10, HP_ALIVE_FLAG], [10, HP_ALIVE_FLAG]]); // число: призрак
   });
   it('командир: остаётся в списке командиров, подчинённые — живые, в конец одиночек по порядку, без процентов командира', () => {
     const s = start(), L = comm(), s1 = sw(), hurt = sw({ cur: [110, 12000, 80, 60], max: [240, 12000, 80, 60] }), b = sw(), ref = sw();
@@ -134,6 +141,12 @@ describe('уход из провинции в отряд: takeIntoUnit (FUN_081e
     expect([b.menInside, b.workers.length, b.assignedMen[C.swordsman]]).toEqual([inside, slots, jobs]);
     expect([a.building, a.workBuilding, a.voidPosReason, a.unk100, a.cur[1]]).toEqual([0, 0, 2, b.index, 8000]); // число: +0xfc = 2 — вышел из постройки
     expect(dead.cur[1]).toBe(0);
+    // раб с грузом: снят с работы — картинка груза 0 (cMan_Slave::vslot61 → FUN_082509d0(7)) ✅ этап 108; прочим поле не трогается
+    const slave = man(SLAVE, 0, idx++, { workBuilding: b.index, unkB1: 3 }), free = man(SLAVE, 0, idx++, { unkB1: 3 }); // число: 3 — кукуруза
+    l.singles.push(slave, free);
+    for (const m of [slave, free]) takeIntoUnit(u, p, l, m, rc.params, () => {});
+    expect([slave.workBuilding, slave.unkB1, free.unkB1]).toEqual([0, 0, 3]); // число: 3 — без работы vslot61 не зовётся
+    u.men.singles = [dead];
     expect([u.men.groups.length, u.men.groups[0].members, u.men.singles, l]).toEqual([1, [a], [dead], { groups: [], singles: [] }]);
   });
 });

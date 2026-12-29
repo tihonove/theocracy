@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadGame, menOf, PROVINCE_FRAME_US, resolveModules, rngNext, stepInPlace, type GameEvent, type GameState, type Man } from '../src/core/index.ts';
+import { HP_ALIVE_FLAG, loadGame, menOf, PROVINCE_FRAME_US, resolveModules, rngNext, stepInPlace, type GameEvent, type GameState, type Man } from '../src/core/index.ts';
 import { REGISTRY } from '../src/registry.ts';
 import { repoRoot } from '../src/platform/node/gamedir.ts';
 import { liveMen } from '../src/realm/index.ts';
@@ -14,6 +14,7 @@ import { E_MODULES } from './lib/e51.ts';
 import { man, selap } from './lib/realm.ts';
 import { playWorld } from './playthrough/lib/play.ts';
 
+const U16 = 0xffff, PLACED = 3, WALK = 1, GHOST = 10; // число: место — u16; +0xfc «стоит на карте»; doing — идёт, призрак
 type Row = any[];
 interface Side { groups: [Row, Row[]][]; singles: Row[] }
 interface Rec {
@@ -33,7 +34,9 @@ function setup(r: Rec): GameState {
     const f = Object.fromEntries(r.stat.map((k, i) => [k, v[i] as number])), [bonus, lead] = v.slice(r.stat.length) as (number[] | undefined)[];
     const was = old.get(f.index);
     return { ...(was && was.caste === f.caste ? was : man(f.caste, f.tribe, f.index)), tribe: f.tribe, cur: [f.hp, f.st, f.att, f.def], max: [f.mhp, f.mst, f.matt, f.mdef],
-      xp: f.xp, food: f.food, doing: f.doing, building: f.building, x: f.x, y: f.y, sphere: f.sphere, bonus: bonus ?? [0, 0, 0, 0], leadPct: lead ?? [100, 100, 100, 100] };
+      xp: f.xp, food: f.food, doing: f.doing, building: f.building, x: f.x & U16, y: f.y & U16, sphere: f.sphere,
+      // в кадре этих полей нет: стоящий на карте — «поставлен» (+0xfc = 3, +0x100 = 0); маска +0x1a0 — племя и бит «жив» по HP
+      ...(f.x >= 0 ? { voidPosReason: PLACED, unk100: 0 } : {}), unk1a0: (1 << f.tribe) | (f.hp > 0 ? HP_ALIVE_FLAG : 0), bonus: bonus ?? [0, 0, 0, 0], leadPct: lead ?? [100, 100, 100, 100] };
   };
   p.men.forEach((l, t) => {
     const x = r.pre.men[String(t)];
@@ -57,8 +60,11 @@ const SCENES: [string, number, number, string][] = [ // сцена, гибнет
   // вызовы кадра видны в rng.json записи: следующий опрос после снимка — 129051 (+57) и 223072 (+287)
   ['human-25', 97, 57, 'save09 человека, провинция 25: командиры, предметы, люди в постройках и с работой'],
   ['human-22', 60, 0, 'save01 человека, провинция 22: отряды по 33, +120 мечников'],
-  ['human-16', 647, 287, 'save01 человека, провинция 16: 1191 человек, 96 командиров, 429 в постройках'],
+  ['human-16', 647, 287, 'save01 человека, провинция 16: 1191 человек, 96 командиров, 441 в постройках'],
 ];
+const IN_TEAM = 'в отряде', MASK = 0x1ffff, TRIBES = 0xffff; // число: маска +0x1a0 — биты 0…16 (племя и «жив»), 0…15 (племя)
+const WALKING: Record<string, number> = { 'human-25': 12, 'human-22': 2, 'human-16': 16 }; // число: шли в кадре снимка
+const ENTERED: Record<string, number> = { 'human-16': 9407 }; // число: раб, стоявший у двери: в следующем кадре эталона уже внутри 1056
 const STRUCK: Record<string, number> = { 'human-22': 2 }; // число: 2710 и 3048 — убиты ударами хода, были в отрядах
 describe.each(SCENES)('%s (лишних %i, вызовов кадра %i) — %s', (id, extra, shift) => {
   const r = rec(id);
@@ -70,32 +76,37 @@ describe.each(SCENES)('%s (лишних %i, вызовов кадра %i) — %s
     expect(ev.filter(e => e.type === 'warning')).toEqual([]);
     const u = s.save.game.realm.realmUnits.items.filter(x => x.fields[4] === 0).at(-1)!; // число: F.tribe
     expect({ ...s.rng.main }).toEqual(r.rngAfter);
-    // doing — отдельно: у убитых в ходе — анимация смерти (у оригинала снята позже, перед сохранением), у лишних — сразу призрак
-    const port = (m: Man) => [m.index, m.cur[0], m.items.length], or = (v: Row) => [v[0], v[1], v[3]];
-    expect(u.men.groups.map(g => [port(g.leader), g.members.map(port)])).toEqual(r.after.groups.map(([g, ms]) => [or(g), ms.map(or)]));
-    expect(u.men.singles.map(port)).toEqual(r.after.singles.map(or));
+    // состав и порядок списков отряда; поля каждого человека — ниже
+    expect(u.men.groups.map(g => [g.leader.index, g.members.map(m => m.index)])).toEqual(r.after.groups.map(([g, ms]) => [g[0], ms.map(v => v[0])]));
+    expect(u.men.singles.map(m => m.index)).toEqual(r.after.singles.map(v => v[0]));
     expect(liveMen(u.men)).toBe(500); // число: предел FUN_081e9f00
     const skip = (f: number[]) => f.map((v, i) => (i === 8 ? '—' : v)); // число: +0x49 у стоящего в городе — мусор
     expect(skip(u.fields)).toEqual(skip(r.after.unit.fields));
     expect(u.unkC4).toBe(r.after.unit.unkC4);
+    expect(u.id).toBe(r.after.unit.town);
     expect(u.cmds.items.map(c => [c.cls, c.unk10])).toEqual(r.after.unit.cmds);
-    const wasLive = new Set(Object.values(r.pre.men).flatMap(l => [...l.groups.flatMap(([g, ms]) => [g, ...ms]), ...l.singles]).filter(v => v[3] > 0 && v[13] !== 10).map(v => v[0])); // число: номера полей stat
+    const pre = new Map(Object.values(r.pre.men).flatMap(l => [...l.groups.flatMap(([g, ms]) => [g, ...ms.map(m => [...m, IN_TEAM])]), ...l.singles]).map(v => [v[0] as number, v]));
+    const P = Object.fromEntries(r.stat.map((k, i) => [k, i])), was = (v: Row, k: string): number => pre.get(v[0])![P[k]];
+    const wasLive = (v: Row): boolean => was(v, 'hp') > 0 && was(v, 'doing') !== GHOST;
     const orAll = [...r.after.groups.flatMap(([g, ms]) => [g, ...ms]), ...r.after.singles];
-    const culled = orAll.filter(v => v[2] === 10 && wasLive.has(v[0])).map(v => v[0]); // число: doing 10 — призрак
     const all = [...u.men.groups.flatMap(g => [g.leader, ...g.members]), ...u.men.singles];
-    expect(culled.length).toBe(extra);
-    expect(all.filter(m => culled.includes(m.index)).every(m => m.doing === 10)).toBe(true); // число: призрак
-    // характеристики (пересчёт без процентов командира), постройка и работа — сняты, «вышел из постройки» (+0xfc, +0x100)
-    // Исключение — подчинённый, убитый ударом хода: эталон пересчитал и тело (12000 → 8000), модуль боя мёртвых не пересчитывает
-    // (combat/squad.ts removeFromTeam ❓, out/assumptions.md) — у них характеристики не сверяются, только их число
-    const preIn = new Set(Object.values(r.pre.men).flatMap(l => l.groups.flatMap(([, ms]) => ms)).map(v => v[0]));
-    const struck = new Set(orAll.filter(v => v[1] === 0 && preIn.has(v[0]) && wasLive.has(v[0]) && !culled.includes(v[0])).map(v => v[0]));
-    expect(struck.size).toBe(STRUCK[id] ?? 0);
-    const full = (m: Man) => [m.index, ...(struck.has(m.index) ? [] : [m.cur.slice(1), m.max]), m.building, m.workBuilding ?? 0, m.food];
-    expect(all.map(full)).toEqual(orAll.map(v => [v[0], ...(struck.has(v[0]) ? [] : [v[4], v[5]]), v[6], v[9], v[11]]));
-    const fromBld = new Set(Object.values(r.pre.men).flatMap(l => [...l.groups.flatMap(([g, ms]) => [g, ...ms]), ...l.singles]).filter(v => v[14]).map(v => v[0])); // число: поле building
-    expect(all.filter(m => fromBld.has(m.index)).map(m => [m.index, m.voidPosReason, m.unk100, m.x, m.y]))
-      .toEqual(orAll.filter(v => fromBld.has(v[0])).map(v => [v[0], v[7], v[8], v[12], v[13]]));
+    expect(orAll.filter(v => v[2] === GHOST && wasLive(v)).length).toBe(extra); // призрак — только лишние; убитый ударом — «умирает»
+    // Все 15 полей среза у каждого человека. Исключения (причины — out/assumptions.md):
+    // • struck — подчинённый, убитый ударом хода: характеристики тела эталон пересчитал без командира (12000 → 8000), модуль боя
+    //   мёртвых не пересчитывает (combat/squad.ts removeFromTeam, этап 8);
+    // • walked — человек в кадре снимка шёл (doing 1): куда — в кадре не записано, эталон до автобоя успел шагнуть, войти или
+    //   встать (место, +0xfc, +0x100 и doing, кроме «призрак или нет»); так же раб 9407 сцены human-16 (ENTERED);
+    // • маска +0x1a0 — биты 0…16 (племя, «жив»); 17…19 (боец, виден, не отравлен) ставит осмотр кадра, в снимке их нет;
+    //   у призраков, умерших до снимка, — только племя (жив ли бит — тоже не записано).
+    const struck = orAll.filter(v => v[1] === 0 && v[2] !== GHOST && pre.get(v[0])!.at(-1) === IN_TEAM), walked = orAll.filter(v => was(v, 'doing') === WALK);
+    expect([struck.length, walked.length]).toEqual([STRUCK[id] ?? 0, WALKING[id] ?? 0]);
+    const noStats = new Set(struck.map(v => v[0])), noPlace = new Set([...walked.map(v => v[0]), ENTERED[id]]);
+    const cut = (v: Row): Row => {
+      const [index, hp, doing, nitems, cur, max, building, reason, unk100, work, mask, food, x, y, shape] = v;
+      return [index, hp, noPlace.has(index) ? doing === GHOST : doing, nitems, building, work, mask & (wasLive(v) ? MASK : TRIBES), food, shape, ...(noStats.has(index) ? [] : [cur, max]), ...(noPlace.has(index) ? [] : [reason, unk100, x, y])];
+    };
+    expect(orAll.every(v => v.length === 15)).toBe(true); // число: полей в строке среза (slice.ts post)
+    expect(all.map(m => cut([m.index, m.cur[0], m.doing, m.items.length, m.cur.slice(1), m.max, m.building, m.voidPosReason, m.unk100, m.workBuilding ?? 0, m.unk1a0, m.food, m.x, m.y, m.unkB1]))).toEqual(orAll.map(cut));
     // кадр доигран — игрок в Realm (пустая палатка входа удаляется при выходе); постройки провинции: людей игрока внутри и на работе не осталось
     stepInPlace(s, { dtUs: PROVINCE_FRAME_US, commands: [] }, mods, selap(), world);
     expect(s.screen.kind).toBe('realm');

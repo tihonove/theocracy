@@ -9,7 +9,7 @@ import { ctxOf, man } from './lib/realm.ts';
 
 const PROV = 19; // число: «9 холмов» (init.dat — племя 7, постройки есть)
 const LEADER = IS_LEADER_CASTE.indexOf(true); // первая каста командира (castes.gen IS_LEADER_CASTE)
-const SLAVE = 25, NO_LOAD = 0xff; // число: каста раба; +0xb1 «ничем не нагружен» (cMan_Slave::vslot61)
+const SLAVE = 25, NO_LOAD = 0; // число: каста раба; +0xb1 — картинка груза «нет» (cMan_Slave::vslot61 0x8251e20 → FUN_082509d0(7) → 0; до этапа 108 ждали 0xff 📖, эталон — 0 ✅)
 
 /** Командир отряда племени-владельца 19 в постройке 0 (работники постройки, menInside). */
 function leaderInBuilding() {
@@ -40,8 +40,8 @@ describe('M90 / M96 / M101: TransferTribe в закрытой провинции
   });
 });
 
-describe('M99: снятие с работы раба (cMan_Slave::vslot61) — +0xb1 «груз» := 0xff', () => {
-  it('раб с местом работы переходит к игроку: работа снята, +0xb1 = 0xff', () => {
+describe('M99: снятие с работы раба (cMan_Slave::vslot61) — +0xb1 «груз» := 0', () => {
+  it('раб с местом работы переходит к игроку: работа снята, +0xb1 = 0', () => {
     const s = start(), p = s.save.game.realm.provinces.items[PROV], from = p.owner, w = p.buildings[1];
     const sl = man(SLAVE, from, 31001, { workBuilding: w.index, unkB1: 3 }); // число: номер; +0xb1 — нагружен
     p.men[from].singles.push(sl); w.assignedMen[SLAVE] = 1;

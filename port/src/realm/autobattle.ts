@@ -6,7 +6,7 @@
 // Удар: `пул < rnd(1…200) ? пул : rnd(1…200)` — ДВА вызова Rnd (макрос min с повторным вычислением): второй удар может быть
 // больше пула — пул (без знака) переходит через 0, следующий удар «лечит» цель на остаток и обнуляет пул (32 бита, как в коде).
 
-import { IS_LEADER_CASTE, clearPlaces, recalcStats, rndScaled, specialCell, type GameState, type Man, type ManList, type Province, type SimContext } from '../core/index.ts';
+import { HP_ALIVE_FLAG, IS_LEADER_CASTE, clearPlaces, recalcStats, rndScaled, specialCell, type GameState, type Man, type ManList, type Province, type SimContext } from '../core/index.ts';
 import { isFighter, isHighPriest, isPriestLike, C } from './castes.ts';
 import { alive, CMD, newCmd, newUnit } from './model.ts';
 import { NEUTRAL } from './route.ts';
@@ -63,8 +63,12 @@ function addHp32(m: Man, d: number, die: Die): void {
   if (hp < 0) hp = 0;
   m.cur[0] = hp;
   if (hp !== 0) return;
+  aliveBit(m); // Man_RecalcStats 0x8093c30 — до смерти ✅ этап 108
   die(m);
 }
+/** Конец Man_RecalcStats 0x80937f0: бит «жив» +0x1a0 — по HP 📖 ✅ этап 108. Man_Die сам бит не трогает: у убитого без пересчёта
+ *  (одиночка и командир выбраковки, одиночный ягуар) он остаётся. */
+const aliveBit = (m: Man): void => { m.unk1a0 = (m.cur[0] > 0 ? m.unk1a0 | HP_ALIVE_FLAG : m.unk1a0 & ~HP_ALIVE_FLAG) >>> 0; };
 const DOING_GHOST = 10; // число: cMan+0x11c призрак
 /** Смерть в открытой провинции (игрок внутри: кнопки Emulate/Escape) — Man_Die модуля боя; закрытая/без боя — призрак, а бывший в
  *  постройке выходит из неё (Man_Vaporize 0x80989c0 → cProvince::vslot36) 📖 (этап 95). */
@@ -152,7 +156,7 @@ export function strongestEnemy(p: Province, player: number): number {
 /** FUN_081eaf10: одиночные ягуары (каста 2) всех племён гибнут — Man_Die 📖. */
 function killLoneJaguars(s: GameState, p: Province, ctx: SimContext): void {
   const die = dieIn(s, p, ctx);
-  for (const l of p.men) for (const m of [...l.singles]) if (alive(m) && m.casteField === C.jaguar) addHp32(m, -m.cur[0], die);
+  for (const l of p.men) for (const m of [...l.singles]) if (alive(m) && m.casteField === C.jaguar) { m.cur[0] = 0; die(m); }
 }
 
 /** FUN_08147e70 — живых в списке: живой лидер и его живые члены, живые одиночки (члены мёртвого лидера не считаются) 📖. */
@@ -188,6 +192,7 @@ export function dieInUnit(rc: RealmCtx, l: ManList, m: Man): void {
     members.splice(members.indexOf(x), 1);
     l.singles.push(x);
     recalcStats(x, tribes[x.tribe].unkRect, rc.params);
+    aliveBit(x);
     if (x !== m && !alive(x) && x.doing !== DOING_GHOST) dieInUnit(rc, l, x); // пересчёт обнулил HP — FUN_080974d0
   };
   const g = l.groups.find(x => x.leader === m || x.members.includes(m));

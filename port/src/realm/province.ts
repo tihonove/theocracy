@@ -69,7 +69,7 @@ export function setBuildingTribe(b: Building, tribe: number): void {
 }
 
 const VOID_POS = 0xffff, LEFT_BUILDING = 2, POS_HIGH = 0xf0; // число: место (−1, −1) как u16; voidPosReason 2 «вышел из постройки»; +0xf8 без подклетки
-const SLAVE = 25, NO_LOAD_SHAPE = 0xff; // число: каста раба; +0xb1 «чем нагружен» — ничем (как combat/squad.ts unassignWork)
+const SLAVE = 25, NO_LOAD_SHAPE = 0; // число: каста раба; +0xb1 — картинка груза ресурса 7 «нет»: cMan_Slave::vslot61 0x8251e20 → FUN_082509d0(this, 7) → 0 ✅ этап 108
 
 /** cProvince::vslot36 0x81d2ca0 (LeaveBuilding) вне реального режима (закрытая провинция) 📖: +0xfc := 2, +0x100 := хэндл
  *  постройки, место (−1, −1) (Man_SetPos), постройка выпускает человека (FUN_081b4220: слот, menInside − 1), +0xe9 := 0.
