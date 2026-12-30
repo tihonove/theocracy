@@ -78,7 +78,7 @@ export function parseAddress(search: string): LabAddress {
 }
 
 /** `[tick@]тип[:поле=значение,…]`: значения — целые, true/false или список целых «1.2.3.» (точка после каждого — этап 8:
- *  люди приказа `men`). */
+ *  люди приказа `men`), или слово (этап 109: `order=stop`; formatTimedCommand его и так писал). */
 export function parseTimedCommand(v: string): TimedCommand {
   const m = /^(?:(\d+)@)?([A-Za-z]\w*)(?::(.*))?$/.exec(v);
   if (!m) throw new AddressError(`адрес: cmd=«${v}» — нужно [такт@]тип[:поле=число,…]`);
@@ -89,7 +89,8 @@ export function parseTimedCommand(v: string): TimedCommand {
     if (x === 'true' || x === 'false') cmd[k] = x === 'true';
     else if (/^-?\d+$/.test(x)) cmd[k] = Number(x);
     else if (/^(-?\d+\.)+$/.test(x)) cmd[k] = x.slice(0, -1).split('.').map(Number);
-    else throw new AddressError(`адрес: cmd=«${v}»: ${k}=«${x}» — целое, true/false или список «1.2.»`);
+    else if (/^[A-Za-z]\w*$/.test(x)) cmd[k] = x;
+    else throw new AddressError(`адрес: cmd=«${v}»: ${k}=«${x}» — целое, true/false, слово или список «1.2.»`);
   }
   return { tick: m[1] === undefined ? 0 : Number(m[1]), cmd: cmd as unknown as Command };
 }

@@ -88,7 +88,7 @@ const NEW_TEMPLATES = [-1, 0, 1, 4]; // число: шаблоны сеток н
 /** Отряд строевого командира, как после GROUP в открытой провинции (Man_AddInferior 0x80a7470): сетки 4 × 11×11, командир в
  *  (5, 5), место подчинённого в каждой сетке — (5 + dx, 5 + dy/2) от командира (свободное — кольцами, здесь клетки различны);
  *  максимумы подчинённых — с процентами командира (leadPct). Раскладку по шаблонам и сбор делает команда menGroup модуля боя. */
-function squad(s: GameState, P: Params, p: Province, tribe: number, lead: readonly [string, number, number], men: readonly (readonly [string, number, number])[]): Man {
+export function squad(s: GameState, P: Params, p: Province, tribe: number, lead: readonly [string, number, number], men: readonly (readonly [string, number, number])[]): Man {
   const L = tribeMan(s, P, p, lead[0], tribe, lead[1], lead[2], DIR_RIGHT);
   const l = p.men[tribe];
   l.singles.splice(l.singles.indexOf(L), 1);

@@ -31,6 +31,14 @@ describe('адрес лаборатории', () => {
     expect(parseAddress('scale=500').scale).toBe(100);
   });
 
+  it('cmd=: слово, список и числа — разбор и обратно (этап 109: приказ order=stop)', () => {
+    const q = '?state=init&cmd=54@menOrder:tribe=0,men=1643.,order=stop,code=20';
+    const a = parseAddress(q);
+    expect(a.cmds).toEqual([{ tick: 54, cmd: { type: 'menOrder', tribe: 0, men: [1643], order: 'stop', code: 20 } }]);
+    expect(formatAddress(a)).toBe(q);
+    expect(() => parseAddress('cmd=menOrder:order=a-b')).toThrow(AddressError);
+  });
+
   it('ошибки понятны', () => {
     expect(() => parseAddress('t=-1')).toThrow(AddressError);
     expect(() => parseAddress('t=abc')).toThrow(/целое/);
