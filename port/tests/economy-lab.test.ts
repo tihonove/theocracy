@@ -319,7 +319,7 @@ describe('адрес cmd= — сценарий воспроизводим ссы
     expect(parseTimedCommand('governor:tribe=0,province=25,on=true').cmd).toEqual({ type: 'governor', tribe: 0, province: 25, on: true });
     expect(() => parseTimedCommand('x y')).toThrow(AddressError);
     expect(() => parseTimedCommand('a:b')).toThrow(/поле=значение/);
-    expect(() => parseTimedCommand('a:b=c')).toThrow(/целое/);
+    expect(() => parseTimedCommand('a:b=1x')).toThrow(/целое/);
     expect(parseAddress('view=economy').cmds).toBeUndefined();
     expect(parseAddress('cmd=resume&cmd=2@pause').cmds).toHaveLength(2);
   });
