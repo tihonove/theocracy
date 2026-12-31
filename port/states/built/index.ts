@@ -69,6 +69,7 @@ import { FB69_STATES } from './feedback-69.ts';
 import { FB84_STATES } from './feedback-84.ts';
 import { FB85_STATES } from './feedback-85.ts';
 import { FB101_STATES } from './feedback-101.ts';
+import { S109_STATES } from './squad-stop-109.ts';
 import { C77_STATES } from './commanders-77.ts';
 import { FB78_STATES } from './feedback-78-49.ts';
 import { FB80_STATES } from './feedback-80-50.ts';
@@ -438,6 +439,7 @@ const BUILT_RAW: readonly BuiltState[] = [
   ...FB80_STATES, // этап 80, замечание 50: states/built/feedback-80-50.ts (караван у 25: каст больше, чем видно в Transportation Panel)
   ...R93_STATES, // этап 93: states/built/ruins-93.ts (руины испанцев: вход в их провинцию, захват в открытой, Realm)
   ...FB101_STATES, // этап 101, замечание 61: states/built/feedback-101.ts (у лучника на земле лук и топор — подобрать и бросить кнопками панели)
+  ...S109_STATES, // этап 109, замечание 80: states/built/squad-stop-109.ts (отряд на марше через проход — Stop / Hold; без врага, враг дальше и ближе)
 ];
 
 /** Этап 76: жрецы (касты 0, 21–24) — работники cWorker: место работы у них есть в памяти всегда (0 — свободен), как после
